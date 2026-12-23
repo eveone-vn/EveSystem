@@ -17,6 +17,7 @@ class AuditEvent(models.Model):
         DELETE = "delete", "Xoá"
         IMPORT = "import", "Nhập dữ liệu"
         EXPORT = "export", "Xuất dữ liệu"
+        BACKUP = "backup", "Backup, khôi phục"
 
     at = models.DateTimeField("thời gian", default=timezone.now, db_index=True)
     actor = models.ForeignKey(

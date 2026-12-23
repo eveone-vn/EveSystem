@@ -16,6 +16,7 @@
     {% else %}<p>{% if late_count %}Không có việc nào tới hạn hôm nay. Làm việc quá hạn trước.{% else %}Không còn việc nào tới hạn hôm nay.{% endif %}</p>{% endif %}
   </section>
 </div>
+<div class="stack">
 <section class="card">
   <h2>Sắp hết hạn: {{ expiring_count }} mục</h2>
   {% if expiring %}<ul class="rows today">{% for item in expiring %}
@@ -23,5 +24,10 @@
   {% endfor %}</ul>{% else %}<p>Không có mục nào hết hạn trong 60 ngày tới.</p>{% endif %}
   <a class="btn btn-link" href="{% url 'het-han' %}">Xem tất cả ngày hết hạn</a>
 </section>
+<section class="card">
+  <div class="card-head"><h2>Backup EveSystem</h2><span class="chip {{ backup.level }}">{{ backup.label }}</span></div>
+  {% include "backup_text.html" %}
+</section>
+</div>
 </div>
 {% endblock %}

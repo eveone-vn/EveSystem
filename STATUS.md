@@ -22,6 +22,7 @@ Cập nhật: 23/12/2026
 - Phần 5 trên 8: quy trình theo từng bản, 5 mẫu có sẵn, checklist trong việc, kế hoạch định kỳ tự tạo việc (F06, F07).
 - Phần 6 trên 8: ngày hết hạn, gia hạn, trang Hôm nay (F08).
 - Phần 7 trên 8: báo cáo tháng có lọc địa điểm, tải PDF, Excel (F11).
+- Phần 8 trên 8: khôi phục, thử khôi phục, trạng thái backup, chọn giao diện, tài liệu hướng dẫn (F13).
 
 ## Đang chờ anh Trung
 
@@ -29,9 +30,9 @@ Cập nhật: 23/12/2026
 
 ## Bước tiếp theo
 
-1. Phần 8: khôi phục backup, màn hình trạng thái backup, hướng dẫn sử dụng (F13).
+1. QA kiểm thử chức năng v0.1, sau đó Security rà soát theo OWASP Top 10.
 2. Chạy thử các phần đã xong trên VM sau khi có Deploy key.
-3. Trên VM thật: kiểm tra nhật ký ghi đúng IP của máy tính, điện thoại trong LAN.
+3. Trên VM thật: kiểm tra nhật ký ghi đúng IP của máy tính, điện thoại trong LAN, đưa kho backup ra ổ khác qua Shared Folders.
 
 ## Cần theo dõi
 
