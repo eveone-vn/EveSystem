@@ -2,8 +2,8 @@
 
 Cập nhật: 23/12/2026
 
-- Phiên bản đang làm: v0.1
-- Giai đoạn hiện tại: đã sửa lỗi, QA và Security kiểm tra lại đạt, chờ anh Trung dùng thử rồi nghiệm thu
+- Phiên bản đã nghiệm thu: v0.1, tag `v0.1.0`
+- Giai đoạn hiện tại: anh Trung đã dùng thử, nghiệm thu v0.1 ngày 23/12/2026, đã gộp vào `main`
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -32,20 +32,19 @@ Cập nhật: 23/12/2026
 
 ## Đang chờ anh Trung
 
-- Dùng thử bản mới trên VM rồi nghiệm thu v0.1.
+- Không còn việc nào của v0.1.
 
-## v0.2 Giám sát, cảnh báo
+## v0.1.1 Giám sát, cảnh báo
 
 - Giai đoạn: BA làm rõ yêu cầu. Chưa viết code.
-- Đã có [trang 17 câu hỏi làm rõ v0.2](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
-- Đang chờ anh Trung trả lời. Sau đó: BA viết yêu cầu v0.2, anh chốt, Developer lập kế hoạch kỹ thuật, anh duyệt rồi mới viết code.
-- Đã chốt đưa vào v0.2: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
-- Nhánh code v0.2 tách từ `main` sau khi v0.1 gộp xong.
+- Đã có [trang 17 câu hỏi làm rõ v0.1.1](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
+- Đang chờ anh Trung trả lời. Sau đó: BA viết yêu cầu v0.1.1, anh chốt, Developer lập kế hoạch kỹ thuật, anh duyệt rồi mới viết code.
+- Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
+- Nhánh code v0.1.1 tách từ `main` sau khi v0.1.0 đã gộp.
 
 ## Bước tiếp theo
 
-1. Anh Trung dùng thử, nghiệm thu.
-2. Gộp vào `main`, gắn tag `v0.1.0`, lập danh sách việc cho v0.2 theo thứ tự ưu tiên.
+1. Làm v0.2 theo danh sách việc trên Bảng tiến độ, bắt đầu từ bước BA làm rõ yêu cầu.
 
 ## Cần theo dõi
 

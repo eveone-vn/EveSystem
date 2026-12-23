@@ -2,7 +2,7 @@
 
 Ứng dụng web hỗ trợ System Admin: kế hoạch bảo trì, sổ việc, thiết bị, báo cáo. Chạy trong mạng nội bộ, không mở ra Internet.
 
-Phiên bản đang làm: v0.1. Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md).
+Phiên bản đã nghiệm thu: v0.1 (tag `v0.1.0`). Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md).
 
 ## Thành phần
 
