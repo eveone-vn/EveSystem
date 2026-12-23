@@ -29,11 +29,17 @@
     <button class="btn" type="submit">{% if device.is_active %}Ngừng dùng thiết bị{% else %}Dùng trở lại{% endif %}</button>
   </form>
 </section>
+<div class="stack">
+{% if plans %}<section class="card">
+  <h2>Kế hoạch đang áp dụng</h2>
+  <ul class="rows">{% for plan in plans %}<li><span><a class="row-link" href="{% url 'ke-hoach-sua' plan.pk %}"><strong>{{ plan.name }}</strong></a><span class="muted block">{{ plan.repeats }}</span></span><span class="nowrap">Lần tới {{ plan.next_on|date:"d/m/Y" }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
 <section class="card">
   <div class="card-head"><h2>Lịch sử: {{ history_count }} việc</h2>{% if history_count %}<a class="btn" href="{% url 'viec-danh-sach' %}?thiet-bi={{ device.pk }}">Xem, lọc tất cả</a>{% endif %}</div>
   {% if history %}<ul class="history">{% for task in history %}
     <li><span class="muted">{{ task.day|date:"d/m/Y" }}</span><div><a class="row-link" href="{{ task.get_absolute_url }}"><strong>{{ task.title }}</strong></a>{% if task.result %}<span class="block">{{ task.result|truncatechars:160 }}</span>{% endif %}</div><span class="chips"><span class="chip">{{ task.get_kind_display }}</span>{% if not task.is_closed %}{% include "work/state.html" %}{% endif %}</span></li>
   {% endfor %}</ul>{% else %}<p>Chưa ghi việc nào cho thiết bị này.</p>{% endif %}
 </section>
+</div>
 </div>
 {% endblock %}

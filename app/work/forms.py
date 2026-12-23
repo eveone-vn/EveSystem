@@ -2,7 +2,7 @@ from django import forms
 from django.db.models import Q
 from django.utils import timezone
 
-from inventory.models import Device, Site
+from inventory.models import Device
 
 from .models import Task, TaskNote
 
@@ -20,7 +20,7 @@ def _time_field(label):
     )
 
 
-def _date_field(label, **kwargs):
+def date_field(label, **kwargs):
     return forms.DateField(
         label=label,
         input_formats=["%Y-%m-%d", "%d/%m/%Y"],
@@ -30,7 +30,45 @@ def _date_field(label, **kwargs):
     )
 
 
-class TaskForm(forms.ModelForm):
+class PlaceMixin:
+    """Ô chọn thiết bị, kéo theo địa điểm. Dùng chung cho việc, kế hoạch."""
+
+    SITE_HINT = "Chỉ cần khi việc không gắn thiết bị."
+
+    def setup_place(self):
+        current = self.instance.device_id
+        devices = Device.objects.filter(Q(is_active=True) | Q(pk=current)).select_related("site")
+        self._devices = {str(d.pk): d for d in devices}
+        # Bắt buộc chọn, kể cả khi việc không gắn thiết bị, để không bỏ sót.
+        self.fields["device"] = forms.ChoiceField(
+            label="Thiết bị",
+            choices=[
+                ("", "Chọn thiết bị"),
+                (NO_DEVICE, "Không gắn thiết bị"),
+                *((pk, f"{d.name}, {d.site.name}") for pk, d in self._devices.items()),
+            ],
+            error_messages={
+                "required": "Chọn thiết bị, hoặc chọn Không gắn thiết bị",
+                "invalid_choice": "Thiết bị này không có trong danh sách",
+            },
+        )
+        if self.instance.pk:
+            self.initial["device"] = str(current or NO_DEVICE)
+        self.fields["site"].empty_label = "Không ghi địa điểm"
+
+    def clean(self):
+        data = super().clean()
+        if "device" in data:
+            chosen = self._devices.get(data["device"])
+            keep = chosen is not None and chosen.pk == self.instance.device_id
+            if chosen is not None:
+                # Thiết bị không đổi thì giữ địa điểm đã ghi lúc đầu.
+                data["site"] = self.instance.site if keep else chosen.site
+            self.instance.device = chosen
+        return data
+
+
+class TaskForm(PlaceMixin, forms.ModelForm):
     """Phần chung của ghi nhanh, sửa việc: loại, thiết bị, nội dung, thời gian, kết quả."""
 
     kind = forms.ChoiceField(
@@ -38,14 +76,6 @@ class TaskForm(forms.ModelForm):
         choices=Task.Kind.choices,
         widget=forms.RadioSelect,
         error_messages={"required": "Chọn một loại việc", "invalid_choice": "Chọn một loại việc"},
-    )
-    # Bắt buộc chọn, kể cả khi việc không gắn thiết bị, để không bỏ sót.
-    device = forms.ChoiceField(
-        label="Thiết bị",
-        error_messages={
-            "required": "Chọn thiết bị, hoặc chọn Không gắn thiết bị",
-            "invalid_choice": "Thiết bị này không có trong danh sách",
-        },
     )
     start_time = _time_field("Bắt đầu")
     end_time = _time_field("Kết thúc")
@@ -65,7 +95,7 @@ class TaskForm(forms.ModelForm):
         help_texts = {
             "title": SAFE_HINT,
             "result": SAFE_HINT,
-            "site": "Chỉ cần khi việc không gắn thiết bị.",
+            "site": PlaceMixin.SITE_HINT,
         }
         error_messages = {
             "title": {
@@ -77,18 +107,7 @@ class TaskForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        current = self.instance.device_id
-        devices = Device.objects.filter(Q(is_active=True) | Q(pk=current)).select_related("site")
-        self._devices = {str(d.pk): d for d in devices}
-        self.fields["device"].choices = [
-            ("", "Chọn thiết bị"),
-            (NO_DEVICE, "Không gắn thiết bị"),
-            *((pk, f"{d.name}, {d.site.name}") for pk, d in self._devices.items()),
-        ]
-        if self.instance.pk:
-            self.initial["device"] = str(current or NO_DEVICE)
-        self.fields["site"].queryset = Site.objects.all()
-        self.fields["site"].empty_label = "Không ghi địa điểm"
+        self.setup_place()
         for name in ("title", "result"):
             # Ô nhiều dòng gửi xuống dòng thành 2 ký tự nên máy chủ là nơi đếm đúng.
             self.fields[name].widget.attrs.pop("maxlength", None)
@@ -96,20 +115,9 @@ class TaskForm(forms.ModelForm):
     def clean_title(self):
         return " ".join(self.cleaned_data["title"].split())
 
-    def clean(self):
-        data = super().clean()
-        chosen = self._devices.get(data.get("device", ""))
-        if "device" in data:
-            keep = chosen is not None and chosen.pk == self.instance.device_id
-            self.instance.device = chosen
-            if chosen is not None:
-                # Thiết bị không đổi thì giữ địa điểm đã ghi lúc đầu.
-                data["site"] = self.instance.site if keep else chosen.site
-        return data
-
 
 class QuickForm(TaskForm):
-    day = _date_field("Ngày")
+    day = date_field("Ngày")
     done = forms.BooleanField(
         label="Đã làm xong, chốt luôn",
         help_text="Việc đã chốt không sửa được, chỉ ghi bổ sung.",
@@ -117,9 +125,15 @@ class QuickForm(TaskForm):
         initial=True,
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, version=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial.setdefault("day", timezone.localdate())
+        self.version = version
+        if version:
+            # Việc có các bước thì phải làm từng bước rồi mới chốt.
+            del self.fields["done"]
+            self.fields["title"].error_messages["required"] = "Ghi nội dung việc"
+            self.fields["day"].label = "Hạn"
 
     def clean(self):
         data = super().clean()
@@ -131,7 +145,9 @@ class QuickForm(TaskForm):
     def save(self, commit=True):
         task, day = self.instance, self.cleaned_data["day"]
         task.due_on = day
-        if self.cleaned_data["done"]:
+        if self.version:
+            task.copy_steps(self.version)
+        elif self.cleaned_data["done"]:
             task.worked_on = day
             task.close()
         else:
@@ -141,8 +157,8 @@ class QuickForm(TaskForm):
 
 
 class EditForm(TaskForm):
-    due_on = _date_field("Hạn")
-    worked_on = _date_field("Ngày làm", required=False)
+    due_on = date_field("Hạn")
+    worked_on = date_field("Ngày làm", required=False)
 
     class Meta(TaskForm.Meta):
         fields = [*TaskForm.Meta.fields, "due_on", "worked_on"]

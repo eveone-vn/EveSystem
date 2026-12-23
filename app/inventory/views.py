@@ -59,7 +59,12 @@ def device_detail(request, pk):
     return render(
         request,
         "inventory/device_detail.html",
-        {"device": device, "history": history[:HISTORY], "history_count": history.count()},
+        {
+            "device": device,
+            "history": history[:HISTORY],
+            "history_count": history.count(),
+            "plans": device.plans.filter(is_active=True) if device.is_active else [],
+        },
     )
 
 

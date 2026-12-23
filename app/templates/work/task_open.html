@@ -5,6 +5,8 @@
 {% block actions %}{% include "work/state.html" %}{% endblock %}
 {% block content %}
 <div class="columns">
+  <div class="stack">
+  {% if steps %}{% include "work/steps.html" %}{% endif %}
   <form class="card" method="post" novalidate>{% csrf_token %}
     {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
     {% include "work/kind.html" %}
@@ -21,6 +23,7 @@
     <p class="muted">Việc đã chốt không sửa được, chỉ ghi bổ sung.</p>
     <div class="buttons"><button class="btn" type="submit">Lưu, làm tiếp sau</button><button class="btn btn-primary" type="submit" name="chot" value="1">{% icon "check" %}Chốt việc</button></div>
   </form>
+  </div>
   {% include "work/photos.html" %}
 </div>
 {% endblock %}

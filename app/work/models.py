@@ -10,6 +10,8 @@ from django.utils import timezone
 from audit.tracking import audited
 from inventory.models import Device, Site
 
+from .kinds import Kind
+
 
 class TaskQuerySet(models.QuerySet):
     def with_day(self):
@@ -45,13 +47,16 @@ class TaskQuerySet(models.QuerySet):
         return self
 
 
+class StepsLeft(Exception):
+    """Còn bước bắt buộc chưa xong nên chưa chốt được."""
+
+    def __init__(self, left):
+        super().__init__(f"Chưa chốt được: còn {left} bước bắt buộc chưa xong.")
+
+
 @audited()
 class Task(models.Model):
-    class Kind(models.TextChoices):
-        CHECK = "check", "Kiểm tra"
-        MAINTENANCE = "maintenance", "Bảo trì"
-        REPAIR = "repair", "Sửa chữa"
-        SUPPORT = "support", "Yêu cầu hỗ trợ"
+    Kind = Kind
 
     kind = models.CharField("loại việc", max_length=20, choices=Kind.choices)
     title = models.CharField("nội dung", max_length=200)
@@ -86,6 +91,26 @@ class Task(models.Model):
     result = models.TextField("kết quả", max_length=4000, blank=True)
     closed_at = models.DateTimeField("chốt lúc", null=True, blank=True, editable=False)
 
+    plan = models.ForeignKey(
+        "plans.Plan",
+        verbose_name="kế hoạch",
+        on_delete=models.PROTECT,
+        related_name="tasks",
+        null=True,
+        blank=True,
+        editable=False,
+    )
+    plan_day = models.DateField("ngày theo kế hoạch", null=True, blank=True, editable=False)
+    version = models.ForeignKey(
+        "plans.ProcedureVersion",
+        verbose_name="quy trình",
+        on_delete=models.PROTECT,
+        related_name="tasks",
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
     objects = TaskQuerySet.as_manager()
 
     class Meta:
@@ -96,7 +121,9 @@ class Task(models.Model):
             models.CheckConstraint(
                 condition=models.Q(closed_at__isnull=True) | models.Q(worked_on__isnull=False),
                 name="task_closed_has_day",
-            )
+            ),
+            # Chặn tạo trùng khi bộ chạy nền chạy lại hoặc chạy hai lần cùng lúc.
+            models.UniqueConstraint(fields=["plan", "plan_day"], name="task_once_per_plan_day"),
         ]
 
     def __str__(self):
@@ -129,11 +156,41 @@ class Task(models.Model):
         start, end = (datetime.combine(date.min, t) for t in (self.start_time, self.end_time))
         return (end - start) % timedelta(days=1) // timedelta(minutes=1)
 
+    def copy_steps(self, version):
+        """Chép các bước tại lúc tạo việc, về sau sửa quy trình không làm đổi việc này."""
+        self.version = version
+        self.save()
+        for order, step in enumerate(version.steps, start=1):
+            self.steps.create(order=order, text=step["text"], required=step["required"])
+
     def close(self):
+        left = self.steps.filter(required=True, done_at__isnull=True).count() if self.pk else 0
+        if left:
+            raise StepsLeft(left)
         self.closed_at = timezone.now()
         self.is_started = True
         self.worked_on = self.worked_on or timezone.localdate()
         self.save()
+
+
+@audited(created=False)
+class TaskStep(models.Model):
+    task = models.ForeignKey(
+        Task, verbose_name="việc", on_delete=models.PROTECT, related_name="steps"
+    )
+    order = models.PositiveIntegerField("thứ tự")
+    text = models.CharField("nội dung", max_length=200)
+    required = models.BooleanField("bắt buộc", default=True)
+    done_at = models.DateTimeField("xong lúc", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "bước"
+        verbose_name_plural = "bước"
+        ordering = ["order"]
+        constraints = [models.UniqueConstraint(fields=["task", "order"], name="step_order_unique")]
+
+    def __str__(self):
+        return f"{self.order} của việc {self.task}: {self.text}"
 
 
 @audited()

@@ -19,6 +19,7 @@ Cập nhật: 23/12/2026
 - Phần 2 trên 8: đăng nhập có MFA, mã dự phòng, tạm khoá, đổi mật khẩu, nhật ký kiểm toán kèm tải Excel (F01, F12).
 - Phần 3 trên 8: địa điểm, thiết bị, bộ lọc, nhập Excel có xem trước (F02, F03, F04). Bộ lọc địa điểm cho báo cáo thuộc phần 7.
 - Phần 4 trên 8: sổ việc, ghi nhanh, ghi bổ sung, ảnh, tra cứu, lịch sử việc của thiết bị (F05, F09, F10).
+- Phần 5 trên 8: quy trình theo từng bản, 5 mẫu có sẵn, checklist trong việc, kế hoạch định kỳ tự tạo việc (F06, F07).
 
 ## Đang chờ anh Trung
 
@@ -26,7 +27,7 @@ Cập nhật: 23/12/2026
 
 ## Bước tiếp theo
 
-1. Phần 5: quy trình, kế hoạch định kỳ (F06, F07).
+1. Phần 6: mục có ngày hết hạn, trang Hôm nay (F08).
 2. Cài Docker lên VM, chạy thử các phần đã xong.
 3. Trên VM thật: kiểm tra nhật ký ghi đúng IP của máy tính, điện thoại trong LAN.
 

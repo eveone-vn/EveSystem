@@ -39,7 +39,15 @@ def _remove_expired_photos():
     remove_expired()
 
 
+def _create_due_tasks():
+    from plans.runner import run_due as run_due_plans
+
+    run_due_plans()
+
+
 JOBS = [
+    # Chạy mỗi nhịp 10 phút để việc tới hạn xuất hiện ngay sau nửa đêm hoặc sau khi bật máy.
+    Job("tao-viec-dinh-ky", timedelta(0), _create_due_tasks),
     Job("xoa-anh-qua-han", timedelta(days=1), _remove_expired_photos),
     Job("xoa-ban-nhap-excel", timedelta(days=1), _drop_old_import_drafts),
     Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),

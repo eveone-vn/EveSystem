@@ -13,10 +13,11 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from core.params import choice_param, date_param, id_param, query_without_page, text_param
 from inventory.models import Device, Site
+from plans.models import Procedure
 
 from . import photos
 from .forms import EditForm, NoteForm, QuickForm
-from .models import Photo, Task
+from .models import Photo, StepsLeft, Task, TaskStep
 
 PER_PAGE = 50
 STATES = [
@@ -129,10 +130,15 @@ def _finish(request, target):
 @require_http_methods(["GET", "POST"])
 def quick(request):
     device = Device.objects.filter(pk=id_param(request, "thiet-bi"), is_active=True).first()
+    procedure = Procedure.objects.filter(pk=id_param(request, "quy-trinh"), is_active=True).first()
+    initial = {"device": str(device.pk)} if device else {}
+    if procedure:
+        initial |= {"kind": procedure.kind, "title": procedure.name}
     form = QuickForm(
         request.POST or None,
         instance=Task(assignee=request.user),
-        initial={"device": str(device.pk)} if device else None,
+        initial=initial,
+        version=procedure.current if procedure else None,
     )
     photo_error = ""
     if request.method == "POST":
@@ -145,6 +151,9 @@ def quick(request):
             with transaction.atomic():
                 task = form.save()
                 photos.store(task, cleaned)
+            if procedure:
+                messages.success(request, f"Đã tạo việc từ quy trình {procedure.name}")
+                return _finish(request, task.get_absolute_url())
             done = "Đã lưu vào sổ việc" if task.is_closed else "Đã lưu, việc này còn làm tiếp"
             messages.success(request, f"{done}: {task.title}")
             if device:
@@ -158,6 +167,7 @@ def quick(request):
             "form": form,
             "photo_error": photo_error,
             "device": device,
+            "procedure": procedure,
             "max_photos": photos.MAX_PER_SEND,
         },
     )
@@ -179,14 +189,23 @@ def task_detail(request, pk):
         if request.method == "POST" and form.is_valid():
             task = form.save()
             if "chot" in request.POST:
-                task.close()
-                messages.success(request, "Đã chốt việc. Từ giờ chỉ ghi bổ sung được.")
+                try:
+                    task.close()
+                except StepsLeft as problem:
+                    # Phần vừa nhập vẫn được lưu, chỉ việc chốt là chưa làm.
+                    messages.error(request, str(problem))
+                else:
+                    messages.success(request, "Đã chốt việc. Từ giờ chỉ ghi bổ sung được.")
                 return redirect(task)
             messages.success(request, "Đã lưu, việc này còn làm tiếp")
             return redirect("viec-danh-sach")
     # Biểu mẫu sai đã gán giá trị mới vào task, đọc lại để tiêu đề trang vẫn đúng dữ liệu đang lưu.
     task.refresh_from_db()
-    return render(request, "work/task_open.html", {"task": task, "form": form, **_photos(task)})
+    return render(
+        request,
+        "work/task_open.html",
+        {"task": task, "form": form, **_photos(task), **_steps(task)},
+    )
 
 
 def _closed_task(request, task):
@@ -206,8 +225,36 @@ def _closed_task(request, task):
     return render(
         request,
         "work/task_closed.html",
-        {"task": task, "form": form, "notes": notes, **_photos(task)},
+        {"task": task, "form": form, "notes": notes, **_photos(task), **_steps(task)},
     )
+
+
+def _steps(task):
+    steps = list(task.steps.all())
+    done = sum(step.done_at is not None for step in steps)
+    return {"steps": steps, "done_count": done, "left_count": len(steps) - done}
+
+
+@require_POST
+def step_set(request, pk):
+    step = get_object_or_404(TaskStep, pk=pk)
+    with transaction.atomic():
+        # Khoá việc trước, để không đánh dấu bước đúng lúc việc đang được chốt.
+        task = Task.objects.select_for_update().get(pk=step.task_id)
+        if task.is_closed:
+            messages.error(request, "Việc đã chốt nên không sửa được các bước")
+            return _finish(request, task.get_absolute_url())
+        step.refresh_from_db()
+        done = request.POST.get("xong") == "1"
+        if done != (step.done_at is not None):
+            step.done_at = timezone.now() if done else None
+            step.save()
+        if done and not task.is_started:
+            task.is_started = True
+            task.save()
+    if request.headers.get("HX-Request"):
+        return render(request, "work/steps.html", {"task": task, **_steps(task)})
+    return redirect(task)
 
 
 def _photos(task, error=""):

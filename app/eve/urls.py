@@ -4,6 +4,7 @@ from accounts import views as accounts
 from audit import views as audit
 from core import views as core
 from inventory import views as inventory
+from plans import views as plans
 from work import views as work
 
 urlpatterns = [
@@ -17,6 +18,7 @@ urlpatterns = [
     path("cong-viec", work.task_list, name="viec-danh-sach"),
     path("cong-viec/<int:pk>", work.task_detail, name="viec"),
     path("cong-viec/<int:pk>/anh", work.photo_add, name="anh-them"),
+    path("buoc/<int:pk>", work.step_set, name="buoc"),
     path("anh/<uuid:pk>", work.photo_file, name="anh"),
     path("anh/<uuid:pk>/xoa", work.photo_delete, name="anh-xoa"),
     path("them", core.more, name="them"),
@@ -34,6 +36,15 @@ urlpatterns = [
     path("dia-diem/them", inventory.site_edit, name="dia-diem-them"),
     path("dia-diem/<int:pk>/sua", inventory.site_edit, name="dia-diem-sua"),
     path("dia-diem/<int:pk>/xoa", inventory.site_delete, name="dia-diem-xoa"),
+    path("ke-hoach", plans.plan_list, name="ke-hoach"),
+    path("ke-hoach/them", plans.plan_edit, name="ke-hoach-them"),
+    path("ke-hoach/<int:pk>/sua", plans.plan_edit, name="ke-hoach-sua"),
+    path("ke-hoach/<int:pk>/trang-thai", plans.plan_toggle, name="ke-hoach-trang-thai"),
+    path("quy-trinh", plans.procedure_list, name="quy-trinh"),
+    path("quy-trinh/them", plans.procedure_edit, name="quy-trinh-them"),
+    path("quy-trinh/<int:pk>", plans.procedure_list, name="quy-trinh-xem"),
+    path("quy-trinh/<int:pk>/sua", plans.procedure_edit, name="quy-trinh-sua"),
+    path("quy-trinh/<int:pk>/trang-thai", plans.procedure_toggle, name="quy-trinh-trang-thai"),
     path("cai-dat", audit.settings_view, name="cai-dat"),
     path("cai-dat/mat-khau", accounts.password_view, name="doi-mat-khau"),
     path("cai-dat/ma-du-phong", accounts.backup_codes_view, name="ma-du-phong"),

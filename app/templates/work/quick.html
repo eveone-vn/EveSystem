@@ -1,11 +1,11 @@
 {% extends "app.html" %}{% load eve %}
-{% block heading_title %}Ghi nhanh việc{% endblock %}
-{% block heading %}Ghi nhanh việc{% endblock %}
+{% block heading_title %}{% if procedure %}Tạo việc{% else %}Ghi nhanh việc{% endif %}{% endblock %}
+{% block heading %}{% if procedure %}Tạo việc: {{ procedure.name }}{% else %}Ghi nhanh việc{% endif %}{% endblock %}
 {% block content %}
 <form class="card quick" method="post" enctype="multipart/form-data" novalidate
   hx-post="{{ request.get_full_path }}" hx-encoding="multipart/form-data" hx-target="#o-ghi-nhanh" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">{% csrf_token %}
   {% include "work/quick_fields.html" %}
   {% include "work/photo_input.html" with label="Chọn hoặc chụp ảnh" %}
-  <div class="buttons end"><a class="btn" href="{% if device %}{{ device.get_absolute_url }}{% else %}{% url 'viec-danh-sach' %}{% endif %}">Huỷ</a><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu việc</button></div>
+  <div class="buttons end"><a class="btn" href="{% if procedure %}{{ procedure.get_absolute_url }}{% elif device %}{{ device.get_absolute_url }}{% else %}{% url 'viec-danh-sach' %}{% endif %}">Huỷ</a><button class="btn btn-primary" type="submit">{% icon "check" %}{% if procedure %}Tạo việc{% else %}Lưu việc{% endif %}</button></div>
 </form>
 {% endblock %}

@@ -29,6 +29,40 @@ document.addEventListener("input", (event) => {
   box.querySelectorAll(".field-error").forEach((item) => item.remove());
 });
 
+// Soạn quy trình: thêm, xoá, đổi thứ tự bước bằng nút bấm.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-step]");
+  if (!button) return;
+  const list = document.getElementById("buoc-soan");
+  const row = button.closest(".step-row");
+  const place = (item) => [...list.children].indexOf(item) + 1;
+  let focus = button;
+  let said = "";
+  if (button.dataset.step === "them") {
+    if (list.children.length >= Number(list.dataset.max)) {
+      said = `Đã đủ ${list.dataset.max} bước`;
+    } else {
+      list.append(document.getElementById("buoc-mau").content.cloneNode(true));
+      focus = list.lastElementChild.querySelector("textarea");
+      said = `Đã thêm bước ${list.children.length}`;
+    }
+  } else if (button.dataset.step === "xoa") {
+    const near = row.nextElementSibling || row.previousElementSibling;
+    said = `Đã xoá bước ${place(row)}`;
+    if (near) focus = near.querySelector("textarea");
+    if (near) row.remove();
+    else row.querySelector("textarea").value = "";
+  } else {
+    const up = button.dataset.step === "len";
+    const other = up ? row.previousElementSibling : row.nextElementSibling;
+    if (other && up) other.before(row);
+    if (other && !up) other.after(row);
+    said = `Bước này đang ở vị trí ${place(row)}`;
+  }
+  document.getElementById("buoc-bao").textContent = said;
+  focus.focus();
+});
+
 // Lỗi khi gửi bằng HTMX: giữ nguyên nội dung đã nhập, báo lý do.
 function showSendError(text) {
   const box = document.getElementById("loi-gui");

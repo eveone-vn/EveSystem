@@ -1,0 +1,27 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if picked %}{{ chosen.name }}{% else %}Quy trình{% endif %}{% endblock %}
+{% block heading %}Quy trình{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'quy-trinh-them' %}">{% icon "plus" %}Thêm quy trình</a>{% endblock %}
+{% block content %}
+<div class="columns columns-side{% if picked %} picked{% endif %}">
+  <section class="card">
+    <h2>Mẫu quy trình: {{ procedures|length }}</h2>
+    <ul class="picker">{% for procedure in procedures %}
+      <li><a href="{{ procedure.get_absolute_url }}#chi-tiet"{% if procedure.pk == chosen.pk %} aria-current="true"{% endif %}><strong>{{ procedure.name }}</strong><span class="muted">{{ procedure.latest.steps|length }} bước, {{ procedure.latest.required_count }} bắt buộc. Dùng {{ procedure.used }} lần{% if not procedure.is_active %}. Đã ngừng dùng{% endif %}</span></a></li>{% endfor %}
+    </ul>
+  </section>
+  {% if chosen %}<section class="card" id="chi-tiet">
+    <div class="card-head"><h2>{{ chosen.name }}</h2><span class="chip">Bản {{ chosen.latest.number }}, {{ chosen.latest.created_at|date:"d/m/Y" }}</span></div>
+    {% if not chosen.is_active %}<div class="note">{% icon "warning" %}<span>Quy trình này đã ngừng dùng.</span></div>{% endif %}
+    {% include "plans/step_items.html" with steps=chosen.latest.steps %}
+    <div class="buttons">
+      {% if chosen.is_active %}<a class="btn btn-primary" href="{% url 'ghi-nhanh' %}?quy-trinh={{ chosen.pk }}">Tạo việc từ mẫu này</a>{% endif %}
+      <a class="btn" href="{% url 'quy-trinh-sua' chosen.pk %}">Sửa quy trình</a>
+      <form method="post" action="{% url 'quy-trinh-trang-thai' chosen.pk %}">{% csrf_token %}<input type="hidden" name="dang-dung" value="{% if chosen.is_active %}0{% else %}1{% endif %}"><button class="btn" type="submit">{% if chosen.is_active %}Ngừng dùng{% else %}Dùng trở lại{% endif %}</button></form>
+    </div>
+    {% if older %}<details class="more"><summary>Các bản trước: {{ older|length }}</summary>{% for version in older %}
+      <h3>Bản {{ version.number }}, {{ version.created_at|date:"d/m/Y" }}, {% if version.author %}{{ version.author.get_username }}{% else %}mẫu có sẵn{% endif %}</h3>
+      {% include "plans/step_items.html" with steps=version.steps %}{% endfor %}</details>{% endif %}
+  </section>{% endif %}
+</div>
+{% endblock %}
