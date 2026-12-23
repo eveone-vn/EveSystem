@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng EveSystem v0.1
+# Hướng dẫn sử dụng EveSystem v0.1.0
 
 Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận hành](cai-dat-van-hanh.md).
 
@@ -50,7 +50,7 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Mỗi lần nhập tối đa 5 MB, 1.000 dòng. Chỉ nhận file `.xlsx`.
 - Trùng tên với thiết bị đã có thì báo lỗi, trừ khi chọn **Cập nhật thiết bị đã có cùng tên**. Ô để trống thì giữ thông tin cũ.
 - Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
-- Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.3.
+- Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.1.2.
 
 ## Quy trình, kế hoạch định kỳ
 

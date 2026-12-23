@@ -1,7 +1,7 @@
 name: Kiểm tra
 on:
   push:
-    branches: [main, v0.1, "feature/**"]
+    branches: [main, v0.1, "dev/**", "feature/**"]
   schedule:
     # Thứ Hai hằng tuần, để biết khi thư viện đang dùng có lỗ hổng mới.
     - cron: "0 1 * * 1"

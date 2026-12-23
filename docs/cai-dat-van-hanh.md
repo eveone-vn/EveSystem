@@ -1,4 +1,4 @@
-# Cài đặt, vận hành EveSystem v0.1
+# Cài đặt, vận hành EveSystem v0.1.0
 
 Mọi lệnh chạy trên VM, trong thư mục EveSystem. Tài khoản không thuộc nhóm `docker` thì thêm `sudo` trước `docker`, trước `scripts/khoi-phuc.sh`.
 

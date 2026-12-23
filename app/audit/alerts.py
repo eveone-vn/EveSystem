@@ -1,4 +1,4 @@
-"""Cảnh báo có người thử đăng nhập, hiện trên trang Hôm nay. Gửi ra Zalo, Telegram làm ở v0.2."""
+"""Cảnh báo có người thử đăng nhập, hiện trên trang Hôm nay. Gửi ra Zalo, Telegram làm ở v0.1.1."""
 
 from django.db.models import Count, Q
 

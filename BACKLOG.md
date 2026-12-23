@@ -1,0 +1,74 @@
+# Backlog EveSystem
+
+Lập ngày 23/12/2026, sau khi nghiệm thu v0.1.0. Trạng thái từng việc xem ở [Bảng tiến độ](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ).
+
+Thứ tự do BA đề xuất. Phiên bản nào bắt đầu thì chốt lại phạm vi, thứ tự của phiên bản đó cùng anh Trung ở bước chốt yêu cầu.
+
+Mức ưu tiên:
+
+- **P1**: thiếu thì phiên bản không dùng được.
+- **P2**: nên có trong phiên bản.
+- **P3**: để sau được nếu thiếu thời gian.
+
+## v0.1.1 Giám sát, cảnh báo
+
+| STT | Mức | Việc | Vì sao xếp ở đây |
+| --- | --- | --- | --- |
+| 1 | P1 | Thu số liệu thiết bị bằng Prometheus, chỉ đọc | Mọi biểu đồ, cảnh báo đều cần số liệu này |
+| 2 | P1 | Cảnh báo tự động, gộp tin trùng, phân mức độ | Mục tiêu chính của phiên bản |
+| 3 | P1 | Gửi cảnh báo qua Zalo Bot hoặc Telegram, kèm email | Cảnh báo chỉ có ích khi tới được điện thoại |
+| 4 | P1 | Báo khi chính EveSystem ngừng chạy | Hệ thống giám sát bị dừng thì mọi cảnh báo khác đều mất |
+| 5 | P1 | Dashboard đổi được vị trí, kích thước biểu đồ | Anh Trung yêu cầu từ đầu |
+| 6 | P2 | Cửa sổ bảo trì | Tránh tin báo giả khi đang bảo trì có kế hoạch |
+| 7 | P2 | Theo dõi kết quả backup | Phát hiện sớm job lỗi của Active Backup for Business, Veeam |
+| 8 | P2 | Cảnh báo khi đăng nhập sai nhiều lần | Dùng lại kênh gửi ở việc số 3 |
+| 9 | P2 | Tìm kiếm không dấu | Nhỏ, độc lập, giúp tra cứu nhanh hơn |
+| 10 | P3 | Tự gửi báo cáo tháng qua email | Đang tải được báo cáo bằng tay |
+| 11 | P3 | Dự báo dung lượng ổ đĩa, datastore | Cần vài tuần số liệu mới dự báo được |
+
+## v0.1.2 Sơ đồ, kết nối nhanh
+
+| STT | Mức | Việc | Vì sao xếp ở đây |
+| --- | --- | --- | --- |
+| 1 | P1 | Kho mật khẩu thiết bị OpenBao | Phải có trước khi kết nối, sao lưu cấu hình |
+| 2 | P1 | Kết nối nhanh SSH, RDP qua trình duyệt | Mục tiêu chính của phiên bản |
+| 3 | P1 | Sơ đồ mạng, máy chủ, bảo mật | Mục tiêu chính của phiên bản |
+| 4 | P1 | Ticket kèm SLA | Nằm trong mục tiêu ban đầu của dự án |
+| 5 | P2 | Sao lưu cấu hình thiết bị, so sánh khác biệt | Cần kho mật khẩu ở việc số 1 |
+| 6 | P2 | Quản lý thay đổi | Dùng bản sao lưu ở việc số 5 để rollback |
+| 7 | P2 | Quản lý IP, VLAN | Tránh trùng IP, bổ sung thông tin cho sơ đồ |
+| 8 | P3 | Mã QR dán trên thiết bị | Tiện lợi, không chặn việc khác |
+| 9 | P3 | Kho vật tư, bàn giao thiết bị | Tiện lợi, không chặn việc khác |
+
+## v0.1.3 Tự động hoá, bảo mật
+
+| STT | Mức | Việc | Vì sao xếp ở đây |
+| --- | --- | --- | --- |
+| 1 | P1 | Chạy lệnh theo đề xuất, theo kịch bản đã phê duyệt, có nút dừng khẩn cấp | Mục tiêu chính, rủi ro cao nhất nên cần nhiều thời gian kiểm thử |
+| 2 | P1 | Quét lỗ hổng, kiểm tra cấu hình trong dải mạng đã khai báo | Mục tiêu chính của phiên bản |
+| 3 | P1 | Trợ lý AI, che thông tin nhạy cảm | Đề xuất lệnh cho việc số 1 |
+| 4 | P2 | Theo dõi bản vá, firmware, ngày hết hỗ trợ | Bổ sung cho kết quả quét |
+| 5 | P2 | Kiểm tra sức khoẻ Active Directory | Độc lập với các việc khác |
+| 6 | P3 | Nhật ký tập trung với Graylog | Chỉ làm khi máy đủ RAM |
+
+## v0.1.4 Nghiệm thu tổng thể
+
+1. Kiểm thử lại toàn bộ chức năng.
+2. Kiểm thử bảo mật tổng thể.
+3. Khôi phục EveSystem từ backup trên máy mới.
+4. Hoàn thiện tài liệu, chuyển sang hệ thống thật.
+
+## Bảo trì, theo dõi định kỳ
+
+| Hạn | Việc |
+| --- | --- |
+| Khi có bản 13.1.0 | Nâng Pillow, bỏ dòng bỏ qua CVE-2026-137940 trong `scripts/kiem-tra.sh` |
+| Trước 31/03/2027 | Nâng Caddy, restic lên bản đã vá, rà lại `.trivyignore.yaml` |
+| Khi nâng gói GitHub | Bật khoá bảo vệ nhánh `main` (SEC-03) |
+| Khi chạy trên hệ thống thật | Chuyển kho backup sang Synology, đổi VM sang mạng Bridged |
+| Khi VM có dữ liệu thật | Thử khôi phục lại, đối chiếu ảnh đính kèm |
+
+## Chưa xếp phiên bản
+
+- Theo dõi Microsoft 365, Entra ID.
+- Grafana, chỉ cài khi cần phân tích số liệu sâu.
