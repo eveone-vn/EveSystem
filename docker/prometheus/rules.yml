@@ -1,0 +1,153 @@
+# Đổi số liệu của từng hãng về một bộ tên chung eve:*, mỗi thiết bị một nhãn device.
+# Biểu đồ, cảnh báo chỉ dùng tên chung nên thêm hãng mới chỉ phải sửa file này, snmp.yml.
+# Số liệu lấy 5 phút một lần phải đọc bằng last_over_time, vì Prometheus chỉ tự nhớ 5 phút.
+# Có cả agent lẫn SNMP dự phòng thì ưu tiên agent, agent ngừng gửi thì tự chuyển sang SNMP.
+groups:
+  - name: chung
+    interval: 60s
+    rules:
+      - record: eve:uptime:seconds
+        expr: |
+          max by (device) (time() - windows_system_boot_time_timestamp)
+          or max by (device) (fgSysUpTime > 0) / 100
+          or max by (device) (hrSystemUptime) / 100
+          or max by (device) (sysUpTime) / 100
+
+      - record: eve:cpu:percent
+        expr: |
+          100 * (1 - avg by (device) (rate(windows_cpu_time_seconds_total{mode="idle"}[3m])))
+          or max by (device) (fgSysCpuUsage)
+          or avg by (device) (hrProcessorLoad)
+
+      - record: eve:ram:percent
+        expr: |
+          100 * (1 - max by (device) (windows_memory_available_bytes) / max by (device) (windows_memory_physical_total_bytes))
+          or max by (device) (fgSysMemUsage)
+          or 100 * (1 - max by (device) (memAvailReal + memBuffer + memCached) / max by (device) (memTotalReal))
+          or 100 * max by (device) (last_over_time(hrStorageUsed{hrStorageType="1.3.6.1.2.1.25.2.1.2"}[12m]))
+            / max by (device) (last_over_time(hrStorageSize{hrStorageType="1.3.6.1.2.1.25.2.1.2"}[12m]))
+
+      # Loại 4 là ổ đĩa, 10 là ổ mạng (datastore NFS). Tên "C:\ Label:... Serial Number..." rút còn "C:",
+      # "/vmfs/volumes/<tên>" rút còn tên.
+      - record: eve:disk:size_bytes
+        expr: |
+          max by (device, disk) (label_replace(windows_logical_disk_size_bytes{volume=~"[A-Z]:.*"}, "disk", "$1", "volume", "(.*)"))
+          or max by (device, disk) (label_replace(last_over_time(raidTotalSize{raidName=~"Volume.*"}[12m]), "disk", "$1", "raidName", "(.*)"))
+          or max by (device, disk) (
+            label_replace(label_replace(
+              last_over_time(hrStorageSize{hrStorageType=~"1.3.6.1.2.1.25.2.1.(4|10)"}[12m])
+                * last_over_time(hrStorageAllocationUnits[12m]),
+              "disk", "$1", "hrStorageDescr", "(.*)"),
+              "disk", "$1$2", "hrStorageDescr", "(?:([A-Z]:).*|/vmfs/volumes/(.*))") > 0
+          ) unless on (device) windows_logical_disk_size_bytes
+
+      - record: eve:disk:used_bytes
+        expr: |
+          max by (device, disk) (label_replace(windows_logical_disk_size_bytes{volume=~"[A-Z]:.*"} - windows_logical_disk_free_bytes, "disk", "$1", "volume", "(.*)"))
+          or max by (device, disk) (label_replace(
+            last_over_time(raidTotalSize{raidName=~"Volume.*"}[12m]) - last_over_time(raidFreeSize[12m]),
+            "disk", "$1", "raidName", "(.*)"))
+          or max by (device, disk) (
+            label_replace(label_replace(
+              last_over_time(hrStorageUsed{hrStorageType=~"1.3.6.1.2.1.25.2.1.(4|10)"}[12m])
+                * last_over_time(hrStorageAllocationUnits[12m]),
+              "disk", "$1", "hrStorageDescr", "(.*)"),
+              "disk", "$1$2", "hrStorageDescr", "(?:([A-Z]:).*|/vmfs/volumes/(.*))")
+          ) unless on (device) windows_logical_disk_size_bytes
+
+      - record: eve:disk:percent
+        expr: 100 * eve:disk:used_bytes / (eve:disk:size_bytes > 0)
+
+      - record: eve:temperature:celsius
+        expr: |
+          max by (device, name) (label_replace(mtxrGaugeValue{mtxrGaugeUnit="1"}, "name", "$1", "mtxrGaugeName", "(.*)"))
+          or max by (device, name) (label_replace(mtxrHlTemperature / 10, "name", "temperature", "", "")) unless on (device) mtxrGaugeValue{mtxrGaugeUnit="1"}
+          or max by (device, name) (label_replace(mtxrHlProcessorTemperature / 10, "name", "cpu-temperature", "", "")) unless on (device) mtxrGaugeValue{mtxrGaugeUnit="1"}
+          or max by (device, name) (label_replace(fgHwSensorEntValue{fgHwSensorEntName=~"(?i).*temp.*"} > 0, "name", "$1", "fgHwSensorEntName", "(.*?)\\s*"))
+          or max by (device, name) (label_replace(temperature, "name", "NAS", "", ""))
+          or max by (device, name) (label_replace(last_over_time(diskTemperature[12m]) > 0, "name", "$1", "diskID", "(.*)"))
+
+      # Tình trạng phần cứng: 0 bình thường, 1 cần để ý, 2 hỏng. Nhãn part là loại bộ phận.
+      - record: eve:hardware:state
+        labels: {part: disk}
+        expr: |
+          max by (device, name) (label_replace(
+            2 * (last_over_time(diskStatus[12m]) >= bool 4), "name", "$1", "diskID", "(.*)"))
+          or max by (device, name) (label_replace(last_over_time(diskStatus[12m]) * 0, "name", "$1", "diskID", "(.*)"))
+      - record: eve:hardware:state
+        labels: {part: disk-health}
+        expr: |
+          max by (device, name) (label_replace(
+            (last_over_time(diskHealthStatus[12m]) == bool 2) + 2 * (last_over_time(diskHealthStatus[12m]) >= bool 3),
+            "name", "$1", "diskID", "(.*)"))
+      - record: eve:hardware:state
+        labels: {part: raid}
+        expr: |
+          max by (device, name) (label_replace(
+            2 * (last_over_time(raidStatus[12m]) >= bool 11), "name", "$1", "raidName", "(.*)"))
+      - record: eve:hardware:state
+        labels: {part: system}
+        expr: |
+          max by (device, name) (label_replace(2 * (systemStatus == bool 2), "name", "NAS", "", ""))
+      - record: eve:hardware:state
+        labels: {part: power}
+        expr: |
+          max by (device, name) (label_replace(2 * (powerStatus == bool 2), "name", "NAS", "", ""))
+          or max by (device, name) (label_replace(mtxrGaugeValue{mtxrGaugeUnit="6", mtxrGaugeName=~"psu.*"} == bool 1, "name", "$1", "mtxrGaugeName", "(.*)-state"))
+      - record: eve:hardware:state
+        labels: {part: fan}
+        expr: |
+          max by (device, name) (label_replace(systemFanStatus == bool 2, "name", "NAS", "", ""))
+          or max by (device, name) (label_replace(cpuFanStatus == bool 2, "name", "CPU", "", ""))
+          or max by (device, name) (label_replace(mtxrGaugeValue{mtxrGaugeUnit="6", mtxrGaugeName=~"fan.*"} == bool 1, "name", "$1", "mtxrGaugeName", "(.*)-state"))
+      - record: eve:hardware:state
+        labels: {part: sensor}
+        expr: |
+          max by (device, name) (label_replace(fgHwSensorEntAlarmStatus, "name", "$1", "fgHwSensorEntName", "(.*?)\\s*"))
+      - record: eve:hardware:state
+        labels: {part: ha}
+        expr: |
+          max by (device, name) (label_replace(fgHaStatsSyncStatus == bool 0, "name", "$1", "fgHaStatsHostname", "(.*)"))
+            and on (device) fgHaSystemMode > 1
+
+      - record: eve:port:up
+        expr: |
+          max by (device, port) (label_replace(ifOperStatus == bool 1, "port", "$1", "ifName", "(.*)"))
+      - record: eve:port:in_bps
+        expr: |
+          sum by (device, port) (label_replace(8 * rate(windows_net_bytes_received_total[3m]), "port", "$1", "nic", "(.*)"))
+          or sum by (device, port) (label_replace(8 * rate(ifHCInOctets[3m]), "port", "$1", "ifName", "(.*)")) unless on (device) windows_net_bytes_received_total
+      - record: eve:port:out_bps
+        expr: |
+          sum by (device, port) (label_replace(8 * rate(windows_net_bytes_sent_total[3m]), "port", "$1", "nic", "(.*)"))
+          or sum by (device, port) (label_replace(8 * rate(ifHCOutOctets[3m]), "port", "$1", "ifName", "(.*)")) unless on (device) windows_net_bytes_received_total
+      - record: eve:port:speed_bps
+        expr: |
+          max by (device, port) (label_replace(8 * windows_net_current_bandwidth_bytes, "port", "$1", "nic", "(.*)"))
+          or max by (device, port) (label_replace(1e6 * ifHighSpeed, "port", "$1", "ifName", "(.*)")) unless on (device) windows_net_bytes_received_total
+      - record: eve:port:errors_per_second
+        expr: |
+          sum by (device, port) (label_replace(rate(windows_net_packets_received_errors_total[5m]) + rate(windows_net_packets_outbound_errors_total[5m]), "port", "$1", "nic", "(.*)"))
+          or sum by (device, port) (label_replace(rate(ifInErrors[5m]) + rate(ifOutErrors[5m]), "port", "$1", "ifName", "(.*)")) unless on (device) windows_net_bytes_received_total
+
+      - record: eve:vpn:up
+        expr: |
+          max by (device, name) (label_join(fgVpnTunEntStatus == bool 2, "name", " / ", "fgVpnTunEntPhase1Name", "fgVpnTunEntPhase2Name"))
+      - record: eve:sessions:count
+        expr: max by (device) (fgSysSesCount)
+
+      # Dịch vụ đặt tự chạy nhưng đang dừng. Bỏ các dịch vụ Windows tự dừng khi xong việc.
+      - record: eve:service:stopped
+        expr: |
+          max by (device, name) (label_replace(
+            windows_service_start_mode{start_mode="auto", service!~"(?i)(edgeupdate|gupdate|googleupdater.*|sppsvc|mapsbroker|remoteregistry|trustedinstaller|wbiosrvc|cdpsvc|shellhwdetection|clr_optimization.*|dbupdate|brokerinfrastructure|gpsvc|tiledatamodelsvc|wuauserv|bits)"} == 1
+            unless on (device, service) windows_service_state{state="running"} == 1,
+            "name", "$1", "service", "(.*)"))
+
+      - record: eve:version:info
+        expr: |
+          max by (device, version) (label_replace(windows_os_info, "version", "$1", "product", "(.*)"))
+          or max by (device, version) (label_replace(fgSysVersion, "version", "$1", "fgSysVersion", "(.*)"))
+          or max by (device, version) (label_replace(mtxrLicVersion, "version", "RouterOS $1", "mtxrLicVersion", "(.*)"))
+          or max by (device, version) (label_replace(dsmVersion, "version", "$1", "dsmVersion", "(.*)"))
+          or max by (device, version) (label_replace(vmwProdVersion, "version", "ESXi $1", "vmwProdVersion", "(.*)"))

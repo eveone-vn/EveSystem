@@ -34,7 +34,8 @@
   <div class="card-head"><h2>Giám sát</h2>{% if monitor.is_on %}<span class="chip chip-primary">Đang giám sát</span>{% endif %}</div>
   {% if not device.is_active %}<p>Thiết bị ngừng dùng thì không giám sát.</p>
   {% elif monitor.is_on %}<ul class="rows signs">
-    <li class="sign-ok">{% icon "check" %}<span class="grow">{{ monitor.get_method_display }}{% if monitor.account %}, bộ {{ monitor.account.name }}{% endif %}</span></li>
+    <li class="sign-ok">{% icon "check" %}<span class="grow">{{ monitor.get_profile_display }}, {{ monitor.get_method_display }}{% if monitor.account %}, bộ {{ monitor.account.name }}{% endif %}</span></li>
+    {% if agent_problem %}<li class="sign-bad">{% icon "warning" %}<span class="grow">{{ agent_problem }}</span></li>{% endif %}
     {% if monitor.is_gateway %}<li class="sign-ok">{% icon "check" %}<span class="grow">Thiết bị cửa ngõ của {{ device.site.name }}</span></li>{% endif %}
     {% if not device.mgmt_ip %}<li class="sign-bad">{% icon "warning" %}<span class="grow">Chưa có IP quản trị nên chưa thu được số liệu</span></li>{% endif %}
   </ul>

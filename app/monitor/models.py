@@ -9,6 +9,8 @@ from accounts.seal import SealBroken, seal, unseal
 from audit.tracking import audited
 from inventory.models import Device
 
+from .profiles import WITH_AGENT, Profile
+
 SNMP_KEY = "eve.snmp-key"
 
 
@@ -111,6 +113,7 @@ class Monitor(models.Model):
     """Khai báo giám sát của một thiết bị."""
 
     class Method(models.TextChoices):
+        AGENT = "agent", "Agent"
         SNMP3 = "snmp3", "SNMPv3"
         SNMP2 = "snmp2", "SNMP v2c"
         PING = "ping", "Chỉ kiểm tra kết nối"
@@ -119,6 +122,9 @@ class Monitor(models.Model):
         Device, verbose_name="thiết bị", on_delete=models.CASCADE, related_name="monitor"
     )
     is_on = models.BooleanField("đang giám sát", default=True)
+    profile = models.CharField(
+        "loại số liệu", max_length=20, choices=Profile.choices, default=Profile.OTHER
+    )
     method = models.CharField(
         "cách lấy số liệu", max_length=10, choices=Method.choices, default=Method.PING
     )
@@ -137,6 +143,42 @@ class Monitor(models.Model):
     class Meta:
         verbose_name = "giám sát"
         verbose_name_plural = "giám sát"
+
+    def __str__(self):
+        return self.device.name
+
+    @property
+    def uses_agent(self):
+        return self.method == self.Method.AGENT and self.profile in WITH_AGENT
+
+
+class AgentAuthority(models.Model):
+    """Nơi cấp chứng chỉ cho agent, chỉ có một dòng. Khoá riêng lưu dạng đã mã hoá."""
+
+    certificate = models.TextField()
+    sealed_key = models.TextField()
+    client_certificate = models.TextField()
+    sealed_client_key = models.TextField()
+    created_at = models.DateTimeField()
+
+    def __str__(self):
+        return "Nơi cấp chứng chỉ cho agent"
+
+
+@audited()
+class AgentCertificate(models.Model):
+    """Lần gần nhất tải bộ cài agent của một máy."""
+
+    device = models.OneToOneField(
+        Device, verbose_name="thiết bị", on_delete=models.CASCADE, related_name="agent_certificate"
+    )
+    address = models.GenericIPAddressField("IP trong chứng chỉ")
+    issued_at = models.DateTimeField("ngày tải bộ cài")
+    expires_on = models.DateField("hết hạn")
+
+    class Meta:
+        verbose_name = "bộ cài agent"
+        verbose_name_plural = "bộ cài agent"
 
     def __str__(self):
         return self.device.name

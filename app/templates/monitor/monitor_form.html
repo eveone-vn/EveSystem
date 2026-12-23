@@ -7,14 +7,23 @@
 <section class="card">
   <h2>Cách lấy số liệu</h2>
   <p class="muted">{{ device.vendor }} {{ device.model }}{% if device.vendor or device.model %}, {% endif %}{{ device.site.name }}, IP quản trị {{ device.mgmt_ip }}</p>
+  {% include "parts/field.html" with field=form.profile %}
   <fieldset class="choices">
     <legend>Chọn một cách</legend>
-    {% for radio, help in form.methods %}<label class="choice option">{{ radio.tag }}<span><strong>{{ radio.choice_label }}</strong><span class="muted block">{{ help }}</span></span></label>{% endfor %}
+    {% for radio, help in form.methods %}<label class="choice option{% if radio.data.value == "agent" %} for-agent{% endif %}">{{ radio.tag }}<span><strong>{{ radio.choice_label }}</strong><span class="muted block">{{ help }}</span></span></label>{% endfor %}
     {% for error in form.method.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
   </fieldset>
   <div class="only-snmp3">{% include "parts/field.html" with field=form.account3 %}</div>
   <div class="only-snmp2">{% include "parts/field.html" with field=form.account2 %}</div>
+  <div class="only-agent">{% include "parts/field.html" with field=form.spare %}</div>
   <a class="btn only-snmp" href="{% url 'snmp-them' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Thêm bộ mật khẩu mới</a>
+</section>
+<section class="card only-agent">
+  <h2>Cài agent trên máy chủ</h2>
+  {% if agent_problem and form.instance.uses_agent %}<div class="note note-warning">{% icon "warning" %}<span>{{ agent_problem }}</span></div>{% endif %}
+  <p>Tải bộ cài, chép vào {{ device.name }}, chạy <strong>cai-dat.ps1</strong> bằng quyền Administrator. Cách làm nằm trong file HUONG-DAN.txt. Không phải khởi động lại máy chủ.</p>
+  {% include "parts/field.html" with field=agent_form.eve_ip %}
+  <button class="btn" type="submit" formaction="{% url 'giam-sat-bo-cai' device.pk %}">{% icon "download" %}Tải bộ cài</button>
 </section>
 <section class="card try">
   <h2>Thử kết nối</h2>

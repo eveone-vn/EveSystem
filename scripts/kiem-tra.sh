@@ -26,7 +26,7 @@ viet_code() {
 
 kiem_thu() {
   for _ in $(seq 60); do docker exec "$NET-db" pg_isready -q -h 127.0.0.1 && break; sleep 0.5; done
-  docker run --rm --network "$NET" --tmpfs /srv/static:mode=1777 \
+  docker run --rm --network "$NET" --tmpfs /srv/static:mode=1777 -v "$PWD/docker:/docker:ro" \
     -e DJANGO_SECRET_KEY="$(openssl rand -hex 32)" -e EVE_HOST=eve.internal \
     -e DB_HOST="$NET-db" -e DB_NAME=postgres -e DB_USER=postgres -e DB_PASSWORD=chi-de-thu \
     "$IMAGE" sh -c 'python manage.py makemigrations --check --dry-run && python manage.py check --deploy --fail-level WARNING \

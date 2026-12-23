@@ -271,3 +271,13 @@ document.addEventListener("htmx:beforeRequest", (event) => {
   label.textContent = elt.dataset.busy;
   elt.addEventListener("htmx:afterRequest", () => (label.textContent = before), { once: true });
 });
+
+// Đổi sang loại thiết bị không có agent thì chuyển sang SNMPv3, không để lựa chọn bị ẩn.
+document.addEventListener("change", (event) => {
+  const form = event.target.closest(".monitor-form");
+  if (!form || event.target.name !== "profile") return;
+  const picked = form.querySelector("[name=method]:checked");
+  if (picked && !picked.closest("label").checkVisibility()) {
+    form.querySelector("[name=method][value=snmp3]").checked = true;
+  }
+});

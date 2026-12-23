@@ -71,6 +71,33 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Đổi mật khẩu SNMP: đổi trên thiết bị trước, sau đó vào **Cài đặt**, **Mật khẩu SNMP** sửa bộ tương ứng.
 - Quên mật khẩu: Super Admin bấm **Xem** ở bộ đó, nhập lại mật khẩu đăng nhập kèm mã MFA. Mật khẩu hiện 30 giây, lần xem nằm trong nhật ký kiểm toán.
 
+### Loại thiết bị, số liệu đọc được
+
+Chọn đúng **Loại thiết bị** để EveSystem biết phải hỏi gì. Chọn **Loại khác** thì chỉ có kết nối, thời gian chạy, cổng mạng.
+
+| Loại | Số liệu | Bật ở đâu |
+| --- | --- | --- |
+| MikroTik | CPU, RAM, ổ đĩa, nhiệt độ, nguồn, quạt, từng cổng | Winbox: **IP**, **SNMP** |
+| FortiGate | CPU, RAM, số phiên, VPN IPsec, đồng bộ HA, cảm biến, từng cổng | **System**, **SNMP**; cổng quản trị phải bật **SNMP** trong Administrative Access |
+| Windows Server | CPU, RAM, ổ đĩa, card mạng, dịch vụ tự chạy đang dừng | Bộ cài agent, xem bên dưới |
+| VMware ESXi | CPU, RAM, datastore, card mạng | Bật SNMP bằng `esxcli system snmp set` |
+| Synology | CPU, RAM, nhiệt độ, volume, RAID, từng ổ đĩa, nguồn, quạt | **Control Panel**, **Terminal & SNMP**, thẻ **SNMP** |
+
+- Datastore VMFS của ESXi hiện bằng mã UUID vì SNMP của ESXi không trả về tên. Xem mã trong vSphere Client, mục **Storage**, cột **Location**.
+- Số liệu của 5 loại trên đã thử với thiết bị giả lập, chưa kiểm chứng trên thiết bị thật.
+
+### Cài agent trên Windows Server
+
+Nên dùng agent vì dịch vụ SNMP của Windows chỉ có SNMP v2c, không mã hoá, không báo dịch vụ đang dừng.
+
+1. Mở máy chủ trong EveSystem, bấm **Bật giám sát**, chọn loại **Windows Server**, cách lấy số liệu **Agent**.
+2. Điền IP mà máy chủ sẽ thấy khi EveSystem kết nối tới, bấm **Tải bộ cài**.
+3. Chép file zip sang máy chủ, làm theo file `HUONG-DAN.txt` bên trong. Không phải khởi động lại máy chủ.
+4. Quay lại EveSystem, bấm **Thử kết nối**, đạt thì bấm **Lưu, bật giám sát**.
+
+- VM chạy EveSystem đang dùng mạng **NAT** của VMware Workstation thì máy chủ thấy IP của máy tính Windows chạy VMware, không thấy IP của VM. Điền IP của máy tính đó.
+- Mỗi bộ cài chỉ dùng cho một máy, có khoá riêng bên trong. Cài xong thì xoá file zip.
+
 ## Quy trình, kế hoạch định kỳ
 
 1. Vào **Quy trình** để xem 5 mẫu có sẵn, sửa cho đúng công ty hoặc thêm mẫu mới. Bấm **Tạo việc từ mẫu này** khi cần làm ngay, ví dụ nhân viên nghỉ việc.

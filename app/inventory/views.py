@@ -12,6 +12,7 @@ from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, id_param, query_without_page, text_param
 from expiry.items import of_device
+from monitor import agent
 from monitor.models import Monitor
 
 from . import excel
@@ -60,6 +61,7 @@ def device_list(request):
 def device_detail(request, pk):
     device = get_object_or_404(Device.objects.select_related("site"), pk=pk)
     history = device.tasks.with_day().kept().order_by("-day", "-id")
+    monitor = Monitor.objects.select_related("account").filter(device=device).first()
     return render(
         request,
         "inventory/device_detail.html",
@@ -69,7 +71,8 @@ def device_detail(request, pk):
             "history_count": history.count(),
             "plans": device.plans.filter(is_active=True) if device.is_active else [],
             "expiries": of_device(device),
-            "monitor": Monitor.objects.select_related("account").filter(device=device).first(),
+            "monitor": monitor,
+            "agent_problem": agent.problem(device) if monitor and monitor.uses_agent else "",
         },
     )
 
