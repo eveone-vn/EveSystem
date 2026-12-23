@@ -3,7 +3,7 @@
 Cập nhật: 23/12/2026
 
 - Phiên bản đang làm: v0.1
-- Giai đoạn hiện tại: Viết code (Developer)
+- Giai đoạn hiện tại: Viết code xong 8 trên 8 phần, chờ anh Trung duyệt sang QA
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -23,16 +23,18 @@ Cập nhật: 23/12/2026
 - Phần 6 trên 8: ngày hết hạn, gia hạn, trang Hôm nay (F08).
 - Phần 7 trên 8: báo cáo tháng có lọc địa điểm, tải PDF, Excel (F11).
 - Phần 8 trên 8: khôi phục, thử khôi phục, trạng thái backup, chọn giao diện, tài liệu hướng dẫn (F13).
+- EveSystem đã chạy trên VM bằng bản gồm phần 1 tới 6, có bản backup đầu tiên, nhật ký ghi đúng IP khi VMware dùng NAT.
 
 ## Đang chờ anh Trung
 
-- Cài EveSystem lên VM, làm ở luồng riêng. VM đã có snapshot, đã cài Docker.
+- Duyệt chuyển sang giai đoạn QA.
+- Trên VM, làm ở luồng riêng: cất `RESTIC_PASSWORD` ngoài VM, cài chứng chỉ vào Windows, thử khởi động lại VM.
 
 ## Bước tiếp theo
 
 1. QA kiểm thử chức năng v0.1, sau đó Security rà soát theo OWASP Top 10.
-2. Chạy thử các phần đã xong trên VM sau khi có Deploy key.
-3. Trên VM thật: kiểm tra nhật ký ghi đúng IP của máy tính, điện thoại trong LAN, đưa kho backup ra ổ khác qua Shared Folders.
+2. Cập nhật VM lên bản đủ 8 phần, làm theo mục Cập nhật phiên bản trong `docs/cai-dat-van-hanh.md`.
+3. Trên VM: thử khôi phục, đưa kho backup ra ổ khác qua Shared Folders, kiểm tra lại IP trong nhật ký khi chuyển VMware sang Bridged.
 
 ## Cần theo dõi
 
@@ -41,4 +43,4 @@ Cập nhật: 23/12/2026
 
 ## Lỗi còn mở
 
-Chưa có. QA, Security chưa kiểm thử, sẽ làm sau khi xong 8 phần code.
+Chưa có. QA, Security chưa kiểm thử, sẽ làm sau khi anh Trung duyệt.
