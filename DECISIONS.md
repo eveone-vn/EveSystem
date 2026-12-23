@@ -35,6 +35,10 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | v0.1.3: EveSystem đăng nhập ChatGPT giống EveBrain, bằng mã ứng dụng của Codex. Phần này tách riêng, có chỗ nhập API key để dự phòng | Anh Trung chọn trên thẻ quyết định, muốn dùng gói đang có. Đã biết đây không phải cách chính thức, OpenAI có thể chặn bất cứ lúc nào |
 | 24/12/2026 | v0.1.3: mục Kết nối thiết bị có gợi ý [tài khoản DC quyền vừa đủ](docs/tai-khoan-dc.md), không dùng Domain Admins | Anh Trung yêu cầu ghi lại khuyến nghị vào ứng dụng, tài liệu hướng dẫn |
 | 24/12/2026 | Chốt [yêu cầu v0.1.3](https://claude.ai/artifact/XBGUf19i2kaavWKhUXYXSS) gồm 25 chức năng, F401 tới F425. Anh sẽ thêm 2 tính năng nữa vào v0.1.3, chưa nêu nội dung | Anh Trung nhắn "Ok, Chốt". Chưa viết code nên thêm lúc này chỉ phải sửa yêu cầu, kế hoạch, màn hình |
+| 24/12/2026 | v0.1.3 thêm Second Brain (F426), Trò chuyện (F427, thay F422), tổng 26 chức năng. Viết mới trong EveSystem, chỉ tham khảo mã nguồn EveBrain, không kết nối hai hệ thống | Anh Trung chọn trên [trang 7 câu hỏi](https://claude.ai/artifact/5voK2UHKeViiQzi1ihJ2Cg), ghi rõ đây là hai dự án độc lập |
+| 24/12/2026 | Trợ lý làm ngay việc nhỏ có Hoàn tác, tự chạy lệnh chỉ xem khi phiên cấp quyền đang mở. Lệnh thay đổi luôn chờ anh duyệt | Anh Trung chọn. Thay nguyên tắc cũ "AI không tự chạy lệnh" |
+| 24/12/2026 | Dữ liệu gốc xoá định kỳ thì trang trong Second Brain mất theo. Trò chuyện xoá sau 12 tháng, trừ cuộc đã ghim | Anh Trung chọn |
+| 24/12/2026 | Làm trước các phần v0.1.3 không cần v0.1.2, để trên nhánh riêng, chưa gộp | Anh Trung nhắn "Công việc còn lại tự chủ động làm, sang mai anh kiểm tra sau". Kế hoạch v0.1.3 vẫn chờ anh duyệt, anh đổi ý thì chỉ sửa trên nhánh này |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
