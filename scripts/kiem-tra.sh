@@ -33,9 +33,11 @@ kiem_thu() {
       && python manage.py collectstatic --noinput -v 0 && python -W error::DeprecationWarning manage.py test'
 }
 
+# CVE-2026-137940: lỗi nằm ở ImageMath của Pillow 13.0.0, chưa có bản vá trên PyPI.
+# EveSystem không dùng ImageMath, chỉ mở ảnh JPEG. Có 13.1.0 thì nâng cấp rồi xoá dòng bỏ qua này.
 lo_hong() {
   docker run --rm --tmpfs /tmp "${RUN_OPTS[@]}" -e HOME=/tmp "$IMAGE" \
-    /cong-cu/bin/pip-audit --disable-pip --require-hashes --progress-spinner off -r requirements.txt -r requirements-dev.txt
+    /cong-cu/bin/pip-audit --disable-pip --require-hashes --progress-spinner off --ignore-vuln CVE-2026-137940 -r requirements.txt -r requirements-dev.txt
 }
 
 lo_mat_khau() {

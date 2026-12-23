@@ -33,7 +33,14 @@ def _drop_old_import_drafts():
     ImportDraft.objects.filter(created_at__lt=timezone.now() - timedelta(days=1)).delete()
 
 
+def _remove_expired_photos():
+    from work.photos import remove_expired
+
+    remove_expired()
+
+
 JOBS = [
+    Job("xoa-anh-qua-han", timedelta(days=1), _remove_expired_photos),
     Job("xoa-ban-nhap-excel", timedelta(days=1), _drop_old_import_drafts),
     Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),
 ]

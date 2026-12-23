@@ -1,0 +1,26 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ task.title }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'viec-danh-sach' %}">Công việc</a>{% endblock %}
+{% block heading %}{{ task.title }}{% endblock %}
+{% block actions %}{% include "work/state.html" %}{% endblock %}
+{% block content %}
+<div class="columns">
+  <form class="card" method="post" novalidate>{% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+    {% include "work/kind.html" %}
+    {% include "parts/field.html" with field=form.device mark_required=True %}
+    {% include "parts/field.html" with field=form.title mark_required=True %}
+    <div class="grid">
+      {% include "parts/field.html" with field=form.due_on mark_required=True %}
+      {% include "parts/field.html" with field=form.worked_on %}
+      {% include "parts/field.html" with field=form.start_time %}
+      {% include "parts/field.html" with field=form.end_time %}
+      {% include "parts/field.html" with field=form.result %}
+      {% include "parts/field.html" with field=form.site %}
+    </div>
+    <p class="muted">Việc đã chốt không sửa được, chỉ ghi bổ sung.</p>
+    <div class="buttons"><button class="btn" type="submit">Lưu, làm tiếp sau</button><button class="btn btn-primary" type="submit" name="chot" value="1">{% icon "check" %}Chốt việc</button></div>
+  </form>
+  {% include "work/photos.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Công việc{% endblock %}
+{% block heading %}Công việc{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field grow"><label for="tim">Từ khoá</label><input id="tim" name="tim" type="search" value="{{ text }}" placeholder="Nội dung, kết quả, tên thiết bị"></div>
+    <div class="field"><label for="loai">Loại việc</label>
+      <select id="loai" name="loai" data-autosubmit><option value="">Tất cả loại</option>{% for value, label in kinds %}<option value="{{ value }}"{% if value == chosen.loai %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="thiet-bi">Thiết bị</label>
+      <select id="thiet-bi" name="thiet-bi" data-autosubmit><option value="">Tất cả thiết bị</option>{% for device in devices %}<option value="{{ device.pk }}"{% if device.pk == chosen.thiet_bi %} selected{% endif %}>{{ device.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="dia-diem">Địa điểm</label>
+      <select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Tất cả địa điểm</option>{% for site in sites %}<option value="{{ site.pk }}"{% if site.pk == chosen.dia_diem %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="trang-thai">Trạng thái</label>
+      <select id="trang-thai" name="trang-thai" data-autosubmit><option value="">Tất cả</option>{% for value, label in states %}<option value="{{ value }}"{% if value == chosen.trang_thai %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="thoi-gian">Thời gian</label>
+      <select id="thoi-gian" name="thoi-gian" data-autosubmit><option value="">Mọi thời gian</option>{% for value, label in periods %}<option value="{{ value }}"{% if value == chosen.thoi_gian %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    {% if chosen.thoi_gian == "tu-chon" %}
+    <div class="field"><label for="tu">Từ ngày</label><input id="tu" name="tu" type="date" value="{{ start|date:'Y-m-d' }}"></div>
+    <div class="field"><label for="den">Tới ngày</label><input id="den" name="den" type="date" value="{{ end|date:'Y-m-d' }}"></div>
+    {% endif %}
+    <div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button>{% if filtering %}<a class="btn btn-link" href="{% url 'viec-danh-sach' %}">Bỏ lọc</a>{% endif %}</div>
+  </form>
+  {% if backwards %}<div class="note note-warning">{% icon "warning" %}<span>Từ ngày đang sau Tới ngày nên không có việc nào.</span></div>{% endif %}
+  {% if page.object_list %}
+  {% include "work/task_table.html" with tasks=page %}
+  {% include "parts/pager.html" with unit="việc" %}
+  {% elif filtering %}<p>Không có việc nào khớp. Thử bỏ bớt bộ lọc.</p>
+  {% else %}<p>Sổ việc còn trống. Bấm <a href="{% url 'ghi-nhanh' %}">Ghi nhanh việc</a> để ghi việc đầu tiên.</p>{% endif %}
+</section>
+{% endblock %}
