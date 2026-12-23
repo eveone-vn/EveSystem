@@ -34,6 +34,7 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | GitHub tự gắn tag, tạo release khi gộp phiên bản mới vào `main`, số phiên bản lấy từ CHANGELOG.md | Anh Trung yêu cầu trong thread lập kế hoạch |
 | 24/12/2026 | v0.1.3: EveSystem đăng nhập ChatGPT giống EveBrain, bằng mã ứng dụng của Codex. Phần này tách riêng, có chỗ nhập API key để dự phòng | Anh Trung chọn trên thẻ quyết định, muốn dùng gói đang có. Đã biết đây không phải cách chính thức, OpenAI có thể chặn bất cứ lúc nào |
 | 24/12/2026 | v0.1.3: mục Kết nối thiết bị có gợi ý [tài khoản DC quyền vừa đủ](docs/tai-khoan-dc.md), không dùng Domain Admins | Anh Trung yêu cầu ghi lại khuyến nghị vào ứng dụng, tài liệu hướng dẫn |
+| 24/12/2026 | Chốt [yêu cầu v0.1.3](https://claude.ai/artifact/XBGUf19i2kaavWKhUXYXSS) gồm 25 chức năng, F401 tới F425. Anh sẽ thêm 2 tính năng nữa vào v0.1.3, chưa nêu nội dung | Anh Trung nhắn "Ok, Chốt". Chưa viết code nên thêm lúc này chỉ phải sửa yêu cầu, kế hoạch, màn hình |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
