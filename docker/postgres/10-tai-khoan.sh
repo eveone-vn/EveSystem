@@ -1,12 +1,13 @@
 #!/bin/bash
 # Chỉ chạy một lần, khi cơ sở dữ liệu còn trống.
-# eve_owner: tạo, sửa cấu trúc bảng. eve_app: đọc, ghi dữ liệu. eve_backup: chỉ đọc.
+# eve_owner: tạo, sửa cấu trúc bảng. eve_app: đọc, ghi dữ liệu. eve_backup: chỉ đọc
+# bảng của EveSystem, quyền này do lệnh migrate cấp vì lúc này chưa có bảng.
 set -euo pipefail
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
   -v db="$POSTGRES_DB" -v owner_pw="$DB_OWNER_PASSWORD" -v app_pw="$DB_APP_PASSWORD" -v backup_pw="$DB_BACKUP_PASSWORD" <<'SQL'
 CREATE ROLE eve_owner LOGIN PASSWORD :'owner_pw';
 CREATE ROLE eve_app LOGIN PASSWORD :'app_pw';
-CREATE ROLE eve_backup LOGIN PASSWORD :'backup_pw' IN ROLE pg_read_all_data;
+CREATE ROLE eve_backup LOGIN PASSWORD :'backup_pw';
 
 ALTER DATABASE :"db" OWNER TO eve_owner;
 REVOKE ALL ON DATABASE :"db" FROM PUBLIC;

@@ -8,6 +8,16 @@
 	}
 }
 
+# Gọi bằng tên khác thì ngắt, không trả lời gì cho máy đang dò tìm.
+http:// {
+	abort
+}
+
+https:// {
+	tls internal
+	abort
+}
+
 {$EVE_HOST} {
 	tls internal
 	encode zstd gzip

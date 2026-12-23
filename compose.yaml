@@ -29,15 +29,16 @@ x-moi-truong: &moi-truong
 services:
   caddy:
     <<: *chung
-    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    build: docker/caddy
+    image: evesystem-caddy:${EVE_TAG:-dev}
     cap_add: [NET_BIND_SERVICE]
+    mem_limit: 512m
     environment:
       EVE_HOST: ${EVE_HOST}
     ports:
       - "${EVE_BIND_IP:-0.0.0.0}:80:80"
       - "${EVE_BIND_IP:-0.0.0.0}:443:443"
     volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
       - static:/srv/static:ro
@@ -101,7 +102,8 @@ services:
 
   postgres:
     <<: *chung
-    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    build: docker/postgres
+    image: evesystem-postgres:${EVE_TAG:-dev}
     user: "999:999"
     shm_size: 128m
     stop_grace_period: 60s
@@ -114,7 +116,6 @@ services:
       DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?Thiếu DB_BACKUP_PASSWORD trong .env}
     volumes:
       - postgres-data:/var/lib/postgresql
-      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
     networks: [du-lieu]
     healthcheck:
       # Kiểm tra qua TCP vì lúc khởi tạo lần đầu PostgreSQL chỉ mở socket nội bộ.

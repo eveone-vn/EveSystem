@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
+from audit.alerts import login_alert
 from audit.log import record
 from audit.models import AuditEvent
 from expiry.items import due_soon, for_home
@@ -57,6 +58,7 @@ def home(request):
     context = {
         "today": today,
         "worker": worker_alive(),
+        "login_alert": login_alert(request.user),
         "late": late_rows,
         "late_count": late.count(),
         "due": list(due),

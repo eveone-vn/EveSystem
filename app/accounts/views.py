@@ -24,6 +24,7 @@ from audit.models import AuditEvent
 
 from . import mfa
 from .forms import BackupCodeForm, ChangePasswordForm, CodeForm, LoginForm
+from .middleware import SIGNED_IN_AT
 
 PENDING = "cho_mfa"
 PENDING_SECONDS = 10 * 60
@@ -52,6 +53,7 @@ def _finish(request, user, device):
     next_url = request.session.pop(PENDING, {}).get("next") or resolve_url("home")
     user.otp_device = device
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    request.session[SIGNED_IN_AT] = int(time.time())
     return next_url
 
 
@@ -103,8 +105,8 @@ def code_view(request):
     if request.method == "POST" and form.is_valid():
         if _is_locked(request, user.get_username()):
             form.add_error(None, LOCKED)
-        elif wait := mfa.wait_text(device):
-            form.add_error("code", wait)
+        elif problem := mfa.refusal(user, device):
+            form.add_error("code", problem)
         elif mfa.check(user, device, form.cleaned_data["code"]):
             next_url = _finish(request, user, device)
             if backup:
@@ -132,8 +134,8 @@ def setup_view(request):
     device = mfa.pending_device(user)
     form = CodeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        if wait := mfa.wait_text(device):
-            form.add_error("code", wait)
+        if problem := mfa.refusal(user, device):
+            form.add_error("code", problem)
         elif verified := mfa.check(user, device, form.cleaned_data["code"]):
             verified.confirmed = True
             verified.save()
@@ -189,8 +191,8 @@ def backup_codes_view(request):
     if request.method == "POST" and form.is_valid():
         if _is_locked(request, request.user.get_username()):
             form.add_error(None, LOCKED)
-        elif wait := mfa.wait_text(device):
-            form.add_error("code", wait)
+        elif problem := mfa.refusal(request.user, device):
+            form.add_error("code", problem)
         elif mfa.check(request.user, device, form.cleaned_data["code"]):
             codes = mfa.new_backup_codes(request.user)
             record(AuditEvent.Action.MFA, "Tạo lại 8 mã dự phòng, bộ cũ hết hiệu lực")

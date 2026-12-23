@@ -80,17 +80,25 @@ function showSendError(text) {
   box.scrollIntoView({ block: "center" });
 }
 
-// Trang mở lâu: hỏi máy chủ phiên còn không trước khi gửi, hết phiên thì giữ lại nội dung đang gõ.
-const ASK_AFTER = 60 * 1000;
+// Hỏi máy chủ phiên còn không trước khi gửi, hết phiên thì giữ lại nội dung đang gõ.
+// Vừa mở trang hoặc vừa hỏi xong trong 5 giây thì khỏi hỏi.
+const ASK_AFTER = 5 * 1000;
 let lastContact = Date.now();
 function showSignedOut() {
   lastContact = 0;
-  showSendError("Chưa lưu được vì phiên đăng nhập đã hết. Nội dung vẫn còn trên trang này. ");
+  showSendError("");
   const link = document.createElement("a");
   link.href = "/dang-nhap";
   link.target = "_blank";
   link.textContent = "Đăng nhập ở tab mới";
-  document.getElementById("loi-gui").append(link, " rồi quay lại đây bấm lưu lần nữa.");
+  // Gói vào một khối để câu chữ xuống dòng tự nhiên, không bị tách thành cột.
+  const line = document.createElement("span");
+  line.append(
+    "Chưa lưu được vì phiên đăng nhập đã hết. Nội dung vẫn còn trên trang này. ",
+    link,
+    " rồi quay lại đây bấm lưu lần nữa.",
+  );
+  document.getElementById("loi-gui").append(line);
 }
 document.addEventListener(
   "submit",

@@ -61,6 +61,10 @@ ok "file giao diện"
 ok "HTTP tự chuyển sang HTTPS"
 [[ "$(page -o /dev/null -w '%{http_code}' https://eve.internal/healthz)" == 404 ]] || fail "chặn healthz"
 ok "địa chỉ kiểm tra nội bộ bị chặn từ ngoài"
+for scheme in http https; do
+  if page -o /dev/null -H "Host: la.example" "$scheme://eve.internal/"; then fail "trả lời cho tên máy lạ qua $scheme"; fi
+done
+ok "gọi bằng tên máy lạ thì bị ngắt"
 [[ "$(docker ps --filter label=com.docker.compose.project=evesystem-thu --format '{{.Names}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1)" == evesystem-thu-caddy-1 ]] || fail "có container khác mở cổng"
 ok "chỉ caddy mở cổng"
 
@@ -72,6 +76,7 @@ for change in "UPDATE audit_auditevent SET summary = ''" "DELETE FROM audit_audi
 done
 [[ "$(sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM audit_auditevent WHERE action = 'create'")" == 1 ]] || fail "nhật ký kiểm toán thiếu dòng tạo tài khoản"
 if sql eve_backup "$DB_BACKUP_PASSWORD" "DELETE FROM core_jobrun" 2> /dev/null; then fail "eve_backup xoá được dữ liệu"; fi
+if sql eve_backup "$DB_BACKUP_PASSWORD" "SELECT 1 FROM pg_authid" 2> /dev/null; then fail "eve_backup đọc được mật khẩu băm của cơ sở dữ liệu"; fi
 ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán không sửa được"
 
 if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy khi chưa có kho"; fi
@@ -101,6 +106,13 @@ sleep 1; shell "from core.backup import request_backup; request_backup()"
 for _ in $(seq 40); do sleep 0.5; [[ "$(dc logs backup)" == *"theo yêu cầu"*"Backup xong"* ]] && break; done
 [[ "$(state)" == "Thành công" && "$(dc logs backup)" == *"theo yêu cầu"*"Backup xong"* ]] || fail "nút Backup ngay"
 ok "trang web xem được trạng thái, yêu cầu được backup"
+kept="$(dc exec -T backup eve-backup truoc-cap-nhat | grep -oE '[0-9a-f]{8}$')" || fail "giữ dữ liệu trước khi cập nhật"
+for _ in 1 2; do dc exec -T backup eve-backup chay > /dev/null; done
+list="$(dc exec -T backup eve-backup danh-sach)"
+[[ "$list" == *"$kept"*"trước khi cập nhật"* ]] || fail "bản giữ trước khi cập nhật bị lượt backup sau xoá"
+# restic luôn giữ thêm bản cũ nhất khi chưa đủ số bản.
+(( $(grep -vc "trước khi" <<< "$list") <= 2 )) || fail "dọn bớt bản backup trong ngày"
+ok "bản giữ trước khi cập nhật còn nguyên sau 2 lượt backup trong ngày"
 
 restore() { EVE_PROJECT="$PROJECT" EVE_ENV_FILE="$ENV" scripts/khoi-phuc.sh "$@"; }
 names() { shell "from inventory.models import Site; print(*Site.objects.values_list('name', flat=True))"; }

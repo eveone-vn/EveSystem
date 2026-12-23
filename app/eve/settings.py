@@ -38,7 +38,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "core.middleware.ContentSecurityPolicyMiddleware",
+    "core.middleware.BrowserPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -143,6 +143,8 @@ SESSION_COOKIE_HTTPONLY = True
 # Tự đăng xuất sau 30 phút không thao tác.
 SESSION_COOKIE_AGE = 30 * 60
 SESSION_SAVE_EVERY_REQUEST = True
+# Dù thao tác liên tục, sau 12 giờ vẫn phải đăng nhập lại.
+SESSION_LIFETIME = timedelta(hours=12)
 CSRF_COOKIE_NAME = "__Host-eve_csrf"
 CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_HTTPONLY = True

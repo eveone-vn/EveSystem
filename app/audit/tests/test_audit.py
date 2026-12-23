@@ -114,3 +114,32 @@ class AuditTests(AccountTestCase):
         self.assertIn("=1+1", [r[3] for r in rows])
         self.assertIn("tên: a → b", [r[4] for r in rows])
         self.assertEqual(last("export").actor, self.user)
+
+
+class LoginAlertTests(AccountTestCase):
+    NOTE = "Từ lần đăng nhập trước"
+
+    def fail(self, times):
+        for _ in range(times):
+            record(AuditEvent.Action.LOGIN_FAILED, "Sai mật khẩu: trung")
+
+    def test_a_few_typos_are_not_reported(self):
+        self.fail(4)
+        self.sign_in()
+        self.assertNotContains(self.client.get("/"), self.NOTE)
+
+    def test_many_failures_are_reported_until_the_next_login(self):
+        self.fail(5)
+        self.sign_in()
+        self.assertContains(self.client.get("/"), "5 lần đăng nhập sai")
+        self.client.post("/dang-xuat")
+        self.sign_in()
+        self.assertNotContains(self.client.get("/"), self.NOTE)
+
+    def test_lockout_is_reported_with_a_working_link(self):
+        record(AuditEvent.Action.LOCKED, "Tạm khoá")
+        self.sign_in()
+        page = self.client.get("/")
+        self.assertContains(page, "1 lần tạm khoá")
+        self.assertContains(page, "/cai-dat?hanh-dong=locked#nhat-ky")
+        self.assertContains(self.client.get("/cai-dat?hanh-dong=locked"), "Tạm khoá")

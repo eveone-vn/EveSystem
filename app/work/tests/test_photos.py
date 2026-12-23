@@ -77,7 +77,8 @@ class PhotoTests(WorkTestCase):
         response = self.client.get(url)
         self.assertEqual(response.headers["Content-Type"], "image/jpeg")
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
-        self.assertIn("private", response.headers["Cache-Control"])
+        # Máy dùng chung: đăng xuất rồi thì trình duyệt không được còn giữ ảnh.
+        self.assertIn("no-store", response.headers["Cache-Control"])
         self.assertTrue(b"".join(response.streaming_content).startswith(b"\xff\xd8"))
         self.files()[0].unlink()
         self.assertEqual(self.client.get(url).status_code, 404)
