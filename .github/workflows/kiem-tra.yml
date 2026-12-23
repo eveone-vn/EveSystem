@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Trên main thì để chạy hết, không ngắt giữa lúc gắn tag.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # Tự lấy mã nguồn bằng git, không dùng action của bên thứ ba.
 env:
@@ -54,3 +55,20 @@ jobs:
         run: *lay-ma
       - name: Dựng image rồi quét
         run: scripts/quet-image.sh
+
+  gan-tag:
+    name: Gắn tag phiên bản
+    needs: [code, chay-thu, quet-image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Chỉ riêng việc này được ghi lên GitHub, để tạo tag, release.
+    permissions:
+      contents: write
+    steps:
+      - name: Lấy mã nguồn
+        run: *lay-ma
+      - name: Gắn tag, tạo release
+        run: scripts/gan-tag.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

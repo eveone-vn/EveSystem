@@ -30,6 +30,7 @@ Cập nhật: 23/12/2026
 - Anh Trung đã đăng nhập lại bằng MFA ở bản mới, thử khôi phục ở bản mới đạt. Phần đối chiếu ảnh chưa thử được vì VM chưa có dữ liệu.
 - Bảng tiến độ có biểu đồ phần trăm, mỗi phiên bản là một tab, có mục tạm hoãn, không làm.
 - Anh Trung đã gắn tag `v0.1.0`, trỏ vào bản đã nghiệm thu (5e39ca9).
+- Từ v0.1.1, GitHub tự gắn tag khi gộp vào `main`, số phiên bản lấy từ mục đầu tiên của CHANGELOG.md.
 
 ## Đang chờ anh Trung
 
