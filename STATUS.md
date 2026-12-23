@@ -34,6 +34,13 @@ Cập nhật: 23/12/2026
 
 - Dùng thử bản mới trên VM rồi nghiệm thu v0.1.
 
+## v0.2 Giám sát, cảnh báo
+
+- Giai đoạn: BA làm rõ yêu cầu. Chưa viết code.
+- Đã có [trang 17 câu hỏi làm rõ v0.2](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
+- Đang chờ anh Trung trả lời. Sau đó: BA viết yêu cầu v0.2, anh chốt, Developer lập kế hoạch kỹ thuật, anh duyệt rồi mới viết code.
+- Viết code v0.2 chỉ bắt đầu sau khi v0.1 được nghiệm thu.
+
 ## Bước tiếp theo
 
 1. Anh Trung dùng thử, nghiệm thu.
