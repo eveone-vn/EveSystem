@@ -42,3 +42,15 @@ Do Developer chọn để thực hiện quyết định sửa lỗi ở trên.
 | 23/12/2026 | Thêm thư viện `cryptography` 51.0.1, giấy phép Apache-2.0 hoặc BSD-3-Clause | Mã hoá khoá MFA (SEC-08) bằng AES-GCM. Đây là thư viện mã hoá phổ biến nhất của Python, không tự viết phần mã hoá |
 | 23/12/2026 | Tự dựng image cho postgres, caddy từ bản chính thức | Bỏ chương trình `gosu` không dùng tới, lấy bản vá Alpine mới nhất (SEC-01) |
 | 23/12/2026 | Quét image bằng Trivy 0.76.2 trên GitHub | Biết sớm lỗ hổng của hệ điều hành trong image, pip-audit chỉ xem được thư viện Python |
+
+## Quyết định của v0.1.2
+
+| Ngày | Nội dung | Lý do |
+| --- | --- | --- |
+| 24/12/2026 | Tạm dừng ticket kèm SLA, đưa ra khỏi v0.1.2 | Anh Trung yêu cầu: "Sau này nếu làm thì anh sẽ báo sau" |
+| 24/12/2026 | Chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs): 11 chức năng F33, F34, F36 tới F44, làm hết rồi nghiệm thu một lần | Anh Trung nhắn "ok, chốt" trong luồng v0.1.2 |
+| 24/12/2026 | Anh Trung tự duyệt thay đổi theo checklist bắt buộc, EveSystem tự điền tên, đổi được từng ô khi có nhân viên phụ trách | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
+| 24/12/2026 | v0.1.2 kiểm tra sơ đồ theo quy tắc cố định. AI gợi ý bố trí lại thuộc v0.1.3 | Phần kết nối AI, che thông tin nhạy cảm nằm ở v0.1.3 |
+| 24/12/2026 | Xác minh bằng Face ID, vân tay thay cho mã MFA, vẫn giữ mã MFA, mã dự phòng. EveSystem mở bằng tên miền nội bộ | Anh Trung yêu cầu trên trang câu hỏi. Trình duyệt không cho dùng Face ID, vân tay khi mở bằng địa chỉ IP |
+| 24/12/2026 | Super Admin xem lại được mật khẩu thiết bị trong kho khi nhập lại mật khẩu kèm MFA, ghi lý do | Anh Trung chọn trên trang câu hỏi |
+| 24/12/2026 | Hỗ trợ MikroTik, FortiGate, Cisco, Aruba, Ruijie, Linux, UniFi, Windows Server. Loại không có thiết bị thật thì thử giả lập, ghi rõ chưa kiểm chứng | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |

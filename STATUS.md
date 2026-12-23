@@ -40,6 +40,17 @@ Cập nhật: 23/12/2026
 
 1. Làm v0.1.1 theo thứ tự trong [BACKLOG.md](BACKLOG.md), bắt đầu từ bước BA làm rõ yêu cầu.
 
+## v0.1.2 Sơ đồ, kết nối nhanh
+
+- Giai đoạn: chờ anh Trung duyệt kế hoạch kỹ thuật. Chưa viết code chức năng.
+- Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
+- Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
+- Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
+- Đã thử trong môi trường riêng: OpenBao, quyền đọc kho ngắn hạn, SSH qua trình duyệt, Face ID bằng bộ xác thực giả lập, tem QR.
+- Chưa chứng minh được: RDP với Windows Server có NLA, SSH với FortiGate, Cisco, Aruba, Ruijie, Face ID trên điện thoại thật.
+- Phải kiểm tra lại trước khi viết code: guacd 1.6.1 đã phát hành chưa, lỗ hổng mới của các thư viện sẽ thêm.
+- Nhánh phát triển: `dev/v0.1.2`, tách từ `main` sau khi v0.1.1 nghiệm thu.
+
 ## Cần theo dõi
 
 - Pillow 13.0.0 có CVE-2026-137940 trong ImageMath, bản vá 13.1.0 chưa có trên PyPI (kiểm tra ngày 23/12/2026). EveSystem không dùng ImageMath, chỉ mở ảnh JPEG. Có 13.1.0 thì nâng cấp ngay, bỏ dòng bỏ qua trong `scripts/kiem-tra.sh`.
