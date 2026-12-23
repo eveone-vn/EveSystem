@@ -30,6 +30,18 @@
   </form>
 </section>
 <div class="stack">
+<section class="card">
+  <div class="card-head"><h2>Giám sát</h2>{% if monitor.is_on %}<span class="chip chip-primary">Đang giám sát</span>{% endif %}</div>
+  {% if not device.is_active %}<p>Thiết bị ngừng dùng thì không giám sát.</p>
+  {% elif monitor.is_on %}<ul class="rows signs">
+    <li class="sign-ok">{% icon "check" %}<span class="grow">{{ monitor.get_method_display }}{% if monitor.account %}, bộ {{ monitor.account.name }}{% endif %}</span></li>
+    {% if monitor.is_gateway %}<li class="sign-ok">{% icon "check" %}<span class="grow">Thiết bị cửa ngõ của {{ device.site.name }}</span></li>{% endif %}
+    {% if not device.mgmt_ip %}<li class="sign-bad">{% icon "warning" %}<span class="grow">Chưa có IP quản trị nên chưa thu được số liệu</span></li>{% endif %}
+  </ul>
+  {% elif monitor %}<p>Đã ngừng giám sát. Khai báo cũ vẫn còn.</p>
+  {% else %}<p>Chưa giám sát thiết bị này.</p>{% endif %}
+  {% if device.is_active %}<a class="btn" href="{% url 'giam-sat' device.pk %}">{% if monitor.is_on %}Sửa khai báo{% else %}{% icon "link" %}Bật giám sát{% endif %}</a>{% endif %}
+</section>
 {% if plans %}<section class="card">
   <h2>Kế hoạch đang áp dụng</h2>
   <ul class="rows">{% for plan in plans %}<li><span><a class="row-link" href="{% url 'ke-hoach-sua' plan.pk %}"><strong>{{ plan.name }}</strong></a><span class="muted block">{{ plan.repeats }}</span></span><span class="nowrap">Lần tới {{ plan.next_on|date:"d/m/Y" }}</span></li>{% endfor %}</ul>

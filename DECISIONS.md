@@ -62,3 +62,5 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Số liệu gắn với mã thiết bị trong EveSystem, không gắn với IP | Đổi IP, đổi tên thiết bị thì biểu đồ vẫn liền mạch |
 | 24/12/2026 | Prometheus giữ tối đa 90 ngày hoặc 20 GB, tới mức nào trước thì bỏ phần cũ | Không để số liệu làm đầy ổ đĩa của VM, kéo theo cơ sở dữ liệu ngừng ghi |
 | 24/12/2026 | Tạm chấp nhận lỗ hổng trong thư viện Go của Prometheus, snmp_exporter, blackbox_exporter tới 31/03/2027 | Đây đã là bản mới nhất, ba container không mở cổng ra ngoài VM. Danh sách nằm trong `.trivyignore.yaml` |
+| 24/12/2026 | Mật khẩu SNMP mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`, bản cho snmp_exporter chỉ nằm trong RAM | Mất file backup hoặc ổ đĩa cũng không lộ mật khẩu SNMP |
+| 24/12/2026 | Nút Thử kết nối dùng chính snmp_exporter, blackbox_exporter | Thử đạt thì thu số liệu cũng đạt, không có hai cách hỏi khác nhau |

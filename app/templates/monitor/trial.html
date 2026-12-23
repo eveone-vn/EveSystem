@@ -1,0 +1,3 @@
+{% load eve %}{% if problem %}<div class="note note-warning">{% icon "warning" %}<span>{{ problem }}</span></div>{% else %}
+<div class="note {% if result.ok %}note-success{% else %}note-error{% endif %}">{% if result.ok %}{% icon "check" %}{% else %}{% icon "warning" %}{% endif %}<span>{{ result.title }}</span></div>
+<ul class="rows signs">{% for line in result.lines %}<li class="sign-{{ line.level }}">{% if line.level == "ok" %}{% icon "check" %}{% elif line.level == "bad" %}{% icon "warning" %}{% else %}{% icon "maintenance" %}{% endif %}<span class="grow"><strong>{{ line.title }}</strong><span class="muted block">{{ line.detail }}</span></span></li>{% endfor %}</ul>{% endif %}

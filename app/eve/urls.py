@@ -5,6 +5,7 @@ from audit import views as audit
 from core import views as core
 from expiry import views as expiry
 from inventory import views as inventory
+from monitor import views as monitor
 from plans import views as plans
 from reports import views as reports
 from work import views as work
@@ -30,6 +31,11 @@ urlpatterns = [
     path("thiet-bi/<int:pk>", inventory.device_detail, name="thiet-bi-chi-tiet"),
     path("thiet-bi/<int:pk>/sua", inventory.device_edit, name="thiet-bi-sua"),
     path("thiet-bi/<int:pk>/trang-thai", inventory.device_retire, name="thiet-bi-trang-thai"),
+    path("thiet-bi/<int:pk>/giam-sat", monitor.monitor_edit, name="giam-sat"),
+    path("thiet-bi/<int:pk>/giam-sat/thu", monitor.monitor_try, name="giam-sat-thu"),
+    path(
+        "thiet-bi/<int:pk>/giam-sat/trang-thai", monitor.monitor_toggle, name="giam-sat-trang-thai"
+    ),
     path("thiet-bi/nhap", inventory.import_upload, name="nhap-excel"),
     path("thiet-bi/nhap/mau.xlsx", inventory.import_template, name="nhap-excel-mau"),
     path("thiet-bi/nhap/<uuid:pk>", inventory.import_preview, name="nhap-excel-xem"),
@@ -56,6 +62,11 @@ urlpatterns = [
     path("thiet-bi/<int:pk>/gia-han", expiry.renew, {"warranty": True}, name="bao-hanh-gia-han"),
     path("bao-cao", reports.monthly, name="bao-cao"),
     path("cai-dat", audit.settings_view, name="cai-dat"),
+    path("cai-dat/snmp", monitor.account_list, name="snmp"),
+    path("cai-dat/snmp/them", monitor.account_edit, name="snmp-them"),
+    path("cai-dat/snmp/<uuid:pk>", monitor.account_edit, name="snmp-sua"),
+    path("cai-dat/snmp/<uuid:pk>/xem", monitor.account_reveal, name="snmp-xem"),
+    path("cai-dat/snmp/<uuid:pk>/xoa", monitor.account_delete, name="snmp-xoa"),
     path("cai-dat/mat-khau", accounts.password_view, name="doi-mat-khau"),
     path("cai-dat/ma-du-phong", accounts.backup_codes_view, name="ma-du-phong"),
     path("cai-dat/nhat-ky.xlsx", audit.export_view, name="xuat-nhat-ky"),

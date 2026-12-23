@@ -57,6 +57,20 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
 - Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.1.2.
 
+## Bật giám sát cho thiết bị
+
+1. Trên thiết bị: bật SNMPv3, tạo tài khoản **chỉ đọc**, chỉ cho IP của EveSystem hỏi.
+2. Trong EveSystem: mở thiết bị, bấm **Bật giám sát**. Thiết bị phải có IP quản trị.
+3. Bấm **Thêm bộ mật khẩu mới**, nhập đúng tên, thuật toán, mật khẩu đã đặt trên thiết bị. Nhiều thiết bị dùng chung một bộ được.
+4. Bấm **Thử kết nối**. EveSystem nói rõ chỗ cần sửa nếu chưa đạt.
+5. Thử đạt thì bấm **Lưu, bật giám sát**. Số liệu đầu tiên có sau khoảng 1 phút.
+
+- Thiết bị không có SNMP thì chọn **Chỉ kiểm tra kết nối**, không cần mật khẩu.
+- Chỉ dùng **SNMP v2c** cho thiết bị cũ vì community đi trên mạng không mã hoá.
+- Mỗi địa điểm chọn một **thiết bị cửa ngõ**, thường là tường lửa. Mất thiết bị này thì EveSystem hiểu là cả địa điểm mất kết nối.
+- Đổi mật khẩu SNMP: đổi trên thiết bị trước, sau đó vào **Cài đặt**, **Mật khẩu SNMP** sửa bộ tương ứng.
+- Quên mật khẩu: Super Admin bấm **Xem** ở bộ đó, nhập lại mật khẩu đăng nhập kèm mã MFA. Mật khẩu hiện 30 giây, lần xem nằm trong nhật ký kiểm toán.
+
 ## Quy trình, kế hoạch định kỳ
 
 1. Vào **Quy trình** để xem 5 mẫu có sẵn, sửa cho đúng công ty hoặc thêm mẫu mới. Bấm **Tạo việc từ mẫu này** khi cần làm ngay, ví dụ nhân viên nghỉ việc.

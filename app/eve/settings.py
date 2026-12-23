@@ -126,8 +126,11 @@ MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 # Hai ổ dùng chung với container backup: một để đọc trạng thái, một để gửi yêu cầu.
 BACKUP_STATE_DIR = Path(os.environ.get("BACKUP_STATE_DIR", "/trang-thai"))
 BACKUP_REQUEST_DIR = Path(os.environ.get("BACKUP_REQUEST_DIR", "/srv/yeu-cau"))
-# Nơi ghi danh sách thiết bị cho Prometheus, địa chỉ hỏi số liệu trong mạng nội bộ của Docker.
+# Nơi ghi danh sách thiết bị, mật khẩu SNMP, địa chỉ hỏi số liệu trong mạng nội bộ của Docker.
 TARGET_DIR = Path(os.environ.get("TARGET_DIR", "/srv/muc-tieu"))
+SNMP_SECRET_DIR = Path(os.environ.get("SNMP_SECRET_DIR", "/srv/mat-khau-snmp"))
+SNMP_EXPORTER_URL = "http://snmp_exporter:9116"
+BLACKBOX_URL = "http://blackbox_exporter:9115"
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
