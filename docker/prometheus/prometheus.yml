@@ -32,7 +32,7 @@ scrape_configs:
       - {source_labels: [device], target_label: instance}
       - {target_label: __address__, replacement: "snmp_exporter:9116"}
 
-  # Agent trên Windows Server. Hai bên cùng kiểm tra chứng chỉ do EveSystem cấp (mTLS).
+  # Agent trên Windows Server, Linux. Hai bên cùng kiểm tra chứng chỉ do EveSystem cấp (mTLS).
   - job_name: agent
     scheme: https
     tls_config:
@@ -47,7 +47,10 @@ scrape_configs:
     metric_relabel_configs:
       - action: keep
         source_labels: [__name__]
-        regex: "windows_(cpu_time_seconds_total|memory_(available_bytes|physical_free_bytes|physical_total_bytes)|logical_disk_(size|free)_bytes|net_(bytes_(received|sent)_total|current_bandwidth_bytes|packets_(received|outbound)_errors_total)|system_boot_time_timestamp|service_start_mode|service_state|os_info)"
+        regex: "windows_(cpu_time_seconds_total|memory_(available_bytes|physical_free_bytes|physical_total_bytes)|logical_disk_(size|free)_bytes|net_(bytes_(received|sent)_total|current_bandwidth_bytes|packets_(received|outbound)_errors_total)|system_boot_time_timestamp|service_start_mode|service_state|os_info)|node_(cpu_seconds_total|memory_(MemAvailable|MemTotal)_bytes|filesystem_(size|free|avail)_bytes|network_(receive|transmit)_(bytes|errs)_total|network_up|network_speed_bytes|boot_time_seconds|os_info)"
+      - action: drop
+        source_labels: [__name__, mode]
+        regex: "node_cpu_seconds_total;(user|nice|system|irq|softirq|steal)"
       # Mỗi dịch vụ có 8 trạng thái, 5 kiểu khởi động. Chỉ cần biết dịch vụ tự chạy có đang chạy không.
       - action: drop
         source_labels: [__name__, start_mode]

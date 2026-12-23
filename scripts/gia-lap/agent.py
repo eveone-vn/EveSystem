@@ -1,6 +1,6 @@
-"""Agent Windows giả lập, chỉ dùng khi kiểm thử. Dùng đúng chứng chỉ trong bộ cài.
+"""Agent Windows, Linux giả lập, chỉ dùng khi kiểm thử. Dùng đúng chứng chỉ trong bộ cài.
 
-Chạy: python agent.py <thư mục đã giải nén bộ cài> [cổng]
+Chạy: python agent.py <thư mục đã giải nén bộ cài> [windows | linux]
 """
 
 import ssl
@@ -12,7 +12,7 @@ from pathlib import Path
 STARTED = time.time()
 
 
-def metrics():
+def windows():
     ran = time.time() - STARTED
     gb = 1024**3
     lines = []
@@ -56,22 +56,58 @@ def metrics():
     return "\n".join(lines) + "\n"
 
 
+def linux():
+    ran = time.time() - STARTED
+    gb = 1024**3
+    lines = [
+        f"node_memory_MemTotal_bytes {8 * gb}",
+        f"node_memory_MemAvailable_bytes {2 * gb}",
+        f"node_boot_time_seconds {STARTED - 86400 * 3}",
+        'node_os_info{id="ubuntu",pretty_name="Ubuntu 24.04.5 LTS",version_id="24.04"} 1',
+        f'node_network_receive_bytes_total{{device="ens33"}} {1e9 + ran * 500_000}',
+        f'node_network_transmit_bytes_total{{device="ens33"}} {1e9 + ran * 125_000}',
+        'node_network_receive_errs_total{device="ens33"} 0',
+        'node_network_transmit_errs_total{device="ens33"} 0',
+        'node_network_up{device="ens33"} 1',
+        'node_network_speed_bytes{device="ens33"} 1.25e+08',
+    ]
+    for core in (0, 1):
+        for mode, start, part in (("idle", 5000, 0.5), ("iowait", 100, 0.1), ("user", 900, 0.4)):
+            total = start + ran * part
+            lines.append(f'node_cpu_seconds_total{{cpu="{core}",mode="{mode}"}} {total}')
+    # Tổng, còn trống, còn dùng được: 5 GB dành riêng cho root không tính là còn trống.
+    for disk, point, kind, size, free, avail in (
+        ("/dev/sda2", "/", "ext4", 105, 25, 20),
+        ("/dev/sdb1", "/du-lieu", "xfs", 200, 190, 190),
+        ("tmpfs", "/run", "tmpfs", 1, 1, 1),
+    ):
+        labels = f'device="{disk}",fstype="{kind}",mountpoint="{point}"'
+        for name, value in (("size", size), ("free", free), ("avail", avail)):
+            lines.append(f"node_filesystem_{name}_bytes{{{labels}}} {value * gb}")
+    return "\n".join(lines) + "\n"
+
+
+SYSTEMS = {"windows": (9182, windows), "linux": (9100, linux)}
+
+
 class Agent(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; version=0.0.4")
         self.end_headers()
-        self.wfile.write(metrics().encode())
+        self.wfile.write(self.server.metrics().encode())
 
 
-def main(folder, port=9182):
+def main(folder, system="windows"):
     folder = Path(folder)
+    port, metrics = SYSTEMS[system]
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_3
     context.load_cert_chain(folder / "agent.crt", folder / "agent.key")
     context.load_verify_locations(folder / "ca.crt")
     context.verify_mode = ssl.CERT_REQUIRED
-    server = ThreadingHTTPServer(("0.0.0.0", int(port)), Agent)  # noqa: S104 (mạng thử)
+    server = ThreadingHTTPServer(("0.0.0.0", port), Agent)  # noqa: S104 (mạng thử)
+    server.metrics = metrics
     server.socket = context.wrap_socket(server.socket, server_side=True)
     print("Agent giả lập đã chạy", flush=True)
     server.serve_forever()

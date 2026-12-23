@@ -48,11 +48,12 @@ Cập nhật: 24/12/2026
 - Phần 6 trên 10: gửi tin qua Zalo Bot, Telegram, Gmail, báo khi chính EveSystem ngừng chạy (F23, F27). Đã thử với máy chủ giả lập, chưa thử với Zalo, Gmail, Healthchecks.io thật.
 - Phần 7 trên 10: tin sáng, giờ bảo trì, tự tạo việc từ sự cố, cảnh báo khi tài khoản bị khoá (F24, F25, F26, F29).
 - Phần 8 trên 10: theo dõi kết quả backup của Active Backup for Business, tìm không dấu, tự đọc ngày hết hạn SSL (F30, F32). Đã thử với tin giả lập, chưa thử với NAS thật.
+- Phần 9 trên 10: đọc số liệu Cisco, Ruijie, UniFi, Aruba, Dell iDRAC, bộ cài agent cho Linux (F17). Đã thử với thiết bị giả lập, agent Linux cài thật trên Ubuntu 24.04 trong sandbox, chưa thử trên thiết bị thật.
 - Đã có [trang 17 câu hỏi làm rõ v0.1.1](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
 - Anh Trung đã trả lời đủ ngày 23/12/2026. BA đã viết [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), 19 chức năng F14 tới F32. Anh Trung chốt ngày 23/12/2026.
 - Đã làm ngay theo yêu cầu của anh Trung: VM chuyển sang múi giờ Việt Nam, trang quản trị có đồng hồ giờ Việt Nam (nhánh `feature/13-dong-ho`, gộp vào `dev/v0.1.1`).
 - Đã thử trong môi trường giả lập: đọc SNMPv3, agent chỉ nhận đúng chứng chỉ, báo mất kết nối sau 77 tới 89 giây, dashboard kéo thả với chính sách bảo mật hiện tại, tìm không dấu.
-- Bước tiếp theo: phần 9, Cisco, Ruijie, UniFi, Aruba, Dell iDRAC, Linux (F17).
+- Bước tiếp theo: phần 10, dự báo dung lượng, cảnh báo thiết bị khởi động lại, gửi báo cáo tháng qua email (F20, F28, F31).
 - Phải thử cùng anh Trung trên NAS thật, khoảng 15 phút: webhook của DSM có sự kiện của Active Backup for Business hay không, câu chữ ra sao, có nhận chứng chỉ nội bộ của EveSystem hay không.
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
 - Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.

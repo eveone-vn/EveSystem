@@ -83,9 +83,19 @@ Chọn đúng **Loại thiết bị** để EveSystem biết phải hỏi gì. C
 | Windows Server | CPU, RAM, ổ đĩa, card mạng, dịch vụ tự chạy đang dừng | Bộ cài agent, xem bên dưới |
 | VMware ESXi | CPU, RAM, datastore, card mạng | Bật SNMP bằng `esxcli system snmp set` |
 | Synology | CPU, RAM, nhiệt độ, volume, RAID, từng ổ đĩa, nguồn, quạt | **Control Panel**, **Terminal & SNMP**, thẻ **SNMP** |
+| Linux | CPU, RAM, ổ đĩa, card mạng | Bộ cài agent, xem bên dưới |
+| Cisco (IOS, IOS XE, NX-OS, CBS, SG) | CPU, RAM, nhiệt độ, nguồn, quạt, từng cổng kèm gói lỗi. CBS, SG không có RAM | IOS: lệnh `snmp-server`; CBS, SG: trang web, mục **SNMP** |
+| Ruijie | CPU, RAM, nhiệt độ, nguồn, quạt, từng cổng | Trang web hoặc lệnh `snmp-server` |
+| UniFi | Số máy đang kết nối Wi-Fi của Access Point, từng cổng | UniFi Network: **Settings**, tìm chữ **SNMP** |
+| Aruba (Instant, AOS-S, AOS-CX) | CPU, RAM, số máy đang kết nối Wi-Fi, từng Access Point trong cụm, nguồn, quạt, từng cổng | Trang web, mục **SNMP** |
+| Dell iDRAC 7 trở lên | Ổ cứng, SMART, RAID, pin card RAID, RAM, nguồn, quạt, nhiệt độ | **iDRAC Settings**, **Services**, **SNMP Agent** |
 
 - Datastore VMFS của ESXi hiện bằng 8 ký tự đầu của mã, ví dụ "datastore 5c18205f", vì SNMP của ESXi không trả về tên. Xem mã trong vSphere Client, mục **Storage**, cột **Location**.
-- Số liệu của 5 loại trên đã thử với thiết bị giả lập, chưa kiểm chứng trên thiết bị thật.
+- Dell iDRAC là một thiết bị riêng, khai báo tách với hệ điều hành chạy trên máy chủ đó vì hai bên có IP khác nhau. Thời gian chạy là của máy chủ, không phải của iDRAC.
+- Aruba Instant: khai báo IP của Virtual Controller. EveSystem đọc mọi Access Point trong cụm, mất một cái thì báo Cảnh báo.
+- Switch UniFi chỉ có tình trạng kết nối, từng cổng. USW Flex, USW Ultra không có SNMP, chọn **Chỉ kiểm tra kết nối**.
+- Aruba Instant On, camera, máy in, UPS: chọn **Loại khác**, có thời gian chạy, từng cổng nếu thiết bị có SNMP.
+- Số liệu của các loại trên đã thử với thiết bị giả lập, agent Linux đã cài thử trên Ubuntu 24.04. **Chưa kiểm chứng trên thiết bị thật.** Thiết bị thật thiếu số liệu nào thì gửi tên hãng, model, firmware để bổ sung.
 
 ### Xem biểu đồ của một thiết bị
 
@@ -106,7 +116,27 @@ Nên dùng agent vì dịch vụ SNMP của Windows chỉ có SNMP v2c, không m
 4. Quay lại EveSystem, bấm **Thử kết nối**, đạt thì bấm **Lưu, bật giám sát**.
 
 - VM chạy EveSystem đang dùng mạng **NAT** của VMware Workstation thì máy chủ thấy IP của máy tính Windows chạy VMware, không thấy IP của VM. Điền IP của máy tính đó.
-- Mỗi bộ cài chỉ dùng cho một máy, có khoá riêng bên trong. Cài xong thì xoá file zip.
+- Mỗi bộ cài chỉ dùng cho một máy, có khoá riêng bên trong. Cài xong thì xoá bộ cài.
+
+### Cài agent trên Linux
+
+Dùng cho Ubuntu, Debian, Rocky, Proxmox, các bản Linux có systemd.
+
+1. Mở máy chủ trong EveSystem, bấm **Bật giám sát**, chọn loại **Linux**, cách lấy số liệu **Agent**.
+2. Điền IP của EveSystem như phần Windows Server, bấm **Tải bộ cài**, được file `.tar.gz`.
+3. Chép file sang máy chủ, chạy ba lệnh:
+
+   ```bash
+   tar -xzf evesystem-agent-*.tar.gz
+   cd eve-agent
+   sudo bash cai-dat.sh
+   ```
+
+4. Quay lại EveSystem, bấm **Thử kết nối**, đạt thì bấm **Lưu, bật giám sát**.
+
+- Agent chạy bằng tài khoản riêng, chỉ đọc số liệu, chỉ trả lời IP của EveSystem kể cả khi máy không bật tường lửa.
+- Script tự mở cổng TCP 9100 trên ufw hoặc firewalld. Có tường lửa khác thì tự mở cổng này cho IP của EveSystem.
+- Gỡ bỏ: `sudo bash go-bo.sh` trong thư mục `eve-agent`.
 
 ## Trang Tổng quan
 

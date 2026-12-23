@@ -24,6 +24,9 @@ PARTS = {
     "fan": "Quạt",
     "sensor": "Cảm biến",
     "ha": "Đồng bộ HA",
+    "battery": "Pin của card RAID",
+    "memory": "Thanh RAM",
+    "ap": "Access Point",
 }
 
 
@@ -81,6 +84,7 @@ class Now:
     version: str = ""
     cpu: float | None = None
     ram: float | None = None
+    clients: float | None = None
     disks: list = field(default_factory=list)
     hardware: list = field(default_factory=list)
     vpns: list = field(default_factory=list)
@@ -114,6 +118,7 @@ def of_device(device_id):
         latency=single("eve:latency:ms"),
         cpu=single("eve:cpu:percent"),
         ram=single("eve:ram:percent"),
+        clients=single("eve:clients:count"),
     )
     if values["eve:version:info"]:
         now.version = values["eve:version:info"][0].labels["version"]

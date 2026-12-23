@@ -1,0 +1,19 @@
+CÀI AGENT EVESYSTEM TRÊN @@TEN_MAY@@
+
+Bộ cài này chỉ dùng cho đúng máy trên. File agent.key là khoá riêng, không gửi qua email, chat.
+
+1. Chép file .tar.gz vào máy chủ, ví dụ bằng WinSCP hoặc lệnh scp.
+2. Vào máy chủ bằng SSH, tới thư mục chứa file, chạy:
+     tar -xzf evesystem-agent-*.tar.gz
+     cd eve-agent
+     sudo bash cai-dat.sh
+3. Thấy dòng "Xong" thì quay lại EveSystem, bấm Thử kết nối.
+4. Xoá file .tar.gz, thư mục eve-agent.
+
+Máy chủ không ra được Internet: tải file script báo bằng máy khác, chép vào thư mục
+eve-agent rồi chạy lại. Script tự kiểm tra file có đúng bản gốc không.
+
+Script làm gì: cài node_exporter 1.13.1 thành dịch vụ evesystem-agent, chạy bằng tài khoản
+riêng không có quyền gì, mở cổng TCP 9100 chỉ cho @@EVE_IP@@. Không khởi động lại máy chủ.
+
+Gỡ bỏ: sudo bash go-bo.sh

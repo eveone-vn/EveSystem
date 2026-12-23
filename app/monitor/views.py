@@ -84,14 +84,18 @@ def monitor_agent(request, pk):
     """Tải bộ cài agent. Mỗi lần tải cấp chứng chỉ mới, bộ cài cũ vẫn dùng được tới khi hết hạn."""
     device = get_object_or_404(Device, pk=pk, is_active=True)
     form = AgentForm(request.POST)
+    kind = agent.KINDS.get(request.POST.get("profile"))
     if not device.mgmt_ip:
         messages.warning(request, f"Ghi IP quản trị của {device} trước, sau đó mới tải bộ cài.")
         return redirect("thiet-bi-sua", device.pk)
     if not form.is_valid():
         messages.error(request, "Nhập đúng IP của EveSystem trước khi tải bộ cài")
         return redirect("giam-sat", device.pk)
-    body = agent.windows_package(device, form.cleaned_data["eve_ip"])
-    name = f"evesystem-agent-{slugify(device.name) or device.pk}.zip"
+    if not kind:
+        messages.error(request, "Chọn loại thiết bị Windows Server hoặc Linux")
+        return redirect("giam-sat", device.pk)
+    body = agent.package(device, request.POST["profile"], form.cleaned_data["eve_ip"])
+    name = f"evesystem-agent-{slugify(device.name) or device.pk}.{kind.suffix}"
     return FileResponse(BytesIO(body), as_attachment=True, filename=name)
 
 

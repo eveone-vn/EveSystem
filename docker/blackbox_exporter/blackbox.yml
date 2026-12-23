@@ -9,7 +9,7 @@ modules:
     timeout: 8s
     http:
       preferred_ip_protocol: ip4
-      fail_if_body_not_matches_regexp: ["windows_os_info"]
+      fail_if_body_not_matches_regexp: ["windows_os_info|node_os_info"]
       tls_config:
         ca_file: /chung-chi/ca.crt
         cert_file: /chung-chi/client.crt
