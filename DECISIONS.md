@@ -40,6 +40,8 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | v0.1.1 chỉ theo dõi Active Backup for Business, Veeam chuyển vào backlog | Anh Trung xác nhận khi chốt yêu cầu |
 | 23/12/2026 | Toàn hệ thống dùng múi giờ Việt Nam: VM, EveSystem, tài liệu cài đặt. Trang quản trị có đồng hồ giờ Việt Nam | Anh Trung yêu cầu trong luồng v0.1.1 |
 | 23/12/2026 | GitHub tự gắn tag, tạo release khi gộp phiên bản mới vào `main`, số phiên bản lấy từ CHANGELOG.md | Anh Trung yêu cầu trong thread lập kế hoạch |
+| 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB): thêm 5 container, EveSystem tự xét cảnh báo thay cho Alertmanager, thêm Chart.js 4.6.3, GridStack 14.1.1, không backup số liệu Prometheus, dung lượng ổ đĩa lấy 5 phút một lần | Anh Trung duyệt trong luồng v0.1.1 |
+| 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
@@ -50,3 +52,13 @@ Do Developer chọn để thực hiện quyết định sửa lỗi ở trên.
 | 23/12/2026 | Thêm thư viện `cryptography` 51.0.1, giấy phép Apache-2.0 hoặc BSD-3-Clause | Mã hoá khoá MFA (SEC-08) bằng AES-GCM. Đây là thư viện mã hoá phổ biến nhất của Python, không tự viết phần mã hoá |
 | 23/12/2026 | Tự dựng image cho postgres, caddy từ bản chính thức | Bỏ chương trình `gosu` không dùng tới, lấy bản vá Alpine mới nhất (SEC-01) |
 | 23/12/2026 | Quét image bằng Trivy 0.76.2 trên GitHub | Biết sớm lỗ hổng của hệ điều hành trong image, pip-audit chỉ xem được thư viện Python |
+
+## Lựa chọn kỹ thuật của v0.1.1
+
+Do Developer chọn khi thực hiện kế hoạch đã duyệt.
+
+| Ngày | Nội dung | Lý do |
+| --- | --- | --- |
+| 24/12/2026 | Số liệu gắn với mã thiết bị trong EveSystem, không gắn với IP | Đổi IP, đổi tên thiết bị thì biểu đồ vẫn liền mạch |
+| 24/12/2026 | Prometheus giữ tối đa 90 ngày hoặc 20 GB, tới mức nào trước thì bỏ phần cũ | Không để số liệu làm đầy ổ đĩa của VM, kéo theo cơ sở dữ liệu ngừng ghi |
+| 24/12/2026 | Tạm chấp nhận lỗ hổng trong thư viện Go của Prometheus, snmp_exporter, blackbox_exporter tới 31/03/2027 | Đây đã là bản mới nhất, ba container không mở cổng ra ngoài VM. Danh sách nằm trong `.trivyignore.yaml` |

@@ -7,7 +7,6 @@ from pathlib import Path
 from .env import flag, required
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-VERSION = "0.1.0.dev1"
 
 SECRET_KEY = required("DJANGO_SECRET_KEY")
 DEBUG = flag("DJANGO_DEBUG")
@@ -34,6 +33,7 @@ INSTALLED_APPS = [
     "plans",
     "expiry",
     "reports",
+    "monitor",
 ]
 
 MIDDLEWARE = [
@@ -126,6 +126,9 @@ MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 # Hai ổ dùng chung với container backup: một để đọc trạng thái, một để gửi yêu cầu.
 BACKUP_STATE_DIR = Path(os.environ.get("BACKUP_STATE_DIR", "/trang-thai"))
 BACKUP_REQUEST_DIR = Path(os.environ.get("BACKUP_REQUEST_DIR", "/srv/yeu-cau"))
+# Nơi ghi danh sách thiết bị cho Prometheus, địa chỉ hỏi số liệu trong mạng nội bộ của Docker.
+TARGET_DIR = Path(os.environ.get("TARGET_DIR", "/srv/muc-tieu"))
+PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},

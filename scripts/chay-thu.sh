@@ -82,15 +82,19 @@ ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán kh
 if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy khi chưa có kho"; fi
 dc exec -T backup eve-backup khoi-tao > /dev/null
 shell() { dc exec -T web python manage.py shell -v 0 -c "$1"; }
+prometheus_ip="$(docker inspect "$(dc ps -q prometheus)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
 shell "
 from io import BytesIO
 from PIL import Image
 from accounts.models import User
 from inventory.models import Device, Site
+from monitor.models import Monitor
 from work import photos
 from work.models import Task
 site = Site.objects.create(name='Trụ sở')
-fw = Device.objects.create(name='FW-THU', kind='firewall', site=site)
+fw = Device.objects.create(name='FW-THU', kind='firewall', site=site, mgmt_ip='$prometheus_ip')
+off = Device.objects.create(name='SW-TAT', kind='switch', site=site, mgmt_ip='${prometheus_ip%.*}.250')
+for device in (fw, off): Monitor.objects.create(device=device)
 task = Task.objects.create(title='Việc có ảnh', kind='check', device=fw, site=site, assignee=User.objects.get())
 out = BytesIO(); Image.new('RGB', (900, 600), 'red').save(out, 'JPEG'); out.size = out.tell(); out.seek(0)
 photos.store(task, photos.clean_all([out]))
@@ -149,7 +153,20 @@ ok "khôi phục đủ dữ liệu, ảnh, giữ đúng quyền"
 wait "$new_pid" || exit 1
 
 
+# Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
+ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
+for _ in $(seq 10); do [[ "$(ask 'sort(probe_success)')" == "0 1" ]] && break; sleep 3; done
+[[ "$(ask 'sort(probe_success)')" == "0 1" ]] || fail "Prometheus kiểm tra kết nối thiết bị"
+[[ "$(ask 'count(up{job="he-thong"} == 1)')" == 3 ]] || fail "Prometheus đọc được cả ba bộ thu số liệu"
+kept="$(ask 'sum(count_over_time(probe_success[1h]))')"
+ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiết bị mất kết nối"
+if dc exec -T canh-bao python -c "import socket; socket.create_connection(('$prometheus_ip', 9090), 3)" 2> /dev/null; then fail "canh-bao ra được mạng LAN"; fi
+ok "bộ xét cảnh báo không ra được mạng LAN, Internet"
+
 dc restart --timeout 20 > /dev/null 2>&1
 for _ in $(seq 40); do page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null && break; sleep 1; done
 page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "khởi động lại"
 ok "chạy lại bình thường sau khi khởi động lại"
+for _ in $(seq 10); do now="$(ask 'sum(count_over_time(probe_success[1h]))' 2> /dev/null || true)"; (( ${now:-0} >= kept )) && break; sleep 3; done
+(( ${now:-0} >= kept )) || fail "mất số liệu sau khi khởi động lại"
+ok "số liệu cũ còn đủ sau khi khởi động lại"
