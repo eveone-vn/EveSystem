@@ -32,7 +32,8 @@ def _get(path, **params):
             body = json.load(answer)
     except (OSError, HTTPException, ValueError) as error:
         raise PrometheusDown(type(error).__name__) from error
-    return body["data"]["result"]
+    data = body["data"]
+    return data["result"] if isinstance(data, dict) else data
 
 
 def query(expression):
@@ -40,6 +41,25 @@ def query(expression):
     return [
         Sample(row["metric"], float(row["value"][1])) for row in _get("query", query=expression)
     ]
+
+
+def quote(text):
+    """Đưa tên cổng, tên ổ đĩa vào truy vấn mà không làm hỏng câu lệnh."""
+    return json.dumps(text, ensure_ascii=False)
+
+
+def query_range(expression, start, end, step):
+    """Giá trị theo thời gian: danh sách (nhãn, {thời điểm: giá trị})."""
+    rows = _get("query_range", query=expression, start=start, end=end, step=step)
+    return [
+        (row["metric"], {int(moment): float(value) for moment, value in row["values"]})
+        for row in rows
+    ]
+
+
+def series(selector, start, end):
+    """Tên, nhãn của các số liệu từng có trong khoảng thời gian, không kèm giá trị."""
+    return _get("series", **{"match[]": selector, "start": start, "end": end})
 
 
 def is_up():

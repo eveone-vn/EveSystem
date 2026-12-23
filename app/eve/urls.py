@@ -5,6 +5,7 @@ from audit import views as audit
 from core import views as core
 from expiry import views as expiry
 from inventory import views as inventory
+from monitor import pages
 from monitor import views as monitor
 from plans import views as plans
 from reports import views as reports
@@ -16,6 +17,15 @@ urlpatterns = [
     path("dang-nhap/ma", accounts.code_view, name="nhap-ma"),
     path("dang-nhap/cai-mfa", accounts.setup_view, name="cai-mfa"),
     path("dang-xuat", accounts.logout_view, name="dang-xuat"),
+    path("tong-quan", pages.overview, name="tong-quan"),
+    path("tong-quan/them", pages.overview_new, name="tong-quan-them"),
+    path("tong-quan/so-lieu", pages.overview_tiles, name="tong-quan-so"),
+    path("tong-quan/bieu-do", pages.widget_charts, name="tong-quan-bieu-do"),
+    path("tong-quan/<int:pk>", pages.overview, name="tong-quan-xem"),
+    path("tong-quan/<int:pk>/sua", pages.overview_edit, name="tong-quan-sua"),
+    path("tong-quan/<int:pk>/xoa", pages.overview_delete, name="tong-quan-xoa"),
+    path("tong-quan/<int:pk>/them", pages.widget_new, name="tong-quan-them-o"),
+    path("tong-quan/<int:pk>/o/<int:number>", pages.widget, name="tong-quan-o"),
     path("tim", work.search, name="tim"),
     path("ghi-nhanh", work.quick, name="ghi-nhanh"),
     path("cong-viec", work.task_list, name="viec-danh-sach"),
@@ -37,6 +47,8 @@ urlpatterns = [
     path(
         "thiet-bi/<int:pk>/giam-sat/trang-thai", monitor.monitor_toggle, name="giam-sat-trang-thai"
     ),
+    path("thiet-bi/<int:pk>/tinh-trang", pages.device_now, name="tinh-trang"),
+    path("thiet-bi/<int:pk>/bieu-do/<slug:key>", pages.chart_data, name="bieu-do"),
     path("thiet-bi/nhap", inventory.import_upload, name="nhap-excel"),
     path("thiet-bi/nhap/mau.xlsx", inventory.import_template, name="nhap-excel-mau"),
     path("thiet-bi/nhap/<uuid:pk>", inventory.import_preview, name="nhap-excel-xem"),

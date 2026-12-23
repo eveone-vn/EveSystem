@@ -1,0 +1,4 @@
+{% load eve %}{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Chưa đọc được danh sách biểu đồ. Thử lại sau 1 phút.</span></div>
+{% elif not device %}<p class="muted">Chọn thiết bị để xem các biểu đồ có số liệu.</p>
+{% elif not groups %}<p class="muted">{{ device.name }} chưa có số liệu nào trong 7 ngày qua.</p>
+{% else %}<div class="field"><label for="id_chart">Biểu đồ</label><select id="id_chart" name="chart">{% for title, names in groups %}<optgroup label="{{ title }}">{% for value, label in names %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>{% endif %}

@@ -3,6 +3,17 @@
 # Số liệu lấy 5 phút một lần phải đọc bằng last_over_time, vì Prometheus chỉ tự nhớ 5 phút.
 # Có cả agent lẫn SNMP dự phòng thì ưu tiên agent, agent ngừng gửi thì tự chuyển sang SNMP.
 groups:
+  - name: ket-noi
+    interval: 30s
+    rules:
+      # Máy chủ Windows thường chặn ping, đọc được số liệu cũng tính là còn kết nối.
+      - record: eve:reachable:bool
+        expr: |
+          max by (device) (probe_success{job="ket-noi"} or up{job=~"snmp|agent"})
+      - record: eve:latency:ms
+        expr: |
+          max by (device) (1000 * probe_icmp_duration_seconds{phase="rtt"}) and on (device) max by (device) (probe_success{job="ket-noi"}) == 1
+
   - name: chung
     interval: 60s
     rules:

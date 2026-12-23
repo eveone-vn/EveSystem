@@ -83,8 +83,17 @@ Chọn đúng **Loại thiết bị** để EveSystem biết phải hỏi gì. C
 | VMware ESXi | CPU, RAM, datastore, card mạng | Bật SNMP bằng `esxcli system snmp set` |
 | Synology | CPU, RAM, nhiệt độ, volume, RAID, từng ổ đĩa, nguồn, quạt | **Control Panel**, **Terminal & SNMP**, thẻ **SNMP** |
 
-- Datastore VMFS của ESXi hiện bằng mã UUID vì SNMP của ESXi không trả về tên. Xem mã trong vSphere Client, mục **Storage**, cột **Location**.
+- Datastore VMFS của ESXi hiện bằng 8 ký tự đầu của mã, ví dụ "datastore 5c18205f", vì SNMP của ESXi không trả về tên. Xem mã trong vSphere Client, mục **Storage**, cột **Location**.
 - Số liệu của 5 loại trên đã thử với thiết bị giả lập, chưa kiểm chứng trên thiết bị thật.
+
+### Xem biểu đồ của một thiết bị
+
+Mở trang thiết bị đang được giám sát:
+
+- Phía trên là tình trạng hiện tại: còn kết nối hay không, CPU, RAM, thời gian chạy liên tục, ổ đĩa, phần cứng, cổng mạng.
+- Bên dưới là biểu đồ. Chọn 1 giờ, 24 giờ, 7 ngày hoặc 90 ngày. Thiết bị có nhiều cổng, nhiều ổ đĩa thì chọn ngay trên biểu đồ.
+- Bấm "Bảng số liệu" để xem con số của từng thời điểm.
+- Chỗ đường biểu đồ bị ngắt là lúc không thu được số liệu.
 
 ### Cài agent trên Windows Server
 
@@ -97,6 +106,21 @@ Nên dùng agent vì dịch vụ SNMP của Windows chỉ có SNMP v2c, không m
 
 - VM chạy EveSystem đang dùng mạng **NAT** của VMware Workstation thì máy chủ thấy IP của máy tính Windows chạy VMware, không thấy IP của VM. Điền IP của máy tính đó.
 - Mỗi bộ cài chỉ dùng cho một máy, có khoá riêng bên trong. Cài xong thì xoá file zip.
+
+## Trang Tổng quan
+
+Mở mục Tổng quan trên menu, điện thoại thì nằm trong mục Thêm. Có sẵn một trang gồm băng thông Internet, địa điểm, ổ đĩa gần đầy, CPU cao nhất, mục sắp hết hạn. Số liệu tự làm mới mỗi phút.
+
+Sửa bố cục chỉ làm trên máy tính:
+
+1. Bấm "Sửa bố cục".
+2. Kéo tên biểu đồ để di chuyển, kéo góc dưới bên phải để đổi kích thước. Không kéo được thì dùng các nút trên từng biểu đồ.
+3. Bấm nút có hình con mắt gạch chéo để ẩn. Biểu đồ đã ẩn nằm trong khung "Đang ẩn", hiện lại hoặc bỏ hẳn từ đó.
+4. Bấm "Lưu bố cục". Chưa bấm thì bố cục cũ vẫn giữ nguyên.
+
+"Thêm biểu đồ" cho chọn biểu đồ của từng thiết bị. "Thêm trang" tạo trang riêng, ví dụ một trang cho máy chủ. Mỗi tài khoản có bố cục riêng, tối đa 10 trang.
+
+Trang này tự làm mới nhưng không giữ phiên đăng nhập: sau 30 phút không thao tác vẫn tự đăng xuất.
 
 ## Quy trình, kế hoạch định kỳ
 

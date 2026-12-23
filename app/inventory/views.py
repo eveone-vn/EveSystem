@@ -14,6 +14,7 @@ from core.params import choice_param, id_param, query_without_page, text_param
 from expiry.items import of_device
 from monitor import agent
 from monitor.models import Monitor
+from monitor.pages import device_context
 
 from . import excel
 from .forms import DeviceForm, SiteForm, UploadForm
@@ -61,7 +62,7 @@ def device_list(request):
 def device_detail(request, pk):
     device = get_object_or_404(Device.objects.select_related("site"), pk=pk)
     history = device.tasks.with_day().kept().order_by("-day", "-id")
-    monitor = Monitor.objects.select_related("account").filter(device=device).first()
+    monitor = Monitor.objects.select_related("account", "device").filter(device=device).first()
     return render(
         request,
         "inventory/device_detail.html",
@@ -73,7 +74,8 @@ def device_detail(request, pk):
             "expiries": of_device(device),
             "monitor": monitor,
             "agent_problem": agent.problem(device) if monitor and monitor.uses_agent else "",
-        },
+        }
+        | device_context(request, monitor),
     )
 
 

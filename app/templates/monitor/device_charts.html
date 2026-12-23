@@ -1,0 +1,16 @@
+{% load eve so_lieu %}
+<section class="stack" aria-label="Số liệu giám sát">
+<div class="range">
+  <nav class="segments" aria-label="Khoảng thời gian">{% for item in periods %}<a href="?khoang={{ item.key }}"{% if item == period %} aria-current="true"{% endif %}>{{ item.label }}</a>{% endfor %}</nav>
+  <span class="muted" data-updated aria-live="off"></span>
+</div>
+<div data-live="{% url 'tinh-trang' device.pk %}"><p class="muted">Đang tải tình trạng…</p></div>
+{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Chưa đọc được biểu đồ vì Prometheus không trả lời. Tải lại trang sau 1 phút.</span></div>
+{% elif cards %}<div class="chart-grid">{% for card in cards %}
+<section class="card chart" data-chart="{% bieu_do device card.chart card.item period %}">
+  <div class="card-head"><h2>{{ card.chart.title }}</h2><span data-now></span></div>
+  {% if card.items|length > 1 %}<div class="field inline"><label for="muc-{{ card.chart.key }}">{{ card.chart.by_title }}</label><select id="muc-{{ card.chart.key }}" data-item autocomplete="off">{% for item in card.items %}<option value="{{ item }}"{% if item == card.item %} selected{% endif %}>{{ item|ten_muc }}</option>{% endfor %}</select></div>{% elif card.chart.by %}<p class="muted">{{ card.item|ten_muc }}</p>{% endif %}
+  {% include "monitor/chart_body.html" with title=card.chart.title %}
+</section>{% endfor %}</div>
+{% else %}<p class="muted">Chưa có số liệu trong {{ period.label }} qua. Vừa bật giám sát thì chờ khoảng 1 phút.</p>{% endif %}
+</section>

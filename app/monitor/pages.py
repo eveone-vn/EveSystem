@@ -1,0 +1,302 @@
+"""Trang Tổng quan, số liệu cho biểu đồ, tình trạng của một thiết bị."""
+
+from functools import wraps
+
+from django import forms
+from django.contrib import messages
+from django.db import IntegrityError, transaction
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
+
+from core.forms import NfcMixin
+from core.middleware import quiet
+from core.params import choice_param
+from expiry.items import due_soon
+from inventory.models import Device
+
+from . import charts, dashboards, status
+from .models import Dashboard, Monitor
+from .prometheus import PrometheusDown
+
+ROWS = 5
+MAX_PAGES = 10
+
+
+def data_page(view):
+    """Trang tự làm mới gọi các địa chỉ này nên không được kéo dài phiên đăng nhập."""
+    return wraps(view)(never_cache(require_safe(quiet(view))))
+
+
+def period_of(request):
+    key = choice_param(request, "khoang", charts.PERIODS)
+    return charts.PERIODS.get(key, charts.DAY)
+
+
+@data_page
+def chart_data(request, pk, key):
+    device = get_object_or_404(Device, pk=pk)
+    chart = charts.CHARTS.get(key)
+    if not chart:
+        raise Http404
+    period = period_of(request)
+    item = request.GET.get("muc", "")[:255]
+    try:
+        if chart.by and not item:
+            item = charts.busiest_port(device.pk) if key == "port" else ""
+            if not item:
+                item = next(iter(charts.available(device.pk, period).get(key, [])), "")
+        body = charts.read(device.pk, chart, period, item)
+    except PrometheusDown:
+        return JsonResponse({"problem": "Không đọc được số liệu"}, status=503)
+    return JsonResponse(body | {"item": item})
+
+
+@data_page
+def device_now(request, pk):
+    device = get_object_or_404(Device, pk=pk)
+    context = {"device": device}
+    try:
+        context["now"] = status.of_device(device.pk)
+    except PrometheusDown:
+        context["down"] = True
+    return render(request, "monitor/device_now.html", context)
+
+
+def device_context(request, monitor):
+    """Phần giám sát của trang thiết bị."""
+    if not monitor or not monitor.is_on or not monitor.device.is_active:
+        return {}
+    period = period_of(request)
+    context = {"period": period, "periods": charts.PERIODS.values(), "cards": []}
+    try:
+        found = charts.available(monitor.device_id, period)
+        port = charts.busiest_port(monitor.device_id) if "port" in found else ""
+    except PrometheusDown:
+        return context | {"down": True}
+    for key, items in found.items():
+        chart = charts.CHARTS[key]
+        chosen = port if key == "port" and port in items else items[0]
+        context["cards"].append({"chart": chart, "items": items, "item": chosen})
+    return context
+
+
+def _own(request, pk):
+    return get_object_or_404(Dashboard, pk=pk, owner=request.user)
+
+
+@never_cache
+@require_safe
+def overview(request, pk=None):
+    pages = dashboards.of_user(request.user)
+    page = next((item for item in pages if item.pk == pk), None) if pk else pages[0]
+    if not page:
+        raise Http404
+    context = {
+        "pages": pages,
+        "page": page,
+        "widgets": dashboards.decorate(dashboards.shown(page)),
+        "can_add_page": len(pages) < MAX_PAGES,
+    }
+    return render(request, "monitor/overview.html", context)
+
+
+@data_page
+def overview_tiles(request):
+    context = {}
+    try:
+        online = status.reachable()
+    except PrometheusDown:
+        context["down"] = True
+    else:
+        devices = status.watched()
+        context["total"] = len(devices)
+        context["online"] = sum(bool(online.get(key)) for key in devices)
+        context["lost"] = sum(online.get(key) is False for key in devices)
+        context["unknown"] = len(devices) - context["online"] - context["lost"]
+    return render(request, "monitor/tiles.html", context)
+
+
+@data_page
+def widget(request, pk, number):
+    """Nội dung một ô dạng danh sách. Ô biểu đồ lấy số liệu qua chart_data."""
+    item = dashboards.find(_own(request, pk), number)
+    if not item or item["kind"] in (dashboards.DEVICE_CHART, dashboards.GATEWAY):
+        raise Http404
+    kind = item["kind"]
+    context = {"kind": kind}
+    try:
+        if kind == "places":
+            context["rows"] = status.by_site()
+        elif kind == "disks":
+            context["rows"] = status.fullest_disks(ROWS)
+        elif kind in ("cpu", "ram"):
+            context["rows"] = status.highest(f"eve:{kind}:percent", ROWS)
+        elif kind == "hardware":
+            context["rows"] = status.broken_parts()
+        elif kind == "expiry":
+            found = due_soon()
+            context |= {"rows": found[:ROWS], "more": len(found) - ROWS}
+    except PrometheusDown:
+        context["down"] = True
+    return render(request, "monitor/widget.html", context)
+
+
+class PageForm(NfcMixin, forms.ModelForm):
+    class Meta:
+        model = Dashboard
+        fields = ["name"]
+
+
+def _save_name(page, form):
+    """Tên trùng với trang khác của cùng tài khoản thì báo ngay tại ô tên."""
+    try:
+        with transaction.atomic():
+            page.save()
+    except IntegrityError:
+        form.add_error("name", "Đã có trang tên này")
+        return False
+    return True
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def overview_new(request):
+    if Dashboard.objects.filter(owner=request.user).count() >= MAX_PAGES:
+        messages.warning(request, f"Mỗi tài khoản tối đa {MAX_PAGES} trang. Xoá bớt trang cũ.")
+        return redirect("tong-quan")
+    page = Dashboard(owner=request.user, position=MAX_PAGES)
+    form = PageForm(request.POST or None, instance=page)
+    if request.method == "POST" and form.is_valid() and _save_name(page, form):
+        messages.success(request, f"Đã tạo trang {page}. Thêm biểu đồ đầu tiên.")
+        return redirect("tong-quan-them-o", page.pk)
+    return render(request, "monitor/overview_new.html", {"form": form})
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def overview_edit(request, pk):
+    page = _own(request, pk)
+    name = page.name
+    form = PageForm(request.POST or None, instance=page)
+    if request.method == "POST" and form.is_valid():
+        if not dashboards.arrange(page, request.POST.get("bo-cuc", "")):
+            # Trang được thêm, bớt ô ở cửa sổ khác trong lúc đang sửa.
+            messages.error(request, "Chưa lưu được bố cục vì trang vừa thay đổi. Sửa lại từ đây.")
+            return redirect("tong-quan-sua", page.pk)
+        if _save_name(page, form):
+            messages.success(request, "Đã lưu bố cục")
+            return redirect(page)
+    context = {
+        "form": form,
+        "page": page,
+        "name": name,
+        "widgets": dashboards.decorate(dashboards.shown(page)),
+        "hidden": dashboards.decorate(dashboards.hidden(page)),
+        "can_delete": Dashboard.objects.filter(owner=request.user).count() > 1,
+    }
+    return render(request, "monitor/overview_edit.html", context)
+
+
+@require_POST
+def overview_delete(request, pk):
+    page = _own(request, pk)
+    if Dashboard.objects.filter(owner=request.user).count() > 1:
+        page.delete()
+        messages.success(request, f"Đã xoá trang {page.name}")
+    else:
+        messages.warning(request, "Phải còn ít nhất một trang")
+    return redirect("tong-quan")
+
+
+class DeviceChoice(forms.ModelChoiceField):
+    def label_from_instance(self, device):
+        return f"{device.name}, {device.site.name}"
+
+
+class WidgetForm(forms.Form):
+    kind = forms.ChoiceField(
+        label="Nội dung", choices=[(kind.key, kind.title) for kind in dashboards.KINDS.values()]
+    )
+    device = DeviceChoice(
+        queryset=Device.objects.none(),
+        label="Thiết bị",
+        required=False,
+        empty_label="Chọn thiết bị",
+        help_text="Chỉ có thiết bị đang được giám sát.",
+        error_messages={"invalid_choice": "Thiết bị này không còn được giám sát"},
+    )
+    chart = forms.CharField(required=False, max_length=300)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        watched = Monitor.objects.running().values("device")
+        self.fields["device"].queryset = (
+            Device.objects.filter(pk__in=watched).select_related("site").order_by("name")
+        )
+
+    @property
+    def kinds(self):
+        chosen = self["kind"].value()
+        return [(kind, kind.key == chosen) for kind in dashboards.KINDS.values()]
+
+    def clean(self):
+        data = super().clean()
+        if data.get("kind") != dashboards.DEVICE_CHART:
+            return data
+        if not data.get("device"):
+            if "device" not in self.errors:
+                self.add_error("device", "Chọn thiết bị")
+            return data
+        # Giá trị có dạng "port|ether1", biểu đồ chỉ có một mục thì là "cpu|".
+        key, _, item = data.get("chart", "").partition("|")
+        if key not in charts.CHARTS:
+            self.add_error("chart", "Chọn biểu đồ")
+        data["chart"], data["item"] = key, item
+        return data
+
+
+def _chart_choices(device):
+    """Các biểu đồ có số liệu trong 7 ngày qua, xếp theo nhóm."""
+    found = charts.available(device.pk, charts.PERIODS["7d"])
+    groups = []
+    for key, items in found.items():
+        chart = charts.CHARTS[key]
+        names = [
+            (f"{key}|{item}", charts.readable(item) if chart.by else chart.title) for item in items
+        ]
+        groups.append((chart.title, names))
+    return groups
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def widget_new(request, pk):
+    page = _own(request, pk)
+    form = WidgetForm(request.POST or None, initial={"kind": "disks"})
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        if len(page.widgets) >= dashboards.MAX_WIDGETS:
+            messages.warning(request, f"Mỗi trang tối đa {dashboards.MAX_WIDGETS} biểu đồ")
+            return redirect(page)
+        dashboards.add(page, data["kind"], data["device"], data["chart"], data.get("item", ""))
+        page.save()
+        messages.success(request, "Đã thêm vào cuối trang. Kéo tới chỗ muốn đặt rồi bấm Lưu.")
+        return redirect("tong-quan-sua", page.pk)
+    return render(request, "monitor/widget_new.html", {"form": form, "page": page})
+
+
+@never_cache
+@require_safe
+def widget_charts(request):
+    """Danh sách biểu đồ của thiết bị vừa chọn."""
+    number = request.GET.get("device", "")
+    device = Device.objects.filter(pk=number).first() if number.isdecimal() else None
+    context = {"device": device}
+    if device:
+        try:
+            context["groups"] = _chart_choices(device)
+        except PrometheusDown:
+            context["down"] = True
+    return render(request, "monitor/widget_charts.html", context)

@@ -1,0 +1,11 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ page.name }}{% endblock %}
+{% block head %}{% include "monitor/chart_script.html" %}{% endblock %}
+{% block heading %}{{ page.name }}{% endblock %}
+{% block actions %}<div class="buttons"><span class="muted updated" data-updated></span>{% if can_add_page %}<a class="btn desktop" href="{% url 'tong-quan-them' %}">{% icon "plus" %}Thêm trang</a>{% endif %}<a class="btn desktop" href="{% url 'tong-quan-sua' page.pk %}">{% icon "edit" %}Sửa bố cục</a></div>{% endblock %}
+{% block content %}
+{% if pages|length > 1 %}<nav class="tabs" aria-label="Các trang">{% for item in pages %}<a href="{{ item.get_absolute_url }}"{% if item.pk == page.pk %} aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}</nav>{% endif %}
+<div data-live="{% url 'tong-quan-so' %}"><p class="muted">Đang tải số liệu…</p></div>
+{% if widgets %}<div class="board">{% for item in widgets %}<section class="card" data-place="{{ item.x }} {{ item.y }} {{ item.w }} {{ item.h }}">{% include "monitor/widget_box.html" %}</section>{% endfor %}</div>
+{% else %}<p>Trang này chưa có biểu đồ nào. <a href="{% url 'tong-quan-them-o' page.pk %}">Thêm biểu đồ</a></p>{% endif %}
+{% endblock %}
