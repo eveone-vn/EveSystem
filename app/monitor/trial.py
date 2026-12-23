@@ -13,6 +13,7 @@ from .snmp import agent_url, ping_url, snmp_url
 PING_WAIT = 8
 SNMP_WAIT = 25
 AGENT_WAIT = 12
+ERROR = re.compile(r'err="((?:[^"\\]|\\.)*)"')
 VALUE = re.compile(r"^(\w+)(?:\{([^}]*)\})? (\S+)$", re.MULTILINE)
 
 
@@ -104,8 +105,13 @@ def snmp(address, account, profile):
     return lines
 
 
+def errors_in(body):
+    """Các lỗi trong phần debug của blackbox_exporter. Phần còn lại có sẵn chữ timeout, lookup."""
+    return " ".join(ERROR.findall(body) if "msg=" in body else [body]).lower()
+
+
 def _agent_error(body):
-    text = body.lower()
+    text = errors_in(body)
     if "refused" in text:
         return "Agent chưa cài hoặc dịch vụ windows_exporter đang dừng"
     if "certificate is valid for" in text:

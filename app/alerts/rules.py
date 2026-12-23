@@ -8,7 +8,7 @@ from monitor.charts import readable
 from monitor.models import Monitor
 from monitor.status import PARTS
 
-from .models import Incident, Kind, Level
+from .models import OWN_RULES, Incident, Kind, Level
 from .snapshot import EVERY, Snapshot
 from .thresholds import Thresholds
 
@@ -51,7 +51,10 @@ class Review:
         self.lost = {key: self.thresholds.lost(row) for key, row in self.monitors.items()}
         windows = {seconds for seconds, _ in self.lost.values() if seconds}
         self.data = Snapshot(windows)
-        self.open = {incident.key: incident for incident in Incident.objects.open()}
+        self.open = {
+            incident.key: incident
+            for incident in Incident.objects.open().exclude(kind__in=OWN_RULES)
+        }
         self.findings = {}
         self._connections()
         self._numbers()
@@ -226,8 +229,6 @@ class Review:
 
     def is_over(self, incident):
         """True là đã hết, False là chưa đủ số liệu để kết luận nên vẫn để mở."""
-        if incident.kind == Kind.NO_DATA:
-            return False
         if incident.kind == Kind.ALL:
             return not self.all_silent
         key = incident.device_id
@@ -241,7 +242,7 @@ class Review:
 
     def is_dropped(self, incident):
         """Thiết bị không còn được giám sát, đã chuyển địa điểm hoặc đã tắt báo."""
-        if incident.kind in (Kind.NO_DATA, Kind.ALL):
+        if incident.kind == Kind.ALL:
             return False
         monitor = self.monitors.get(incident.device_id)
         if not monitor or monitor.device.site_id != incident.site_id:

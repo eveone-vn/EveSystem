@@ -28,6 +28,11 @@ class Kind(models.TextChoices):
     STORAGE = "storage", "Ổ cứng, RAID"
     PART = "part", "Phần cứng"
     NO_DATA = "no-data", "Không thu được số liệu"
+    BACKUP = "backup", "Backup"
+
+
+# Không xét từ số liệu của thiết bị.
+OWN_RULES = (Kind.NO_DATA, Kind.BACKUP)
 
 
 class IncidentQuerySet(models.QuerySet):

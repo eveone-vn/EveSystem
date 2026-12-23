@@ -4,7 +4,7 @@ from audit.tracking import audited
 from inventory.models import Device, Site
 
 
-@audited()
+@audited(ignore=("checked_at", "check_problem"))
 class Expiry(models.Model):
     """Mục có ngày hết hạn. Bảo hành không nằm ở đây vì đã ghi ở từng thiết bị."""
 
@@ -34,6 +34,10 @@ class Expiry(models.Model):
         blank=True,
     )
     expires_on = models.DateField("ngày hết hạn", db_index=True)
+    # Có địa chỉ thì EveSystem tự đọc ngày hết hạn từ chứng chỉ đang chạy.
+    ssl_address = models.CharField("địa chỉ dùng chứng chỉ", max_length=260, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    check_problem = models.CharField(max_length=200, blank=True)
     note = models.TextField("ghi chú", max_length=2000, blank=True)
     is_active = models.BooleanField("đang theo dõi", default=True)
 

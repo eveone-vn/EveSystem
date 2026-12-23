@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.urls import reverse
 from django.utils import timezone
 
+from backups.models import BackupResult
 from core.models import JobRun
 from expiry.items import due_soon
 from work.models import Task
@@ -43,6 +44,19 @@ def _incident(row, now):
     return f"{row.title}, từ {clock(row.started_at, now)}, {state}"
 
 
+def _backups(now):
+    """Kết quả cuối của từng job trong 24 giờ qua."""
+    rows = BackupResult.objects.filter(
+        at__gt=now - timedelta(days=1), job__is_watched=True
+    ).order_by("at", "pk")
+    last = {row.job_id: row.state for row in rows}
+    if not last:
+        return []
+    good = sum(state == BackupResult.State.OK for state in last.values())
+    bad = f", {len(last) - good} chưa đạt" if good < len(last) else ""
+    return [f"Backup 24 giờ qua: {good} job đạt{bad}"]
+
+
 def compose(held, now):
     today = timezone.localdate(now)
     day = "Chủ nhật" if today.weekday() == 6 else f"thứ {DAYS[today.weekday()]}"
@@ -51,6 +65,7 @@ def compose(held, now):
     before = Incident.objects.open().filter(acked_at=None).exclude(pk__in=[row.pk for row in held])
     if waiting := before.count():
         lines.append(f"Sự cố trước đó chưa ai nhận: {waiting}")
+    lines += _backups(now)
     due = Task.objects.filter(closed_at=None, due_on=today)
     lines += _list("Việc hôm nay", list(due.values_list("title", flat=True)[:SHOWN]), due.count())
     if late := Task.objects.state("qua-han", today).count():

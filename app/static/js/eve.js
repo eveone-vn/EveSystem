@@ -3,9 +3,11 @@
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-copy]");
   if (!button) return;
-  const items = document.querySelectorAll(`#${button.dataset.copy} li`);
+  const source = document.getElementById(button.dataset.copy);
+  const items = source.querySelectorAll("li");
+  const lines = items.length ? [...items] : [source];
   try {
-    await navigator.clipboard.writeText([...items].map((li) => li.textContent).join("\n"));
+    await navigator.clipboard.writeText(lines.map((line) => line.textContent.trim()).join("\n"));
     button.textContent = "Đã sao chép";
   } catch {
     button.textContent = "Không sao chép được, bôi đen rồi chép tay";

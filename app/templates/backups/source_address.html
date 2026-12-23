@@ -1,0 +1,24 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Khai báo trên {{ source }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'backup' %}">Backup</a>{% endblock %}
+{% block heading %}Khai báo trên {{ source }}{% endblock %}
+{% block content %}
+<section class="card wide-form">
+  <h2>Địa chỉ nhận tin</h2>
+  <p>Sao chép ngay, rời trang này là không xem lại được. Địa chỉ có mã bí mật, không gửi qua chat, email.</p>
+  <p class="code" id="dia-chi">{{ address }}</p>
+  <div class="buttons"><button class="btn btn-primary" type="button" data-copy="dia-chi">Sao chép</button></div>
+</section>
+<section class="card wide-form">
+  <h2>Làm trên DSM</h2>
+  <ol class="plain-steps">
+    <li><span>Mở <strong>Control Panel</strong>, <strong>Notification</strong>, thẻ <strong>Webhooks</strong>, bấm <strong>Add</strong>, chọn <strong>Custom</strong>.</span></li>
+    <li><span>Dán địa chỉ ở trên vào ô <strong>Webhook URL</strong>, HTTP method chọn <strong>POST</strong>.</span></li>
+    <li><span>Phần nội dung giữ nguyên chỗ <strong>@@TEXT@@</strong>, đó là câu thông báo của DSM.</span></li>
+    <li><span>Chọn quy tắc có các sự kiện của <strong>Active Backup for Business</strong>, cả thành công, thất bại, thành công một phần.</span></li>
+    <li><span>Bấm <strong>Send Test Message</strong> trên DSM rồi mở trang Backup. Thấy giờ của tin gần nhất là đạt.</span></li>
+  </ol>
+  <p class="muted">Ngôn ngữ thông báo của DSM để tiếng Anh. Tên menu có thể khác một chút tuỳ phiên bản DSM.</p>
+  <div class="buttons"><a class="btn" href="{% url 'backup' %}">Đã xong, mở trang Backup</a></div>
+</section>
+{% endblock %}

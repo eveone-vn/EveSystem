@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from audit.tracking import audited
+from core.find import has, has_label, words
 from inventory.models import Device, Site
 
 from .kinds import Kind
@@ -31,11 +32,10 @@ class TaskQuerySet(models.QuerySet):
             "site__name",
             *(f"device__{f}" for f in ("name", "vendor", "model", "serial", "mgmt_ip")),
         ]
-        for word in text.split()[:8]:
-            match = models.Q(pk__in=TaskNote.objects.filter(text__icontains=word).values("task"))
-            for field in fields:
-                match |= models.Q(**{f"{field}__icontains": word})
-            found = found.filter(match)
+        for word in words(text):
+            notes = TaskNote.objects.filter(has(["text"], word)).values("task")
+            match = has(fields, word) | has_label("device__kind", Device.Kind.choices, word)
+            found = found.filter(match | models.Q(pk__in=notes))
         return found
 
     def state(self, state, today=None):

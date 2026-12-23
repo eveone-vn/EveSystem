@@ -82,3 +82,9 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Thời gian gián đoạn hiện ở đầu trang của việc, không ghi vào ô Kết quả | Không ghi đè nội dung đang gõ dở, việc đã chốt vẫn thấy đúng số liệu |
 | 24/12/2026 | Tin báo tài khoản bị khoá tối đa 5 tin mỗi giờ, chỉ báo tài khoản có thật | Kẻ dò mật khẩu không làm hết hạn mức tin Zalo được |
 | 24/12/2026 | Bật máy trễ quá 3 giờ so với giờ làm việc thì bỏ tin sáng | Cảnh báo bị giữ lại được gửi như tin thường, không mất |
+| 24/12/2026 | Viết F30 trước khi thử được trên NAS thật, phần đọc tin nhận nhiều dạng, tin không hiểu thì giữ lại để xem, không đoán là đạt | Không phải chờ NAS mới làm tiếp. Câu chữ thật khác thì chỉ sửa một file `backups/reading.py` |
+| 24/12/2026 | Địa chỉ nhận tin của NAS chỉ hiện một lần, cơ sở dữ liệu lưu dấu vết SHA-256, nhật ký truy cập che mã | Xem được cơ sở dữ liệu, nhật ký cũng không gửi tin giả được |
+| 24/12/2026 | Bỏ nút Gửi thử ở trang Backup, dùng nút gửi thử của DSM | EveSystem tự gửi cho chính mình không chứng minh được NAS gửi tới |
+| 24/12/2026 | Số giờ chờ kết quả đặt riêng được cho từng job, mặc định 26 giờ | Job chạy hằng tuần không bị báo nhầm mỗi ngày |
+| 24/12/2026 | Đọc hạn SSL không kiểm tra người cấp chứng chỉ | Thiết bị trong LAN thường dùng chứng chỉ tự ký, chứng chỉ đã hết hạn cũng phải đọc được ngày. Kết nối này không gửi dữ liệu gì |
+| 24/12/2026 | Tìm không dấu bằng extension `unaccent` có sẵn trong PostgreSQL, tìm được cả tên loại thiết bị | Không thêm phần mềm. Gõ `tuong lua` ra mọi thiết bị loại Tường lửa |
