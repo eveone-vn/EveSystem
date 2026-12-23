@@ -144,6 +144,14 @@ scripts/khoi-phuc.sh <mã bản backup ở lệnh 1>
 
 Phải khôi phục cả dữ liệu vì phiên bản mới có thể đã đổi cấu trúc bảng.
 
+### Quay về v0.1.0 từ v0.1.1
+
+v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:
+
+```bash
+docker compose rm -sf canh-bao gui-tin prometheus snmp_exporter blackbox_exporter
+```
+
 ### Riêng máy cài từ bản a80968f trở về trước
 
 - Bản cũ chưa có lệnh `truoc-cap-nhat`, nên tải mã nguồn mới, dựng image rồi mới giữ dữ liệu, hệ thống cũ vẫn chạy trong lúc này:
