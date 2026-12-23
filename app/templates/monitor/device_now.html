@@ -1,4 +1,5 @@
 {% load eve so_lieu %}{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Không đọc được tình trạng hiện tại. Kiểm tra container prometheus.</span></div>{% else %}
+{% if now.is_unread %}<div class="note note-warning">{% icon "warning" %}<span>Thiết bị còn kết nối nhưng không đọc được số liệu. Bấm Sửa khai báo, sau đó bấm Thử kết nối để biết chỗ cần sửa.</span></div>{% endif %}
 <div class="tiles">
   <div class="tile{% if now.online %} tile-ok{% elif now.online is False %} tile-danger{% endif %}"><strong>{% if now.online %}Đang kết nối{% elif now.online is False %}Mất kết nối{% else %}Chưa có số liệu{% endif %}</strong><span>{% if now.latency is not None and now.online %}Trả lời sau {{ now.latency|so }} ms{% elif now.online %}Không trả lời ping, vẫn đọc được số liệu{% elif now.online is False %}Không trả lời đủ 90 giây{% else %}Chờ khoảng 1 phút{% endif %}</span></div>
   {% if now.availability is not None %}<div class="tile"><strong>{{ now.availability|phan_tram }}%</strong><span>thời gian có kết nối trong 24 giờ</span></div>{% endif %}

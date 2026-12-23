@@ -292,7 +292,7 @@ p.sign-ok, p.sign-bad { display: flex; align-items: center; gap: 8px; }
 .edit-bar .field { flex: 0 1 320px; }
 .grid-stack { margin: 0 -10px; }
 .grid-stack > .grid-stack-item > .grid-stack-item-content { display: flex; padding: 12px 16px 16px; gap: 10px; }
-.grid-stack h2 { cursor: move; }
+.grid-stack h2, .grid-stack .tools { cursor: move; }
 .grid-stack .numbers { display: none; }
 .grid-stack-placeholder > .placeholder-content { border: 2px dashed var(--primary); border-radius: 12px; background: var(--primary-soft); }
 .tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 8px; background: var(--primary-soft); }

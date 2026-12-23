@@ -17,7 +17,7 @@
     margin: 10,
     float: false,
     animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    draggable: { handle: "h2" },
+    draggable: { handle: "h2, .tools" },
     resizable: { handles: "se" },
   });
   const nodeOf = (item) => item.gridstackNode;

@@ -12,6 +12,8 @@ CPU_WINDOW = "10m"
 CPU_SAMPLES = 9
 CPU_CALM = "5m"
 UPTIME = "eve:uptime:seconds"
+# Một hai lần đọc lỗi là chuyện thường, 10 phút thì cảnh báo ổ đĩa, phần cứng không còn đúng nữa.
+UNREAD_AFTER = 600
 # Chạy chưa tới mức này là vừa khởi động lại.
 JUST_BOOTED = 3600
 # Nhiều thiết bị đếm thời gian chạy bằng số 32 bit, quay về 0 sau 497 ngày dù không tắt.
@@ -65,6 +67,8 @@ class Snapshot:
             name = (row.labels["part"], row.labels.get("name", ""))
             self.parts[row.device_id][name] = int(row.value)
         self.booted = _booted()
+        self.unread = _unread()
+        self.read = _by_device(f"max by (device) (max_over_time({DATA}[2m]))")
 
     def is_lost(self, device_id, seconds):
         """Đủ số lần kiểm tra trong khoảng này mà không lần nào trả lời."""
@@ -91,6 +95,22 @@ def _booted():
         for key, seconds in young.items()
         if seconds + 60 < before.get(key, 0) < COUNTER_LIMIT
     }
+
+
+def _unread():
+    """Thiết bị vẫn trả lời ping mà 10 phút liền không đọc được số liệu qua SNMP, agent."""
+    window = f"{UNREAD_AFTER // 60}m"
+
+    def silent(job):
+        up = f'up{{job="{job}"}}[{window}]'
+        return f"(max_over_time({up}) == 0 and count_over_time({up}) >= {UNREAD_AFTER // 60 - 1})"
+
+    # snmp_exporter vừa ngừng chạy thì lỗi không nằm ở thiết bị.
+    collector = f'min_over_time(up{{job="he-thong", instance=~"snmp_exporter.*"}}[{window}]) == 1'
+    # Vừa mất kết nối trong khoảng này thì chưa tính, chờ thiết bị chạy lại ổn định.
+    reached = f"avg_over_time({PING}[{window}]) > 0.8"
+    found = f"({silent('snmp')} and on() {collector} or {silent('agent')}) and on(device) {reached}"
+    return set(_by_device(found))
 
 
 def broken_collectors():

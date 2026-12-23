@@ -10,7 +10,7 @@ from monitor.status import PARTS
 
 from .models import OWN_RULES, Incident, Kind, Level
 from .quiet import Quiet
-from .snapshot import EVERY, JUST_BOOTED, Snapshot
+from .snapshot import EVERY, JUST_BOOTED, UNREAD_AFTER, Snapshot
 from .thresholds import Thresholds
 
 # Hỏng thì có nguy cơ mất dữ liệu nên gộp thành một sự cố, luôn là Khẩn cấp.
@@ -172,6 +172,16 @@ class Review:
             self._hardware(monitor.device, self.data.parts.get(key, {}))
             if key in self.data.booted:
                 self._reboot(monitor.device, self.data.booted[key])
+            # Thiết bị tắt báo mất kết nối, ví dụ máy trạm, thì cũng không báo việc này.
+            if key in self.data.unread and self.lost[key][0]:
+                self._add(
+                    kind=Kind.UNREAD,
+                    level=Level.WARNING,
+                    title=f"{monitor.device.name} còn kết nối nhưng không đọc được số liệu",
+                    device=monitor.device,
+                    site=monitor.device.site,
+                    since=timedelta(seconds=UNREAD_AFTER),
+                )
 
     def _load(self, device, metric):
         limit = self.thresholds.percent(metric, device.pk)
@@ -277,6 +287,8 @@ class Review:
             return key in self.data.highest[incident.kind]
         if incident.kind == Kind.DISK:
             return key in self.data.disks
+        if incident.kind == Kind.UNREAD:
+            return self.data.read.get(key, 0) > 0
         if incident.kind == Kind.REBOOT:
             return self.now - incident.started_at >= timedelta(seconds=JUST_BOOTED)
         return key in self.data.parts
@@ -288,7 +300,7 @@ class Review:
         monitor = self.monitors.get(incident.device_id)
         if not monitor or monitor.device.site_id != incident.site_id:
             return True
-        if incident.kind in (Kind.SITE, Kind.LOST):
+        if incident.kind in (Kind.SITE, Kind.LOST, Kind.UNREAD):
             if incident.kind == Kind.SITE and not monitor.is_gateway:
                 return True
             return self.lost[monitor.device_id][0] is None

@@ -249,6 +249,13 @@ class PageTests(AccountTestCase):
             self.client.get(self.device.get_absolute_url()), "Prometheus không trả lời"
         )
 
+    def test_device_that_answers_ping_only_is_pointed_out(self):
+        self.prometheus.rows = {"probe_success": [({"device": self.device.pk}, 1)]}
+        note, url = "không đọc được số liệu", f"/thiet-bi/{self.device.pk}/tinh-trang"
+        self.assertNotContains(self.client.get(url), note)
+        self.prometheus.rows["max(max_over_time(up"] = [({}, 0)]
+        self.assertContains(self.client.get(url), note)
+
     def test_unknown_chart_or_period(self):
         url = f"/thiet-bi/{self.device.pk}/bieu-do"
         self.assertEqual(self.client.get(f"{url}/la").status_code, 404)

@@ -343,6 +343,27 @@ class GroupingTests(EngineTestCase):
         self.assertEqual(Message.objects.filter(kind="reminder").count(), 4)
 
 
+class UnreadTests(EngineTestCase):
+    def test_told_as_a_warning_until_numbers_are_back(self):
+        server = self.world.device("SRV-1", kind="server")
+        self.world.device("SW-1")
+        self.world.run(60)
+        self.world.unread = {server.pk}
+        self.world.run(120)
+        title = "SRV-1 còn kết nối nhưng không đọc được số liệu"
+        self.assertEqual(self.subjects(), [f"CẢNH BÁO: {title}"])
+        self.world.unread = set()
+        self.world.run(120)
+        self.assertEqual(self.subjects()[1:], [f"ĐÃ HẾT: {title}"])
+
+    def test_muted_device(self):
+        server = self.world.device("PC-1", kind="server")
+        DeviceThreshold.objects.create(device=server, metric="lost", is_muted=True)
+        self.world.unread = {server.pk}
+        self.world.run(120)
+        self.assertEqual(self.subjects(), [])
+
+
 class RebootTests(EngineTestCase):
     def setUp(self):
         super().setUp()
