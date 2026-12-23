@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load eve %}
+{% block title %}{% block heading_title %}{% endblock %} | EveSystem{% endblock %}
+{% block body %}
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="shell">
+  <nav class="menu" aria-label="Menu chính">
+    <div class="brand">EveSystem</div>
+    {% url 'home' as home_url %}{% url 'cai-dat' as settings_url %}
+    <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "today" %}<span>Hôm nay</span></a>
+    <a href="{{ settings_url }}"{% if settings_url in request.path %} aria-current="page"{% endif %}>{% icon "settings" %}<span>Cài đặt</span></a>
+    <form class="menu-end" method="post" action="{% url 'dang-xuat' %}">{% csrf_token %}
+      <button type="submit">{% icon "logout" %}<span>Đăng xuất</span></button>
+    </form>
+  </nav>
+  <main id="noi-dung" class="page" tabindex="-1">
+    <div class="page-head">
+      <div>{% block crumb %}{% endblock %}<h1>{% block heading %}{% endblock %}</h1></div>
+      {% block actions %}{% endblock %}
+    </div>
+    {% include "parts/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

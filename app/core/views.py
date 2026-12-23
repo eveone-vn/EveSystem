@@ -1,5 +1,6 @@
 import logging
 
+from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -24,7 +25,7 @@ def database_ok():
 @never_cache
 @require_safe
 def home(request):
-    """Trang kiểm tra tạm. Phần 2 sẽ thay bằng trang đăng nhập."""
+    """Trang chủ. Phần 6 sẽ đưa việc hôm nay, quá hạn, sắp hết hạn vào đây."""
     db = database_ok()
     try:
         worker = db and worker_alive()
@@ -38,6 +39,7 @@ def home(request):
     return render(request, "home.html", {"checks": checks, "all_ok": all(c[1] for c in checks)})
 
 
+@login_not_required
 @never_cache
 @require_safe
 def healthz(request):

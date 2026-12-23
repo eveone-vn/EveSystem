@@ -16,6 +16,7 @@ Cập nhật: 23/12/2026
 - Developer đã xong [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv).
 - Anh Trung đã duyệt màn hình, công nghệ, nơi lưu backup, nhánh GitHub.
 - Phần 1 trên 8 phần code: khung ứng dụng, Docker Compose, backup có mã hoá, kiểm tra tự động trên GitHub.
+- Phần 2 trên 8: đăng nhập có MFA, mã dự phòng, tạm khoá, đổi mật khẩu, nhật ký kiểm toán kèm tải Excel (F01, F12).
 
 ## Đang chờ anh Trung
 
@@ -23,8 +24,9 @@ Cập nhật: 23/12/2026
 
 ## Bước tiếp theo
 
-1. Phần 2: đăng nhập MFA, nhật ký kiểm toán (F01, F12).
-2. Cài Docker lên VM, chạy thử phần 1.
+1. Phần 3: địa điểm, thiết bị, nhập Excel (F02, F03, F04).
+2. Cài Docker lên VM, chạy thử phần 1, phần 2.
+3. Trên VM thật: kiểm tra nhật ký ghi đúng IP của máy tính, điện thoại trong LAN.
 
 ## Cần theo dõi
 

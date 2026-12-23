@@ -2,24 +2,25 @@ from unittest import mock
 
 from django.conf import settings
 from django.db import DatabaseError
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
+from accounts.tests.helpers import AccountTestCase
 from core import jobs
 
 HTTPS = {"HTTP_X_FORWARDED_PROTO": "https", "HTTP_HOST": settings.EVE_HOST}
 
 
-@override_settings(ALLOWED_HOSTS=[settings.EVE_HOST])
-class WebTests(TestCase):
+class HomeTests(AccountTestCase):
     def test_home_shows_status(self):
-        page = self.client.get("/", **HTTPS)
-        self.assertContains(page, "Chưa sẵn sàng")
+        self.sign_in()
+        self.assertContains(self.client.get("/"), "Chưa sẵn sàng")
         jobs.beat()
-        page = self.client.get("/", **HTTPS)
-        self.assertContains(page, "Các thành phần đang chạy tốt")
+        self.assertContains(self.client.get("/"), "Các thành phần đang chạy tốt")
 
+
+class WebTests(TestCase):
     def test_security_headers(self):
-        headers = self.client.get("/", **HTTPS).headers
+        headers = self.client.get("/dang-nhap", **HTTPS).headers
         self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
         self.assertNotIn("unsafe", headers["Content-Security-Policy"])
         self.assertEqual(headers["X-Frame-Options"], "DENY")
@@ -47,4 +48,3 @@ class WebTests(TestCase):
             self.assertLogs("eve", "ERROR"),
         ):
             self.assertEqual(self.client.get("/healthz", **HTTPS).status_code, 503)
-            self.assertContains(self.client.get("/", **HTTPS), "Chưa sẵn sàng")
