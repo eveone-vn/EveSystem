@@ -143,6 +143,16 @@ class ExportTests(ReportTestCase):
         event = AuditEvent.objects.get(action="export")
         self.assertEqual(event.summary, "Báo cáo tháng 11/2026, Tất cả địa điểm, Excel")
 
+    def test_too_long_cell_is_cut_with_a_reason(self):
+        task = self.done("Nhiều ghi chú", date(2026, 11, 3))
+        for _ in range(9):
+            task.notes.create(author=self.user, text="ghi 🙂" * 790)
+        _, content = self.get("excel")
+        rows = python_calamine.load_workbook(BytesIO(content)).get_sheet_by_name("Danh sách việc")
+        text = rows.to_python()[1][10]
+        self.assertIn("Đã cắt bớt", text)
+        self.assertLessEqual(len(text.encode("utf-16-le")) // 2, 32_767)
+
     def test_pdf(self):
         self.sample()
         with self.assertNoLogs("weasyprint", "WARNING"):
@@ -166,8 +176,8 @@ class ExportTests(ReportTestCase):
             "file:///etc/passwd",
             "http://127.0.0.1/",
             "phong-chu:../../eve/settings.py",
-            "phong-chu:be-vietnam-pro-LICENSE.txt",
-            "be-vietnam-pro-latin-400-normal.woff2",
+            "phong-chu:LICENSE.txt",
+            "BeVietnamPro-Regular.ttf",
             "data:text/css,a",
         ):
             with self.assertRaises(ValueError):

@@ -12,7 +12,9 @@ from weasyprint.urls import URLFetcher
 from core.xlsx import add_table, workbook
 from work.views import STATES
 
-FONTS = settings.BASE_DIR / "static" / "fonts"
+# Bản phông đủ chữ trong một file. Phông của trang web chia làm ba phần, ghép lại trong PDF thì
+# nhìn đúng nhưng chép chữ, tìm chữ bị sai.
+FONTS = settings.BASE_DIR / "reports" / "fonts"
 FONT_SCHEME = "phong-chu:"
 OVERDUE_SHOWN = 30
 
@@ -22,7 +24,7 @@ class OnlyOurFonts(URLFetcher):
 
     def fetch(self, url, headers=None):
         name = url.removeprefix(FONT_SCHEME)
-        if url == name or name not in {path.name for path in FONTS.glob("*.woff2")}:
+        if url == name or name not in {path.name for path in FONTS.glob("*.ttf")}:
             raise ValueError("Báo cáo không được tải tài nguyên này")
         return super().fetch((FONTS / name).as_uri(), headers)
 

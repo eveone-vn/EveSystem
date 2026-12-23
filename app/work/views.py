@@ -81,6 +81,7 @@ def task_list(request):
         tasks = tasks.filter(day__gte=start)
     if end:
         tasks = tasks.filter(day__lte=end)
+    filter_count = sum(value not in ("", None) for value in chosen.values())
     return render(
         request,
         "work/task_list.html",
@@ -98,7 +99,8 @@ def task_list(request):
             "start": start,
             "end": end,
             "backwards": bool(start and end and start > end),
-            "filtering": bool(text) or any(v not in ("", None) for v in chosen.values()),
+            "filtering": bool(text) or filter_count > 0,
+            "filter_count": filter_count,
             "query": query_without_page(request),
         },
     )
