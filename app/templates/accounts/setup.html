@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Cài MFA | EveSystem{% endblock %}
+{% block body %}
+<main class="center">
+  <form class="card login" method="post" action="{% url 'cai-mfa' %}" novalidate>{% csrf_token %}
+    <div class="logo">EveSystem</div>
+    <h1>Cài mã xác thực (MFA)</h1>
+    <ol class="steps">
+      <li>Mở ứng dụng xác thực trên điện thoại, ví dụ Microsoft Authenticator, Google Authenticator.</li>
+      <li>Thêm tài khoản mới, quét mã QR này.</li>
+      <li>Nhập mã 6 số đang hiện trên điện thoại.</li>
+    </ol>
+    <img class="qr" src="{{ qr }}" alt="Mã QR để thêm EveSystem vào ứng dụng xác thực" width="240" height="240">
+    <details><summary>Không quét được mã QR?</summary>
+      <p>Chọn nhập khoá thủ công trong ứng dụng rồi gõ khoá này:</p>
+      <p class="code">{{ key }}</p>
+    </details>
+    {% include "parts/form.html" %}
+    <button class="btn btn-primary btn-wide" type="submit">Bật MFA</button>
+  </form>
+</main>
+{% endblock %}

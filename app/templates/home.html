@@ -1,22 +1,17 @@
-{% extends "base.html" %}
-{% block title %}EveSystem{% endblock %}
-{% block body %}
-<main class="center">
-  <section class="card narrow">
-    <h1>EveSystem</h1>
-    {% if all_ok %}
-    <p>Các thành phần đang chạy tốt.</p>
-    {% else %}
-    <p>Có thành phần chưa sẵn sàng.</p>
-    {% endif %}
-    <ul class="rows">
-      {% for name, ok, hint in checks %}
-      <li>
-        <span><strong>{{ name }}</strong>{% if not ok %}<span class="muted block">{{ hint }}</span>{% endif %}</span>
-        {% if ok %}<span class="chip chip-ok">Chạy tốt</span>{% else %}<span class="chip chip-danger">Chưa sẵn sàng</span>{% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-</main>
+{% extends "app.html" %}
+{% block heading_title %}Hôm nay{% endblock %}
+{% block heading %}Hôm nay, {% now "l d/m/Y" %}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h2>Hệ thống</h2>
+  <p>{% if all_ok %}Các thành phần đang chạy tốt.{% else %}Có thành phần chưa sẵn sàng.{% endif %}</p>
+  <ul class="rows">
+    {% for name, ok, hint in checks %}
+    <li>
+      <span><strong>{{ name }}</strong>{% if not ok %}<span class="muted block">{{ hint }}</span>{% endif %}</span>
+      {% if ok %}<span class="chip chip-ok">Chạy tốt</span>{% else %}<span class="chip chip-danger">Chưa sẵn sàng</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

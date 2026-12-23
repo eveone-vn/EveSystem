@@ -1,0 +1,3 @@
+{% load eve %}{% for message in messages %}
+<div class="note note-{{ message.level_tag }}" role="status">{% if message.level_tag == "success" %}{% icon "check" %}{% else %}{% icon "warning" %}{% endif %}<span>{{ message }}</span></div>
+{% endfor %}

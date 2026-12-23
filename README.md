@@ -24,11 +24,13 @@ Yêu cầu: Ubuntu Server 24.04, Docker Engine kèm Docker Compose.
 scripts/tao-env.sh <tên miền nội bộ hoặc IP của VM>
 docker compose up -d --build --wait
 docker compose run --rm backup khoi-tao
+docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 ```
 
 - Lệnh 1 tạo file `.env` chứa mật khẩu ngẫu nhiên. File này chỉ nằm trên VM, không đưa lên GitHub.
 - Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 5 container phải là `Up`.
 - Lệnh 3 tạo kho backup, chỉ chạy một lần.
+- Lệnh 4 tạo tài khoản quản trị, hỏi mật khẩu từ 12 ký tự. Lần đăng nhập đầu tiên sẽ hướng dẫn cài MFA rồi hiện 8 mã dự phòng.
 
 > **Cảnh báo:** chép dòng `RESTIC_PASSWORD` trong `.env` cất ở nơi khác VM. Mất mật khẩu này thì không khôi phục được backup.
 
@@ -42,9 +44,20 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 | Xem nhật ký | `docker compose logs --tail 50 web` |
 | Backup ngay | `docker compose exec backup eve-backup chay` |
 | Xem các bản backup | `docker compose exec backup eve-backup danh-sach` |
+| Mất điện thoại, hết mã dự phòng | `docker compose exec web python manage.py dat_lai_mfa <tên>` |
+| Mở khoá đăng nhập ngay, giữ MFA | `docker compose exec web python manage.py dat_lai_mfa <tên> --chi-mo-khoa` |
+| Quên mật khẩu | `docker compose exec web python manage.py changepassword <tên>` |
 | Dừng, giữ dữ liệu | `docker compose down` |
 
 > **Cảnh báo:** `docker compose down -v` xoá toàn bộ dữ liệu.
+
+## Bảo mật đăng nhập
+
+- Mật khẩu băm bằng Argon2, bắt buộc MFA, mã dự phòng chỉ lưu dạng băm.
+- Sai mật khẩu hoặc mã MFA 5 lần từ cùng một máy thì khoá 15 phút.
+- Tự đăng xuất sau 30 phút không thao tác. Đổi mật khẩu thì các máy khác bị đăng xuất.
+- Nhật ký kiểm toán chỉ thêm được. Cơ sở dữ liệu chặn cả sửa lẫn xoá.
+- Đổi `DJANGO_SECRET_KEY` thì mã dự phòng cũ hết hiệu lực, cần tạo lại trong Cài đặt.
 
 ## Phát triển
 
