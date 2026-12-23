@@ -2,8 +2,8 @@
 
 Cập nhật: 23/12/2026
 
-- Phiên bản đang làm: v0.1
-- Giai đoạn hiện tại: đã sửa lỗi, QA và Security kiểm tra lại đạt, chờ anh Trung dùng thử rồi nghiệm thu
+- Phiên bản đã nghiệm thu: v0.1, tag `v0.1.0`
+- Giai đoạn hiện tại: anh Trung đã dùng thử, nghiệm thu v0.1 ngày 23/12/2026, đã gộp vào `main`
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -32,12 +32,11 @@ Cập nhật: 23/12/2026
 
 ## Đang chờ anh Trung
 
-- Dùng thử bản mới trên VM rồi nghiệm thu v0.1.
+- Không còn việc nào của v0.1.
 
 ## Bước tiếp theo
 
-1. Anh Trung dùng thử, nghiệm thu.
-2. Gộp vào `main`, gắn tag `v0.1.0`, lập danh sách việc cho v0.2 theo thứ tự ưu tiên.
+1. Làm v0.2 theo danh sách việc trên Bảng tiến độ, bắt đầu từ bước BA làm rõ yêu cầu.
 
 ## Cần theo dõi
 
