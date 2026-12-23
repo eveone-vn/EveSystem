@@ -1,0 +1,19 @@
+CÀI AGENT EVESYSTEM TRÊN @@TEN_MAY@@
+
+Bộ cài này chỉ dùng cho đúng máy trên. File agent.key là khoá riêng, không gửi qua email, chat.
+
+1. Chép file zip vào máy chủ, giải nén ra một thư mục, ví dụ C:\Temp\eve-agent.
+2. Bấm Start, gõ PowerShell, bấm chuột phải, chọn Run as administrator.
+3. Chạy hai lệnh:
+     cd C:\Temp\eve-agent
+     powershell -ExecutionPolicy Bypass -File .\cai-dat.ps1
+4. Thấy dòng "Xong" thì quay lại EveSystem, bấm Thử kết nối.
+5. Xoá file zip, thư mục vừa giải nén.
+
+Máy chủ không ra được Internet: tải file .msi bằng máy khác theo địa chỉ script báo,
+chép vào cùng thư mục rồi chạy lại. Script tự kiểm tra file có đúng bản gốc không.
+
+Script làm gì: cài windows_exporter 0.32.1 thành dịch vụ Windows, mở cổng TCP 9182
+trên Windows Firewall chỉ cho @@EVE_IP@@. Không khởi động lại máy chủ.
+
+Gỡ bỏ: chạy powershell -ExecutionPolicy Bypass -File .\go-bo.ps1

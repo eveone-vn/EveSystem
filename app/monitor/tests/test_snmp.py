@@ -212,28 +212,34 @@ class DeclareTests(SnmpTestCase):
         )
         self.assertContains(self.client.get(self.url()), "Lưu, bật giám sát")
         page = self.client.post(
-            self.url(), {"method": "snmp3", "account3": account.pk, "is_gateway": "on"}, follow=True
+            self.url(),
+            {"profile": "other", "method": "snmp3", "account3": account.pk, "is_gateway": "on"},
+            follow=True,
         )
         self.assertContains(page, "SNMPv3, bộ SNMP-MANG")
         self.assertContains(page, "Thiết bị cửa ngõ của Trụ sở")
-        self.client.post(self.url(), {"method": "ping", "account3": account.pk})
+        self.client.post(self.url(), {"profile": "other", "method": "ping", "account3": account.pk})
         monitor = Monitor.objects.get()
         self.assertEqual(
             (monitor.method, monitor.account, monitor.is_gateway), ("ping", None, False)
         )
         self.client.post(f"{self.url()}/trang-thai", {"giam-sat": "0"})
         self.assertFalse(Monitor.objects.running().exists())
-        self.client.post(self.url(), {"method": "ping"})
+        self.client.post(self.url(), {"profile": "other", "method": "ping"})
         self.assertTrue(Monitor.objects.running().exists())
 
     def test_wrong_declaration_says_what_to_fix(self):
         old = self.add_account(V2)
-        page = self.client.post(self.url(), {"method": "snmp3"})
+        page = self.client.post(self.url(), {"profile": "other", "method": "snmp3"})
         self.assertContains(page, "Chọn bộ mật khẩu")
-        page = self.client.post(self.url(), {"method": "snmp3", "account3": old.pk})
+        page = self.client.post(
+            self.url(), {"profile": "other", "method": "snmp3", "account3": old.pk}
+        )
         self.assertContains(page, "Bộ mật khẩu này không còn")
         Monitor.objects.create(device=self.add_device("RT", mgmt_ip="10.0.0.9"), is_gateway=True)
-        page = self.client.post(self.url(), {"method": "ping", "is_gateway": "on"})
+        page = self.client.post(
+            self.url(), {"profile": "other", "method": "ping", "is_gateway": "on"}
+        )
         self.assertContains(page, "đã có thiết bị cửa ngõ là RT")
         self.assertEqual(Monitor.objects.count(), 1)
 
@@ -276,7 +282,7 @@ class TrialTests(SnmpTestCase):
         with mock.patch("monitor.trial.urlopen", side_effect=answer):
             return self.client.post(
                 f"/thiet-bi/{self.fw.pk}/giam-sat/thu",
-                {"method": method, f"account{account.version}": account.pk},
+                {"profile": "other", "method": method, f"account{account.version}": account.pk},
             )
 
     def error(self, text):
@@ -314,5 +320,7 @@ class TrialTests(SnmpTestCase):
         self.assertContains(page, "lỗi nằm ở EveSystem")
 
     def test_account_missing(self):
-        page = self.client.post(f"/thiet-bi/{self.fw.pk}/giam-sat/thu", {"method": "snmp3"})
+        page = self.client.post(
+            f"/thiet-bi/{self.fw.pk}/giam-sat/thu", {"profile": "other", "method": "snmp3"}
+        )
         self.assertContains(page, "Chọn bộ mật khẩu trước khi thử")

@@ -33,6 +33,7 @@ urlpatterns = [
     path("thiet-bi/<int:pk>/trang-thai", inventory.device_retire, name="thiet-bi-trang-thai"),
     path("thiet-bi/<int:pk>/giam-sat", monitor.monitor_edit, name="giam-sat"),
     path("thiet-bi/<int:pk>/giam-sat/thu", monitor.monitor_try, name="giam-sat-thu"),
+    path("thiet-bi/<int:pk>/giam-sat/bo-cai", monitor.monitor_agent, name="giam-sat-bo-cai"),
     path(
         "thiet-bi/<int:pk>/giam-sat/trang-thai", monitor.monitor_toggle, name="giam-sat-trang-thai"
     ),

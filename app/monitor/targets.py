@@ -8,11 +8,13 @@ import json
 
 from django.conf import settings
 
-from . import snmp
+from . import agent, profiles
 from .models import Monitor
 
 REACH = "ket-noi.json"
 SNMP = "snmp.json"
+SNMP_SLOW = "snmp-cham.json"
+AGENT = "agent.json"
 
 
 def _entry(monitor, **labels):
@@ -20,12 +22,21 @@ def _entry(monitor, **labels):
     return {"targets": [monitor.device.mgmt_ip], "labels": labels}
 
 
-def _snmp_entry(monitor):
-    return _entry(
-        monitor,
-        __param_auth=monitor.account.export_name,
-        __param_module=",".join(snmp.MODULES),
-    )
+def _snmp_entries(monitors, modules_of):
+    found = []
+    for monitor in monitors:
+        modules = modules_of(monitor.profile)
+        if monitor.account and modules:
+            labels = {
+                "__param_auth": monitor.account.export_name,
+                "__param_module": ",".join(modules),
+            }
+            found.append(_entry(monitor, **labels))
+    return found
+
+
+def _agent_entry(monitor):
+    return _entry(monitor) | {"targets": [agent.address(monitor.device)]}
 
 
 def build():
@@ -34,7 +45,9 @@ def build():
     )
     return {
         REACH: [_entry(monitor) for monitor in monitors],
-        SNMP: [_snmp_entry(monitor) for monitor in monitors if monitor.account],
+        SNMP: _snmp_entries(monitors, profiles.fast),
+        SNMP_SLOW: _snmp_entries(monitors, profiles.slow),
+        AGENT: [_agent_entry(monitor) for monitor in monitors if monitor.uses_agent],
     }
 
 

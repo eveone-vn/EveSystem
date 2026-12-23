@@ -1,4 +1,4 @@
-"""Cấu hình, địa chỉ của snmp_exporter, blackbox_exporter."""
+"""Mật khẩu cho snmp_exporter, địa chỉ hỏi snmp_exporter, blackbox_exporter."""
 
 import json
 import logging
@@ -15,7 +15,6 @@ from .models import SnmpAccount
 log = logging.getLogger("eve.monitor")
 
 AUTH_FILE = "bo-mat-khau.yml"
-MODULES = ("system", "if_mib")
 
 
 def _auth(account):
@@ -81,3 +80,8 @@ def snmp_url(address, account, modules):
 
 def ping_url(address):
     return f"{settings.BLACKBOX_URL}/probe?{urlencode({'target': address, 'module': 'ping'})}"
+
+
+def agent_url(address):
+    query = {"target": f"https://{address}/metrics", "module": "agent", "debug": "true"}
+    return f"{settings.BLACKBOX_URL}/probe?{urlencode(query)}"

@@ -7,12 +7,13 @@ from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from .snmp import ping_url, snmp_url
+from . import agent, profiles
+from .snmp import agent_url, ping_url, snmp_url
 
 PING_WAIT = 8
 SNMP_WAIT = 25
+AGENT_WAIT = 12
 VALUE = re.compile(r"^(\w+)(?:\{([^}]*)\})? (\S+)$", re.MULTILINE)
-SYSTEM = ("system",)
 
 
 @dataclass(frozen=True)
@@ -74,29 +75,80 @@ def _snmp_error(body, account):
     return Line("bad", "Đọc SNMP", "Thiết bị trả lời không đúng dạng SNMP")
 
 
-def snmp(address, account):
-    status, body = _fetch(snmp_url(address, account, SYSTEM), SNMP_WAIT)
+def _named(body, name):
+    """Chữ nằm trong nhãn, ví dụ fgSysVersion{fgSysVersion="v7.4.8"} 1, hoặc con số."""
+    for found, labels, value in VALUE.findall(body):
+        if found == name:
+            return labels.partition('"')[2].rpartition('"')[0] if f'{name}="' in labels else value
+    return None
+
+
+def snmp(address, account, profile):
+    module, sign = profiles.SIGN.get(profile, ("system", "sysUpTime"))
+    modules = dict.fromkeys(("system", module))
+    status, body = _fetch(snmp_url(address, account, modules), SNMP_WAIT)
     title = f"Đăng nhập {account.get_version_display()}"
-    if status == 200 and "sysUpTime" in body:
-        return [Line("ok", title, "Đúng mật khẩu, đọc được số liệu")]
-    return [_snmp_error(body, account)]
+    if status != 200 or not (_named(body, "sysUpTime") or _named(body, sign)):
+        return [_snmp_error(body, account)]
+    lines = [Line("ok", title, "Đúng mật khẩu, đọc được số liệu")]
+    if profile in profiles.SIGN:
+        label = profiles.Profile(profile).label
+        found = _named(body, sign)
+        if found is None:
+            fix = f"Không thấy số liệu của {label}. Kiểm tra ô Loại thiết bị"
+            lines.append(Line("bad", f"Số liệu {label}", fix))
+        elif sign.lower().endswith("version"):
+            lines.append(Line("ok", f"Số liệu {label}", f"Phiên bản {found}"))
+        else:
+            lines.append(Line("ok", f"Số liệu {label}", "Đọc được CPU"))
+    return lines
 
 
-def run(address, account=None):
+def _agent_error(body):
+    text = body.lower()
+    if "refused" in text:
+        return "Agent chưa cài hoặc dịch vụ windows_exporter đang dừng"
+    if "certificate is valid for" in text:
+        return "Chứng chỉ của agent thuộc IP khác. Tải lại bộ cài, chạy lại trên máy chủ"
+    if "unknown authority" in text or "certificate required" in text or "bad certificate" in text:
+        return "Chứng chỉ của agent không khớp. Tải lại bộ cài, chạy lại trên máy chủ"
+    if "expired" in text or "not yet valid" in text:
+        return "Chứng chỉ của agent hết hạn hoặc sai giờ. Kiểm tra ngày giờ trên máy chủ"
+    if "server gave http response" in text or "first record does not look like" in text:
+        return "Agent đang chạy không có chứng chỉ. Chạy lại cai-dat.ps1 trên máy chủ"
+    if "deadline" in text or "timeout" in text or "no route" in text:
+        return "Không vào được cổng 9182. Kiểm tra Windows Firewall, tường lửa giữa hai mạng"
+    return "Agent trả lời không đúng. Chạy lại cai-dat.ps1 trên máy chủ"
+
+
+def read_agent(device):
+    _, body = _fetch(agent_url(agent.address(device)), AGENT_WAIT)
+    if _named(body, "probe_success") == "1":
+        return [Line("ok", "Agent", "Đúng chứng chỉ, đọc được số liệu")]
+    return [Line("bad", "Agent", _agent_error(body))]
+
+
+def run(device, profile, account=None, with_agent=False):
+    address = device.mgmt_ip
     try:
         # Hỏi cùng lúc để không phải chờ lần lượt.
-        with ThreadPoolExecutor(2) as pool:
+        with ThreadPoolExecutor(3) as pool:
             reach = pool.submit(ping, address)
-            read = pool.submit(snmp, address, account) if account else None
+            reads = []
+            if with_agent:
+                reads.append(pool.submit(read_agent, device))
+            if account:
+                reads.append(pool.submit(snmp, address, account, profile))
             took = reach.result()
-            lines = read.result() if read else []
+            lines = [line for read in reads for line in read.result()]
     except NotReady:
         line = Line("wait", "Bộ đọc số liệu chưa chạy", "Chờ 1 phút rồi thử lại")
         return Result(False, "Chưa thử được, lỗi nằm ở EveSystem.", [line])
+    answered = any(line.level == "ok" for line in lines)
     if took is not None:
         detail = f"Trả lời sau {took:.0f} ms" if took >= 1 else "Trả lời dưới 1 ms"
         lines.insert(0, Line("ok", "Kết nối", detail))
-    elif lines and lines[0].level == "ok":
+    elif answered:
         fix = "Thiết bị không trả lời ping. Cho phép ping từ IP của EveSystem"
         lines.insert(0, Line("bad", "Kết nối", fix))
     else:
@@ -104,7 +156,9 @@ def run(address, account=None):
         lines = [Line("bad", "Kết nối", fix)]
     ok = all(line.level == "ok" for line in lines)
     if ok:
-        title = "Thử đạt, đọc được số liệu." if account else "Thử đạt, thiết bị trả lời."
+        title = "Thử đạt, đọc được số liệu." if reads else "Thử đạt, thiết bị trả lời."
+    elif answered:
+        title = "Đọc được một phần, còn chỗ cần sửa."
     elif took is not None:
         title = "Thiết bị còn kết nối, chưa đọc được số liệu."
     else:

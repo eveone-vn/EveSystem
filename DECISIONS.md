@@ -64,3 +64,6 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Tạm chấp nhận lỗ hổng trong thư viện Go của Prometheus, snmp_exporter, blackbox_exporter tới 31/03/2027 | Đây đã là bản mới nhất, ba container không mở cổng ra ngoài VM. Danh sách nằm trong `.trivyignore.yaml` |
 | 24/12/2026 | Mật khẩu SNMP mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`, bản cho snmp_exporter chỉ nằm trong RAM | Mất file backup hoặc ổ đĩa cũng không lộ mật khẩu SNMP |
 | 24/12/2026 | Nút Thử kết nối dùng chính snmp_exporter, blackbox_exporter | Thử đạt thì thu số liệu cũng đạt, không có hai cách hỏi khác nhau |
+| 24/12/2026 | Số liệu mỗi hãng đổi về một bộ tên chung `eve:*` ngay trong Prometheus | Biểu đồ, cảnh báo viết một lần, thêm hãng mới chỉ sửa cấu hình đọc số liệu |
+| 24/12/2026 | Windows Server dùng windows_exporter 0.32.1 kèm mTLS, chỉ mở cổng 9182 cho IP của EveSystem | Dịch vụ SNMP của Windows chỉ có v2c, không mã hoá, không báo được dịch vụ đang dừng |
+| 24/12/2026 | Tự viết file cấu hình của snmp_exporter, chỉ hỏi đúng OID cần dùng | Cấu hình mẫu hỏi hàng nghìn giá trị mỗi lượt, làm CPU của thiết bị nhỏ tăng cao |

@@ -129,6 +129,7 @@ BACKUP_REQUEST_DIR = Path(os.environ.get("BACKUP_REQUEST_DIR", "/srv/yeu-cau"))
 # Nơi ghi danh sách thiết bị, mật khẩu SNMP, địa chỉ hỏi số liệu trong mạng nội bộ của Docker.
 TARGET_DIR = Path(os.environ.get("TARGET_DIR", "/srv/muc-tieu"))
 SNMP_SECRET_DIR = Path(os.environ.get("SNMP_SECRET_DIR", "/srv/mat-khau-snmp"))
+AGENT_CERT_DIR = Path(os.environ.get("AGENT_CERT_DIR", "/srv/chung-chi"))
 SNMP_EXPORTER_URL = "http://snmp_exporter:9116"
 BLACKBOX_URL = "http://blackbox_exporter:9115"
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")

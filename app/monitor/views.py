@@ -1,11 +1,16 @@
+from io import BytesIO
+from ipaddress import ip_address
 from uuid import UUID
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import Count, ProtectedError
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.text import slugify
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -15,8 +20,8 @@ from audit.log import record
 from audit.models import AuditEvent
 from inventory.models import Device
 
-from . import trial
-from .forms import MonitorForm, SnmpAccountForm
+from . import agent, trial
+from .forms import AgentForm, MonitorForm, SnmpAccountForm
 from .models import Monitor, SnmpAccount
 
 
@@ -56,7 +61,38 @@ def monitor_edit(request, pk):
             return redirect("giam-sat", device.pk)
         messages.success(request, f"Đang giám sát {device}. Số liệu đầu tiên có sau khoảng 1 phút.")
         return redirect(device)
-    return render(request, "monitor/monitor_form.html", {"form": form, "device": device})
+    context = {
+        "form": form,
+        "device": device,
+        "agent_form": AgentForm(initial={"eve_ip": _own_ip()}),
+        "agent_problem": agent.problem(device),
+    }
+    return render(request, "monitor/monitor_form.html", context)
+
+
+def _own_ip():
+    """EVE_HOST là tên miền thì để người dùng tự nhập."""
+    try:
+        return str(ip_address(settings.EVE_HOST))
+    except ValueError:
+        return ""
+
+
+@never_cache
+@require_POST
+def monitor_agent(request, pk):
+    """Tải bộ cài agent. Mỗi lần tải cấp chứng chỉ mới, bộ cài cũ vẫn dùng được tới khi hết hạn."""
+    device = get_object_or_404(Device, pk=pk, is_active=True)
+    form = AgentForm(request.POST)
+    if not device.mgmt_ip:
+        messages.warning(request, f"Ghi IP quản trị của {device} trước, sau đó mới tải bộ cài.")
+        return redirect("thiet-bi-sua", device.pk)
+    if not form.is_valid():
+        messages.error(request, "Nhập đúng IP của EveSystem trước khi tải bộ cài")
+        return redirect("giam-sat", device.pk)
+    body = agent.windows_package(device, form.cleaned_data["eve_ip"])
+    name = f"evesystem-agent-{slugify(device.name) or device.pk}.zip"
+    return FileResponse(BytesIO(body), as_attachment=True, filename=name)
 
 
 @never_cache
@@ -70,9 +106,20 @@ def monitor_try(request, pk):
         context["problem"] = "Thiết bị chưa có IP quản trị"
     # Chỉ xét phần liên quan tới kết nối, ô khác sai thì để lúc lưu báo.
     elif not form.is_valid() and set(form.errors) - {"is_gateway"}:
-        context["problem"] = "Chọn bộ mật khẩu trước khi thử"
+        bad_method = "method" in form.errors or "profile" in form.errors
+        context["problem"] = (
+            "Chọn lại loại thiết bị, cách lấy số liệu"
+            if bad_method
+            else "Chọn bộ mật khẩu trước khi thử"
+        )
     else:
-        context["result"] = trial.run(monitor.device.mgmt_ip, form.cleaned_data["account"])
+        data = form.cleaned_data
+        context["result"] = trial.run(
+            monitor.device,
+            data["profile"],
+            data["account"],
+            with_agent=data["method"] == Monitor.Method.AGENT,
+        )
     return render(request, "monitor/trial.html", context)
 
 

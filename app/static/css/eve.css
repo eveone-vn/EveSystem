@@ -215,8 +215,10 @@ details > p, details > dl, details > form { padding-top: 8px; }
 /* Khung Thử kết nối đứng bên phải, trên điện thoại nằm ngay sau phần cần thử. */
 .monitor-form { grid-auto-flow: row; }
 .monitor-form > * { grid-column: 1; }
-.monitor-form > .try { grid-area: 1 / 2 / span 3; }
+.monitor-form > .try { grid-area: 1 / 2 / span 4; }
 .try:has(.htmx-request) #ket-qua-thu { visibility: hidden; }
+.monitor-form:not(:has([value=windows]:checked)) .for-agent,
+.monitor-form:not(:has([value=agent]:checked)) .only-agent,
 .monitor-form:not(:has([value=snmp3]:checked)) .only-snmp3,
 .monitor-form:not(:has([value=snmp2]:checked)) .only-snmp2,
 .monitor-form:not(:has([value=snmp3]:checked, [value=snmp2]:checked)) .only-snmp,

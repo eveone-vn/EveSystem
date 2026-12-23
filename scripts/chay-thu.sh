@@ -12,6 +12,7 @@ dc() { docker compose -p "$PROJECT" --env-file "$ENV" "${FILES[@]}" "$@"; }
 finish() {
   local code=$?
   (( code )) && { dc ps -a; dc logs --tail 40; }
+  docker ps -aq --filter label=evesystem-gia-lap | xargs -r docker rm -f > /dev/null
   for PROJECT in evesystem-thu evesystem-thu-moi evesystem-thu-thu-khoi-phuc; do
     dc down -v --timeout 5 > /dev/null 2>&1 &
   done
@@ -39,6 +40,20 @@ new_env() { # $1: thư mục kho backup, $2: mật khẩu của kho
 }
 new_env "$WORK/kho" "$(openssl rand -hex 32)"
 mkdir "$WORK/kho"
+
+# Bản thật đọc mỗi 60 giây, ổ đĩa 5 phút. Rút ngắn để khỏi chờ, phần còn lại của cấu hình giữ nguyên.
+mkdir "$WORK/prometheus"
+sed -E 's/(scrape_interval|scrape_timeout): (60s|30s|5m)/\1: 10s/' docker/prometheus/prometheus.yml > "$WORK/prometheus/prometheus.yml"
+sed 's/interval: 60s/interval: 10s/; s/\[3m\]/[30s]/g' docker/prometheus/rules.yml > "$WORK/prometheus/rules.yml"
+cat > "$WORK/nhanh.yaml" <<EOF
+services:
+  prometheus:
+    volumes:
+      - $WORK/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - $WORK/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+EOF
+chmod a+rx "$WORK" "$WORK/prometheus" && chmod a+r "$WORK"/prometheus/*
+FILES+=(-f "$WORK/nhanh.yaml")
 
 dc up -d --build --wait --wait-timeout 180 --quiet-pull
 ok "các container khởi động"
@@ -79,6 +94,21 @@ if sql eve_backup "$DB_BACKUP_PASSWORD" "DELETE FROM core_jobrun" 2> /dev/null; 
 if sql eve_backup "$DB_BACKUP_PASSWORD" "SELECT 1 FROM pg_authid" 2> /dev/null; then fail "eve_backup đọc được mật khẩu băm của cơ sở dữ liệu"; fi
 ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán không sửa được"
 
+# Năm thiết bị SNMP, một agent Windows giả lập. Khai báo sớm để có số liệu lúc đối chiếu ở cuối.
+fake() { # $1: tên, phần còn lại: lệnh
+  local name="$1"; shift
+  docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-$name" --network "${PROJECT}_ra-lan" \
+    -v "$PWD/scripts/gia-lap:/gia-lap:ro" -v "$WORK/agent:/agent" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" "$@" > /dev/null
+  addresses+=" $name=$(docker inspect "$PROJECT-gia-$name" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
+}
+addresses="" fakes=(mikrotik fortigate esxi synology windows)
+mkdir "$WORK/agent"
+for name in "${fakes[@]}"; do fake "$name" python /gia-lap/snmp.py "/gia-lap/$name.txt"; done
+fake agent sh -c 'until [ -f /agent/san-sang ]; do sleep 1; done; exec python /gia-lap/agent.py /agent'
+dc exec -T -e DIA_CHI="$addresses" web python manage.py shell -v 0 -c "$(cat scripts/gia-lap/khai-bao.py)" > "$WORK/agent.zip"
+python3 -m zipfile -e "$WORK/agent.zip" "$WORK/agent"
+chmod -R a+rX "$WORK/agent" && touch "$WORK/agent/san-sang"
+
 if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy khi chưa có kho"; fi
 dc exec -T backup eve-backup khoi-tao > /dev/null
 shell() { dc exec -T web python manage.py shell -v 0 -c "$1"; }
@@ -92,7 +122,7 @@ from inventory.models import Device, Site
 from monitor.models import Monitor, SnmpAccount
 from work import photos
 from work.models import Task
-site = Site.objects.create(name='Trụ sở')
+site = Site.objects.get(name='Trụ sở')
 fw = Device.objects.create(name='FW-THU', kind='firewall', site=site, mgmt_ip='$prometheus_ip')
 off = Device.objects.create(name='SW-TAT', kind='switch', site=site, mgmt_ip='${prometheus_ip%.*}.250')
 snmp = SnmpAccount(name='SNMP-THU', username='eve')
@@ -160,19 +190,24 @@ wait "$new_pid" || exit 1
 
 # Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
 ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
-for _ in $(seq 10); do [[ "$(ask 'sort(probe_success)')" == "0 1" ]] && break; sleep 3; done
-[[ "$(ask 'sort(probe_success)')" == "0 1" ]] || fail "Prometheus kiểm tra kết nối thiết bị"
+for _ in $(seq 10); do [[ "$(ask 'count_values("v", probe_success)' | wc -w)" == 2 ]] && break; sleep 3; done
+[[ "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)')" == "1 7" ]] || fail "Prometheus kiểm tra kết nối thiết bị"
 [[ "$(ask 'count(up{job="he-thong"} == 1)')" == 3 ]] || fail "Prometheus đọc được cả ba bộ thu số liệu"
 kept="$(ask 'sum(count_over_time(probe_success[1h]))')"
 ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiết bị mất kết nối"
+compared="$(dc exec -T canh-bao python manage.py shell -v 0 -c "$(cat scripts/gia-lap/doi-chieu.py)")"
+[[ "$compared" == KHOP ]] || fail "số liệu thiết bị giả lập:
+$compared"
+ok "đọc đúng số liệu MikroTik, FortiGate, ESXi, Synology, Windows Server (SNMP, agent có chứng chỉ)"
 
 # Thiết bị thử không có SNMP. Câu trả lời đúng là hết giờ chờ, không phải thiếu bộ mật khẩu.
 try_snmp() { shell "
+from inventory.models import Device
 from monitor import trial
 from monitor.models import SnmpAccount
-print(*(line.title for line in trial.run('$prometheus_ip', SnmpAccount.objects.get()).lines), sep=', ')"; }
+print(*(line.title for line in trial.run(Device.objects.get(name='FW-THU'), 'other', SnmpAccount.objects.get(name='SNMP-THU')).lines), sep=', ')"; }
 [[ "$(try_snmp)" == "Kết nối, SNMP không trả lời" ]] || fail "snmp_exporter nhận mật khẩu SNMP: $(try_snmp)"
-[[ "$(ask 'count(up{job="snmp"})')" == 1 ]] || fail "Prometheus hỏi thiết bị SNMP"
+[[ "$(ask 'count(up{job="snmp"})')" == 6 ]] || fail "Prometheus hỏi thiết bị SNMP"
 [[ "$(dc exec -T canh-bao stat -c %a /srv/mat-khau-snmp/bo-mat-khau.yml)" == 600 ]] || fail "quyền của file mật khẩu SNMP"
 snmp_config="$(shell "from urllib.request import urlopen; print(urlopen('http://snmp_exporter:9116/config').read().decode())")"
 [[ "$snmp_config" == *"username: eve"* ]] || fail "đọc cấu hình snmp_exporter"
