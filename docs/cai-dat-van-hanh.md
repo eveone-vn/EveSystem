@@ -63,7 +63,7 @@ Chép `eve-root.crt` về Windows, mở file, bấm **Install Certificate**, ch�
 
 Mặc định kho nằm ở thư mục `backup` ngay trên VM. Hỏng VM là mất cả backup, vì vậy cần đổi sang ổ khác trước khi nhập dữ liệu thật.
 
-Với VMware Workstation, dùng Shared Folders. Phần này soạn theo tài liệu, chưa chạy thử trên VM thật nên làm xong phải kiểm tra ở bước 7:
+Với VMware Workstation, dùng Shared Folders. Cách này đã chạy trên VM của anh Trung, làm xong vẫn phải kiểm tra ở bước 7:
 
 1. Trên máy Windows, tạo thư mục ở ổ đĩa khác ổ chứa VM, ví dụ `E:\EveBackup`.
 2. Trong VMware, mở **VM > Settings > Options > Shared Folders**, chọn **Always enabled**, thêm thư mục trên với tên `EveBackup`.
@@ -135,11 +135,26 @@ Phải khôi phục cả dữ liệu vì phiên bản mới có thể đã đổ
 
 ### Riêng máy cài từ bản a80968f trở về trước
 
-- Bản cũ chưa có lệnh `truoc-cap-nhat`: dùng `eve-backup chay` cho lần cập nhật này, không bấm **Backup ngay** trước lúc cập nhật xong.
+- Bản cũ chưa có lệnh `truoc-cap-nhat`, nên tải mã nguồn mới, dựng image rồi mới giữ dữ liệu, hệ thống cũ vẫn chạy trong lúc này:
+
+```bash
+git log -1 --format=%h
+git pull
+docker compose build
+docker compose run --rm --no-deps backup truoc-cap-nhat
+docker compose up -d --wait
+```
+
 - Cập nhật xong thì thu hồi quyền đọc thừa của tài khoản backup, chạy một lần. Kết quả đúng là `REVOKE ROLE`:
 
 ```bash
 docker compose exec postgres psql -U postgres -d evesystem -c "REVOKE pg_read_all_data FROM eve_backup"
+```
+
+Có quay về bản cũ thì cấp lại quyền, nếu không backup của bản cũ sẽ lỗi:
+
+```bash
+docker compose exec postgres psql -U postgres -d evesystem -c "GRANT pg_read_all_data TO eve_backup"
 ```
 
 Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực trên điện thoại vẫn dùng như cũ.
