@@ -5,6 +5,7 @@
 {% if not worker %}<div class="note note-warning">{% icon "warning" %}<span>Bộ chạy nền chưa sẵn sàng nên việc định kỳ có thể chưa xuất hiện. Vừa bật máy thì chờ khoảng 1 phút rồi tải lại trang.</span></div>{% endif %}
 {% if login_alert %}<div class="note note-warning" role="status">{% icon "warning" %}<span>Từ lần đăng nhập trước có {{ login_alert.failed }} lần đăng nhập sai{% if login_alert.locked %}, {{ login_alert.locked }} lần tạm khoá{% endif %}. Nếu không phải do mình gõ nhầm thì đổi mật khẩu. <a href="{% url 'cai-dat' %}?hanh-dong={% if login_alert.locked %}locked{% else %}login_failed{% endif %}#nhat-ky">Xem từ địa chỉ nào</a></span></div>{% endif %}
 {% delivery_notice %}
+{% if report_due %}<div class="note">{% icon "send" %}<span>Báo cáo tháng {{ report_due|date:"m/Y" }} chưa gửi. <a href="{% url 'bao-cao' %}?thang={{ report_due|date:"Y-m" }}">Viết nhận xét, bấm Gửi</a></span></div>{% endif %}
 {% open_incidents 5 %}
 <div class="columns">
 <div class="stack">

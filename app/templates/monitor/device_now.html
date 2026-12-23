@@ -9,7 +9,7 @@
 </div>
 {% if now.disks or now.hardware or now.vpns or now.services or now.ports %}<div class="now-grid">
   {% if now.disks %}<section class="card"><h2>Ổ đĩa</h2>
-    <ul class="meters">{% for disk in now.disks %}{% include "monitor/meter.html" with name=disk.title percent=disk.percent shown=disk.shown level=disk.level used=disk.used size=disk.size %}{% endfor %}</ul></section>{% endif %}
+    <ul class="meters">{% for disk in now.disks %}{% include "monitor/meter.html" with name=disk.title percent=disk.percent shown=disk.shown level=disk.level used=disk.used size=disk.size forecast=disk.forecast %}{% endfor %}</ul></section>{% endif %}
   {% if now.hardware %}<section class="card"><h2>Phần cứng</h2>
     {% if now.broken %}<ul class="rows signs">{% for item in now.broken %}<li class="{% if item.state == 2 %}sign-bad{% else %}sign-warn{% endif %}">{% icon "warning" %}<span class="grow"><strong>{{ item.part }}{% if item.name %} {{ item.name }}{% endif %}</strong><span class="block">{% if item.state == 2 %}Hỏng hoặc suy giảm{% else %}Cần kiểm tra{% endif %}</span></span></li>{% endfor %}</ul>
     {% else %}<p class="sign-ok">{% icon "check" %} Không có bộ phận nào báo lỗi</p>{% endif %}

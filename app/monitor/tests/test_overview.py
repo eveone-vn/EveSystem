@@ -99,10 +99,12 @@ class StatusTests(TestCase):
             ],
             "ifAlias": [(labels | {"ifName": "ether1", "ifAlias": "Nối Internet"}, 1)],
             "probe_success": [(labels, 0)],
+            "eve:disk:percent{": [(labels | {"disk": "C:"}, [(0, 80), (8 * 86400, 88)])],
         }
         now = status.of_device(1)
         self.assertEqual((now.cpu, now.ram, now.online), (12, None, False))
         self.assertEqual((now.disks[0].level, now.disks[0].used), ("danger", 9))
+        self.assertEqual(now.disks[0].forecast.days, 12)
         self.assertEqual([item["name"] for item in now.hardware], ["md0", "1"])
         self.assertEqual([port.alias for port in now.ports], ["Nối Internet", ""])
         self.assertEqual((len(now.broken), len(now.fine), now.ports_down), (1, 1, 1))

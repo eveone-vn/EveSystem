@@ -8,9 +8,10 @@ from django.utils import timezone
 from backups.models import BackupResult
 from core.models import JobRun
 from expiry.items import due_soon
+from reports.mail import due_report
 from work.models import Task
 
-from .models import Incident, Message
+from .models import TOLD_ONCE, Incident, Message
 from .words import clock, link
 
 JOB = "tin-sang"
@@ -57,12 +58,24 @@ def _backups(now):
     return [f"Backup 24 giờ qua: {good} job đạt{bad}"]
 
 
+def _report_line(now):
+    """Tin sáng đầu tiên của tháng nhắc gửi báo cáo tháng trước."""
+    last = JobRun.objects.filter(name=JOB).values_list("last_success_at", flat=True).first()
+    if last and timezone.localdate(last).replace(day=1) == timezone.localdate(now).replace(day=1):
+        return []
+    if not (month := due_report(timezone.localdate(now))):
+        return []
+    url = link(f"{reverse('bao-cao')}?thang={month:%Y-%m}")
+    return [f"Báo cáo tháng {month:%m/%Y} chưa gửi, viết nhận xét rồi bấm Gửi: {url}"]
+
+
 def compose(held, now):
     today = timezone.localdate(now)
     day = "Chủ nhật" if today.weekday() == 6 else f"thứ {DAYS[today.weekday()]}"
     subject = f"Tin sáng {day}, {today:%d/%m/%Y}"
     lines = [subject, *_list("Cảnh báo ngoài giờ", [_incident(row, now) for row in held])]
-    before = Incident.objects.open().filter(acked_at=None).exclude(pk__in=[row.pk for row in held])
+    before = Incident.objects.open().filter(acked_at=None).exclude(kind__in=TOLD_ONCE)
+    before = before.exclude(pk__in=[row.pk for row in held])
     if waiting := before.count():
         lines.append(f"Sự cố trước đó chưa ai nhận: {waiting}")
     lines += _backups(now)
@@ -73,6 +86,7 @@ def compose(held, now):
     soon = [item for item in due_soon(today) if 0 <= item.left <= SOON]
     names = [f"{item.name}, {item.text[0].lower()}{item.text[1:]}" for item in soon]
     lines += _list("Sắp hết hạn trong 30 ngày", names)
+    lines += _report_line(now)
     lines.append(f"Mở EveSystem: {link(reverse('home'))}")
     return subject, "\n".join(lines)
 

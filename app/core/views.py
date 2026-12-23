@@ -14,7 +14,9 @@ from django.views.decorators.http import require_POST, require_safe
 from audit.alerts import login_alert
 from audit.log import record
 from audit.models import AuditEvent
+from delivery.models import DeliverySettings
 from expiry.items import due_soon, for_home
+from reports.mail import due_report
 from work.models import Task
 
 from . import backup, look
@@ -57,6 +59,7 @@ def home(request):
     coming, past = for_home(expiring, SHOWN)
     context = {
         "today": today,
+        "report_due": DeliverySettings.load().report_to and due_report(today),
         "worker": worker_alive(),
         "login_alert": login_alert(request.user),
         "late": late_rows,

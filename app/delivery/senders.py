@@ -116,12 +116,12 @@ def _collect(node, found):
             _collect(item, found)
 
 
-def send_mail(channel, subject, text, files=()):
-    """files: [(tên, nội dung, loại)]."""
+def send_mail(channel, subject, text, files=(), to=None):
+    """files: [(tên, nội dung, loại)]. to: gửi cho người khác, không phải người nhận cảnh báo."""
     mail = EmailMessage()
     mail["Subject"] = " ".join(subject.split())
     mail["From"] = f"EveSystem <{channel.mail_user}>"
-    mail["To"] = ", ".join(channel.recipients)
+    mail["To"] = to or ", ".join(channel.recipients)
     mail["Date"] = formatdate(localtime=True)
     mail["Message-ID"] = make_msgid(domain="evesystem.invalid")
     mail.set_content(text)

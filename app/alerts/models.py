@@ -27,12 +27,15 @@ class Kind(models.TextChoices):
     DISK = "disk", "Ổ đĩa gần đầy"
     STORAGE = "storage", "Ổ cứng, RAID"
     PART = "part", "Phần cứng"
+    REBOOT = "reboot", "Khởi động lại"
     NO_DATA = "no-data", "Không thu được số liệu"
     BACKUP = "backup", "Backup"
 
 
 # Không xét từ số liệu của thiết bị.
 OWN_RULES = (Kind.NO_DATA, Kind.BACKUP)
+# Chuyện đã xảy ra xong: báo một tin, không nhắc lại, không báo đã hết.
+TOLD_ONCE = (Kind.REBOOT,)
 
 
 class IncidentQuerySet(models.QuerySet):
@@ -137,6 +140,10 @@ class Incident(models.Model):
     @property
     def is_open(self):
         return self.ended_at is None
+
+    @property
+    def needs_ack(self):
+        return self.is_open and not self.acked_at and self.kind not in TOLD_ONCE
 
     @property
     def is_critical(self):

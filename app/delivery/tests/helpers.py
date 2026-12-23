@@ -32,9 +32,10 @@ class FakeInternet:
         self._check("chat")
         self.chats.append(text)
 
-    def send_mail(self, setup, subject, text, files=()):
+    def send_mail(self, setup, subject, text, files=(), to=None):
         self._check("mail")
         self.mails.append(subject)
+        self.files, self.to = files, to
 
     def ping(self, setup):
         self._check("ping")

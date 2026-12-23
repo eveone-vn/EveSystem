@@ -11,6 +11,11 @@ EVERY = 30
 CPU_WINDOW = "10m"
 CPU_SAMPLES = 9
 CPU_CALM = "5m"
+UPTIME = "eve:uptime:seconds"
+# Chạy chưa tới mức này là vừa khởi động lại.
+JUST_BOOTED = 3600
+# Nhiều thiết bị đếm thời gian chạy bằng số 32 bit, quay về 0 sau 497 ngày dù không tắt.
+COUNTER_LIMIT = 490 * 86400
 
 
 def _by_device(expression):
@@ -59,6 +64,7 @@ class Snapshot:
         for row in query("eve:hardware:state"):
             name = (row.labels["part"], row.labels.get("name", ""))
             self.parts[row.device_id][name] = int(row.value)
+        self.booted = _booted()
 
     def is_lost(self, device_id, seconds):
         """Đủ số lần kiểm tra trong khoảng này mà không lần nào trả lời."""
@@ -71,6 +77,20 @@ class Snapshot:
 
     def is_steady(self, device_id):
         return self.steady.get(device_id, 0) > 0
+
+
+def _booted():
+    """{mã thiết bị: số giây từ lúc khởi động lại}. Thiết bị mới thêm thì không tính."""
+    young = _by_device(f"{UPTIME} < {JUST_BOOTED}")
+    if not young:
+        return {}
+    chosen = "|".join(str(key) for key in young)
+    before = _by_device(f'max_over_time({UPTIME}{{device=~"{chosen}"}}[7d])')
+    return {
+        key: seconds
+        for key, seconds in young.items()
+        if seconds + 60 < before.get(key, 0) < COUNTER_LIMIT
+    }
 
 
 def broken_collectors():

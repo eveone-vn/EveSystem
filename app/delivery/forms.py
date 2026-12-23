@@ -33,6 +33,19 @@ class SecretField(forms.CharField):
         return value
 
 
+def clean_people(text):
+    """Danh sách địa chỉ email cách nhau bằng dấu phẩy, bỏ địa chỉ trùng."""
+    people = [item.strip() for item in text.split(",") if item.strip()]
+    for person in people:
+        try:
+            validate_email(person)
+        except ValidationError:
+            raise ValidationError(f"{person} không phải địa chỉ email") from None
+    if len(people) > MAX_PEOPLE:
+        raise ValidationError(f"Tối đa {MAX_PEOPLE} người nhận")
+    return ", ".join(dict.fromkeys(people))
+
+
 class ChannelForm(NfcMixin, forms.ModelForm):
     """Phần chung: SECRETS là {tên ô: tên khoá trong DeliverySettings}."""
 
@@ -94,26 +107,24 @@ class MailForm(ChannelForm):
 
     class Meta:
         model = DeliverySettings
-        fields = ["mail_user", "mail_to"]
-        help_texts = {"mail_to": "Nhiều người thì cách nhau bằng dấu phẩy."}
+        fields = ["mail_user", "mail_to", "report_to"]
+        help_texts = {
+            "mail_to": "Nhiều người thì cách nhau bằng dấu phẩy.",
+            "report_to": "Không bắt buộc. Chỉ gửi khi bấm Gửi báo cáo ở trang Báo cáo.",
+        }
 
-    field_order = ["mail_user", "mail_key", "mail_to"]
+    field_order = ["mail_user", "mail_key", "mail_to", "report_to"]
 
     def clean_mail_to(self):
-        people = [item.strip() for item in self.cleaned_data["mail_to"].split(",") if item.strip()]
-        for person in people:
-            try:
-                validate_email(person)
-            except ValidationError:
-                raise ValidationError(f"{person} không phải địa chỉ email") from None
-        if len(people) > MAX_PEOPLE:
-            raise ValidationError(f"Tối đa {MAX_PEOPLE} người nhận")
-        return ", ".join(dict.fromkeys(people))
+        return clean_people(self.cleaned_data["mail_to"])
+
+    def clean_report_to(self):
+        return clean_people(self.cleaned_data["report_to"])
 
     def clean(self):
         data = super().clean()
-        # Bỏ trống cả hai ô địa chỉ là không dùng email nữa.
-        if data.get("mail_user") or data.get("mail_to"):
+        # Bỏ trống mọi ô địa chỉ là không dùng email nữa.
+        if any(data.get(name) for name in ("mail_user", "mail_to", "report_to")):
             self.need("mail_user", "mail_key", "mail_to")
         return data
 

@@ -11,7 +11,7 @@ from datetime import timedelta
 from delivery import outbox
 
 from . import morning, tasks
-from .models import Incident, IncidentEvent, Message
+from .models import TOLD_ONCE, Incident, IncidentEvent, Message
 from .quiet import Quiet
 from .words import compose
 
@@ -63,6 +63,8 @@ def ended(incident, now, silent=False):
     elif not incident.alerted_at:
         # Xảy ra rồi hết ngay ngoài giờ làm việc thì tin sáng vẫn nhắc tới.
         _set_held(incident, bool(incident.is_held and hold and not hold.maintenance))
+    elif incident.kind in TOLD_ONCE:
+        _set_held(incident, False)
     elif hold:
         _set_held(incident, True)
     else:
@@ -147,5 +149,6 @@ def release(now):
 def _told(incident, now):
     incident.alerted_at = incident.alerted_at or now
     incident.reminders = 0
-    incident.remind_at = None if incident.acked_at else now + REMIND[0]
+    is_done = incident.acked_at or incident.kind in TOLD_ONCE
+    incident.remind_at = None if is_done else now + REMIND[0]
     incident.save(update_fields=["alerted_at", "reminders", "remind_at"])

@@ -1,7 +1,13 @@
-from django.test import TestCase
+from datetime import timedelta
 
-from alerts.models import DeviceThreshold, Incident, Level, Message
+from django.test import SimpleTestCase, TestCase
+
+from alerts.models import DeviceThreshold, Incident, Level, Maintenance, Message
+from alerts.snapshot import _booted
+from delivery.tests.helpers import declare
+from monitor.forecast import Forecast
 from monitor.models import Monitor
+from monitor.tests.helpers import FakePrometheus
 
 from .world import World
 
@@ -186,6 +192,32 @@ class NumberTests(EngineTestCase):
             ],
         )
 
+    def test_disk_that_will_be_full_soon(self):
+        self.world.disks[self.server.pk] = {"C:": 70}
+        for days, is_open in ((15, False), (14, True), (21, True), (22, False), (None, False)):
+            with self.subTest(days):
+                self.world.forecasts = {self.server.pk: {"C:": Forecast(True, days)}}
+                self.world.engine.forecast_at = None
+                self.world.run(75)
+                self.assertEqual(Incident.objects.open().exists(), is_open)
+        self.assertRegex(self.subjects()[0], r"^CẢNH BÁO: SRV-1, C: dự báo đầy ngày \d\d/\d\d$")
+        self.assertEqual(len(self.subjects()), 2)
+
+    def test_forecast_becomes_full_without_a_second_warning(self):
+        disks = self.world.disks[self.server.pk] = {"C:": 79}
+        self.world.forecasts = {self.server.pk: {"C:": Forecast(True, 3)}}
+        self.world.run(75)
+        disks["C:"] = 81
+        self.world.run(75)
+        self.assertEqual((self.titles(), len(self.subjects())), (["SRV-1, C: đã dùng 81%"], 1))
+
+    def test_muted_disk_has_no_forecast_either(self):
+        DeviceThreshold.objects.create(device=self.server, metric="disk", is_muted=True)
+        self.world.disks[self.server.pk] = {"C:": 99}
+        self.world.forecasts = {self.server.pk: {"C:": Forecast(True, 1)}}
+        self.world.run(75)
+        self.assertEqual(self.titles(), [])
+
     def test_missing_numbers_do_not_close_an_incident(self):
         self.world.disks[self.server.pk] = {"C:": 95}
         self.world.run(30)
@@ -289,3 +321,72 @@ class GroupingTests(EngineTestCase):
         incident.save()
         self.world.run(5 * 3600)
         self.assertEqual(Message.objects.filter(kind="reminder").count(), 4)
+
+
+class RebootTests(EngineTestCase):
+    def setUp(self):
+        super().setUp()
+        self.server = self.world.device("SRV-1", kind="server")
+        self.world.run(300)
+
+    def boot(self):
+        self.world.booted[self.server.pk] = self.world.second
+
+    def test_told_once_then_closes_by_itself(self):
+        self.boot()
+        self.world.run(3 * 3600)
+        self.assertEqual(self.subjects(), ["CẢNH BÁO: SRV-1 khởi động lại ngoài giờ bảo trì"])
+        text = Message.objects.get().text
+        self.assertIn("Khởi động lúc: 09:05, 23/12/2026", text)
+        self.assertNotIn("Đã nhận", text)
+        incident = Incident.objects.get()
+        self.assertEqual(incident.lasted, 3600)
+        self.assertEqual(incident.reminders, 0)
+
+    def test_stays_open_when_it_stops_answering_again(self):
+        self.boot()
+        self.world.run(120)
+        self.world.booted.clear()
+        self.world.run(120)
+        self.assertEqual(Incident.objects.open().count(), 1)
+
+    def test_maintenance_counts_from_the_moment_it_booted(self):
+        now = self.world.now
+        Maintenance.objects.create(
+            device=self.server, starts_at=now, ends_at=now + timedelta(minutes=10), reason="vá lỗi"
+        )
+        self.boot()
+        self.world.run(1200)
+        self.assertEqual(Incident.objects.count(), 0)
+        self.boot()
+        self.world.run(60)
+        self.assertEqual(Incident.objects.count(), 1)
+
+    def test_night_reboot_is_in_the_morning_message(self):
+        declare()
+        self.world.go_to(24, 2)
+        self.boot()
+        self.world.run(3700)
+        self.world.go_to(24, 8)
+        self.world.run(60)
+        self.assertEqual(self.subjects(), ["Tin sáng thứ Năm, 24/12/2026"])
+        self.assertIn("SRV-1 khởi động lại", Message.objects.get().text)
+
+
+class BootedTests(SimpleTestCase):
+    def test_which_devices_have_just_booted(self):
+        fake = FakePrometheus(self)
+        day = 86400
+        # 1: vừa khởi động lại. 2: mới thêm. 3: bộ đếm 32 bit quay về 0 sau 497 ngày.
+        fake.rows = {
+            "< 3600": [({"device": key}, 300) for key in (1, 2, 3)],
+            "max_over_time": [
+                ({"device": 1}, 9 * day),
+                ({"device": 2}, 300),
+                ({"device": 3}, 496 * day),
+            ],
+        }
+        self.assertEqual(_booted(), {1: 300})
+        self.assertIn('device=~"1|2|3"', fake.asked[1])
+        fake.rows = {}
+        self.assertEqual(_booted(), {})
