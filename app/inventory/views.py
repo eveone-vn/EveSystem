@@ -10,45 +10,43 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from audit.log import record
 from audit.models import AuditEvent
+from core.params import choice_param, id_param, query_without_page, text_param
 
 from . import excel
 from .forms import DeviceForm, SiteForm, UploadForm
 from .models import Device, ImportDraft, Site
 
 PER_PAGE = 50
+HISTORY = 10
 
 
 @never_cache
 @require_safe
 def device_list(request):
-    get = request.GET.get
-    text = get("tim", "").replace("\0", "").strip()[:100]
-    chosen = {"dia_diem": "", "loai": "", "bao_hanh": "", "ngung": ""}
-    devices = Device.objects.select_related("site").search(text)
-    if get("dia-diem", "").isdecimal() and len(get("dia-diem")) < 10:
-        chosen["dia_diem"] = int(get("dia-diem"))
+    text = text_param(request, "tim")
+    chosen = {
+        "dia_diem": id_param(request, "dia-diem"),
+        "loai": choice_param(request, "loai", Device.Kind.values),
+        "bao_hanh": choice_param(request, "bao-hanh", ("sap", "het")),
+        "ngung": request.GET.get("ngung") == "1",
+    }
+    devices = Device.objects.select_related("site").search(text).warranty(chosen["bao_hanh"])
+    if chosen["dia_diem"] is not None:
         devices = devices.filter(site=chosen["dia_diem"])
-    if get("loai") in Device.Kind.values:
-        chosen["loai"] = get("loai")
+    if chosen["loai"]:
         devices = devices.filter(kind=chosen["loai"])
-    if get("bao-hanh") in ("sap", "het"):
-        chosen["bao_hanh"] = get("bao-hanh")
-        devices = devices.warranty(chosen["bao_hanh"])
-    chosen["ngung"] = get("ngung") == "1"
     devices = devices.filter(is_active=not chosen["ngung"])
-    query = request.GET.copy()
-    query.pop("trang", None)
     return render(
         request,
         "inventory/device_list.html",
         {
-            "page": Paginator(devices, PER_PAGE).get_page(get("trang")),
+            "page": Paginator(devices, PER_PAGE).get_page(request.GET.get("trang")),
             "sites": Site.objects.all(),
             "kinds": Device.Kind.choices,
             "text": text,
             "chosen": chosen,
-            "filtering": bool(text) or any(chosen.values()),
-            "query": query.urlencode(),
+            "filtering": bool(text) or any(v not in ("", None, False) for v in chosen.values()),
+            "query": query_without_page(request),
         },
     )
 
@@ -57,7 +55,12 @@ def device_list(request):
 @require_safe
 def device_detail(request, pk):
     device = get_object_or_404(Device.objects.select_related("site"), pk=pk)
-    return render(request, "inventory/device_detail.html", {"device": device})
+    history = device.tasks.with_day().order_by("-day", "-id")
+    return render(
+        request,
+        "inventory/device_detail.html",
+        {"device": device, "history": history[:HISTORY], "history_count": history.count()},
+    )
 
 
 @never_cache
@@ -125,7 +128,7 @@ def site_delete(request, pk):
     try:
         site.delete()
     except ProtectedError:
-        messages.error(request, f"{site.name} còn thiết bị nên chưa xoá được")
+        messages.error(request, f"{site.name} còn thiết bị hoặc còn việc nên chưa xoá được")
     else:
         messages.success(request, f"Đã xoá {site.name}")
     return redirect("dia-diem")

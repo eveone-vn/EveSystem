@@ -5,12 +5,14 @@
 {% block actions %}
 <div class="buttons">
   {% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở trang quản trị</a>{% endif %}
-  <a class="btn btn-primary" href="{% url 'thiet-bi-sua' device.pk %}">Sửa thông tin</a>
+  <a class="btn" href="{% url 'thiet-bi-sua' device.pk %}">Sửa thông tin</a>
+  {% if device.is_active %}<a class="btn btn-primary" href="{% url 'ghi-nhanh' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Ghi việc cho thiết bị này</a>{% endif %}
 </div>
 {% endblock %}
 {% block content %}
 {% if not device.is_active %}<div class="note">{% icon "warning" %}<span>Thiết bị này đã ngừng dùng.</span></div>{% endif %}
-<section class="card narrow">
+<div class="columns columns-side">
+<section class="card">
   <h2>Thông tin</h2>
   <dl class="facts">
     <div><dt>Loại</dt><dd>{{ device.get_kind_display }}</dd></div>
@@ -27,4 +29,11 @@
     <button class="btn" type="submit">{% if device.is_active %}Ngừng dùng thiết bị{% else %}Dùng trở lại{% endif %}</button>
   </form>
 </section>
+<section class="card">
+  <div class="card-head"><h2>Lịch sử: {{ history_count }} việc</h2>{% if history_count %}<a class="btn" href="{% url 'viec-danh-sach' %}?thiet-bi={{ device.pk }}">Xem, lọc tất cả</a>{% endif %}</div>
+  {% if history %}<ul class="history">{% for task in history %}
+    <li><span class="muted">{{ task.day|date:"d/m/Y" }}</span><div><a class="row-link" href="{{ task.get_absolute_url }}"><strong>{{ task.title }}</strong></a>{% if task.result %}<span class="block">{{ task.result|truncatechars:160 }}</span>{% endif %}</div><span class="chips"><span class="chip">{{ task.get_kind_display }}</span>{% if not task.is_closed %}{% include "work/state.html" %}{% endif %}</span></li>
+  {% endfor %}</ul>{% else %}<p>Chưa ghi việc nào cho thiết bị này.</p>{% endif %}
+</section>
+</div>
 {% endblock %}

@@ -9,6 +9,21 @@ ICONS = {
     "device": (
         '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>'
     ),
+    "work": ('<path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>'),
+    "more": ('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    "camera": (
+        '<path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>'
+    ),
+    "place": (
+        '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
+    ),
+    "maintenance": ('<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5M12 7v5l3 2"/>'),
+    "repair": (
+        '<path d="M14.5 6.5a4 4 0 0 0-5 5L3 18l3 3 6.500-6.500a4 4 0 0 0 5-5L15 12l-3-3z"/>'
+    ),
+    "support": (
+        '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17h.01"/>'
+    ),
     "plus": ('<path d="M12 5v14M5 12h14"/>'),
     "search": ('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>'),
     "open": (

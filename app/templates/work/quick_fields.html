@@ -1,0 +1,18 @@
+{% load eve %}<div id="o-ghi-nhanh" class="stack">
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  {% include "work/kind.html" %}
+  {% include "parts/field.html" with field=form.device mark_required=True %}
+  {% include "parts/field.html" with field=form.title mark_required=True %}
+  <label class="check">{{ form.done }}<span><strong>{{ form.done.label }}</strong><span class="muted block" id="id_done_helptext">{{ form.done.help_text }}</span></span></label>
+  <details class="more"{% if form.day.errors or form.start_time.errors or form.end_time.errors or form.result.errors or form.site.errors %} open{% endif %}>
+    <summary>Thêm ngày giờ, kết quả, địa điểm (không bắt buộc)</summary>
+    <div class="grid grid-3">
+      {% include "parts/field.html" with field=form.day %}
+      {% include "parts/field.html" with field=form.start_time %}
+      {% include "parts/field.html" with field=form.end_time %}
+      {% include "parts/field.html" with field=form.result %}
+      {% include "parts/field.html" with field=form.site %}
+    </div>
+  </details>
+  {% if photo_error %}<span class="field-error" role="alert">{% icon "warning" %}{{ photo_error }}</span>{% endif %}
+</div>

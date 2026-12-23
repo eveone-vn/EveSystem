@@ -38,13 +38,7 @@
     {% endfor %}
     </tbody>
   </table>
-  <div class="pager">
-    <span class="muted">Đang xem {{ page.start_index }} tới {{ page.end_index }} trên {{ page.paginator.count }} thiết bị</span>
-    <div class="buttons">
-      {% if page.has_previous %}<a class="btn" href="?{{ query }}&amp;trang={{ page.previous_page_number }}">Trang trước</a>{% endif %}
-      {% if page.has_next %}<a class="btn" href="?{{ query }}&amp;trang={{ page.next_page_number }}">Trang sau</a>{% endif %}
-    </div>
-  </div>
+  {% include "parts/pager.html" with unit="thiết bị" %}
   {% elif filtering %}<p>Không có thiết bị nào khớp. Thử bỏ bớt bộ lọc.</p>
   {% else %}<p>Chưa có thiết bị nào. {% if sites %}Thêm từng thiết bị hoặc nhập cả danh sách từ Excel.{% else %}Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.{% endif %}</p>{% endif %}
 </section>

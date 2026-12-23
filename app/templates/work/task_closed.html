@@ -1,0 +1,34 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ task.title }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'viec-danh-sach' %}">Công việc</a>{% endblock %}
+{% block heading %}{{ task.title }}{% endblock %}
+{% block actions %}{% include "work/state.html" %}{% endblock %}
+{% block content %}
+<div class="columns">
+  <div class="stack">
+    <section class="card">
+      <h2>Thông tin</h2>
+      <dl class="facts">
+        <div><dt>Loại việc</dt><dd>{{ task.get_kind_display }}</dd></div>
+        <div><dt>Thiết bị</dt><dd>{% if task.device %}<a class="row-link" href="{{ task.device.get_absolute_url }}">{{ task.device.name }}</a>{% else %}Không gắn thiết bị{% endif %}</dd></div>
+        <div><dt>Địa điểm</dt><dd>{{ task.site.name|default:"Chưa ghi" }}</dd></div>
+        <div><dt>Ngày làm</dt><dd>{{ task.worked_on|date:"d/m/Y" }}</dd></div>
+        {% if task.start_time or task.end_time %}<div><dt>Thời gian</dt><dd>{% if task.start_time %}{{ task.start_time|date:"H:i" }}{% else %}Chưa ghi{% endif %} tới {% if task.end_time %}{{ task.end_time|date:"H:i" }}{% else %}chưa ghi{% endif %}{% if task.minutes is not None %}, {{ task.minutes }} phút{% endif %}</dd></div>{% endif %}
+        <div><dt>Người làm</dt><dd>{{ task.assignee.get_username }}</dd></div>
+        <div><dt>Hạn</dt><dd>{{ task.due_on|date:"d/m/Y" }}</dd></div>
+        <div><dt>Chốt lúc</dt><dd>{{ task.closed_at|date:"d/m/Y H:i" }}</dd></div>
+        <div><dt>Kết quả</dt><dd class="plain">{{ task.result|default:"Chưa ghi"|linebreaksbr }}</dd></div>
+      </dl>
+    </section>
+    <section class="card">
+      <h2>Ghi bổ sung</h2>
+      {% if notes %}<ul class="rows">{% for note in notes %}<li><span><span class="muted block">{{ note.at|date:"d/m/Y H:i" }}, {{ note.author.get_username }}</span>{{ note.text|linebreaksbr }}</span></li>{% endfor %}</ul>{% endif %}
+      <form class="stack" method="post" novalidate>{% csrf_token %}
+        {% include "parts/form.html" %}
+        <div class="buttons"><button class="btn" type="submit">{% icon "plus" %}Lưu ghi bổ sung</button></div>
+      </form>
+    </section>
+  </div>
+  {% include "work/photos.html" %}
+</div>
+{% endblock %}

@@ -39,6 +39,12 @@ def home(request):
     return render(request, "home.html", {"checks": checks, "all_ok": all(c[1] for c in checks)})
 
 
+@require_safe
+def more(request):
+    """Mục Thêm trên điện thoại: những trang không đủ chỗ ở thanh dưới."""
+    return render(request, "more.html")
+
+
 @login_not_required
 @never_cache
 @require_safe
