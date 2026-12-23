@@ -65,6 +65,13 @@ def plan_toggle(request, pk):
     with transaction.atomic():
         plan = get_object_or_404(Plan.objects.select_for_update(), pk=pk)
         plan.is_active = request.POST.get("chay") == "1"
+        if plan.is_active and plan.procedure and not plan.procedure.is_active:
+            messages.error(
+                request,
+                f"Quy trình {plan.procedure.name} đã ngừng dùng. "
+                "Dùng trở lại quy trình đó, hoặc sửa kế hoạch sang quy trình khác rồi chạy lại.",
+            )
+            return redirect("ke-hoach")
         today = timezone.localdate()
         if plan.is_active and plan.next_on < today:
             # Thời gian tạm dừng thì không tạo bù.

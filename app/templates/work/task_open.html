@@ -17,12 +17,20 @@
       {% include "parts/field.html" with field=form.worked_on %}
       {% include "parts/field.html" with field=form.start_time %}
       {% include "parts/field.html" with field=form.end_time %}
+      {% if form.asks_overnight %}<label class="check">{{ form.overnight }}<span>{{ form.overnight.label }}</span></label>{% endif %}
       {% include "parts/field.html" with field=form.result %}
       {% include "parts/field.html" with field=form.site %}
     </div>
     <p class="muted">Việc đã chốt không sửa được, chỉ ghi bổ sung.</p>
     <div class="buttons"><button class="btn" type="submit">Lưu, làm tiếp sau</button><button class="btn btn-primary" type="submit" name="chot" value="1">{% icon "check" %}Chốt việc</button></div>
   </form>
+  <details class="more"><summary>Không làm việc này</summary>
+    <form class="stack" method="post" action="{% url 'viec-huy' task.pk %}" novalidate>{% csrf_token %}
+      <p>Dùng khi tạo nhầm hoặc không cần làm nữa. Việc đã huỷ không tính vào báo cáo, không mở lại được, xem lại bằng bộ lọc Đã huỷ.</p>
+      {% include "parts/field.html" with field=cancel.reason %}
+      <div class="buttons"><button class="btn" type="submit">Huỷ việc này</button></div>
+    </form>
+  </details>
   </div>
   {% include "work/photos.html" %}
 </div>

@@ -18,6 +18,10 @@ class TaskQuerySet(models.QuerySet):
         """Ngày để xếp, lọc: ngày làm nếu đã có, chưa có thì lấy hạn."""
         return self.annotate(day=Coalesce("worked_on", "due_on"))
 
+    def kept(self):
+        """Bỏ việc đã huỷ. Sổ việc, tra cứu, báo cáo cùng dùng để số liệu khớp nhau."""
+        return self.filter(cancel_reason="")
+
     def search(self, text):
         """Mỗi từ phải có ở nội dung, kết quả, ghi bổ sung, thiết bị hoặc địa điểm."""
         found = self
@@ -36,8 +40,10 @@ class TaskQuerySet(models.QuerySet):
 
     def state(self, state, today=None):
         today = today or timezone.localdate()
+        if state == "da-huy":
+            return self.exclude(cancel_reason="")
         if state == "da-chot":
-            return self.filter(closed_at__isnull=False)
+            return self.kept().filter(closed_at__isnull=False)
         if state == "qua-han":
             return self.filter(closed_at__isnull=True, due_on__lt=today)
         if state in ("chua-lam", "dang-lam"):
@@ -90,6 +96,8 @@ class Task(models.Model):
     end_time = models.TimeField("kết thúc", null=True, blank=True)
     result = models.TextField("kết quả", max_length=4000, blank=True)
     closed_at = models.DateTimeField("chốt lúc", null=True, blank=True, editable=False)
+    # Có lý do nghĩa là việc đã huỷ. Huỷ cũng là chốt nên không sửa, không mở lại được.
+    cancel_reason = models.CharField("lý do huỷ", max_length=300, blank=True, editable=False)
 
     plan = models.ForeignKey(
         "plans.Plan",
@@ -119,8 +127,14 @@ class Task(models.Model):
         ordering = ["-id"]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(closed_at__isnull=True) | models.Q(worked_on__isnull=False),
+                condition=models.Q(closed_at__isnull=True)
+                | models.Q(worked_on__isnull=False)
+                | ~models.Q(cancel_reason=""),
                 name="task_closed_has_day",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(cancel_reason="") | models.Q(closed_at__isnull=False),
+                name="task_cancelled_is_closed",
             ),
             # Chặn tạo trùng khi bộ chạy nền chạy lại hoặc chạy hai lần cùng lúc.
             models.UniqueConstraint(fields=["plan", "plan_day"], name="task_once_per_plan_day"),
@@ -138,6 +152,8 @@ class Task(models.Model):
 
     @property
     def state(self):
+        if self.cancel_reason:
+            return "da-huy"
         if self.is_closed:
             return "da-chot"
         if self.due_on < timezone.localdate():
@@ -170,6 +186,12 @@ class Task(models.Model):
         self.closed_at = timezone.now()
         self.is_started = True
         self.worked_on = self.worked_on or timezone.localdate()
+        self.save()
+
+    def cancel(self, reason):
+        """Việc tạo nhầm hoặc không cần làm nữa. Không đòi xong các bước bắt buộc."""
+        self.cancel_reason = reason
+        self.closed_at = timezone.now()
         self.save()
 
 
@@ -222,8 +244,8 @@ def one_year_later(day=None):
     day = day or timezone.localdate()
     try:
         return day.replace(year=day.year + 1)
-    except ValueError:  # 29/02
-        return date(day.year + 1, 3, 1)
+    except ValueError:  # 29/02, hoặc năm 9999 là năm cuối cùng máy tính được
+        return date(day.year + 1, 3, 1) if day.year < date.max.year else day
 
 
 @audited(ignore=("file", "width", "height"))

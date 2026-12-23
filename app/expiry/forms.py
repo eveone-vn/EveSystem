@@ -1,3 +1,5 @@
+from datetime import date
+
 from django import forms
 from django.utils import timezone
 
@@ -51,12 +53,16 @@ class RenewForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.current = current
         suggested = one_year_later(current)
-        if suggested >= timezone.localdate():
+        if suggested > current and suggested >= timezone.localdate():
             self.initial["day"] = suggested
             self.fields["day"].help_text = "Đang gợi ý thêm 1 năm, sửa lại cho đúng giấy tờ."
 
     def clean_day(self):
         day = self.cleaned_data["day"]
+        if self.current == date.max:
+            raise forms.ValidationError(
+                "Mục này ghi không hết hạn. Muốn đổi thì sửa ở trang của mục"
+            )
         if day <= self.current:
             raise forms.ValidationError(f"Chọn ngày sau {self.current:%d/%m/%Y}")
         if day < timezone.localdate():

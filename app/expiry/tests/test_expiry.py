@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.db import IntegrityError, connection, transaction
 from django.test.utils import CaptureQueriesContext
@@ -40,7 +40,8 @@ class HomeTests(ExpiryTestCase):
         shown = {item.left: (item.level, item.text) for item in due_soon()}
         self.assertEqual(shown, expected)
         page = self.client.get("/")
-        self.assertContains(page, "Sắp hết hạn: 7 mục")
+        self.assertContains(page, "Sắp hết hạn: 6 mục")
+        self.assertContains(page, "Đã quá hạn: 1 mục")
         self.assertNotContains(page, "Mục 61")
 
     def test_warranty_comes_from_active_devices(self):
@@ -75,6 +76,32 @@ class HomeTests(ExpiryTestCase):
         self.assertContains(page, "Xem tất cả 12 việc quá hạn")
         self.assertContains(page, "Trễ 1 ngày", count=10)
         self.assertContains(page, "Sắp hết hạn: 12 mục")
+
+    def test_old_warranties_never_hide_what_expires_soon(self):
+        for i in range(15):
+            self.add_device(name=f"cu-{i}", warranty_until=self.today - timedelta(days=400 + i))
+        self.add("SSL mail", 7)
+        self.add("SSL web", -1)
+        page = self.client.get("/")
+        for text in ("Sắp hết hạn: 1 mục", "SSL mail", "Đã quá hạn: 16 mục", "SSL web"):
+            self.assertContains(page, text)
+        self.assertContains(page, "Xem đủ 16 mục đã quá hạn")
+        self.assertLess(
+            page.content.index(b"SSL mail"), page.content.index("Bảo hành cu-0".encode())
+        )
+        # Bảo hành không đẩy mục quan trọng xuống, dù mới hết hạn hơn.
+        self.assertLess(
+            page.content.index(b"SSL web"), page.content.index("Bảo hành cu-0".encode())
+        )
+
+    def test_last_seven_days_are_always_complete(self):
+        for i in range(14):
+            self.add(f"Gấp {i}", 3)
+        self.add("Còn lâu", 40)
+        page = self.client.get("/")
+        self.assertContains(page, "Còn 3 ngày", count=14)
+        self.assertNotContains(page, "Còn lâu")
+        self.assertContains(page, "Xem đủ 15 mục sắp hết hạn")
 
     def test_number_of_queries_does_not_grow(self):
         def add(count):
@@ -188,3 +215,11 @@ class RenewTests(ExpiryTestCase):
         self.client.post(path, {"day": new.isoformat()})
         self.fw.refresh_from_db()
         self.assertEqual(self.fw.warranty_until, new)
+
+
+class NoEndTests(ExpiryTestCase):
+    def test_permanent_licence_opens_and_explains(self):
+        row = self.add("Bản quyền vĩnh viễn", expires_on=date.max)
+        url = f"/het-han/{row.pk}/gia-han"
+        self.assertContains(self.client.get(url), "31/12/9999")
+        self.assertContains(self.client.post(url, {"day": "2030-01-01"}), "không hết hạn")

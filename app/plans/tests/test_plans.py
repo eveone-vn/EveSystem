@@ -177,6 +177,17 @@ class PlanScreenTests(PlanTestCase):
         plan.refresh_from_db()
         self.assertEqual(plan.next_on, self.today + timedelta(days=1))
 
+    def test_cannot_resume_with_a_retired_procedure(self):
+        procedure = Procedure.objects.first()
+        plan = self.add_plan(procedure=procedure, is_active=False)
+        self.client.post(f"/quy-trinh/{procedure.pk}/trang-thai", {"dang-dung": "0"})
+        url = f"/ke-hoach/{plan.pk}/trang-thai"
+        page = self.client.post(url, {"chay": "1"}, follow=True)
+        self.assertContains(page, "đã ngừng dùng")
+        plan.refresh_from_db()
+        self.assertFalse(plan.is_active)
+        self.assertFalse(Task.objects.exists())
+
     def test_week_counts_open_tasks_and_coming_plans(self):
         self.add_task(due_on=self.today)
         self.add_task("Đã xong", closed=True)

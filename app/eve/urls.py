@@ -19,6 +19,7 @@ urlpatterns = [
     path("ghi-nhanh", work.quick, name="ghi-nhanh"),
     path("cong-viec", work.task_list, name="viec-danh-sach"),
     path("cong-viec/<int:pk>", work.task_detail, name="viec"),
+    path("cong-viec/<int:pk>/huy", work.task_cancel, name="viec-huy"),
     path("cong-viec/<int:pk>/anh", work.photo_add, name="anh-them"),
     path("buoc/<int:pk>", work.step_set, name="buoc"),
     path("anh/<uuid:pk>", work.photo_file, name="anh"),

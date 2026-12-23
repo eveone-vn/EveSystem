@@ -56,7 +56,7 @@ def device_list(request):
 @require_safe
 def device_detail(request, pk):
     device = get_object_or_404(Device.objects.select_related("site"), pk=pk)
-    history = device.tasks.with_day().order_by("-day", "-id")
+    history = device.tasks.with_day().kept().order_by("-day", "-id")
     return render(
         request,
         "inventory/device_detail.html",

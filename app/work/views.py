@@ -16,7 +16,7 @@ from inventory.models import Device, Site
 from plans.models import Procedure
 
 from . import photos
-from .forms import EditForm, NoteForm, QuickForm
+from .forms import CancelForm, EditForm, NoteForm, QuickForm
 from .models import Photo, StepsLeft, Task, TaskStep
 
 PER_PAGE = 50
@@ -25,6 +25,7 @@ STATES = [
     ("dang-lam", "Đang làm"),
     ("qua-han", "Quá hạn"),
     ("da-chot", "Đã chốt"),
+    ("da-huy", "Đã huỷ"),
 ]
 PERIODS = [
     ("thang", "Tháng này"),
@@ -63,6 +64,8 @@ def task_list(request):
         "thoi_gian": choice_param(request, "thoi-gian", dict(PERIODS)),
     }
     tasks = _rows().search(text).state(chosen["trang_thai"])
+    if chosen["trang_thai"] != "da-huy":
+        tasks = tasks.kept()
     if chosen["loai"]:
         tasks = tasks.filter(kind=chosen["loai"])
     if chosen["thiet_bi"] is not None:
@@ -109,7 +112,7 @@ def search(request):
     context = {"text": text}
     if text:
         devices = Device.objects.select_related("site").search(text)
-        tasks = _rows().search(text).order_by("-day", "-id")
+        tasks = _rows().kept().search(text).order_by("-day", "-id")
         context |= {
             "devices": devices[:10],
             "device_count": devices.count(),
@@ -204,8 +207,24 @@ def task_detail(request, pk):
     return render(
         request,
         "work/task_open.html",
-        {"task": task, "form": form, **_photos(task), **_steps(task)},
+        {"task": task, "form": form, "cancel": CancelForm(), **_photos(task), **_steps(task)},
     )
+
+
+@require_POST
+def task_cancel(request, pk):
+    """Không xoá việc, chỉ ghi lý do rồi khoá lại, để về sau vẫn biết vì sao không làm."""
+    form = CancelForm(request.POST)
+    with transaction.atomic():
+        task = get_object_or_404(Task.objects.select_for_update(), pk=pk)
+        if task.is_closed:
+            messages.error(request, "Việc này đã được chốt hoặc huỷ trước đó")
+        elif form.is_valid():
+            task.cancel(form.cleaned_data["reason"])
+            messages.success(request, "Đã huỷ việc này, không tính vào báo cáo")
+        else:
+            messages.error(request, f"Chưa huỷ được. {form.errors['reason'][0]}")
+    return redirect(task)
 
 
 def _closed_task(request, task):

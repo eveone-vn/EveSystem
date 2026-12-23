@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from audit.log import record
 from audit.models import AuditEvent
-from expiry.items import due_soon
+from expiry.items import due_soon, for_home
 from work.models import Task
 
 from . import backup, look
@@ -52,16 +52,19 @@ def home(request):
         task.late = (today - task.due_on).days
     due = _tasks_with_steps().filter(closed_at=None, due_on=today).order_by("-is_started", "id")
     expiring = due_soon(today)
+    coming, past = for_home(expiring, SHOWN)
     context = {
         "today": today,
         "worker": worker_alive(),
         "late": late_rows,
         "late_count": late.count(),
         "due": list(due),
-        "done_count": Task.objects.filter(closed_at__isnull=False, worked_on=today).count(),
+        "done_count": Task.objects.state("da-chot").filter(worked_on=today).count(),
         "backup": backup.status(),
-        "expiring": expiring[:SHOWN],
-        "expiring_count": len(expiring),
+        "coming": coming,
+        "coming_count": sum(item.left >= 0 for item in expiring),
+        "past": past,
+        "past_count": sum(item.left < 0 for item in expiring),
     }
     return render(request, "home.html", context)
 

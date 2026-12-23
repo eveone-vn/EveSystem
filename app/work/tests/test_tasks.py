@@ -3,6 +3,8 @@ from datetime import date, time, timedelta
 from django.db import DatabaseError, transaction
 
 from audit.models import AuditEvent
+from plans.models import Procedure
+from reports.figures import Report
 from work.models import Task, TaskNote
 from work.views import period_range
 
@@ -86,7 +88,8 @@ class TaskTests(WorkTestCase):
     def test_save_then_close(self):
         task = self.add_task()
         self.client.post(
-            task.get_absolute_url(), self.edit(start_time="23:30", end_time="00:15", result="Tốt")
+            task.get_absolute_url(),
+            self.edit(start_time="23:30", end_time="00:15", overnight="on", result="Tốt"),
         )
         task.refresh_from_db()
         self.assertEqual((task.state, task.minutes), ("dang-lam", 45))
@@ -249,3 +252,66 @@ class LookupTests(WorkTestCase):
         self.client.post("/dang-xuat")
         for path in ("/cong-viec", "/ghi-nhanh", "/tim?tim=a", "/cong-viec/1", "/them"):
             self.assertEqual(self.client.get(path).status_code, 302, path)
+
+
+class CancelTests(WorkTestCase):
+    def cancel(self, task, reason="Tạo nhầm"):
+        return self.client.post(f"/cong-viec/{task.pk}/huy", {"reason": reason}, follow=True)
+
+    def test_cancelled_work_is_kept_but_not_counted(self):
+        task = self.add_task(title="Việc thừa")
+        self.assertContains(self.client.get(task.get_absolute_url()), "Không làm việc này")
+        page = self.cancel(task, "  Tạo   nhầm ")
+        self.assertContains(page, "Lý do huỷ")
+        task.refresh_from_db()
+        self.assertEqual(
+            (task.state, task.cancel_reason, task.worked_on), ("da-huy", "Tạo nhầm", None)
+        )
+        for url in ("/cong-viec", "/cong-viec?trang-thai=da-chot", "/", "/tim?tim=thừa"):
+            self.assertNotContains(self.client.get(url), "Việc thừa")
+        self.assertContains(self.client.get("/cong-viec?trang-thai=da-huy"), "Việc thừa")
+        self.assertEqual(Report(self.today, today=self.today).total, 0)
+        self.assertIn("lý do huỷ", AuditEvent.objects.first().summary)
+
+    def test_reason_is_required_and_closed_work_stays(self):
+        task = self.add_task()
+        self.assertContains(self.cancel(task, " "), "Ghi lý do")
+        self.assertContains(self.cancel(task, "a" * 301), "Dài quá 300 ký tự")
+        task.refresh_from_db()
+        self.assertEqual(task.state, "chua-lam")
+        task.close()
+        self.assertContains(self.cancel(task), "đã được chốt hoặc huỷ")
+        task.refresh_from_db()
+        self.assertEqual(task.state, "da-chot")
+
+    def test_required_steps_do_not_block_and_database_locks(self):
+        task = self.add_task()
+        task.copy_steps(Procedure.objects.first().current)
+        self.cancel(task)
+        task.refresh_from_db()
+        self.assertEqual(task.state, "da-huy")
+        with self.assertRaises(DatabaseError), transaction.atomic():
+            Task.objects.filter(pk=task.pk).update(cancel_reason="", closed_at=None)
+        self.assertEqual(self.client.get(f"/cong-viec/{task.pk}/huy").status_code, 405)
+
+
+class OvernightTests(WorkTestCase):
+    def test_backwards_hours_need_a_tick(self):
+        form = self.quick(start_time="09:30", end_time="09:00")
+        self.assertNotContains(self.client.get("/ghi-nhanh"), "qua nửa đêm")
+        page = self.client.post("/ghi-nhanh", form)
+        self.assertContains(page, "Nhỏ hơn giờ bắt đầu")
+        self.assertContains(page, 'name="overnight"')
+        self.assertFalse(Task.objects.exists())
+        self.client.post(
+            "/ghi-nhanh", form | {"start_time": "23:00", "end_time": "01:00", "overnight": "on"}
+        )
+        self.assertEqual(Task.objects.get().minutes, 120)
+
+    def test_saved_overnight_work_keeps_its_tick(self):
+        task = self.add_task(start_time=time(23), end_time=time(1))
+        self.assertContains(
+            self.client.get(task.get_absolute_url()),
+            '<input type="checkbox" name="overnight" id="id_overnight" checked>',
+            html=True,
+        )
