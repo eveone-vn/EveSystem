@@ -26,6 +26,7 @@ Cập nhật: 23/12/2026
 - EveSystem đã chạy trên VM bằng bản đủ 8 phần, tự chạy lại sau khi khởi động lại VM, nhật ký ghi đúng IP khi VMware dùng NAT.
 - QA, Security đã kiểm thử bản a80968f, xem [Báo cáo kiểm thử EveSystem v0.1](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
 - Developer đã sửa 25 trên 26 mục, QA cùng Security đã kiểm tra lại từng mục, đều đạt.
+- VM đã cập nhật lên bản 950f303, kho backup nằm ở ổ đĩa khác, tự gắn lại sau khi khởi động VM.
 
 ## Đang chờ anh Trung
 
@@ -34,9 +35,8 @@ Cập nhật: 23/12/2026
 
 ## Bước tiếp theo
 
-1. Cập nhật VM lên bản mới, làm ở luồng cài đặt.
-2. Anh Trung dùng thử, nghiệm thu.
-3. Gộp vào `main`, gắn tag `v0.1.0`, lập danh sách việc cho v0.2 theo thứ tự ưu tiên.
+1. Anh Trung dùng thử, nghiệm thu.
+2. Gộp vào `main`, gắn tag `v0.1.0`, lập danh sách việc cho v0.2 theo thứ tự ưu tiên.
 
 ## Cần theo dõi
 
