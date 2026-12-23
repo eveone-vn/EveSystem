@@ -47,7 +47,8 @@ Cập nhật: 23/12/2026
 - Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
 - Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
 - Đã thử trong môi trường riêng: OpenBao, quyền đọc kho ngắn hạn, SSH qua trình duyệt, Face ID bằng bộ xác thực giả lập, tem QR.
-- Chưa chứng minh được: RDP với Windows Server có NLA, SSH với FortiGate, Cisco, Aruba, Ruijie, Face ID trên điện thoại thật.
+- Chưa chứng minh được: RDP với Windows Server thật, SSH với FortiGate, Cisco, Aruba, Ruijie, Face ID trên điện thoại thật.
+- Đã thử thêm ngày 24/12/2026: guacd nhánh 1.6.1 và IronRDP (qua Devolutions Gateway) đều mở được máy giả lập có NLA; guacd 1.6.0 bỏ phần RDP thì SSH chạy được. Đề xuất đang chờ duyệt: RDP ưu tiên guacd 1.6.1, dự phòng IronRDP, không dùng Remote Desktop.
 - Phải kiểm tra lại trước khi viết code: guacd 1.6.1 đã phát hành chưa, lỗ hổng mới của các thư viện sẽ thêm.
 - Nhánh phát triển: `dev/v0.1.2`, tách từ `main` sau khi v0.1.1 nghiệm thu.
 
