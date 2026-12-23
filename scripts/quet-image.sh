@@ -24,9 +24,8 @@ trivy image --download-db-only
 
 scan() {
   docker save "evesystem-$1:${EVE_TAG:-dev}" -o "$WORK/image/$1.tar"
-  # Chạy song song nên mỗi lượt dùng bản sao riêng của danh mục lỗ hổng.
-  cp -R "$WORK/cache" "$WORK/cache-$1"
-  trivy --cache-dir "/viec/cache-$1" image --skip-db-update --input "/viec/image/$1.tar" --scanners vuln \
+  # Chạy song song: danh mục lỗ hổng dùng chung, kết quả tạm của từng lượt nằm trong bộ nhớ.
+  trivy image --skip-db-update --cache-backend memory --input "/viec/image/$1.tar" --scanners vuln \
     --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /bo-qua.yaml --exit-code 1 > "$WORK/$1.log" 2>&1
 }
 declare -A pids
