@@ -88,6 +88,22 @@ class ConnectionTests(EngineTestCase):
         self.world.run(300)
         self.assertEqual(self.subjects()[1:], ["ĐÃ HẾT: Kho mất kết nối cả địa điểm"])
 
+    def test_device_behind_answers_before_the_gateway(self):
+        self.world.device("SRV-1", kind="server")
+        gateway = self.world.device("RT-KHO", "Kho", kind="router", is_gateway=True)
+        behind = [self.world.device(f"SW-{n}", "Kho") for n in range(3)]
+        self.world.run(120)
+        self.world.down |= {gateway.pk, *(device.pk for device in behind)}
+        self.world.run(300)
+        for device in behind:
+            self.world.down.remove(device.pk)
+            self.world.run(30)
+        ended = "ĐÃ HẾT: Kho mất kết nối cả địa điểm"
+        self.assertEqual(self.subjects()[1:], [ended])
+        # Cửa ngõ vẫn im lặng thì báo riêng cửa ngõ, một lần.
+        self.world.run(300)
+        self.assertEqual(self.subjects()[1:], [ended, "KHẨN CẤP: RT-KHO mất kết nối"])
+
     def test_device_still_lost_after_gateway_is_back_gets_its_own_message(self):
         self.world.device("SRV-1", kind="server")
         gateway = self.world.device("RT-KHO", "Kho", kind="router", is_gateway=True)

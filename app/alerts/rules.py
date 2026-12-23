@@ -145,16 +145,12 @@ class Review:
                     since=self._since(gateways),
                 )
             return
-        is_open = any(kind == Kind.SITE and site == site_id for kind, _, site, _ in self.open)
-        if is_open and not all(self._is_lost(row) for row in gateways):
-            # Cửa ngõ vừa trả lời lại, chờ hết sự cố của cả địa điểm rồi mới xét phía sau.
+        if any(kind == Kind.SITE and site == site_id for kind, _, site, _ in self.open):
+            # Vừa có thiết bị trả lời lại, chờ hết sự cố của cả địa điểm rồi mới xét từng thiết bị.
             return
         for row in rows:
             seconds, level = self.lost[row.device_id]
             if not self._is_lost(row) or not self._waited(row, back):
-                continue
-            if is_open and row.is_gateway:
-                # Đã nằm trong sự cố của cả địa điểm.
                 continue
             self._add(
                 kind=Kind.LOST,
@@ -268,7 +264,14 @@ class Review:
         if incident.kind == Kind.ALL:
             return not self.all_silent
         key = incident.device_id
-        if incident.kind in (Kind.SITE, Kind.LOST):
+        if incident.kind == Kind.SITE:
+            # Thiết bị nào trả lời đều cũng là đường mạng đã thông, kể cả khi cửa ngõ còn im lặng.
+            return any(
+                self.data.is_steady(monitor.device_id)
+                for monitor in self.monitors.values()
+                if monitor.device.site_id == incident.site_id
+            )
+        if incident.kind == Kind.LOST:
             return self.data.is_steady(key)
         if incident.kind in (Kind.CPU, Kind.RAM):
             return key in self.data.highest[incident.kind]
