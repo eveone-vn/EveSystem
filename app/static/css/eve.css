@@ -154,10 +154,15 @@ details > p, details > dl, details > form { padding-top: 8px; }
 
 [hidden] { display: none !important; }
 .column { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
-.find { position: relative; flex: 1 1 auto; max-width: 480px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.top .btn { white-space: nowrap; }
+.find { position: relative; flex: 1 1 180px; max-width: 480px; }
 .find .icon { position: absolute; left: 12px; top: 12px; color: var(--muted); pointer-events: none; }
 .find input { width: 100%; min-height: 44px; padding: 8px 12px 8px 42px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+/* Đồng hồ giờ Việt Nam. Dùng phông của máy vì phông của Eve có chữ số rộng hẹp khác nhau, giờ sẽ nhảy qua lại. */
+.clock { flex: none; margin-left: auto; text-align: right; font-size: 15px; line-height: 20px; white-space: nowrap; }
+.clock strong { display: block; font: 600 18px/24px system-ui, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+@media (scripting: none) { .clock { display: none; } }
 .stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
 .columns-side { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
@@ -239,6 +244,7 @@ button.step { cursor: pointer; }
   /* Màn hình hẹp: chọn kỳ báo cáo đứng trước số liệu. */
   .report > .stack { display: contents; }
   .report .period { order: -1; }
+  .clock .wide { display: none; }
 }
 @media (max-width: 767px) {
   .desktop { display: none !important; }

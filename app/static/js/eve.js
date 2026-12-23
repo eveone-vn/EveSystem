@@ -24,6 +24,31 @@ document.addEventListener("click", (event) => {
   button.setAttribute("aria-expanded", String(open));
 });
 
+// Đồng hồ giờ Việt Nam: lấy giờ máy chủ làm chuẩn, đồng hồ hoặc múi giờ của máy đang xem sai cũng không ảnh hưởng.
+const clock = document.querySelector("[data-clock]");
+if (clock) {
+  const visit = performance.getEntriesByType("navigation")[0];
+  const arrived = performance.timeOrigin + (visit?.responseStart || performance.now());
+  const ahead = Number(clock.dataset.clock) - arrived;
+  // Giờ Việt Nam luôn là UTC+7, không có giờ mùa hè.
+  const zone = 7 * 60 * 60 * 1000;
+  const weekdays = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+  const show = (name, text) => {
+    const part = clock.querySelector(`[data-part=${name}]`);
+    if (part.textContent !== text) part.textContent = text;
+  };
+  const tick = () => {
+    const now = Date.now() + ahead;
+    const local = new Date(now + zone);
+    const [day, time] = local.toISOString().split("T");
+    show("gio", time.slice(0, 5));
+    show("giay", time.slice(5, 8));
+    show("ngay", `${weekdays[local.getUTCDay()]}, ${day.split("-").reverse().join("/")}`);
+    setTimeout(tick, 1000 - (now % 1000));
+  };
+  tick();
+}
+
 // Đưa con trỏ tới ô đầu tiên bị sai để sửa được ngay.
 const focusWrong = () => document.querySelector("[aria-invalid=true]")?.focus();
 focusWrong();
