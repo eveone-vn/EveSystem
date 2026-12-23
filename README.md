@@ -13,6 +13,10 @@ Phiên bản đã nghiệm thu: v0.1.0. Tiến độ xem ở [STATUS.md](STATUS.
 | worker | Bộ chạy nền, cứ 10 phút tìm việc tới hạn, tự chạy bù sau khi tắt máy |
 | postgres | Cơ sở dữ liệu |
 | backup | Backup có mã hoá lúc 02:00 hằng ngày, lỡ giờ thì chạy bù |
+| prometheus | Thu, lưu số liệu của thiết bị trong 90 ngày, tối đa 20 GB |
+| snmp_exporter | Đọc SNMP từ thiết bị |
+| blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
+| canh-bao | Đưa danh sách thiết bị cho Prometheus mỗi 15 giây |
 
 Container `khoi-tao` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
 
@@ -33,7 +37,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 ```
 
 - Lệnh 1 tạo file `.env` chứa mật khẩu ngẫu nhiên. File này chỉ nằm trên VM, không đưa lên GitHub.
-- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 5 container phải là `Up`.
+- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 9 container phải là `Up`.
 - Lệnh 3 tạo kho backup, chỉ chạy một lần.
 - Lệnh 4 tạo tài khoản quản trị, hỏi mật khẩu từ 12 ký tự. Lần đăng nhập đầu tiên sẽ hướng dẫn cài MFA rồi hiện 8 mã dự phòng.
 

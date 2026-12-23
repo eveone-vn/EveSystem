@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TRIVY=aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
-IMAGES=(app backup caddy postgres)
+IMAGES=(app backup caddy postgres prometheus snmp-exporter blackbox-exporter)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 FILES=(-f compose.yaml)
@@ -24,9 +24,8 @@ trivy image --download-db-only
 
 scan() {
   docker save "evesystem-$1:${EVE_TAG:-dev}" -o "$WORK/image/$1.tar"
-  # Chạy song song nên mỗi lượt dùng bản sao riêng của danh mục lỗ hổng.
-  cp -R "$WORK/cache" "$WORK/cache-$1"
-  trivy --cache-dir "/viec/cache-$1" image --skip-db-update --input "/viec/image/$1.tar" --scanners vuln \
+  # Chạy song song: danh mục lỗ hổng dùng chung, kết quả tạm của từng lượt nằm trong bộ nhớ.
+  trivy image --skip-db-update --cache-backend memory --input "/viec/image/$1.tar" --scanners vuln \
     --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /bo-qua.yaml --exit-code 1 > "$WORK/$1.log" 2>&1
 }
 declare -A pids
