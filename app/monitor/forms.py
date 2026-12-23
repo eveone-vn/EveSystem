@@ -111,7 +111,7 @@ class SnmpAccountForm(forms.ModelForm):
 
 
 METHOD_HELP = {
-    Monitor.Method.AGENT: "Khuyến nghị cho Windows Server. Đọc đủ ổ đĩa, dịch vụ, có mã hoá",
+    Monitor.Method.AGENT: "Khuyến nghị cho Windows Server, Linux. Đọc đủ số liệu, có mã hoá",
     Monitor.Method.SNMP3: "Khuyến nghị. Mật khẩu, số liệu được mã hoá trên đường truyền",
     Monitor.Method.SNMP2: "Chỉ dùng cho thiết bị cũ, mật khẩu đi trên mạng không mã hoá",
     Monitor.Method.PING: "Không cần mật khẩu, chỉ biết còn kết nối hay không",
@@ -182,7 +182,7 @@ class MonitorForm(NfcMixin, forms.ModelForm):
         if method == Monitor.Method.AGENT:
             data["account"] = data.get("spare")
             if data.get("profile") in Profile.values and data["profile"] not in WITH_AGENT:
-                self.add_error("method", "Agent chỉ dùng cho Windows Server. Chọn SNMPv3")
+                self.add_error("method", "Agent chỉ dùng cho Windows Server, Linux. Chọn SNMPv3")
         elif version:
             name = f"account{version}"
             data["account"] = data.get(name)
@@ -211,6 +211,6 @@ class MonitorForm(NfcMixin, forms.ModelForm):
 class AgentForm(forms.Form):
     eve_ip = forms.GenericIPAddressField(
         label="IP của EveSystem",
-        help_text="Windows Firewall chỉ mở cổng 9182 cho IP này.",
+        help_text="Tường lửa trên máy chủ chỉ mở cổng của agent cho IP này.",
         error_messages={"required": "Nhập IP của EveSystem", "invalid": "IP chưa đúng"},
     )

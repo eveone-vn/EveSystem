@@ -36,7 +36,7 @@ def _snmp_entries(monitors, modules_of):
 
 
 def _agent_entry(monitor):
-    return _entry(monitor) | {"targets": [agent.address(monitor.device)]}
+    return _entry(monitor) | {"targets": [agent.address(monitor.device, monitor.profile)]}
 
 
 def build():

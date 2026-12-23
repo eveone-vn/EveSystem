@@ -1,4 +1,4 @@
-"""Agent trên Windows Server: cấp chứng chỉ, đóng gói bộ cài.
+"""Agent trên Windows Server, Linux: cấp chứng chỉ, đóng gói bộ cài.
 
 EveSystem tự làm nơi cấp chứng chỉ riêng cho agent. Agent chỉ trả lời máy có chứng chỉ của
 EveSystem, EveSystem chỉ nhận agent có chứng chỉ đúng IP của máy đó.
@@ -7,7 +7,9 @@ EveSystem, EveSystem chỉ nhận agent có chứng chỉ đúng IP của máy �
 import io
 import ipaddress
 import logging
+import tarfile
 import zipfile
+from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 
@@ -22,15 +24,33 @@ from django.utils import timezone
 from accounts.seal import SealBroken, seal, unseal
 
 from .models import AgentAuthority, AgentCertificate
+from .profiles import Profile
 
 log = logging.getLogger("eve.monitor")
 
 AGENT_KEY = "eve.agent-key"
 AUTHORITY_LIFE = timedelta(days=3650)
 AGENT_LIFE = timedelta(days=5 * 365)
-WINDOWS_PORT = 9182
 FILES = Path(__file__).parent / "agent_files"
 CA, CLIENT, CLIENT_KEY = "ca.crt", "client.crt", "client.key"
+
+
+@dataclass(frozen=True)
+class Kind:
+    """Agent của một hệ điều hành."""
+
+    folder: str
+    port: int
+    script: str
+    exporter: str
+    # Đuôi của bộ cài.
+    suffix: str
+
+
+KINDS = {
+    Profile.WINDOWS: Kind("windows", 9182, "cai-dat.ps1", "windows_exporter", "zip"),
+    Profile.LINUX: Kind("linux", 9100, "cai-dat.sh", "node_exporter", "tar.gz"),
+}
 
 
 def _name(text):
@@ -152,13 +172,13 @@ class CertificateFiles:
         return True
 
 
-def address(device):
+def address(device, profile):
     ip = f"[{device.mgmt_ip}]" if ":" in device.mgmt_ip else device.mgmt_ip
-    return f"{ip}:{WINDOWS_PORT}"
+    return f"{ip}:{KINDS[profile].port}"
 
 
-def windows_package(device, eve_ip):
-    """File zip chứa script cài, chứng chỉ riêng của máy này. EveSystem không giữ khoá riêng."""
+def package(device, profile, eve_ip):
+    """Script cài, chứng chỉ riêng của máy này. EveSystem không giữ khoá riêng."""
     found = authority()
     ca = x509.load_pem_x509_certificate(found.certificate.encode())
     ca_key = serialization.load_pem_private_key(unseal(found.sealed_key, "ca", AGENT_KEY), None)
@@ -181,17 +201,37 @@ def windows_package(device, eve_ip):
             "expires_on": timezone.localdate(now + AGENT_LIFE),
         },
     )
+    kind = KINDS[profile]
+    # Tên nằm trong script nên không được xuống dòng.
+    machine = " ".join(device.name.split())
+    files = {"agent.crt": certificate, "agent.key": key, CA: found.certificate.encode()}
+    for path in [FILES / "web-config.yml", *sorted((FILES / kind.folder).iterdir())]:
+        text = path.read_text(encoding="utf-8")
+        text = text.replace("@@EVE_IP@@", eve_ip).replace("@@TEN_MAY@@", machine)
+        files[path.name] = text.encode()
+    return _zip(files) if kind.suffix == "zip" else _tar(files, int(now.timestamp()))
+
+
+def _zip(files):
     body = io.BytesIO()
     with zipfile.ZipFile(body, "w", zipfile.ZIP_DEFLATED) as pack:
-        for path in sorted((FILES / "windows").iterdir()):
-            text = path.read_text(encoding="utf-8")
-            text = text.replace("@@EVE_IP@@", eve_ip).replace("@@TEN_MAY@@", device.name)
-            # Windows PowerShell 5.1 cần BOM mới đọc đúng tiếng Việt.
-            encoding = "utf-8" if path.suffix == ".yml" else "utf-8-sig"
-            pack.writestr(path.name, text.replace("\n", "\r\n").encode(encoding))
-        pack.writestr("agent.crt", certificate)
-        pack.writestr("agent.key", key)
-        pack.writestr(CA, found.certificate)
+        for name, text in files.items():
+            if name.endswith((".ps1", ".txt")):
+                # Windows PowerShell 5.1 cần BOM mới đọc đúng tiếng Việt.
+                text = b"\xef\xbb\xbf" + text.replace(b"\n", b"\r\n")
+            pack.writestr(name, text)
+    return body.getvalue()
+
+
+def _tar(files, moment):
+    """Linux Server bản nhỏ gọn không có sẵn lệnh unzip."""
+    body = io.BytesIO()
+    with tarfile.open(fileobj=body, mode="w:gz") as pack:
+        for name, text in files.items():
+            item = tarfile.TarInfo(f"eve-agent/{name}")
+            item.size, item.mtime = len(text), moment
+            item.mode = 0o600 if name.endswith(".key") else 0o644
+            pack.addfile(item, io.BytesIO(text))
     return body.getvalue()
 
 

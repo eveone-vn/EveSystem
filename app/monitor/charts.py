@@ -82,6 +82,7 @@ CHARTS = {
             top=100,
         ),
         Chart("sessions", "Số phiên", "phiên", (("Số phiên", "eve:sessions:count"),)),
+        Chart("clients", "Máy đang kết nối Wi-Fi", "máy", (("Số máy", "eve:clients:count"),)),
         Chart(
             "temperature",
             "Nhiệt độ",

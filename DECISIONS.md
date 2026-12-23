@@ -88,3 +88,7 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Số giờ chờ kết quả đặt riêng được cho từng job, mặc định 26 giờ | Job chạy hằng tuần không bị báo nhầm mỗi ngày |
 | 24/12/2026 | Đọc hạn SSL không kiểm tra người cấp chứng chỉ | Thiết bị trong LAN thường dùng chứng chỉ tự ký, chứng chỉ đã hết hạn cũng phải đọc được ngày. Kết nối này không gửi dữ liệu gì |
 | 24/12/2026 | Tìm không dấu bằng extension `unaccent` có sẵn trong PostgreSQL, tìm được cả tên loại thiết bị | Không thêm phần mềm. Gõ `tuong lua` ra mọi thiết bị loại Tường lửa |
+| 24/12/2026 | Linux dùng node_exporter 1.13.1 kèm mTLS như Windows, chỉ mở cổng 9100 cho IP của EveSystem | Giấy phép Apache 2.0, do nhóm Prometheus duy trì. SNMP của Linux phải cài, cấu hình riêng, đọc thiếu số liệu |
+| 24/12/2026 | Agent Linux chạy bằng tài khoản riêng không có quyền, systemd chặn mọi IP khác ngoài EveSystem | Máy không bật tường lửa thì agent vẫn không trả lời máy lạ |
+| 24/12/2026 | Cisco, Ruijie, UniFi, Aruba, Dell iDRAC chỉ đọc qua SNMP, tự viết danh sách OID theo MIB của hãng | Không cài gì lên thiết bị mạng. Chưa có thiết bị thật nên ghi rõ chưa kiểm chứng |
+| 24/12/2026 | Ổ cứng SMART báo sắp hỏng là Cảnh báo, ổ đã hỏng hoặc RAID suy giảm là Khẩn cấp | Ổ sắp hỏng còn thời gian đặt mua, thay trong giờ làm việc |

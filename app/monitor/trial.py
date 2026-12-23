@@ -85,23 +85,22 @@ def _named(body, name):
 
 
 def snmp(address, account, profile):
-    module, sign = profiles.SIGN.get(profile, ("system", "sysUpTime"))
-    modules = dict.fromkeys(("system", module))
+    sign = profiles.SIGN.get(profile)
+    modules = ("system", sign.module) if sign else ("system",)
     status, body = _fetch(snmp_url(address, account, modules), SNMP_WAIT)
     title = f"Đăng nhập {account.get_version_display()}"
-    if status != 200 or not (_named(body, "sysUpTime") or _named(body, sign)):
+    names = sign.metrics if sign else ()
+    found = next((value for name in names if (value := _named(body, name)) is not None), None)
+    if status != 200 or not (_named(body, "sysUpTime") or found):
         return [_snmp_error(body, account)]
     lines = [Line("ok", title, "Đúng mật khẩu, đọc được số liệu")]
-    if profile in profiles.SIGN:
+    if sign:
         label = profiles.Profile(profile).label
-        found = _named(body, sign)
         if found is None:
             fix = f"Không thấy số liệu của {label}. Kiểm tra ô Loại thiết bị"
             lines.append(Line("bad", f"Số liệu {label}", fix))
-        elif sign.lower().endswith("version"):
-            lines.append(Line("ok", f"Số liệu {label}", f"Phiên bản {found}"))
         else:
-            lines.append(Line("ok", f"Số liệu {label}", "Đọc được CPU"))
+            lines.append(Line("ok", f"Số liệu {label}", sign.text.format(found)))
     return lines
 
 
@@ -110,10 +109,10 @@ def errors_in(body):
     return " ".join(ERROR.findall(body) if "msg=" in body else [body]).lower()
 
 
-def _agent_error(body):
+def _agent_error(body, kind):
     text = errors_in(body)
     if "refused" in text:
-        return "Agent chưa cài hoặc dịch vụ windows_exporter đang dừng"
+        return f"Agent chưa cài hoặc dịch vụ {kind.exporter} đang dừng"
     if "certificate is valid for" in text:
         return "Chứng chỉ của agent thuộc IP khác. Tải lại bộ cài, chạy lại trên máy chủ"
     if "unknown authority" in text or "certificate required" in text or "bad certificate" in text:
@@ -121,17 +120,17 @@ def _agent_error(body):
     if "expired" in text or "not yet valid" in text:
         return "Chứng chỉ của agent hết hạn hoặc sai giờ. Kiểm tra ngày giờ trên máy chủ"
     if "server gave http response" in text or "first record does not look like" in text:
-        return "Agent đang chạy không có chứng chỉ. Chạy lại cai-dat.ps1 trên máy chủ"
+        return f"Agent đang chạy không có chứng chỉ. Chạy lại {kind.script} trên máy chủ"
     if "deadline" in text or "timeout" in text or "no route" in text:
-        return "Không vào được cổng 9182. Kiểm tra Windows Firewall, tường lửa giữa hai mạng"
-    return "Agent trả lời không đúng. Chạy lại cai-dat.ps1 trên máy chủ"
+        return f"Không vào được cổng {kind.port}. Kiểm tra tường lửa máy chủ, giữa hai mạng"
+    return f"Agent trả lời không đúng. Chạy lại {kind.script} trên máy chủ"
 
 
-def read_agent(device):
-    _, body = _fetch(agent_url(agent.address(device)), AGENT_WAIT)
+def read_agent(device, profile):
+    _, body = _fetch(agent_url(agent.address(device, profile)), AGENT_WAIT)
     if _named(body, "probe_success") == "1":
         return [Line("ok", "Agent", "Đúng chứng chỉ, đọc được số liệu")]
-    return [Line("bad", "Agent", _agent_error(body))]
+    return [Line("bad", "Agent", _agent_error(body, agent.KINDS[profile]))]
 
 
 def run(device, profile, account=None, with_agent=False):
@@ -142,7 +141,7 @@ def run(device, profile, account=None, with_agent=False):
             reach = pool.submit(ping, address)
             reads = []
             if with_agent:
-                reads.append(pool.submit(read_agent, device))
+                reads.append(pool.submit(read_agent, device, profile))
             if account:
                 reads.append(pool.submit(snmp, address, account, profile))
             took = reach.result()

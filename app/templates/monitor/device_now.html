@@ -4,6 +4,7 @@
   {% if now.availability is not None %}<div class="tile"><strong>{{ now.availability|phan_tram }}%</strong><span>thời gian có kết nối trong 24 giờ</span></div>{% endif %}
   {% if now.cpu is not None %}<div class="tile"><strong>{{ now.cpu|so:0 }}%</strong><span>CPU hiện tại</span></div>{% endif %}
   {% if now.ram is not None %}<div class="tile"><strong>{{ now.ram|so:0 }}%</strong><span>RAM hiện tại</span></div>{% endif %}
+  {% if now.clients is not None %}<div class="tile"><strong>{{ now.clients|so:0 }}</strong><span>máy đang kết nối Wi-Fi</span></div>{% endif %}
   {% if now.uptime is not None %}<div class="tile"><strong>{{ now.uptime|khoang }}</strong><span>chạy liên tục{% if now.version %}, {{ now.version }}{% endif %}</span></div>{% endif %}
 </div>
 {% if now.disks or now.hardware or now.vpns or now.services or now.ports %}<div class="now-grid">
