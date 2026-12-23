@@ -39,6 +39,7 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Giờ làm việc mặc định 08:00 tới 17:30, thứ Hai tới thứ Bảy, sửa được trong phần cài đặt | Anh Trung xác nhận khi chốt yêu cầu |
 | 23/12/2026 | v0.1.1 chỉ theo dõi Active Backup for Business, Veeam chuyển vào backlog | Anh Trung xác nhận khi chốt yêu cầu |
 | 23/12/2026 | Toàn hệ thống dùng múi giờ Việt Nam: VM, EveSystem, tài liệu cài đặt. Trang quản trị có đồng hồ giờ Việt Nam | Anh Trung yêu cầu trong luồng v0.1.1 |
+| 23/12/2026 | GitHub tự gắn tag, tạo release khi gộp phiên bản mới vào `main`, số phiên bản lấy từ CHANGELOG.md | Anh Trung yêu cầu trong thread lập kế hoạch |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 

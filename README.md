@@ -56,7 +56,9 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Quét lỗ hổng trong image: `scripts/quet-image.sh`
 - Đổi phiên bản thư viện: sửa `app/requirements.in` rồi chạy `scripts/khoa-thu-vien.sh`
 
-GitHub tự chạy ba lệnh đầu mỗi lần đưa code lên. Mỗi chức năng làm trên nhánh `feature/...`, gộp vào nhánh phát triển của phiên bản, ví dụ `dev/v0.1.1`. Nhánh `main` chỉ nhận code sau khi QA, Security đều đạt.
+GitHub tự chạy ba lệnh đầu mỗi lần đưa code lên. Mỗi chức năng làm trên nhánh `feature/...`, gộp vào nhánh phát triển của phiên bản, ví dụ `dev/v0.1.1`. Nhánh `main` chỉ nhận code sau khi QA, Security đều đạt, anh Trung đã nghiệm thu.
+
+Phát hành phiên bản: thêm mục mới lên đầu [CHANGELOG.md](CHANGELOG.md), ví dụ `## v0.1.1 - 31/12/2026`, rồi gộp vào `main`. Khi mọi phần kiểm tra đều đạt, GitHub tự gắn tag, tạo release bằng `scripts/gan-tag.sh`. Code trên `main` đã đổi mà chưa có mục mới thì bước này báo lỗi.
 
 ## Thành phần bên thứ ba đặt sẵn
 
