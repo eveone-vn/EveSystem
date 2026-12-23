@@ -1,17 +1,27 @@
-{% extends "app.html" %}
+{% extends "app.html" %}{% load eve %}
 {% block heading_title %}Hôm nay{% endblock %}
-{% block heading %}Hôm nay, {% now "l d/m/Y" %}{% endblock %}
+{% block heading %}Hôm nay, {{ today|date:"l d/m/Y" }}{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h2>Hệ thống</h2>
-  <p>{% if all_ok %}Các thành phần đang chạy tốt.{% else %}Có thành phần chưa sẵn sàng.{% endif %}</p>
-  <ul class="rows">
-    {% for name, ok, hint in checks %}
-    <li>
-      <span><strong>{{ name }}</strong>{% if not ok %}<span class="muted block">{{ hint }}</span>{% endif %}</span>
-      {% if ok %}<span class="chip chip-ok">Chạy tốt</span>{% else %}<span class="chip chip-danger">Chưa sẵn sàng</span>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
+{% if not worker %}<div class="note note-warning">{% icon "warning" %}<span>Bộ chạy nền chưa sẵn sàng nên việc định kỳ có thể chưa xuất hiện. Vừa bật máy thì chờ khoảng 1 phút rồi tải lại trang.</span></div>{% endif %}
+<div class="columns">
+<div class="stack">
+  {% if late_count %}<section class="card">
+    <h2>Quá hạn: {{ late_count }} việc</h2>
+    <ul class="rows today">{% for task in late %}{% include "home_task.html" %}{% endfor %}</ul>
+    {% if late_count > late|length %}<a class="btn btn-link" href="{% url 'viec-danh-sach' %}?trang-thai=qua-han">Xem tất cả {{ late_count }} việc quá hạn</a>{% endif %}
+  </section>{% endif %}
+  <section class="card">
+    <div class="card-head"><h2>Hôm nay: {{ due|length }} việc</h2>{% if done_count %}<span class="muted">Đã xong {{ done_count }} việc</span>{% endif %}</div>
+    {% if due %}<ul class="rows today">{% for task in due %}{% include "home_task.html" %}{% endfor %}</ul>
+    {% else %}<p>{% if late_count %}Không có việc nào tới hạn hôm nay. Làm việc quá hạn trước.{% else %}Không còn việc nào tới hạn hôm nay.{% endif %}</p>{% endif %}
+  </section>
+</div>
+<section class="card">
+  <h2>Sắp hết hạn: {{ expiring_count }} mục</h2>
+  {% if expiring %}<ul class="rows today">{% for item in expiring %}
+    <li><span class="grow"><a class="row-link" href="{{ item.edit_url }}"><strong>{{ item.name }}</strong></a><span class="muted block">Hết hạn {{ item.day|date:"d/m/Y" }}</span></span><span class="chip {{ item.level }}">{{ item.text }}</span></li>
+  {% endfor %}</ul>{% else %}<p>Không có mục nào hết hạn trong 60 ngày tới.</p>{% endif %}
+  <a class="btn btn-link" href="{% url 'het-han' %}">Xem tất cả ngày hết hạn</a>
 </section>
+</div>
 {% endblock %}

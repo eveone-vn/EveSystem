@@ -20,15 +20,16 @@ Cập nhật: 23/12/2026
 - Phần 3 trên 8: địa điểm, thiết bị, bộ lọc, nhập Excel có xem trước (F02, F03, F04). Bộ lọc địa điểm cho báo cáo thuộc phần 7.
 - Phần 4 trên 8: sổ việc, ghi nhanh, ghi bổ sung, ảnh, tra cứu, lịch sử việc của thiết bị (F05, F09, F10).
 - Phần 5 trên 8: quy trình theo từng bản, 5 mẫu có sẵn, checklist trong việc, kế hoạch định kỳ tự tạo việc (F06, F07).
+- Phần 6 trên 8: ngày hết hạn, gia hạn, trang Hôm nay (F08).
 
 ## Đang chờ anh Trung
 
-- Kiểm tra VM theo hướng dẫn từng bước của Developer.
+- Tạo Deploy key chỉ đọc cho VM. VM đã kiểm tra đạt, đã có snapshot, đã cài Docker.
 
 ## Bước tiếp theo
 
-1. Phần 6: mục có ngày hết hạn, trang Hôm nay (F08).
-2. Cài Docker lên VM, chạy thử các phần đã xong.
+1. Phần 7: báo cáo tháng PDF, Excel, có lọc địa điểm (F11).
+2. Chạy thử các phần đã xong trên VM sau khi có Deploy key.
 3. Trên VM thật: kiểm tra nhật ký ghi đúng IP của máy tính, điện thoại trong LAN.
 
 ## Cần theo dõi

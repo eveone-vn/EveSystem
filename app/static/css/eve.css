@@ -51,6 +51,8 @@ a { color: var(--primary); }
 .narrow { max-width: 480px; }
 .rows { list-style: none; padding: 0; }
 .rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.today li { flex-wrap: wrap; }
+.today .grow { flex: 1 1 220px; overflow-wrap: anywhere; }
 .rows li + li { border-top: 1px solid var(--border); }
 .muted { color: var(--muted); }
 .block { display: block; }

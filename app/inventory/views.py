@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, id_param, query_without_page, text_param
+from expiry.items import of_device
 
 from . import excel
 from .forms import DeviceForm, SiteForm, UploadForm
@@ -64,6 +65,7 @@ def device_detail(request, pk):
             "history": history[:HISTORY],
             "history_count": history.count(),
             "plans": device.plans.filter(is_active=True) if device.is_active else [],
+            "expiries": of_device(device),
         },
     )
 
@@ -133,7 +135,11 @@ def site_delete(request, pk):
     try:
         site.delete()
     except ProtectedError:
-        messages.error(request, f"{site.name} còn thiết bị hoặc còn việc nên chưa xoá được")
+        messages.error(
+            request,
+            f"{site.name} đang được dùng ở thiết bị, việc, kế hoạch hoặc ngày hết hạn "
+            "nên chưa xoá được",
+        )
     else:
         messages.success(request, f"Đã xoá {site.name}")
     return redirect("dia-diem")

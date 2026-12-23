@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "inventory",
     "work",
     "plans",
+    "expiry",
 ]
 
 MIDDLEWARE = [

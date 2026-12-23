@@ -162,7 +162,7 @@ class TaskTests(WorkTestCase):
     def test_site_with_tasks_cannot_be_deleted(self):
         self.add_task(device=None, site=self.branch)
         page = self.client.post(f"/dia-diem/{self.branch.pk}/xoa", follow=True)
-        self.assertContains(page, "còn việc nên chưa xoá được")
+        self.assertContains(page, "nên chưa xoá được")
 
     def test_minutes(self):
         task = Task(start_time=time(9, 10), end_time=time(9, 35))
