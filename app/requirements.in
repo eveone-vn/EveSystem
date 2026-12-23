@@ -11,3 +11,6 @@ python-calamine==0.11.0
 Pillow==13.0.0
 weasyprint==70.0
 cryptography==51.0.1
+pypdf==7.4.2
+markdown-it-py==4.4.0
+nh3==0.3.8

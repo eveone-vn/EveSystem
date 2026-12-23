@@ -47,6 +47,8 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | Trợ lý làm ngay việc nhỏ có Hoàn tác, tự chạy lệnh chỉ xem khi phiên cấp quyền đang mở. Lệnh thay đổi luôn chờ anh duyệt | Anh Trung chọn. Thay nguyên tắc cũ "AI không tự chạy lệnh" |
 | 24/12/2026 | Dữ liệu gốc xoá định kỳ thì trang trong Second Brain mất theo. Trò chuyện xoá sau 12 tháng, trừ cuộc đã ghim | Anh Trung chọn |
 | 24/12/2026 | Làm trước các phần v0.1.3 không cần v0.1.2, để trên nhánh riêng, chưa gộp | Anh Trung nhắn "Công việc còn lại tự chủ động làm, sang mai anh kiểm tra sau". Kế hoạch v0.1.3 vẫn chờ anh duyệt, anh đổi ý thì chỉ sửa trên nhánh này |
+| 24/12/2026 | v0.1.3 thêm thư viện pypdf 7.4.2, markdown-it-py 4.4.0, nh3 0.3.8 | Đọc PDF, đổi Markdown thành HTML, lọc thẻ nguy hiểm. Giấy phép BSD, MIT, còn được bảo trì, không có lỗ hổng đã công bố ngày 24/12/2026. Word đọc bằng thư viện có sẵn của Python, Excel dùng lại python-calamine |
+| 24/12/2026 | Tài liệu tải lên được đọc ở tiến trình riêng, giới hạn 512 MB bộ nhớ, 20 giây CPU, không nhận biến môi trường chứa mật khẩu | File lạ có thể cố ý làm treo máy, hỏng thì chỉ hỏng lần đọc đó |
 | 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB): thêm 5 container, EveSystem tự xét cảnh báo thay cho Alertmanager, thêm Chart.js 4.6.3, GridStack 14.1.1, không backup số liệu Prometheus, dung lượng ổ đĩa lấy 5 phút một lần | Anh Trung duyệt trong luồng v0.1.1 |
 | 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
 

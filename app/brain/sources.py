@@ -1,0 +1,232 @@
+"""Đổi dữ liệu của EveSystem thành chữ để tra cứu.
+
+Mỗi loại nội dung là một Source. Phiên bản sau thêm cảnh báo, sơ đồ, cấu hình
+thì thêm một Source vào SOURCES, phần tìm kiếm không phải sửa.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, time
+
+from django.db.models import Prefetch
+from django.utils import timezone
+
+from expiry.models import Expiry
+from inventory.models import Device, Site
+from masking.secrets import redact
+from plans.models import Plan, Procedure, ProcedureVersion
+from work.models import Task, TaskNote
+
+from .models import Document, Kind, Page
+
+
+@dataclass
+class Draft:
+    """Một mục chỉ mục chưa lưu."""
+
+    title: str
+    body: str
+    at: datetime | None = None
+    label: str = ""
+    device_id: int | None = None
+    site_id: int | None = None
+
+
+def _day(day):
+    return timezone.make_aware(datetime.combine(day, time(12)))
+
+
+def _date(day):
+    return f"{day:%d/%m/%Y}" if day else ""
+
+
+def lines(facts):
+    return "\n".join(f"{name}: {value}" for name, value in facts if value)
+
+
+def site_facts(site):
+    return [("Địa chỉ", site.address), ("Ghi chú", redact(site.note))]
+
+
+def device_facts(device):
+    return [
+        ("Loại", device.get_kind_display()),
+        ("Địa điểm", ", ".join(filter(None, [device.site.name, device.place]))),
+        ("Hãng, model", " ".join(filter(None, [device.vendor, device.model]))),
+        ("Serial", device.serial),
+        ("Firmware", device.firmware),
+        ("IP quản trị", device.mgmt_ip),
+        ("Trang quản trị", device.mgmt_url),
+        ("Bảo hành tới", _date(device.warranty_until)),
+        ("Tình trạng", "" if device.is_active else "Đã ngừng dùng"),
+        ("Ghi chú", redact(device.note)),
+    ]
+
+
+def _site(site):
+    yield Draft(site.name, lines(site_facts(site)), site_id=site.pk)
+
+
+def _device(device):
+    yield Draft(
+        device.name,
+        lines(device_facts(device)),
+        device_id=device.pk,
+        site_id=device.site_id,
+    )
+
+
+def _task(task):
+    if task.cancel_reason:
+        return
+    where = task.device.name if task.device else ""
+    facts = [
+        ("Loại việc", task.get_kind_display()),
+        ("Ngày", _date(task.show_day)),
+        ("Thiết bị", where),
+        ("Địa điểm", task.site.name if task.site else ""),
+        ("Kết quả", task.result),
+        *(("Ghi bổ sung", note.text) for note in task.notes.all()),
+    ]
+    body = redact(lines(facts))
+    yield Draft(
+        redact(task.title),
+        body,
+        _day(task.show_day),
+        device_id=task.device_id,
+        site_id=task.site_id,
+    )
+
+
+def _plan(plan):
+    facts = [
+        ("Loại việc", plan.get_kind_display()),
+        ("Chu kỳ", plan.repeats),
+        ("Lần tới", _date(plan.next_on) if plan.is_active else "Đã tạm dừng"),
+        ("Thiết bị", plan.device),
+        ("Địa điểm", plan.site),
+        ("Quy trình", plan.procedure),
+    ]
+    yield Draft(
+        redact(plan.name),
+        lines(facts),
+        _day(plan.next_on),
+        device_id=plan.device_id,
+        site_id=plan.site_id,
+    )
+
+
+def _procedure(procedure):
+    versions = list(procedure.versions.all()[:1])
+    if not versions:
+        return
+    steps = "\n".join(f"{i}. {step['text']}" for i, step in enumerate(versions[0].steps, 1))
+    state = "" if procedure.is_active else "\nĐã ngừng dùng"
+    yield Draft(redact(procedure.name), redact(steps) + state, versions[0].created_at)
+
+
+def _expiry(item):
+    facts = [
+        ("Loại", item.get_kind_display()),
+        ("Hết hạn", _date(item.expires_on)),
+        ("Thiết bị", item.device),
+        ("Địa điểm", item.site),
+        ("Tình trạng", "" if item.is_active else "Đã ngừng theo dõi"),
+        ("Ghi chú", redact(item.note)),
+    ]
+    yield Draft(
+        redact(item.name),
+        lines(facts),
+        _day(item.expires_on),
+        device_id=item.device_id,
+        site_id=item.site_id,
+    )
+
+
+def _page(page):
+    if page.deleted_at is None:
+        yield Draft(
+            page.title,
+            redact(page.body),
+            page.updated_at,
+            device_id=page.device_id,
+            site_id=page.site_id,
+        )
+
+
+def _document(document):
+    if document.deleted_at is not None:
+        return
+    parts = document.parts or [{"label": "", "text": ""}]
+    for i, part in enumerate(parts):
+        note = f"{document.note}\n" if document.note and not i else ""
+        yield Draft(
+            document.name, redact(note + part["text"]), document.added_at, label=part["label"]
+        )
+
+
+@dataclass(frozen=True)
+class Source:
+    kind: Kind
+    model: type
+    rows: Callable
+    build: Callable
+    url: str
+    # Bảng con, tên cột trỏ về dòng gốc: đổi bảng con thì dựng lại dòng gốc.
+    children: tuple = field(default=())
+
+
+SOURCES = [
+    Source(Kind.SITE, Site, lambda: Site.objects.all(), _site, "sb-dia-diem"),
+    Source(
+        Kind.DEVICE,
+        Device,
+        lambda: Device.objects.select_related("site"),
+        _device,
+        "sb-thiet-bi",
+    ),
+    Source(
+        Kind.TASK,
+        Task,
+        lambda: Task.objects.select_related("device", "site").prefetch_related("notes"),
+        _task,
+        "viec",
+        ((TaskNote, "task_id"),),
+    ),
+    Source(
+        Kind.PLAN,
+        Plan,
+        lambda: Plan.objects.select_related("device", "site", "procedure"),
+        _plan,
+        "ke-hoach-sua",
+    ),
+    Source(
+        Kind.PROCEDURE,
+        Procedure,
+        lambda: Procedure.objects.prefetch_related(
+            Prefetch("versions", ProcedureVersion.objects.order_by("-number"))
+        ),
+        _procedure,
+        "quy-trinh-xem",
+        ((ProcedureVersion, "procedure_id"),),
+    ),
+    Source(
+        Kind.EXPIRY,
+        Expiry,
+        lambda: Expiry.objects.select_related("device", "site"),
+        _expiry,
+        "het-han-sua",
+    ),
+    Source(Kind.PAGE, Page, lambda: Page.objects.alive(), _page, "sb-trang"),
+    Source(Kind.DOCUMENT, Document, lambda: Document.objects.alive(), _document, "sb-tai-lieu"),
+]
+BY_KIND = {source.kind: source for source in SOURCES}
+# Nhóm hiện ở cột "Loại trang".
+GROUPS = [
+    ("thiet-bi", "Thiết bị, địa điểm", (Kind.DEVICE, Kind.SITE)),
+    ("quy-trinh", "Quy trình, kế hoạch", (Kind.PROCEDURE, Kind.PLAN)),
+    ("viec", "Việc đã ghi", (Kind.TASK,)),
+    ("het-han", "Ngày hết hạn", (Kind.EXPIRY,)),
+    ("trang", "Trang của anh", (Kind.PAGE,)),
+    ("tai-lieu", "Tài liệu tải lên", (Kind.DOCUMENT,)),
+]

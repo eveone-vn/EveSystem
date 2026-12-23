@@ -5,17 +5,18 @@
 <div class="shell">
   <nav class="menu" aria-label="Menu chính">
     <div class="brand">EveSystem</div>
-    {% url 'home' as home_url %}{% url 'viec-danh-sach' as tasks_url %}{% url 'thiet-bi' as devices_url %}{% url 'dia-diem' as sites_url %}{% url 'cai-dat' as settings_url %}{% url 'ghi-nhanh' as quick_url %}{% url 'them' as more_url %}{% url 'ke-hoach' as plans_url %}{% url 'quy-trinh' as procedures_url %}{% url 'het-han' as expiry_url %}{% url 'bao-cao' as report_url %}
+    {% url 'home' as home_url %}{% url 'viec-danh-sach' as tasks_url %}{% url 'thiet-bi' as devices_url %}{% url 'dia-diem' as sites_url %}{% url 'cai-dat' as settings_url %}{% url 'ghi-nhanh' as quick_url %}{% url 'them' as more_url %}{% url 'ke-hoach' as plans_url %}{% url 'quy-trinh' as procedures_url %}{% url 'het-han' as expiry_url %}{% url 'bao-cao' as report_url %}{% url 'second-brain' as brain_url %}
     <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "today" %}<span>Hôm nay</span></a>
     <a href="{{ tasks_url }}"{% if tasks_url in request.path %} aria-current="page"{% endif %}>{% icon "work" %}<span>Công việc</span></a>
     <a class="phone" href="{{ quick_url }}"{% if request.path == quick_url %} aria-current="page"{% endif %}>{% icon "plus" %}<span>Ghi việc</span></a>
-    <a class="desktop" href="{{ devices_url }}"{% if devices_url in request.path or sites_url in request.path %} aria-current="page"{% endif %}>{% icon "device" %}<span>Thiết bị</span></a>
+    <a class="desktop" href="{{ devices_url }}"{% if brain_url not in request.path %}{% if devices_url in request.path or sites_url in request.path %} aria-current="page"{% endif %}{% endif %}>{% icon "device" %}<span>Thiết bị</span></a>
     <a class="desktop" href="{{ plans_url }}"{% if plans_url in request.path %} aria-current="page"{% endif %}>{% icon "maintenance" %}<span>Kế hoạch</span></a>
     <a class="desktop" href="{{ procedures_url }}"{% if procedures_url in request.path %} aria-current="page"{% endif %}>{% icon "sop" %}<span>Quy trình</span></a>
     <a class="desktop" href="{{ expiry_url }}"{% if expiry_url in request.path %} aria-current="page"{% endif %}>{% icon "expiry" %}<span>Ngày hết hạn</span></a>
+    <a class="desktop" href="{{ brain_url }}"{% if brain_url in request.path %} aria-current="page"{% endif %}>{% icon "brain" %}<span>Second Brain</span></a>
     <a class="desktop" href="{{ report_url }}"{% if request.path == report_url %} aria-current="page"{% endif %}>{% icon "report" %}<span>Báo cáo</span></a>
     <a class="desktop" href="{{ settings_url }}"{% if settings_url in request.path %} aria-current="page"{% endif %}>{% icon "settings" %}<span>Cài đặt</span></a>
-    <a class="phone" href="{{ more_url }}"{% if request.path == more_url or devices_url in request.path or sites_url in request.path or settings_url in request.path or plans_url in request.path or procedures_url in request.path or expiry_url in request.path or request.path == report_url %} aria-current="page"{% endif %}>{% icon "more" %}<span>Thêm</span></a>
+    <a class="phone" href="{{ more_url }}"{% if request.path == more_url or devices_url in request.path or sites_url in request.path or settings_url in request.path or plans_url in request.path or procedures_url in request.path or expiry_url in request.path or brain_url in request.path or request.path == report_url %} aria-current="page"{% endif %}>{% icon "more" %}<span>Thêm</span></a>
     <form class="menu-end desktop" method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}
       <button type="submit">{% icon "logout" %}<span>Đăng xuất</span></button>
     </form>

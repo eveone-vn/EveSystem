@@ -50,6 +50,16 @@ Cập nhật: 24/12/2026
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
 - Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.
 
+## v0.1.3 Tự động hoá, bảo mật
+
+- Anh Trung chốt [yêu cầu v0.1.3](https://claude.ai/artifact/XBGUf19i2kaavWKhUXYXSS). Chờ anh xác nhận phần thêm sau (F426, F427), duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/KRwDTteGqZaYffTKJuz2eh), [17 màn hình](https://claude.ai/artifact/Co7nsrmEnmjN2BrRwkTvgq).
+- Làm trước trên nhánh `claude/project-thread-ueem8j`, chưa gộp, chưa đưa lên VM:
+  - Lớp che thông tin trước khi gửi AI (F409, `app/masking`).
+  - Phần lõi Second Brain (F426, `app/brain`): tìm, trang tự viết, trang tự sinh, tài liệu, xuất Markdown.
+- Chưa làm trong F426: cảnh báo (cần v0.1.1), sơ đồ, IP, VLAN, cấu hình đã sao lưu (cần v0.1.2), phần trợ lý đọc trang (F427).
+- Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
+- Nhánh gộp dự kiến: `dev/v0.1.3`, tạo sau khi v0.1.2 xong.
+
 ## Bước tiếp theo
 
 1. Viết code v0.1.1 theo 10 phần trong kế hoạch kỹ thuật, sau đó QA, Security.

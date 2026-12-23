@@ -5,6 +5,7 @@
 {% block actions %}
 <div class="buttons">
   {% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở trang quản trị</a>{% endif %}
+  <a class="btn" href="{% url 'sb-thiet-bi' device.pk %}">{% icon "brain" %}Ghi chú, liên quan</a>
   <a class="btn" href="{% url 'thiet-bi-sua' device.pk %}">Sửa thông tin</a>
   {% if device.is_active %}<a class="btn btn-primary" href="{% url 'ghi-nhanh' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Ghi việc cho thiết bị này</a>{% endif %}
 </div>

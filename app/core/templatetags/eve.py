@@ -49,6 +49,10 @@ ICONS = {
     "back": ('<path d="M15 5l-7 7 7 7"/>'),
     "download": ('<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>'),
     "shield": ('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>'),
+    "brain": (
+        '<path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19a2 2 0 0 1 2-2h13M8 7h7M8 11h5"/>'
+    ),
+    "pin": ('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>'),
     "logout": ('<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>'),
 }
 

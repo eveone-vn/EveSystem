@@ -45,11 +45,25 @@ def _create_due_tasks():
     run_due_plans()
 
 
+def _sync_brain():
+    from brain.index import sync
+
+    sync()
+
+
+def _empty_brain_trash():
+    from brain.index import remove_expired
+
+    remove_expired()
+
+
 JOBS = [
     # Chạy mỗi nhịp 10 phút để việc tới hạn xuất hiện ngay sau nửa đêm hoặc sau khi bật máy.
     Job("tao-viec-dinh-ky", timedelta(0), _create_due_tasks),
     Job("xoa-anh-qua-han", timedelta(days=1), _remove_expired_photos),
     Job("xoa-ban-nhap-excel", timedelta(days=1), _drop_old_import_drafts),
+    Job("doi-chieu-second-brain", timedelta(days=1), _sync_brain),
+    Job("don-thung-rac-second-brain", timedelta(days=1), _empty_brain_trash),
     Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),
 ]
 

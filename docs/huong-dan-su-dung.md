@@ -74,6 +74,21 @@ Chức năng này chưa có. Khi có, EveSystem kiểm tra Active Directory qua 
 - Còn bước bắt buộc chưa xong thì không chốt được việc.
 - Đổi các bước của quy trình sẽ tạo bản mới. Việc đã tạo giữ nguyên các bước của bản cũ.
 
+## Second Brain (v0.1.3, đang phát triển)
+
+Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, việc, quy trình, kế hoạch, ngày hết hạn, trang tự viết, tài liệu tải lên.
+
+- **Tìm**: gõ không dấu, gõ từ cùng nghĩa cũng ra, ví dụ `wifi` ra cả `Wi-Fi`. Cột **Loại trang** thu hẹp kết quả.
+- **Trang tự sinh** của thiết bị, địa điểm lấy thẳng từ danh mục nên luôn đúng số liệu mới nhất. Muốn thêm kinh nghiệm riêng thì bấm **Viết ghi chú**.
+- **Trang của anh**: viết bằng Markdown. Gõ `[[tên trang]]`, `[[tên thiết bị]]` để nối sang trang khác, đổi tên trang thì liên kết cũ vẫn đúng.
+- Mỗi lần lưu là một bản mới. Mở **Lịch sử sửa** để xem, khôi phục. Khôi phục cũng là một bản mới nên không mất gì.
+- Có sẵn 3 trang ghim: cách vẽ sơ đồ, quy ước cấu hình, quy ước IP với VLAN. Đây là bản nháp, sửa lại cho đúng cách làm thật.
+- **Không lưu mật khẩu ở đây.** Trang có chỗ giống mật khẩu thì không lưu được, màn hình chỉ rõ dòng nào. Ghi chú cũ có mật khẩu thì hiện `[đã ẩn]`.
+- **Tải tài liệu lên**: PDF, Word (.docx), Excel (.xlsx), .md, .txt, tối đa 20 MB. Phần chữ có mật khẩu thì ẩn đi, file gốc giữ nguyên. PDF là ảnh quét thì chỉ tìm được theo tên file, ghi chú.
+- **Xoá** trang, tài liệu thì lấy lại được trong 30 ngày, ở mục **Trang, tài liệu đã xoá**.
+- **Không gửi trang này cho AI**: trợ lý bỏ qua hẳn trang đó.
+- **Xuất Markdown** cần mã MFA. File xuất ra còn tên máy, địa chỉ IP nên cất cẩn thận.
+
 ## Báo cáo tháng
 
 1. Vào **Báo cáo**, chọn tháng, địa điểm. Mặc định là tháng trước.

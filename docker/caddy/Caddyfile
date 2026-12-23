@@ -28,7 +28,13 @@ https:// {
 		@ngoai not remote_ip private_ranges
 		abort @ngoai
 
-		request_body {
+		# Tài liệu của Second Brain được lớn hơn, mọi đường dẫn khác giữ 10 MB.
+		@tailieu path /second-brain/tai-len
+		@conlai not path /second-brain/tai-len
+		request_body @tailieu {
+			max_size 21MB
+		}
+		request_body @conlai {
 			max_size 10MB
 		}
 
@@ -52,7 +58,7 @@ https:// {
 
 	handle_errors 413 {
 		header Content-Type "text/html; charset=utf-8"
-		respond "<!doctype html><html lang=vi><meta name=viewport content='width=device-width'><title>EveSystem</title><h1>File quá lớn</h1><p>Mỗi lần gửi tối đa 10 MB, dữ liệu chưa thay đổi. Bấm nút quay lại của trình duyệt rồi chọn file nhỏ hơn.</p></html>"
+		respond "<!doctype html><html lang=vi><meta name=viewport content='width=device-width'><title>EveSystem</title><h1>File quá lớn</h1><p>Mỗi lần gửi tối đa 10 MB, riêng tài liệu Second Brain tối đa 20 MB. Dữ liệu chưa thay đổi. Bấm nút quay lại của trình duyệt rồi chọn file nhỏ hơn.</p></html>"
 	}
 
 	handle_errors 502 503 504 {

@@ -2,6 +2,7 @@ from django.urls import path
 
 from accounts import views as accounts
 from audit import views as audit
+from brain import views as brain
 from core import views as core
 from expiry import views as expiry
 from inventory import views as inventory
@@ -54,6 +55,28 @@ urlpatterns = [
     path("het-han/<int:pk>/trang-thai", expiry.expiry_toggle, name="het-han-trang-thai"),
     path("het-han/<int:pk>/gia-han", expiry.renew, name="het-han-gia-han"),
     path("thiet-bi/<int:pk>/gia-han", expiry.renew, {"warranty": True}, name="bao-hanh-gia-han"),
+    path("second-brain", brain.home, name="second-brain"),
+    path("second-brain/them", brain.page_edit, name="sb-trang-them"),
+    path("second-brain/trang/<int:pk>", brain.page_view, name="sb-trang"),
+    path("second-brain/trang/<int:pk>/sua", brain.page_edit, name="sb-trang-sua"),
+    path("second-brain/trang/<int:pk>/ghim", brain.page_pin, name="sb-ghim"),
+    path("second-brain/trang/<int:pk>/ban/<int:number>", brain.version_view, name="sb-ban"),
+    path(
+        "second-brain/trang/<int:pk>/ban/<int:number>/khoi-phuc",
+        brain.version_restore,
+        name="sb-khoi-phuc",
+    ),
+    path("second-brain/thiet-bi/<int:pk>", brain.device_view, name="sb-thiet-bi"),
+    path("second-brain/dia-diem/<int:pk>", brain.site_view, name="sb-dia-diem"),
+    # Đường dẫn này được Caddy cho phép file tới 21 MB, đổi thì sửa cả docker/caddy/Caddyfile.
+    path("second-brain/tai-len", brain.document_add, name="sb-tai-len"),
+    path("second-brain/tai-lieu/<uuid:pk>", brain.document_view, name="sb-tai-lieu"),
+    path("second-brain/tai-lieu/<uuid:pk>/file", brain.document_file, name="sb-file"),
+    path("second-brain/ai/<slug:kind>/<slug:pk>", brain.not_for_ai, name="sb-ai"),
+    path("second-brain/xoa/<slug:kind>/<slug:pk>", brain.remove, name="sb-xoa"),
+    path("second-brain/lay-lai/<slug:kind>/<slug:pk>", brain.bring_back, name="sb-lay-lai"),
+    path("second-brain/da-xoa", brain.trash, name="sb-da-xoa"),
+    path("second-brain/xuat", brain.export_view, name="sb-xuat"),
     path("bao-cao", reports.monthly, name="bao-cao"),
     path("cai-dat", audit.settings_view, name="cai-dat"),
     path("cai-dat/mat-khau", accounts.password_view, name="doi-mat-khau"),

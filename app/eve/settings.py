@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "expiry",
     "reports",
     "monitor",
+    "brain",
 ]
 
 MIDDLEWARE = [

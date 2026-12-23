@@ -1,0 +1,35 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ page.title }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'second-brain' %}">Second Brain</a>{% endblock %}
+{% block heading %}{{ page.title }}{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'sb-trang-sua' page.pk %}">Sửa trang</a>{% endblock %}
+{% block content %}
+<div class="columns columns-wide">
+<section class="card">
+  <div class="prose">{{ html }}</div>
+  <span class="muted">Bản {{ page.number }}, sửa {{ page.updated_at|date:"d/m/Y H:i" }}{% if page.author %}, {{ page.author.get_username }}{% endif %}</span>
+</section>
+<div class="stack">
+  <section class="card">
+    <h2>Trang liên quan</h2>
+    {% if linking or page.device or page.site %}<ul class="link-list">
+      {% if page.device %}<li>{% icon "device" %}<a class="row-link" href="{% url 'sb-thiet-bi' page.device.pk %}">{{ page.device.name }}</a></li>{% endif %}
+      {% if page.site %}<li>{% icon "place" %}<a class="row-link" href="{% url 'sb-dia-diem' page.site.pk %}">{{ page.site.name }}</a></li>{% endif %}
+      {% for item in linking %}<li>{% icon "brain" %}<a class="row-link" href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>{% endfor %}
+    </ul>{% else %}<p>Chưa có trang nào nhắc tới trang này. Gõ [[{{ page.title }}]] trong trang khác để nối tới đây.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Lịch sử sửa</h2>
+    <ul class="rows">{% for version in versions %}
+      <li><span><a class="row-link" href="{% url 'sb-ban' page.pk version.number %}"><strong>Bản {{ version.number }}</strong>, {{ version.created_at|date:"d/m/Y H:i" }}</a>{% if version.summary %}<span class="muted block">{{ version.summary }}</span>{% endif %}</span>{% if version.number == page.number %}<span class="chip chip-ok">Đang dùng</span>{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Cài đặt trang</h2>
+    <form method="post" action="{% url 'sb-ghim' page.pk %}">{% csrf_token %}<input type="hidden" name="ghim" value="{% if page.is_pinned %}0{% else %}1{% endif %}"><button class="btn" type="submit">{% icon "pin" %}{% if page.is_pinned %}Bỏ ghim{% else %}Ghim trang{% endif %}</button><p class="muted">Trang đã ghim thì trợ lý luôn đọc trước khi trả lời.</p></form>
+    {% include "brain/ai.html" with pk=page.pk %}
+    <form method="post" action="{% url 'sb-xoa' 'page' page.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá trang</button><p class="muted">Lấy lại được trong 30 ngày.</p></form>
+  </section>
+</div>
+</div>
+{% endblock %}

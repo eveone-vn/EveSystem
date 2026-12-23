@@ -183,23 +183,31 @@ def password_view(request):
     return render(request, "accounts/password.html", {"form": form})
 
 
+def confirm_code(request, form, reason):
+    """Hỏi lại mã MFA trước một việc nhạy cảm. Đúng mã mới trả True, sai thì ghi lỗi vào form."""
+    if request.method != "POST" or not form.is_valid():
+        return False
+    device = mfa.totp_device(request.user)
+    if _is_locked(request, request.user.get_username()):
+        form.add_error(None, LOCKED)
+    elif problem := mfa.refusal(request.user, device):
+        form.add_error("code", problem)
+    elif mfa.check(request.user, device, form.cleaned_data["code"]):
+        return True
+    else:
+        _fail(request, request.user, reason)
+        form.add_error("code", "Mã chưa đúng")
+    return False
+
+
 @never_cache
 @require_http_methods(["GET", "POST"])
 def backup_codes_view(request):
-    device = mfa.totp_device(request.user)
     form = CodeForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        if _is_locked(request, request.user.get_username()):
-            form.add_error(None, LOCKED)
-        elif problem := mfa.refusal(request.user, device):
-            form.add_error("code", problem)
-        elif mfa.check(request.user, device, form.cleaned_data["code"]):
-            codes = mfa.new_backup_codes(request.user)
-            record(AuditEvent.Action.MFA, "Tạo lại 8 mã dự phòng, bộ cũ hết hiệu lực")
-            return render(
-                request, "accounts/codes.html", {"codes": codes, "next": resolve_url("cai-dat")}
-            )
-        else:
-            _fail(request, request.user, "Sai mã MFA khi tạo mã dự phòng")
-            form.add_error("code", "Mã chưa đúng")
+    if confirm_code(request, form, "Sai mã MFA khi tạo mã dự phòng"):
+        codes = mfa.new_backup_codes(request.user)
+        record(AuditEvent.Action.MFA, "Tạo lại 8 mã dự phòng, bộ cũ hết hiệu lực")
+        return render(
+            request, "accounts/codes.html", {"codes": codes, "next": resolve_url("cai-dat")}
+        )
     return render(request, "accounts/backup_codes.html", {"form": form})
