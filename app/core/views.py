@@ -1,17 +1,21 @@
 import logging
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, connection
 from django.db.models import Count, Q
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_POST, require_safe
 
+from audit.log import record
+from audit.models import AuditEvent
 from expiry.items import due_soon
 from work.models import Task
 
+from . import backup, look
 from .jobs import worker_alive
 
 log = logging.getLogger("eve")
@@ -55,6 +59,7 @@ def home(request):
         "late_count": late.count(),
         "due": list(due),
         "done_count": Task.objects.filter(closed_at__isnull=False, worked_on=today).count(),
+        "backup": backup.status(),
         "expiring": expiring[:SHOWN],
         "expiring_count": len(expiring),
     }
@@ -65,6 +70,25 @@ def home(request):
 def more(request):
     """Mục Thêm trên điện thoại: những trang không đủ chỗ ở thanh dưới."""
     return render(request, "more.html")
+
+
+@require_POST
+def backup_now(request):
+    try:
+        backup.request_backup()
+    except OSError:
+        log.exception("Không gửi được yêu cầu backup")
+        messages.error(request, "Chưa gửi được yêu cầu. Xem nhật ký container web.")
+    else:
+        record(AuditEvent.Action.BACKUP, "Yêu cầu backup ngay")
+        messages.success(request, "Đã gửi yêu cầu backup. Tải lại trang sau 1 phút để xem kết quả.")
+    return redirect("cai-dat")
+
+
+@require_POST
+def look_save(request):
+    messages.success(request, "Đã đổi giao diện trên máy này")
+    return look.save(redirect("cai-dat"), request.POST)
 
 
 @login_not_required

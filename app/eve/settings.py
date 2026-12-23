@@ -64,6 +64,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "core.look.look",
             ],
         },
     },
@@ -122,6 +123,9 @@ STATIC_URL = "/static/"
 STATIC_ROOT = Path(os.environ.get("STATIC_ROOT", BASE_DIR / "staticfiles"))
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+# Hai ổ dùng chung với container backup: một để đọc trạng thái, một để gửi yêu cầu.
+BACKUP_STATE_DIR = Path(os.environ.get("BACKUP_STATE_DIR", "/trang-thai"))
+BACKUP_REQUEST_DIR = Path(os.environ.get("BACKUP_REQUEST_DIR", "/srv/yeu-cau"))
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},

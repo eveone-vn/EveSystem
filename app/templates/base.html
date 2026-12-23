@@ -1,5 +1,5 @@
 {% load static %}<!doctype html>
-<html lang="vi">
+<html lang="vi"{% if look.nen %} data-nen="{{ look.nen }}"{% endif %}{% if look.chu %} data-chu="{{ look.chu }}"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

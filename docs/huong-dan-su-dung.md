@@ -1,0 +1,83 @@
+# Hướng dẫn sử dụng EveSystem v0.1
+
+Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận hành](cai-dat-van-hanh.md).
+
+## Đăng nhập
+
+1. Mở `https://<IP hoặc tên miền của Eve>`. Lần đầu trình duyệt cảnh báo chứng chỉ, cách xử lý nằm trong [Cài đặt, vận hành](cai-dat-van-hanh.md#cảnh-báo-chứng-chỉ-trên-trình-duyệt).
+2. Nhập tên đăng nhập, mật khẩu, mã 6 số từ ứng dụng xác thực trên điện thoại.
+3. Lần đầu đăng nhập, màn hình hướng dẫn quét mã QR rồi hiện 8 mã dự phòng. Cất mã ở nơi an toàn, mỗi mã dùng được một lần khi không có điện thoại.
+
+- Sai mật khẩu hoặc mã 5 lần từ cùng một máy thì khoá 15 phút.
+- Tự đăng xuất sau 30 phút không thao tác.
+- Đổi mật khẩu, tạo lại mã dự phòng trong **Cài đặt**. Đổi mật khẩu thì các máy khác bị đăng xuất.
+
+## Bắt đầu với hệ thống trống
+
+1. **Địa điểm**: thêm trụ sở, chi nhánh.
+2. **Thiết bị**: thêm từng thiết bị hoặc nhập từ Excel.
+3. **Quy trình**: đọc 5 mẫu có sẵn, sửa cho đúng công ty.
+4. **Kế hoạch**: đặt lịch kiểm tra, bảo trì định kỳ.
+5. **Ngày hết hạn**: ghi bản quyền, SSL, tên miền, hợp đồng.
+6. Mỗi sáng mở **Hôm nay**, làm lần lượt việc quá hạn, việc hôm nay.
+
+## Trang Hôm nay, ngày hết hạn
+
+- **Hôm nay** cho biết việc quá hạn, việc tới hạn hôm nay, mục sắp hết hạn. Bấm **Làm việc này** để mở việc.
+- Vào **Ngày hết hạn**, bấm **Thêm mục** để ghi bản quyền, chứng chỉ SSL, tên miền, hợp đồng. Ngày bảo hành ghi ở trang thiết bị, tự có trong danh sách.
+- Mục còn không quá 60 ngày thì hiện trên trang Hôm nay, đổi màu khi còn 30 ngày, 7 ngày. Mục quá hạn vẫn hiện cho tới khi gia hạn hoặc ngừng theo dõi.
+- Gia hạn xong thì bấm **Gia hạn**, ghi ngày mới. Ngày cũ nằm trong nhật ký kiểm toán.
+
+## Sổ việc, ảnh, tra cứu
+
+- **Ghi nhanh việc** có ở mọi trang, chỉ bắt buộc 3 mục: loại việc, thiết bị, nội dung. Việc chưa xong thì bỏ chọn **Đã làm xong, chốt luôn**.
+- Việc đã chốt không sửa, không xoá được. Cần thêm thông tin thì dùng **Ghi bổ sung**. Cơ sở dữ liệu cũng chặn việc sửa.
+- Ô tìm ở đầu trang tìm cả thiết bị lẫn việc. Trang **Công việc** lọc theo từ khoá, loại, thiết bị, địa điểm, trạng thái, thời gian.
+- Ảnh được trình duyệt thu nhỏ còn tối đa 1920 px, xoá vị trí GPS trước khi gửi. Máy chủ ghi lại ảnh lần nữa để loại dữ liệu ẩn.
+- Mỗi lần gửi tối đa 5 ảnh, mỗi việc tối đa 20 ảnh. Ảnh tự xoá sau 12 tháng, phần chữ vẫn giữ.
+
+## Địa điểm, thiết bị, nhập Excel
+
+1. Vào **Thiết bị**, bấm **Địa điểm** để thêm trụ sở, chi nhánh trước.
+2. Thêm từng thiết bị bằng **Thêm thiết bị** hoặc bấm **Nhập từ Excel**, tải file mẫu, điền rồi chọn file.
+3. Màn hình xem trước cho biết dòng nào đúng, dòng nào lỗi kèm cách sửa. Chưa bấm **Nhập** thì dữ liệu chưa thay đổi.
+4. Dòng lỗi tải về thành file riêng để sửa rồi nhập lại.
+
+- Mỗi lần nhập tối đa 5 MB, 1.000 dòng. Chỉ nhận file `.xlsx`.
+- Trùng tên với thiết bị đã có thì báo lỗi, trừ khi chọn **Cập nhật thiết bị đã có cùng tên**. Ô để trống thì giữ thông tin cũ.
+- Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
+- Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.3.
+
+## Quy trình, kế hoạch định kỳ
+
+1. Vào **Quy trình** để xem 5 mẫu có sẵn, sửa cho đúng công ty hoặc thêm mẫu mới. Bấm **Tạo việc từ mẫu này** khi cần làm ngay, ví dụ nhân viên nghỉ việc.
+2. Vào **Kế hoạch**, bấm **Thêm kế hoạch**: chọn chu kỳ tuần, tháng, quý hoặc năm, ngày của lần tới, quy trình đi kèm.
+3. Tới hạn thì việc tự xuất hiện trong **Công việc**, có sẵn các bước để đánh dấu.
+
+- Hệ thống kiểm tra kế hoạch 10 phút một lần. Máy tắt qua ngày tới hạn thì khi bật lại vẫn tạo đủ các lần đã lỡ, không tạo trùng.
+- Thời gian **Tạm dừng** không được tạo bù. Thiết bị **Ngừng dùng** thì kế hoạch của thiết bị đó không tạo việc.
+- Kế hoạch đặt vào ngày 29, 30, 31 sẽ lấy ngày cuối tháng khi tháng đó ngắn hơn.
+- Còn bước bắt buộc chưa xong thì không chốt được việc.
+- Đổi các bước của quy trình sẽ tạo bản mới. Việc đã tạo giữ nguyên các bước của bản cũ.
+
+## Báo cáo tháng
+
+1. Vào **Báo cáo**, chọn tháng, địa điểm. Mặc định là tháng trước.
+2. Ghi **Nhận xét của IT**, phần này nằm ở đầu bản PDF.
+3. Bấm **Tải PDF cho quản lý** hoặc **Tải Excel chi tiết**. Mỗi lần tải đều ghi vào nhật ký kiểm toán.
+
+- Việc thuộc tháng nào thì tính theo ngày làm, chưa làm thì theo hạn. Bấm vào con số để mở **Công việc** với đúng bộ lọc đó.
+- Mục sắp hết hạn tính tới ngày lập báo cáo, không phải ngày cuối tháng.
+- Bản Excel có 4 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sắp hết hạn.
+
+## Cài đặt
+
+- **Backup**: trạng thái lần backup gần nhất, nút **Backup ngay**, lệnh khôi phục.
+- **Bảo mật đăng nhập**: đổi mật khẩu, tạo lại mã dự phòng.
+- **Giao diện**: chọn nền sáng, tối, cỡ chữ lớn. Lựa chọn chỉ áp dụng cho trình duyệt đang dùng.
+- **Nhật ký kiểm toán**: ai làm gì, lúc nào, từ địa chỉ nào. Lọc theo hành động, tải Excel. Nhật ký không sửa, không xoá được.
+
+## Phím, thao tác nhanh
+
+- Mọi màn hình dùng được bằng bàn phím: phím Tab để chuyển ô, phím Enter để bấm nút.
+- Trên điện thoại, thanh dưới có **Hôm nay**, **Công việc**, **Ghi việc**. Các trang khác nằm trong **Thêm**.

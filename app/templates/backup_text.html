@@ -1,0 +1,2 @@
+{% if backup.problem %}<p>{{ backup.problem }}</p>{% endif %}
+<p>{% if backup.last %}Bản gần nhất: {{ backup.last|date:"d/m/Y H:i" }}, đã mã hoá.{% elif not backup.problem %}Chưa có bản backup nào.{% endif %}{% if backup.waiting %} Lượt mới thường xong trong vài phút.{% endif %}</p>

@@ -2,7 +2,19 @@
 {% block heading_title %}Cài đặt{% endblock %}
 {% block heading %}Cài đặt{% endblock %}
 {% block content %}
-<section class="card narrow">
+<div class="settings">
+<section class="card">
+  <div class="card-head"><h2>Backup</h2><span class="chip {{ backup.level }}">{{ backup.label }}</span></div>
+  {% include "backup_text.html" %}
+  <p>{% if backup.size %}Kho backup đang dùng {{ backup.size|filesizeformat }}. {% endif %}{% if trial %}Lần thử khôi phục gần nhất: {{ trial.at|date:"d/m/Y" }}.{% else %}Chưa thử khôi phục lần nào, nên thử mỗi quý một lần.{% endif %}</p>
+  <form method="post" action="{% url 'backup-ngay' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "upload" %}Backup ngay</button></form>
+  <details class="more"><summary>Xem cách khôi phục</summary>
+    <p>Làm trên VM, trong thư mục EveSystem.</p>
+    <p>Thử khôi phục, không đụng dữ liệu đang dùng:</p><code class="command">sudo scripts/khoi-phuc.sh --thu</code>
+    <p>Khôi phục thật bản mới nhất, dữ liệu ghi sau bản đó sẽ mất:</p><code class="command">sudo scripts/khoi-phuc.sh</code>
+  </details>
+</section>
+<section class="card">
   <div class="card-head"><h2>Bảo mật đăng nhập</h2><span class="chip chip-ok">MFA đang bật</span></div>
   <p>Tài khoản <strong>{{ request.user.username }}</strong>. Còn {{ codes_left }} mã dự phòng chưa dùng. Tự đăng xuất sau 30 phút không thao tác.</p>
   <div class="buttons">
@@ -10,6 +22,16 @@
     <a class="btn" href="{% url 'ma-du-phong' %}">Tạo lại mã dự phòng</a>
   </div>
 </section>
+<section class="card">
+  <h2>Giao diện</h2>
+  <form class="stack" method="post" action="{% url 'giao-dien' %}">{% csrf_token %}
+    <div class="field"><label for="nen">Nền</label><select id="nen" name="nen">{% for value, label in backgrounds %}<option value="{{ value }}"{% if value == look.nen %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="chu">Cỡ chữ</label><select id="chu" name="chu">{% for value, label in sizes %}<option value="{{ value }}"{% if value == look.chu %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn" type="submit">Lưu giao diện</button>
+    <p class="muted">Chỉ áp dụng cho trình duyệt đang dùng.</p>
+  </form>
+</section>
+</div>
 <section class="card" id="nhat-ky">
   <div class="card-head"><h2>Nhật ký kiểm toán</h2>
     <form method="post" action="{% url 'xuat-nhat-ky' %}">{% csrf_token %}<input type="hidden" name="hanh-dong" value="{{ action }}">

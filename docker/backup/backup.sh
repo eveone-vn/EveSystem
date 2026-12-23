@@ -4,65 +4,148 @@
 #   eve-backup chay        backup ngay
 #   eve-backup danh-sach   xem các bản đang có
 #   eve-backup lich        chạy lúc 02:00 hằng ngày, lỡ giờ thì chạy bù (mặc định)
+# Các lệnh còn lại do scripts/khoi-phuc.sh gọi, không gõ tay.
 set -euo pipefail
 
 STATE=/trang-thai
+REQUEST=/yeu-cau/backup
 HOUR="${BACKUP_HOUR:-02:00}"
-restic() { command restic --no-cache --quiet "$@"; }
+DUMP=/evesystem.dump
+# Lệnh khác đang giữ kho, ví dụ thử khôi phục, thì chờ tối đa 2 phút rồi mới báo lỗi.
+restic() { command restic --no-cache --quiet --retry-lock 2m "$@"; }
 
 now() { date +%s; }
 note() { echo "$(date '+%F %T') $*"; }
+read_state() { cat "$STATE/$1" 2> /dev/null || echo 0; }
+write_state() { echo "$2" > "$STATE/$1.tmp" && mv "$STATE/$1.tmp" "$STATE/$1"; }
 
-save_state() { # $1: lỗi, rỗng nghĩa là thành công
-  local ok
-  [[ -z "$1" ]] && now > "$STATE/ok.tmp" && mv "$STATE/ok.tmp" "$STATE/ok"
-  ok="$(cat "$STATE/ok" 2>/dev/null || echo 0)"
-  printf '{"last_success": %s, "last_run": %s, "error": "%s"}\n' "$ok" "$(now)" "$1" > "$STATE/backup.json.tmp"
+# Trang Hôm nay, trang Cài đặt đọc file này. $1: đang chạy hay không, $2: mã lỗi, rỗng là không lỗi.
+publish() {
+  local size
+  size="$(du -sb /kho 2> /dev/null | cut -f1 || true)"
+  printf '{"last_success": %s, "last_run": %s, "running": %s, "error": "%s", "size": %s}\n' \
+    "$(read_state ok)" "$(read_state bat-dau)" "$1" "$2" "${size:-0}" > "$STATE/backup.json.tmp"
   mv "$STATE/backup.json.tmp" "$STATE/backup.json"
 }
 
+store() { # $1: nhãn của cơ sở dữ liệu, $2: nhãn của ảnh
+  restic backup --host evesystem --tag "$1" --stdin-from-command --stdin-filename evesystem.dump \
+    -- pg_dump --format=custom --no-password \
+    && restic backup --host evesystem --tag "$2" /anh
+}
+
 run() {
+  # Chỉ một lượt backup tại một thời điểm, kể cả khi vừa tới giờ vừa có người bấm.
+  exec 9> "$STATE/khoa"
+  flock -n 9 || { note "Đang có một lượt backup khác chạy"; return 1; }
+  write_state bat-dau "$(now)"
+  publish true ""
   if ! restic cat config > /dev/null; then
     note "LỖI: không mở được kho backup. Kiểm tra thư mục đích, mật khẩu, lệnh khoi-tao."
-    save_state "khong-mo-duoc-kho"
+    publish false "khong-mo-duoc-kho"
+    exec 9>&-
     return 1
   fi
   # Máy bị tắt giữa chừng để lại khoá cũ. Lệnh này chỉ gỡ khoá không còn ai dùng.
   restic unlock || true
-  if restic backup --host evesystem --tag du-lieu --stdin-from-command --stdin-filename evesystem.dump \
-       -- pg_dump --format=custom --no-password \
-     && restic backup --host evesystem --tag anh /anh \
+  if store du-lieu anh \
      && restic forget --host evesystem --group-by host,tags --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune; then
-    save_state ""
+    write_state ok "$(now)"
+    publish false ""
     note "Backup xong"
+    exec 9>&-
   else
     note "LỖI: backup không thành công"
-    save_state "backup-loi"
+    publish false "backup-loi"
+    exec 9>&-
     return 1
   fi
 }
 
+# Có người bấm Backup ngay sau lượt chạy gần nhất.
+requested() { (( $(stat -c %Y "$REQUEST" 2> /dev/null || echo 0) > $(read_state bat-dau) )); }
+
 schedule() {
   trap 'exit 0' TERM INT
-  local slot last wait
+  local slot next=0
   note "Lịch backup hằng ngày lúc $HOUR"
+  publish false ""
   while true; do
-    slot="$(date -d "today $HOUR" +%s)"
-    (( $(now) < slot )) && slot="$(date -d "yesterday $HOUR" +%s)"
-    last="$(cat "$STATE/ok" 2>/dev/null || echo 0)"
-    wait=300
-    if (( last < slot )); then
-      run || wait=1800
+    if requested; then
+      note "Backup theo yêu cầu trên trang Cài đặt"
+      run || true
+    elif (( $(now) >= next )); then
+      next=$(( $(now) + 300 ))
+      slot="$(date -d "today $HOUR" +%s)"
+      (( $(now) < slot )) && slot="$(date -d "yesterday $HOUR" +%s)"
+      if (( $(read_state ok) < slot )); then
+        run || next=$(( $(now) + 1800 ))
+      fi
     fi
-    sleep "$wait" & wait $!
+    sleep 5 & wait $!
   done
+}
+
+# Mỗi dòng: thời gian, mã. Xếp từ cũ tới mới.
+snapshots() {
+  restic snapshots --host evesystem --json "$@" | grep -oE '"(time|short_id)":"[^"]+"' | cut -d'"' -f4 | paste - -
+}
+
+list() {
+  local time id before
+  before="$(snapshots --path "$DUMP" --tag truoc-khoi-phuc || true)"
+  snapshots --path "$DUMP" | while read -r time id; do
+    printf '%s  %s' "$id" "$(date -d "$time" '+%d/%m/%Y %H:%M')"
+    if grep -q "$id" <<< "$before"; then echo "  trước khi khôi phục"; else echo; fi
+  done
+}
+
+find_data() { # $1: mã bản backup, rỗng là bản hằng ngày mới nhất
+  local filter=(--path "$DUMP") found
+  [[ -z "$1" ]] && filter+=(--tag du-lieu)
+  found="$(snapshots "${filter[@]}")"
+  if [[ -n "$1" ]]; then found="$(grep -P "\t\Q$1\E$" <<< "$found")"; else found="$(tail -n 1 <<< "$found")"; fi
+  [[ -n "$found" ]] && echo "$found"
+}
+
+# Ảnh được lưu ngay sau cơ sở dữ liệu, nên lấy bản ảnh đầu tiên từ lúc đó trở đi.
+find_photos() { # $1: thời gian của bản cơ sở dữ liệu
+  local from time id last=""
+  from="$(date -d "$1" +%s)"
+  while read -r time id; do
+    last="$id"
+    (( $(date -d "$time" +%s) >= from )) && break
+  done < <(snapshots --path /anh)
+  [[ -n "$last" ]] && echo "$last"
+}
+
+# In ra: mã cơ sở dữ liệu, mã ảnh, thời gian.
+choose() {
+  local time id photos
+  read -r time id < <(find_data "$1") || { echo "Không tìm thấy bản backup" >&2; return 1; }
+  photos="$(find_photos "$time" || true)"
+  echo "$id ${photos:--} $(date -d "$time" '+%d/%m/%Y %H:%M')"
+}
+
+# Nạp trong một giao dịch. Lỗi ở bất kỳ đâu thì chưa COMMIT nên dữ liệu cũ còn nguyên.
+restore_data() {
+  restic dump "$1" "$DUMP" > /tmp/evesystem.dump
+  pg_restore --list /tmp/evesystem.dump > /dev/null
+  { echo 'SET client_min_messages = warning; BEGIN; DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+    pg_restore --file - /tmp/evesystem.dump && echo 'COMMIT;'
+  } | psql --no-password --quiet --output /dev/null -v ON_ERROR_STOP=1
 }
 
 case "${1:-lich}" in
   khoi-tao) command restic --no-cache init ;;
   chay) run ;;
-  danh-sach) command restic --no-cache snapshots ;;
+  danh-sach) list ;;
   lich) schedule ;;
   restic) shift; command restic --no-cache "$@" ;;
+  chon) choose "${2:-}" ;;
+  truoc-khoi-phuc) store truoc-khoi-phuc truoc-khoi-phuc ;;
+  nap-du-lieu) restore_data "$2" ;;
+  xuat-anh) restic dump "$2" /anh ;;
+  kiem-tra-kho) restic check ;;
   *) echo "Lệnh không có: $1" >&2; exit 2 ;;
 esac
