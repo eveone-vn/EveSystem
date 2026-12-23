@@ -1,0 +1,61 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ report.title }}{% endblock %}
+{% block heading %}{{ report.title }}{% endblock %}
+{% block content %}
+<div class="columns report">
+<div class="stack">
+  <section class="card">
+    <h2>{{ report.total }} việc trong tháng, {{ report.overdue }} việc quá hạn</h2>
+    {% if report.is_running %}<p class="muted">Tháng này chưa hết nên số liệu còn thay đổi.</p>{% endif %}
+    <ul class="bars">{% for kind in report.kinds %}
+      <li><a class="row-link" href="{{ kind.url }}">{{ kind.name }}</a><progress value="{{ kind.count }}" max="{{ report.largest_kind }}" aria-hidden="true"></progress><strong>{{ kind.count }}</strong></li>
+    {% endfor %}</ul>
+    <div class="tiles">
+      <a class="tile" href="{{ report.work_url }}&amp;trang-thai=da-chot"><strong>{{ report.closed }}</strong>Đã chốt</a>
+      <a class="tile{% if report.overdue %} tile-danger{% endif %}" href="{{ report.work_url }}&amp;trang-thai=qua-han"><strong>{{ report.overdue }}</strong>Quá hạn chưa xong</a>
+      <div class="tile"><strong>{{ report.closed_late }}</strong>Làm xong trễ hạn</div>
+    </div>
+    <p class="muted">Tính theo ngày làm, chưa làm thì theo hạn. Bấm vào từng mục để đối chiếu với Sổ việc.</p>
+  </section>
+  <section class="card">
+    <h2>Thiết bị phải sửa nhiều</h2>
+    {% if report.repaired %}<table class="table">
+      <thead><tr><th scope="col">Thiết bị</th><th scope="col">Địa điểm</th><th scope="col">Số lần sửa</th><th scope="col">Lần gần nhất</th></tr></thead>
+      <tbody>{% for row in report.repaired %}<tr>
+        <td class="first"><a href="{{ row.url }}"><strong>{{ row.device.name }}</strong></a></td>
+        <td data-label="Địa điểm">{{ row.device.site.name }}</td>
+        <td data-label="Số lần sửa">{{ row.count }}</td>
+        <td class="nowrap" data-label="Lần gần nhất">{{ row.last|date:"d/m/Y" }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>{% else %}<p>Không có thiết bị nào phải sửa trong tháng.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Sắp hết hạn: {{ report.expiring|length }} mục</h2>
+    <p class="muted">Tính tới hôm nay, {{ report.today|date:"d/m/Y" }}.</p>
+    {% if report.expiring %}<ul class="rows today">{% for item in report.expiring|slice:":10" %}
+      <li><span class="grow"><strong>{{ item.name }}</strong><span class="muted block">Hết hạn {{ item.day|date:"d/m/Y" }}</span></span><span class="chip {{ item.level }}">{{ item.text }}</span></li>
+    {% endfor %}</ul>{% if report.expiring|length > 10 %}<a class="btn btn-link" href="{% url 'het-han' %}">Xem tất cả ngày hết hạn</a>{% endif %}
+    {% else %}<p>Không có mục nào hết hạn trong 60 ngày tới.</p>{% endif %}
+  </section>
+</div>
+<div class="stack">
+  <form class="card period" method="get">
+    <h2>Chọn kỳ báo cáo</h2>
+    <div class="field"><label for="thang">Tháng</label>
+      <select id="thang" name="thang" data-autosubmit>{% for value, name, month in months %}<option value="{{ value }}"{% if month == report.month %} selected{% endif %}>{{ name|capfirst }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="dia-diem">Địa điểm</label>
+      <select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Tất cả địa điểm</option>{% for site in sites %}<option value="{{ site.pk }}"{% if site == report.site %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
+    <noscript><button class="btn" type="submit">Xem</button></noscript>
+  </form>
+  <form class="card" method="post" novalidate>{% csrf_token %}
+    <h2>Nhận xét của IT</h2>
+    {% include "parts/form.html" %}
+    <button class="btn" type="submit">Lưu nhận xét</button>
+    <h2>Tải báo cáo</h2>
+    <p class="muted">Nhận xét đang gõ được lưu luôn khi tải.</p>
+    <button class="btn btn-primary" type="submit" name="tep" value="pdf">{% icon "download" %}Tải PDF cho quản lý</button>
+    <button class="btn" type="submit" name="tep" value="excel">{% icon "download" %}Tải Excel chi tiết</button>
+  </form>
+</div>
+</div>
+{% endblock %}

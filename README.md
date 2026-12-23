@@ -98,6 +98,16 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Mục còn không quá 60 ngày thì hiện trên trang Hôm nay, đổi màu khi còn 30 ngày, 7 ngày. Mục quá hạn vẫn hiện cho tới khi gia hạn hoặc ngừng theo dõi.
 - Gia hạn xong thì bấm **Gia hạn**, ghi ngày mới. Ngày cũ nằm trong nhật ký kiểm toán.
 
+## Báo cáo tháng
+
+1. Vào **Báo cáo**, chọn tháng, địa điểm. Mặc định là tháng trước.
+2. Ghi **Nhận xét của IT**, phần này nằm ở đầu bản PDF.
+3. Bấm **Tải PDF cho quản lý** hoặc **Tải Excel chi tiết**. Mỗi lần tải đều ghi vào nhật ký kiểm toán.
+
+- Việc thuộc tháng nào thì tính theo ngày làm, chưa làm thì theo hạn. Bấm vào con số để mở **Công việc** với đúng bộ lọc đó.
+- Mục sắp hết hạn tính tới ngày lập báo cáo, không phải ngày cuối tháng.
+- Bản Excel có 4 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sắp hết hạn.
+
 ## Phát triển
 
 - Kiểm tra code: `scripts/kiem-tra.sh`
