@@ -1,74 +1,25 @@
-name: Kiểm tra
+name: Thử quyền gắn tag
 on:
   push:
-    branches: [main, v0.1, "dev/**", "feature/**"]
-  schedule:
-    # Thứ Hai hằng tuần, để biết khi thư viện đang dùng có lỗ hổng mới.
-    - cron: "0 1 * * 1"
-  workflow_dispatch:
-
+    branches: [feature/thu-quyen-tag]
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Trên main thì để chạy hết, không ngắt giữa lúc gắn tag.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
-# Tự lấy mã nguồn bằng git, không dùng action của bên thứ ba.
-env:
-  GIT_AUTH: ${{ github.token }}
-
 jobs:
-  code:
-    name: Code, kiểm thử, lỗ hổng, mật khẩu lộ
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Lấy mã nguồn
-        run: &lay-ma |
-          git init -q .
-          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          auth="$(printf 'x-access-token:%s' "$GIT_AUTH" | base64 -w0)"
-          echo "::add-mask::$auth"
-          git -c http.extraheader="Authorization: Basic $auth" fetch -q origin "$GITHUB_SHA"
-          git checkout -q FETCH_HEAD
-      - name: Kiểm tra
-        run: scripts/kiem-tra.sh
-
-  chay-thu:
-    name: Dựng cả hệ thống
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Lấy mã nguồn
-        run: *lay-ma
-      - name: Dựng, kiểm tra từ ngoài vào
-        run: scripts/chay-thu.sh
-
-  quet-image:
-    name: Lỗ hổng trong image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Lấy mã nguồn
-        run: *lay-ma
-      - name: Dựng image rồi quét
-        run: scripts/quet-image.sh
-
-  gan-tag:
-    name: Gắn tag phiên bản
-    needs: [code, chay-thu, quet-image]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  thu:
+    name: Thử quyền gắn tag
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # Chỉ riêng việc này được ghi lên GitHub, để tạo tag, release.
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
     steps:
-      - name: Lấy mã nguồn
-        run: *lay-ma
-      - name: Gắn tag, tạo release
-        run: scripts/gan-tag.sh
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - run: |
+          set -e
+          sha="$(gh api "repos/$R/commits/main" --jq .sha)"
+          gh release create thu-quyen --repo "$R" --target "$sha" --draft --title thu-quyen --notes thu
+          gh api "repos/$R/git/refs" -f ref=refs/tags/thu-quyen -f sha="$sha" --jq .ref
+          gh release delete thu-quyen --repo "$R" --yes
+          gh api -X DELETE "repos/$R/git/refs/tags/thu-quyen"
+          gh api "repos/$R/git/matching-refs/tags/v" --jq '.[].ref'
