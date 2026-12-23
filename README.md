@@ -2,7 +2,7 @@
 
 Ứng dụng web hỗ trợ System Admin: kế hoạch bảo trì, sổ việc, thiết bị, báo cáo. Chạy trong mạng nội bộ, không mở ra Internet.
 
-Phiên bản đã nghiệm thu: v0.1 (tag `v0.1.0`). Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md).
+Phiên bản đã nghiệm thu: v0.1.0. Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md), việc sắp làm xem ở [BACKLOG.md](BACKLOG.md).
 
 ## Thành phần
 
@@ -56,7 +56,7 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Quét lỗ hổng trong image: `scripts/quet-image.sh`
 - Đổi phiên bản thư viện: sửa `app/requirements.in` rồi chạy `scripts/khoa-thu-vien.sh`
 
-GitHub tự chạy ba lệnh đầu mỗi lần đưa code lên. Mỗi chức năng làm trên nhánh `feature/...`, gộp vào `v0.1`. Nhánh `main` chỉ nhận code sau khi QA, Security đều đạt.
+GitHub tự chạy ba lệnh đầu mỗi lần đưa code lên. Mỗi chức năng làm trên nhánh `feature/...`, gộp vào nhánh phát triển của phiên bản, ví dụ `dev/v0.1.1`. Nhánh `main` chỉ nhận code sau khi QA, Security đều đạt.
 
 ## Thành phần bên thứ ba đặt sẵn
 

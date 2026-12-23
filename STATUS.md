@@ -2,8 +2,8 @@
 
 Cập nhật: 23/12/2026
 
-- Phiên bản đã nghiệm thu: v0.1, tag `v0.1.0`
-- Giai đoạn hiện tại: anh Trung đã dùng thử, nghiệm thu v0.1 ngày 23/12/2026, đã gộp vào `main`
+- Phiên bản đã nghiệm thu: v0.1.0, nằm trên nhánh `main`
+- Giai đoạn hiện tại: anh Trung đã dùng thử, nghiệm thu v0.1.0 ngày 23/12/2026, đã gộp vào `main`
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -11,8 +11,8 @@ Cập nhật: 23/12/2026
 - Nghiên cứu, đánh giá ý tưởng (BA).
 - Anh Trung đã trả lời đủ 17 câu trên [trang câu hỏi làm rõ](https://claude.ai/artifact/1dmjZZDMtuTps3QnbRx8bX).
 - Anh Trung đã cho biết máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Máy chỉ bật khi làm ứng dụng, sẽ bật 24/24 khi chạy thử trên hệ thống thật.
-- Anh Trung đã chốt [Yêu cầu EveSystem v0.1](https://claude.ai/artifact/8zm8EJ8zZi71Sa4cADQHEs).
-- Developer đã xong [Kế hoạch kỹ thuật v0.1](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP).
+- Anh Trung đã chốt [Yêu cầu EveSystem v0.1.0](https://claude.ai/artifact/8zm8EJ8zZi71Sa4cADQHEs).
+- Developer đã xong [Kế hoạch kỹ thuật v0.1.0](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP).
 - Developer đã xong [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv).
 - Anh Trung đã duyệt màn hình, công nghệ, nơi lưu backup, nhánh GitHub.
 - Phần 1 trên 8 phần code: khung ứng dụng, Docker Compose, backup có mã hoá, kiểm tra tự động trên GitHub.
@@ -24,7 +24,7 @@ Cập nhật: 23/12/2026
 - Phần 7 trên 8: báo cáo tháng có lọc địa điểm, tải PDF, Excel (F11).
 - Phần 8 trên 8: khôi phục, thử khôi phục, trạng thái backup, chọn giao diện, tài liệu hướng dẫn (F13).
 - EveSystem đã chạy trên VM bằng bản đủ 8 phần, tự chạy lại sau khi khởi động lại VM, nhật ký ghi đúng IP khi VMware dùng NAT.
-- QA, Security đã kiểm thử bản a80968f, xem [Báo cáo kiểm thử EveSystem v0.1](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
+- QA, Security đã kiểm thử bản a80968f, xem [Báo cáo kiểm thử EveSystem v0.1.0](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
 - Developer đã sửa 25 trên 26 mục, QA cùng Security đã kiểm tra lại từng mục, đều đạt.
 - VM đã cập nhật lên bản 950f303, kho backup nằm ở ổ đĩa khác, tự gắn lại sau khi khởi động VM.
 - Anh Trung đã đăng nhập lại bằng MFA ở bản mới, thử khôi phục ở bản mới đạt. Phần đối chiếu ảnh chưa thử được vì VM chưa có dữ liệu.
@@ -32,7 +32,8 @@ Cập nhật: 23/12/2026
 
 ## Đang chờ anh Trung
 
-- Không còn việc nào của v0.1.
+- Gắn tag `v0.1.0` trên GitHub, quyền của Claude không gắn được tag.
+- v0.1.1: trả lời trang câu hỏi làm rõ.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -44,7 +45,7 @@ Cập nhật: 23/12/2026
 
 ## Bước tiếp theo
 
-1. Làm v0.2 theo danh sách việc trên Bảng tiến độ, bắt đầu từ bước BA làm rõ yêu cầu.
+1. Làm v0.1.1 theo thứ tự trong [BACKLOG.md](BACKLOG.md), bắt đầu từ bước BA làm rõ yêu cầu.
 
 ## Cần theo dõi
 
