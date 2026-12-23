@@ -61,6 +61,9 @@ class Engine:
 
 def _sync_collectors(broken, now):
     old = {row.item: row for row in Incident.objects.open().filter(kind=Kind.NO_DATA)}
+    if PROMETHEUS in broken:
+        # Không hỏi được Prometheus thì chưa biết các bộ thu khác đã chạy lại hay chưa.
+        old = {name: row for name, row in old.items() if name == PROMETHEUS}
     for name in broken:
         if name not in old:
             finding = Finding(

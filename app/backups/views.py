@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -17,6 +18,8 @@ from core.net import client_ip
 from .forms import JobForm, SourceForm
 from .inbox import Refused, TooMany, receive
 from .models import BackupJob, BackupResult, BackupSource
+
+log = logging.getLogger("eve.backups")
 
 MAX_BODY = 64 * 1024
 NIGHTS = 7
@@ -46,6 +49,10 @@ def inbox(request, token):
         return _answer(404)
     except TooMany:
         return _answer(429)
+    except Exception:
+        # Để Django tự báo lỗi thì địa chỉ kèm mã bí mật nằm trong nhật ký.
+        log.exception("Chưa ghi được tin NAS gửi tới")
+        return _answer(500)
     return _answer(204)
 
 

@@ -130,7 +130,7 @@ scripts/khoi-phuc.sh <mã bản backup>
 ```bash
 docker compose exec backup eve-backup truoc-cap-nhat
 git log -1 --format=%h
-git pull
+git pull --ff-only origin "$(git branch --show-current)"
 docker compose up -d --build --wait
 ```
 
@@ -158,7 +158,7 @@ docker compose rm -sf canh-bao gui-tin prometheus snmp_exporter blackbox_exporte
 
 ```bash
 git log -1 --format=%h
-git pull
+git pull --ff-only origin "$(git branch --show-current)"
 docker compose build
 docker compose run --rm --no-deps backup truoc-cap-nhat
 docker compose up -d --wait

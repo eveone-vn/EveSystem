@@ -1,6 +1,7 @@
 """Hỏi số liệu Prometheus. Chỉ dùng truy vấn viết sẵn trong code, không nhận từ trình duyệt."""
 
 import json
+import math
 from dataclasses import dataclass
 from http.client import HTTPException
 from urllib.parse import urlencode
@@ -37,10 +38,11 @@ def _get(path, **params):
 
 
 def query(expression):
-    """Giá trị hiện tại của từng thiết bị."""
-    return [
+    """Giá trị hiện tại của từng thiết bị. Bỏ NaN, vô cực, coi như chưa có số liệu."""
+    rows = [
         Sample(row["metric"], float(row["value"][1])) for row in _get("query", query=expression)
     ]
+    return [row for row in rows if math.isfinite(row.value)]
 
 
 def quote(text):

@@ -279,6 +279,10 @@ class CollectorTests(EngineTestCase):
         self.world.broken = ["snmp_exporter"]
         self.world.run(30)
         self.assertEqual(self.titles(), ["Không thu được số liệu, snmp_exporter không trả lời"])
+        # Prometheus hỏng theo thì chưa biết snmp_exporter đã chạy lại, không báo là đã hết.
+        self.world.is_prometheus_down = True
+        self.world.run(240)
+        self.assertEqual(Incident.objects.open().count(), 2)
 
 
 class GroupingTests(EngineTestCase):

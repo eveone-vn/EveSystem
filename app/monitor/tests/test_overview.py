@@ -9,6 +9,7 @@ from accounts.tests.helpers import AccountTestCase, HttpsClient
 from inventory.models import Device, Site
 from monitor import charts, dashboards, status
 from monitor.models import Dashboard, Monitor
+from monitor.prometheus import query
 
 from .helpers import FakePrometheus
 
@@ -35,6 +36,14 @@ class ChartTests(TestCase):
         self.assertEqual(found["unit"], "Mbps")
         self.assertEqual(found["lines"][0]["values"][:3], [2.5, None, None])
         self.assertEqual(found["lines"][1]["values"][:3], [None, 0.5, None])
+
+    def test_strange_numbers_are_ignored(self):
+        self.prometheus.rows["cpu"] = [
+            ({"device": 1}, "NaN"),
+            ({"device": 2}, "+Inf"),
+            ({"device": 3}, 5),
+        ]
+        self.assertEqual([row.device_id for row in query("cpu")], [3])
 
     def test_port_name_cannot_change_the_query(self):
         charts.read(1, charts.CHARTS["port"], charts.DAY, 'x"} or up{a="', now=0)
@@ -155,7 +164,7 @@ class ArrangeTests(TestCase):
             with self.subTest(rows=rows):
                 self.assertFalse(self.arrange(rows))
                 self.assertEqual(self.page.widgets, before)
-        for text in ("", "[", '[{"id": 1e999}]'):
+        for text in ("", "[", '[{"id": 1e999}]', "[" * 100_000):
             with self.subTest(text):
                 self.assertFalse(dashboards.arrange(self.page, text))
 
