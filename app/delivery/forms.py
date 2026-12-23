@@ -118,6 +118,24 @@ class MailForm(ChannelForm):
         return data
 
 
+class HoursForm(forms.ModelForm):
+    class Meta:
+        model = DeliverySettings
+        fields = ["work_from", "work_to", "work_days", "is_morning_on"]
+        labels = {"work_from": "Từ", "work_to": "Tới"}
+        widgets = {
+            name: forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
+            for name in ("work_from", "work_to")
+        }
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("work_from"), data.get("work_to")
+        if start and end and start >= end:
+            self.add_error("work_to", "Giờ kết thúc phải sau giờ bắt đầu")
+        return data
+
+
 class PingForm(ChannelForm):
     SECRETS = {"ping_key": "ping", "pause_key": "pause"}
     ping_key = SecretField("Ping URL", "Dạng https://hc-ping.com/... chép từ trang của check.")

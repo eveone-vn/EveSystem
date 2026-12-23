@@ -42,6 +42,12 @@ class World:
         self.probes[device.pk] = []
         return device
 
+    def go_to(self, day, hour, minute=0):
+        """Nhảy thẳng tới một giờ trong tháng 12/2026, không chạy khoảng giữa."""
+        wanted = timezone.make_aware(datetime(2026, 12, day, hour, minute))
+        self.second = int((wanted - START).total_seconds())
+        self.probes = {key: [] for key in self.probes}
+
     def run(self, seconds):
         for _ in range(seconds // 5):
             self.second += 5

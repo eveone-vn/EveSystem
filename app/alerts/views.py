@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
+from django.db.models import Count
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -23,8 +24,16 @@ from monitor.pages import data_page
 from monitor.prometheus import PrometheusDown, query_range
 
 from . import notify
-from .forms import SettingsForm, ThresholdForm
-from .models import AlertSettings, DeviceThreshold, Incident, IncidentEvent, Kind, Level
+from .forms import MaintenanceForm, SettingsForm, ThresholdForm
+from .models import (
+    AlertSettings,
+    DeviceThreshold,
+    Incident,
+    IncidentEvent,
+    Kind,
+    Level,
+    Maintenance,
+)
 
 PER_PAGE = 50
 DAYS = {"7": "7 ngày qua", "30": "30 ngày qua", "90": "90 ngày qua", "tat-ca": "Từ trước tới nay"}
@@ -113,7 +122,7 @@ def incident_export(request):
 
 def _incident(pk):
     return get_object_or_404(
-        Incident.objects.select_related("site", "device__site", "acked_by"), pk=pk
+        Incident.objects.select_related("site", "device__site", "acked_by", "task"), pk=pk
     )
 
 
@@ -258,3 +267,46 @@ def threshold_delete(request, pk):
     row.delete()
     messages.success(request, f"{row.device} dùng lại ngưỡng mặc định.")
     return redirect("nguong")
+
+
+# Giờ bảo trì
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def maintenance_list(request):
+    now = timezone.now()
+    device = id_param(request, "thiet-bi")
+    start = timezone.localtime(now).replace(second=0, microsecond=0)
+    first = {
+        "target": f"d-{device}" if device else "",
+        "starts_at": start,
+        "ends_at": start + timedelta(hours=2),
+    }
+    form = MaintenanceForm(request.POST or None, initial=first)
+    if request.method == "POST" and form.is_valid():
+        row = form.save()
+        messages.success(request, f"Đã đặt giờ bảo trì: {row}.")
+        return redirect("bao-tri")
+    rows = Maintenance.objects.select_related("device", "site").annotate(silent=Count("incidents"))
+    context = {
+        "form": form,
+        "coming": rows.filter(ends_at__gt=now),
+        "past": rows.filter(ends_at__lte=now).order_by("-ends_at")[:PER_PAGE],
+    }
+    return render(request, "alerts/maintenance_list.html", context)
+
+
+@require_POST
+def maintenance_stop(request, pk):
+    """Đang bảo trì thì kết thúc ngay, chưa tới giờ thì huỷ."""
+    row = get_object_or_404(Maintenance.objects.select_related("device", "site"), pk=pk)
+    now = timezone.now()
+    if row.starts_at > now:
+        row.delete()
+        messages.success(request, f"Đã huỷ giờ bảo trì: {row}.")
+    elif row.ends_at > now:
+        row.ends_at = now
+        row.save()
+        messages.success(request, f"Đã kết thúc bảo trì: {row}. Sự cố còn mở được gửi tin ngay.")
+    return redirect("bao-tri")

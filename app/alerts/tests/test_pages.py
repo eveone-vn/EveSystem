@@ -1,11 +1,15 @@
+from datetime import timedelta
 from io import BytesIO
 
+from axes.signals import user_locked_out
 from django.utils import timezone
 from python_calamine import load_workbook
 
 from accounts.tests.helpers import AccountTestCase, HttpsClient
-from alerts.models import AlertSettings, DeviceThreshold, Incident
+from alerts.models import AlertSettings, DeviceThreshold, Incident, Maintenance, Message
 from audit.models import AuditEvent
+from delivery.models import Delivery
+from delivery.tests.helpers import declare
 from inventory.models import Device, Site
 from monitor.models import Monitor
 from monitor.tests.helpers import FakePrometheus
@@ -107,3 +111,43 @@ class PageTests(AccountTestCase):
         self.assertEqual((row.summary, row.warning), ("Không báo", None))
         self.client.post(f"{url}/xoa")
         self.assertFalse(DeviceThreshold.objects.exists())
+
+    def test_maintenance_page(self):
+        start = timezone.localtime().replace(second=0, microsecond=0)
+        data = {
+            "target": f"d-{self.device.pk}",
+            "starts_at": f"{start:%Y-%m-%dT%H:%M}",
+            "ends_at": f"{start - timedelta(hours=1):%Y-%m-%dT%H:%M}",
+            "reason": "Đổi switch",
+        }
+        url = "/cai-dat/bao-tri"
+        self.assertContains(self.client.post(url, data), "Kết thúc phải sau")
+        data["ends_at"] = f"{start + timedelta(days=9):%Y-%m-%dT%H:%M}"
+        self.assertContains(self.client.post(url, data), "Tối đa 7 ngày")
+        data["ends_at"] = f"{start + timedelta(hours=1):%Y-%m-%dT%H:%M}"
+        self.assertContains(self.client.post(url, data | {"target": "d-999"}), "field-error")
+        self.client.post(url, data)
+        row = Maintenance.objects.get()
+        self.assertEqual((row.device, row.site, row.starts_at), (self.device, None, start))
+        self.assertContains(self.client.get(url), "Đang bảo trì")
+        self.client.post(f"{url}/{row.pk}/dung")
+        self.assertContains(self.client.get(url), "Đã qua")
+        later = f"{start + timedelta(minutes=9):%Y-%m-%dT%H:%M}"
+        data |= {"target": f"s-{self.site.pk}", "starts_at": later}
+        self.client.post(url, data)
+        self.client.post(f"{url}/{Maintenance.objects.get(site=self.site).pk}/dung")
+        self.assertEqual(Maintenance.objects.count(), 1)
+
+    def lock(self, name):
+        user_locked_out.send("thu", request=None, username=name, ip_address="10.9.9.9")
+
+    def test_locked_account_sends_one_message_each_time(self):
+        declare()
+        self.lock("khong-co")
+        self.assertEqual(Message.objects.count(), 0)
+        for _ in range(8):
+            self.lock(self.user.get_username())
+        self.assertEqual((Message.objects.count(), Delivery.objects.count()), (5, 10))
+        text = Message.objects.first().text
+        self.assertNotIn(self.user.get_username(), text)
+        self.assertNotIn("10.9.9.9", text)

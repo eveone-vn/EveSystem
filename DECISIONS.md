@@ -79,3 +79,6 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Không thêm thư viện để gọi Zalo, Telegram, gửi email | Python có sẵn, ít thư viện thì ít lỗ hổng phải theo dõi |
 | 24/12/2026 | Ngừng báo Healthchecks.io khi bộ xét cảnh báo, Prometheus hoặc mọi kênh gửi đều hỏng quá 15 phút | VM còn chạy mà không cảnh báo được thì cũng phải biết |
 | 24/12/2026 | Nút Tạm dừng dùng API key của Healthchecks.io, không bắt buộc | Healthchecks.io chỉ cho tạm dừng bằng API key hoặc trên trang của họ |
+| 24/12/2026 | Thời gian gián đoạn hiện ở đầu trang của việc, không ghi vào ô Kết quả | Không ghi đè nội dung đang gõ dở, việc đã chốt vẫn thấy đúng số liệu |
+| 24/12/2026 | Tin báo tài khoản bị khoá tối đa 5 tin mỗi giờ, chỉ báo tài khoản có thật | Kẻ dò mật khẩu không làm hết hạn mức tin Zalo được |
+| 24/12/2026 | Bật máy trễ quá 3 giờ so với giờ làm việc thì bỏ tin sáng | Cảnh báo bị giữ lại được gửi như tin thường, không mất |
