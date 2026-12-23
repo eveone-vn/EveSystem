@@ -10,10 +10,12 @@ from datetime import date, datetime
 import xlsxwriter
 from python_calamine import CalamineError, load_workbook
 
-from .forms import DeviceForm
+from core.forms import nfc
+
+from .forms import MAX_MB, DeviceForm
 from .models import Device, Site
 
-MAX_BYTES = 5 * 1024 * 1024
+MAX_BYTES = MAX_MB * 1024 * 1024
 MAX_ROWS = 1000
 # File nén nhỏ có thể bung ra rất lớn hoặc có một ô ở tận cuối trang tính.
 # Cả hai đều làm hết bộ nhớ nên phải kiểm tra trước khi giao cho thư viện đọc.
@@ -64,7 +66,7 @@ class Row:
 
 
 def _key(text):
-    return " ".join(str(text).replace("*", " ").split()).casefold()
+    return " ".join(nfc(str(text)).replace("*", " ").split()).casefold()
 
 
 def _column_number(letters):
@@ -111,13 +113,13 @@ def _text(value):
         return str(int(value))
     if isinstance(value, datetime | date):
         return f"{value:%d/%m/%Y}"
-    return str(value).replace("\0", "").strip()
+    return nfc(str(value)).replace("\0", "").strip()
 
 
 def read(file):
     """Trả về danh sách {"so": số dòng trong Excel, tên cột: chữ}."""
     if file.size > MAX_BYTES:
-        raise FileProblem("File lớn hơn 5 MB")
+        raise FileProblem(f"File lớn hơn {MAX_MB} MB")
     file.seek(0)
     _check_package(file)
     file.seek(0)

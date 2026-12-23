@@ -1,13 +1,17 @@
 from django import forms
 
+from core.forms import NfcMixin
+
 from .models import Device, Site
+
+MAX_MB = 5
 
 
 def _same_name(model, name, instance):
     return model.objects.filter(name__iexact=name).exclude(pk=instance.pk).exists()
 
 
-class SiteForm(forms.ModelForm):
+class SiteForm(NfcMixin, forms.ModelForm):
     class Meta:
         model = Site
         fields = ["name", "address", "note"]
@@ -21,7 +25,7 @@ class SiteForm(forms.ModelForm):
         return name
 
 
-class DeviceForm(forms.ModelForm):
+class DeviceForm(NfcMixin, forms.ModelForm):
     warranty_until = forms.DateField(
         label="Bảo hành tới",
         required=False,
@@ -83,11 +87,12 @@ class DeviceForm(forms.ModelForm):
 class UploadForm(forms.Form):
     file = forms.FileField(
         label="File Excel (.xlsx)",
-        help_text="Tối đa 5 MB, 1.000 dòng.",
+        help_text=f"Tối đa {MAX_MB} MB, 1.000 dòng.",
         error_messages={"required": "Chọn một file", "empty": "File này rỗng"},
         widget=forms.FileInput(
             attrs={
-                "accept": ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                "accept": ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "data-max-mb": MAX_MB,
             }
         ),
     )

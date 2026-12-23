@@ -2,9 +2,11 @@
 
 from datetime import date
 
+from .forms import nfc
+
 
 def text_param(request, name, limit=100):
-    return request.GET.get(name, "").replace("\0", "").strip()[:limit]
+    return nfc(request.GET.get(name, "")).replace("\0", "").strip()[:limit]
 
 
 def id_param(request, name):

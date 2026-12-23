@@ -28,7 +28,6 @@ from .forms import BackupCodeForm, ChangePasswordForm, CodeForm, LoginForm
 PENDING = "cho_mfa"
 PENDING_SECONDS = 10 * 60
 LOCKED = "Đã nhập sai 5 lần. Chờ 15 phút rồi đăng nhập lại."
-WAIT = "Vừa nhập sai. Chờ vài giây rồi thử lại."
 
 
 def _is_locked(request, username):
@@ -104,8 +103,8 @@ def code_view(request):
     if request.method == "POST" and form.is_valid():
         if _is_locked(request, user.get_username()):
             form.add_error(None, LOCKED)
-        elif mfa.must_wait(device):
-            form.add_error("code", WAIT)
+        elif wait := mfa.wait_text(device):
+            form.add_error("code", wait)
         elif mfa.check(user, device, form.cleaned_data["code"]):
             next_url = _finish(request, user, device)
             if backup:
@@ -133,8 +132,8 @@ def setup_view(request):
     device = mfa.pending_device(user)
     form = CodeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        if mfa.must_wait(device):
-            form.add_error("code", WAIT)
+        if wait := mfa.wait_text(device):
+            form.add_error("code", wait)
         elif verified := mfa.check(user, device, form.cleaned_data["code"]):
             verified.confirmed = True
             verified.save()
@@ -190,8 +189,8 @@ def backup_codes_view(request):
     if request.method == "POST" and form.is_valid():
         if _is_locked(request, request.user.get_username()):
             form.add_error(None, LOCKED)
-        elif mfa.must_wait(device):
-            form.add_error("code", WAIT)
+        elif wait := mfa.wait_text(device):
+            form.add_error("code", wait)
         elif mfa.check(request.user, device, form.cleaned_data["code"]):
             codes = mfa.new_backup_codes(request.user)
             record(AuditEvent.Action.MFA, "Tạo lại 8 mã dự phòng, bộ cũ hết hiệu lực")

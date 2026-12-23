@@ -7,6 +7,7 @@ from python_calamine import load_workbook
 from accounts.tests.helpers import PASSWORD, AccountTestCase
 from audit.log import record
 from audit.models import AuditEvent
+from inventory.models import Site
 
 
 def last(action):
@@ -52,6 +53,18 @@ class AuditTests(AccountTestCase):
         self.assertEqual(AuditEvent.objects.count(), count)
         user.delete()
         self.assertEqual(last("delete").summary, "Người dùng moi")
+
+    def test_change_deep_inside_long_text_is_visible(self):
+        site = Site.objects.create(name="Kho", note="a" * 500 + "cũ")
+        site.note = "a" * 500 + "mới"
+        site.save()
+        before, after = last("update").changes["ghi chú"]
+        self.assertTrue(before.startswith("…") and before.endswith("cũ"))
+        self.assertTrue(after.endswith("mới"))
+        site.note = "b" + "a" * 900
+        site.save()
+        before, after = last("update").changes["ghi chú"]
+        self.assertEqual((before[0], after[0], len(after)), ("a", "b", 200))
 
     def test_change_made_on_a_page_names_the_person(self):
         self.sign_in()

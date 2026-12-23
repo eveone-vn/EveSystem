@@ -23,6 +23,7 @@ class Command(BaseCommand):
             raise CommandError(f"Không có tài khoản {ten}")
         unlock(username=ten)
         if chi_mo_khoa:
+            mfa.clear_wait(user)
             record(
                 AuditEvent.Action.MFA, f"Mở khoá đăng nhập cho {ten} bằng lệnh trên VM", obj=user
             )

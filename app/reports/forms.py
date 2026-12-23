@@ -1,11 +1,12 @@
 from django import forms
 
+from core.forms import NfcMixin
 from work.forms import SAFE_HINT
 
 from .models import ReportNote
 
 
-class NoteForm(forms.ModelForm):
+class NoteForm(NfcMixin, forms.ModelForm):
     class Meta:
         model = ReportNote
         fields = ["text"]

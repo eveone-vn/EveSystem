@@ -2,6 +2,7 @@ from django import forms
 from django.db.models import Q
 from django.utils import timezone
 
+from core.forms import NfcMixin
 from work.forms import PlaceMixin, date_field
 
 from .models import Plan, Procedure
@@ -17,7 +18,7 @@ def _clean_name(form, model, message):
     return name
 
 
-class ProcedureForm(forms.ModelForm):
+class ProcedureForm(NfcMixin, forms.ModelForm):
     """Tên, loại nằm trong biểu mẫu. Các bước gửi lên thành hai danh sách song song."""
 
     class Meta:
@@ -65,7 +66,7 @@ class ProcedureForm(forms.ModelForm):
         return data
 
 
-class PlanForm(PlaceMixin, forms.ModelForm):
+class PlanForm(NfcMixin, PlaceMixin, forms.ModelForm):
     next_on = date_field("Lần tới")
 
     class Meta:

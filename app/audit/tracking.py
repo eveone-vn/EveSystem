@@ -5,12 +5,15 @@ QuerySet.delete thì có tín hiệu nhưng update thì không) sẽ bị bỏ s
 vì vậy dữ liệu nghiệp vụ phải lưu qua save().
 """
 
+from os.path import commonprefix
+
 from django.db.models.signals import post_delete, post_save, pre_save
 
 from .log import record
 from .models import AuditEvent
 
 Action = AuditEvent.Action
+SHOWN = 200
 
 
 def _text(instance, field):
@@ -22,7 +25,16 @@ def _text(instance, field):
         return ""
     if value is True or value is False:
         return "có" if value else "không"
-    return str(value)[:200]
+    return str(value)
+
+
+def _short(before, after):
+    """Chữ dài thì chỉ giữ một đoạn, bắt đầu gần chỗ khác nhau đầu tiên."""
+    if max(len(before), len(after)) <= SHOWN:
+        return [before, after]
+    same = len(commonprefix([before, after]))
+    start = max(0, same - 40) if same > SHOWN - 40 else 0
+    return [("…" if start else "") + text[start : start + SHOWN] for text in (before, after)]
 
 
 def audited(*, ignore=(), secret=(), created=True):
@@ -63,7 +75,9 @@ def audited(*, ignore=(), secret=(), created=True):
                 name = str(field.verbose_name)
                 hidden = field.name in secret
                 changes[name] = (
-                    ["(ẩn)", "(ẩn)"] if hidden else [_text(before, field), _text(instance, field)]
+                    ["(ẩn)", "(ẩn)"]
+                    if hidden
+                    else _short(_text(before, field), _text(instance, field))
                 )
             if changes:
                 summary = f"{label(instance)}, trường {', '.join(changes)}"
