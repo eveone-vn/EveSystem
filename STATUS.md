@@ -27,11 +27,12 @@ Cập nhật: 23/12/2026
 - QA, Security đã kiểm thử bản a80968f, xem [Báo cáo kiểm thử EveSystem v0.1](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
 - Developer đã sửa 25 trên 26 mục, QA cùng Security đã kiểm tra lại từng mục, đều đạt.
 - VM đã cập nhật lên bản 950f303, kho backup nằm ở ổ đĩa khác, tự gắn lại sau khi khởi động VM.
+- Anh Trung đã đăng nhập lại bằng MFA ở bản mới, thử khôi phục ở bản mới đạt. Phần đối chiếu ảnh chưa thử được vì VM chưa có dữ liệu.
+- Bảng tiến độ có biểu đồ phần trăm, mỗi phiên bản là một tab, có mục tạm hoãn, không làm.
 
 ## Đang chờ anh Trung
 
 - Dùng thử bản mới trên VM rồi nghiệm thu v0.1.
-- Trên VM, làm ở luồng riêng: chạy thử khôi phục, đưa kho backup ra ổ khác qua Shared Folders.
 
 ## Bước tiếp theo
 
