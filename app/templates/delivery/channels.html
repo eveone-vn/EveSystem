@@ -1,0 +1,60 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Kênh gửi{% endblock %}
+{% block heading %}Cài đặt{% endblock %}
+{% block content %}
+{% include "parts/settings_tabs.html" %}
+<div class="columns">
+<div class="stack">
+  <section class="card">
+    <h2>Kênh chat</h2>
+    <form class="stack chat-form" method="post" novalidate autocomplete="off">{% csrf_token %}<input type="hidden" name="phan" value="chat">
+      <fieldset class="choices"><legend>Gửi qua</legend>
+        <div class="choice-grid">{% for radio in forms.chat.chat_kind %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div></fieldset>
+      <div class="stack only-zalo">
+        {% include "parts/field.html" with field=forms.chat.zalo_key %}
+        {% include "parts/field.html" with field=forms.chat.zalo_chat %}
+        <p class="muted">Đã dùng {{ used }} trên {{ quota }} tin miễn phí trong tháng này.</p>
+      </div>
+      <div class="stack only-telegram">
+        {% include "parts/field.html" with field=forms.chat.telegram_key %}
+        {% include "parts/field.html" with field=forms.chat.telegram_chat %}
+      </div>
+      <div class="buttons"><button class="btn btn-primary" type="submit">Lưu kênh chat</button></div>
+    </form>
+    {% if chat_has_key %}<form class="stack">{% csrf_token %}<input type="hidden" name="kenh" value="chat">
+      <div class="buttons"><button class="btn" type="button" hx-post="{% url 'kenh-gui-thu' %}" hx-include="closest form" hx-target="#thu-chat" hx-disabled-elt="this"{% if not chat_ready %} disabled{% endif %}>{% icon "send" %}Gửi thử</button><button class="btn" type="button" hx-post="{% url 'kenh-gui-tim' %}" hx-include="closest form" hx-target="#thu-chat" hx-disabled-elt="this">{% icon "search" %}Tìm người nhận</button></div>
+      <p class="muted">Tìm người nhận: nhắn một tin bất kỳ cho bot trước, sau đó bấm nút này.</p></form>
+    <div id="thu-chat" data-result role="status"></div>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Email</h2><span class="muted">Luôn gửi kèm chat</span></div>
+    <form class="stack" method="post" novalidate autocomplete="off">{% csrf_token %}<input type="hidden" name="phan" value="mail">
+      {% for field in forms.mail %}{% include "parts/field.html" with field=field %}{% endfor %}
+      <div class="buttons"><button class="btn btn-primary" type="submit">Lưu email</button></div>
+    </form>
+    {% if mail_ready %}<form class="stack">{% csrf_token %}<input type="hidden" name="kenh" value="mail">
+      <div class="buttons"><button class="btn" type="button" hx-post="{% url 'kenh-gui-thu' %}" hx-include="closest form" hx-target="#thu-mail" hx-disabled-elt="this">{% icon "send" %}Gửi thử</button></div></form>
+    <div id="thu-mail" data-result role="status"></div>{% endif %}
+  </section>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>Tin mẫu</h2>
+    <div class="sample"><strong>KHẨN CẤP: SW-KHO mất kết nối</strong><span>Địa điểm: Kho</span><span>Bắt đầu: 09:12, 23/12/2026</span><span>Xem, bấm Đã nhận: {{ request.scheme }}://{{ request.get_host }}/su-co/128</span></div>
+    <p class="muted">Không có IP thiết bị, tài khoản, cấu hình trong tin. Đường dẫn chỉ mở được trong mạng nội bộ hoặc qua VPN.</p>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Báo khi EveSystem ngừng chạy</h2>{% if ping_ready %}{% if setup.is_ping_paused %}<span class="chip chip-warning">Tạm dừng</span>{% elif states.ping.failing_since %}<span class="chip chip-danger">Lỗi</span>{% elif states.ping.last_ok_at %}<span class="chip chip-ok">Đang bật</span>{% else %}<span class="chip">Đang thử</span>{% endif %}{% endif %}</div>
+    {% if ping_ready %}<p>{% if states.ping.last_ok_at %}Healthchecks.io nhận tín hiệu lúc {{ states.ping.last_ok_at|date:"H:i, d/m/Y" }}. {% endif %}Quá 15 phút không có tín hiệu thì họ gửi email cho mình.</p>
+    {% if states.ping.failing_since %}<div class="note note-warning">{% icon "warning" %}<span>{{ states.ping.last_error }}</span></div>{% endif %}
+    <form method="post" action="{% url 'kenh-gui-dung' %}">{% csrf_token %}{% if setup.is_ping_paused %}<button class="btn" type="submit">{% icon "check" %}Bật lại</button>{% elif can_pause %}<input type="hidden" name="dung" value="1"><button class="btn" type="submit">{% icon "pause" %}Tạm dừng</button>{% else %}<p class="muted">Sắp tắt VM lâu thì bấm Pause trên trang Healthchecks.io, hoặc nhập API key bên dưới để tạm dừng từ đây.</p>{% endif %}</form>
+    {% else %}<p>VM tắt thì EveSystem không tự báo được. Healthchecks.io là dịch vụ miễn phí nằm ngoài, không thấy tín hiệu thì gửi email.</p>
+    <ol class="steps"><li>Tạo tài khoản ở healthchecks.io, thêm một check.</li><li>Đặt Period 5 phút, Grace Time 10 phút.</li><li>Chép ping URL vào ô dưới.</li></ol>{% endif %}
+    <form class="stack" method="post" novalidate autocomplete="off">{% csrf_token %}<input type="hidden" name="phan" value="ping">
+      {% for field in forms.ping %}{% include "parts/field.html" with field=field %}{% endfor %}
+      <div class="buttons"><button class="btn{% if not ping_ready %} btn-primary{% endif %}" type="submit">Lưu</button></div>
+    </form>
+  </section>
+</div>
+</div>
+{% endblock %}

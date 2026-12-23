@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 9 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# EveSystem chạy bằng 10 container. Chỉ caddy mở cổng ra mạng nội bộ.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
 
@@ -173,6 +173,22 @@ services:
       start_period: 60s
       start_interval: 2s
 
+  # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io. Phần duy nhất của ứng dụng ra được Internet.
+  gui-tin:
+    <<: *ung-dung
+    command: ["python", "manage.py", "chay_gui_tin"]
+    environment: *moi-truong
+    networks: [du-lieu, ra-internet]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/gui_tin -mmin -3)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
   # Lưu số liệu 90 ngày. Vượt 20 GB thì bỏ bớt phần cũ nhất, không để đầy ổ đĩa của VM.
   prometheus:
     <<: *chung
@@ -234,6 +250,7 @@ networks:
   giam-sat: {internal: true}
   # Để ba container thu số liệu hỏi được thiết bị trong LAN, qua VPN.
   ra-lan: {}
+  ra-internet: {}
 
 volumes:
   caddy-data:

@@ -340,6 +340,9 @@ progress::-moz-progress-bar { background: var(--primary); }
 .bars li { display: grid; grid-template-columns: 140px minmax(0, 1fr) 40px; align-items: center; gap: 12px; }
 .bars progress { height: 24px; border-radius: 4px; }
 .bars strong { text-align: right; }
+.chat-form:not(:has([value=zalo]:checked)) .only-zalo,
+.chat-form:not(:has([value=telegram]:checked)) .only-telegram { display: none; }
+.sample { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--primary-soft); overflow-wrap: anywhere; }
 a.tile { text-decoration: none; }
 a.tile:not(.tile-danger, .tile-warning) { color: inherit; }
 td .btn { white-space: nowrap; }

@@ -1,8 +1,9 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve kenh %}
 {% block heading_title %}Sự cố{% endblock %}
 {% block heading %}Sự cố{% endblock %}
 {% block actions %}<div class="buttons"><a class="btn" href="{% url 'su-co-xuat' %}?{{ query }}">{% icon "download" %}Xuất Excel</a></div>{% endblock %}
 {% block content %}
+{% delivery_notice %}
 <section class="card">
   <h2>Đang mở: {{ open|length }}</h2>
   {% if open %}{% include "alerts/incident_table.html" with rows=open %}

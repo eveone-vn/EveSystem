@@ -4,6 +4,7 @@ from accounts import views as accounts
 from alerts import views as alerts
 from audit import views as audit
 from core import views as core
+from delivery import views as delivery
 from expiry import views as expiry
 from inventory import views as inventory
 from monitor import pages
@@ -81,6 +82,13 @@ urlpatterns = [
     path("thiet-bi/<int:pk>/gia-han", expiry.renew, {"warranty": True}, name="bao-hanh-gia-han"),
     path("bao-cao", reports.monthly, name="bao-cao"),
     path("cai-dat", audit.settings_view, name="cai-dat"),
+    path("cai-dat/kenh-gui", delivery.channels, name="kenh-gui"),
+    path("cai-dat/kenh-gui/thu", delivery.channel_test, name="kenh-gui-thu"),
+    path("cai-dat/kenh-gui/thu/<int:pk>", delivery.channel_test_result, name="kenh-gui-thu-xem"),
+    path("cai-dat/kenh-gui/tim", delivery.channel_find, name="kenh-gui-tim"),
+    path("cai-dat/kenh-gui/tim/<int:pk>", delivery.channel_find_result, name="kenh-gui-tim-xem"),
+    path("cai-dat/kenh-gui/tim/<int:pk>/<int:number>", delivery.channel_pick, name="kenh-gui-chon"),
+    path("cai-dat/kenh-gui/tam-dung", delivery.ping_toggle, name="kenh-gui-dung"),
     path("cai-dat/snmp", monitor.account_list, name="snmp"),
     path("cai-dat/snmp/them", monitor.account_edit, name="snmp-them"),
     path("cai-dat/snmp/<uuid:pk>", monitor.account_edit, name="snmp-sua"),

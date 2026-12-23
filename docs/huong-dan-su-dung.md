@@ -138,6 +138,34 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 
 Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
 
+## Kênh gửi cảnh báo
+
+Mở **Cài đặt**, mục **Kênh gửi**. Khai báo cả chat lẫn email: một kênh lỗi thì kênh còn lại vẫn tới.
+
+**Zalo Bot**
+
+1. Mở Zalo trên điện thoại, tìm Official Account "Zalo Bot Manager", tạo bot, chép Bot Token.
+2. Ở EveSystem chọn Zalo Bot, dán Bot Token, bấm "Lưu kênh chat".
+3. Nhắn một tin bất kỳ cho bot vừa tạo, quay lại bấm "Tìm người nhận", chọn đúng tên.
+4. Bấm "Gửi thử".
+
+Gói miễn phí có 3.000 tin mỗi tháng, trang này hiện số tin đã dùng. **Telegram** làm tương tự, tạo bot bằng BotFather.
+
+**Email Gmail**
+
+1. Bật 2-Step Verification cho tài khoản Google, tạo App Password riêng cho EveSystem.
+2. Nhập địa chỉ Gmail, App Password, người nhận, bấm "Lưu email", bấm "Gửi thử".
+
+**Báo khi EveSystem ngừng chạy**
+
+VM tắt hoặc mất Internet thì EveSystem không tự gửi tin được. Healthchecks.io chờ tín hiệu mỗi 5 phút, quá 15 phút không thấy thì gửi email.
+
+1. Tạo tài khoản ở healthchecks.io, thêm một check, đặt Period 5 phút, Grace Time 10 phút. Không đặt tên công ty vào tên check.
+2. Chép ping URL vào EveSystem, bấm Lưu.
+3. Sắp tắt VM lâu thì bấm Tạm dừng trước, xong việc bấm Bật lại. Nút này cần API key loại read-write của project trên Healthchecks.io.
+
+Khoá, mật khẩu lưu có mã hoá, không hiện lại trên trang. Một kênh lỗi thì EveSystem tự thử lại, trang Hôm nay hiện lý do. Mất Internet lâu thì các tin bị giữ lại được gộp thành một tin khi có mạng.
+
 ## Quy trình, kế hoạch định kỳ
 
 1. Vào **Quy trình** để xem 5 mẫu có sẵn, sửa cho đúng công ty hoặc thêm mẫu mới. Bấm **Tạo việc từ mẫu này** khi cần làm ngay, ví dụ nhân viên nghỉ việc.

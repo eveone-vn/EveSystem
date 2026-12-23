@@ -6,6 +6,8 @@ Tin đầu của một địa điểm đi ngay. Trong 1 phút sau đó, sự c�
 
 from datetime import timedelta
 
+from delivery import outbox
+
 from .models import Incident, IncidentEvent, Message
 from .words import compose
 
@@ -73,21 +75,19 @@ def release(now):
         message.subject, message.text = compose(message, incidents, now)
         message.released_at = now
         message.save()
+        is_queued = bool(outbox.queue(message.subject, message.text, message))
         done.append(message)
         for incident in incidents:
-            _mark(message, incident, now)
+            _mark(message, incident, is_queued, now)
     return done
 
 
-def _mark(message, incident, now):
+def _mark(message, incident, is_queued, now):
     if message.kind == Kind.ALERT:
         incident.alerted_at = incident.alerted_at or now
         incident.reminders = 0
         incident.remind_at = None if incident.acked_at else now + REMIND[0]
         incident.save(update_fields=["alerted_at", "reminders", "remind_at"])
-    text = {
-        Kind.ALERT: "Đã chuyển tin cảnh báo đi gửi",
-        Kind.REMINDER: f"Đã chuyển tin nhắc lần {incident.reminders} đi gửi",
-        Kind.RECOVERY: "Đã chuyển tin báo đã hết đi gửi",
-    }[message.kind]
-    incident.tell(IncidentEvent.Kind.SENT, text, at=now)
+    if not is_queued:
+        text = "Chưa khai báo kênh gửi nên tin chỉ hiện trong EveSystem"
+        incident.tell(IncidentEvent.Kind.FAILED, text, at=now)
