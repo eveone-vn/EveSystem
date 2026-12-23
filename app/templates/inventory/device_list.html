@@ -12,15 +12,15 @@
 <section class="card">
   <form class="filters" method="get">
     <div class="field grow"><label for="tim">Tìm</label><input id="tim" name="tim" type="search" value="{{ text }}" placeholder="Tên, hãng, model, serial, IP"></div>
-    <div class="field"><label for="dia-diem">Địa điểm</label>
+    <div class="field fold"><label for="dia-diem">Địa điểm</label>
       <select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Tất cả địa điểm</option>{% for site in sites %}<option value="{{ site.pk }}"{% if site.pk == chosen.dia_diem %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="loai">Loại thiết bị</label>
+    <div class="field fold"><label for="loai">Loại thiết bị</label>
       <select id="loai" name="loai" data-autosubmit><option value="">Tất cả loại</option>{% for value, label in kinds %}<option value="{{ value }}"{% if value == chosen.loai %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="bao-hanh">Bảo hành</label>
+    <div class="field fold"><label for="bao-hanh">Bảo hành</label>
       <select id="bao-hanh" name="bao-hanh" data-autosubmit><option value="">Tất cả</option><option value="sap"{% if chosen.bao_hanh == "sap" %} selected{% endif %}>Hết hạn trong 60 ngày</option><option value="het"{% if chosen.bao_hanh == "het" %} selected{% endif %}>Đã hết hạn</option></select></div>
-    <div class="field"><label for="ngung">Trạng thái</label>
+    <div class="field fold"><label for="ngung">Trạng thái</label>
       <select id="ngung" name="ngung" data-autosubmit><option value="">Đang dùng</option><option value="1"{% if chosen.ngung %} selected{% endif %}>Ngừng dùng</option></select></div>
-    <div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button>{% if filtering %}<a class="btn btn-link" href="{% url 'thiet-bi' %}">Bỏ lọc</a>{% endif %}</div>
+    <div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button><button class="btn phone" type="button" data-fold aria-expanded="false">Bộ lọc{% if filter_count %}: {{ filter_count }} đang dùng{% endif %}</button>{% if filtering %}<a class="btn btn-link" href="{% url 'thiet-bi' %}">Bỏ lọc</a>{% endif %}</div>
   </form>
   {% if page.object_list %}
   <table class="table">

@@ -7,6 +7,17 @@ from datetime import date, datetime
 import xlsxwriter
 from django.utils import timezone
 
+# Excel đếm theo mã UTF-16, chữ vượt giới hạn làm Excel báo file hỏng.
+MAX_CELL = 32_767
+CUT = "\n[Đã cắt bớt vì mỗi ô Excel chỉ chứa 32.767 ký tự. Xem đủ trên EveSystem.]"
+
+
+def fit(text):
+    raw = text.encode("utf-16-le")
+    if len(raw) <= MAX_CELL * 2:
+        return text
+    return raw[: (MAX_CELL - len(CUT)) * 2].decode("utf-16-le", "ignore") + CUT
+
 
 @contextmanager
 def workbook(file):
@@ -42,5 +53,5 @@ def add_table(book, name, columns, rows):
             elif isinstance(value, int):
                 sheet.write_number(row, col, value)
             elif value:
-                sheet.write_string(row, col, str(value))
+                sheet.write_string(row, col, fit(str(value)))
     return sheet

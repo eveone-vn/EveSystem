@@ -37,6 +37,7 @@ def device_list(request):
     if chosen["loai"]:
         devices = devices.filter(kind=chosen["loai"])
     devices = devices.filter(is_active=not chosen["ngung"])
+    filter_count = sum(value not in ("", None, False) for value in chosen.values())
     return render(
         request,
         "inventory/device_list.html",
@@ -46,7 +47,8 @@ def device_list(request):
             "kinds": Device.Kind.choices,
             "text": text,
             "chosen": chosen,
-            "filtering": bool(text) or any(v not in ("", None, False) for v in chosen.values()),
+            "filtering": bool(text) or filter_count > 0,
+            "filter_count": filter_count,
             "query": query_without_page(request),
         },
     )

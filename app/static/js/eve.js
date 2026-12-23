@@ -16,6 +16,14 @@ document.addEventListener("change", (event) => {
   if (event.target.matches("[data-autosubmit]")) event.target.form.requestSubmit();
 });
 
+// Điện thoại: mở, gấp bộ lọc.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-fold]");
+  if (!button) return;
+  const open = button.form.toggleAttribute("data-open");
+  button.setAttribute("aria-expanded", String(open));
+});
+
 // Đưa con trỏ tới ô đầu tiên bị sai để sửa được ngay.
 const focusWrong = () => document.querySelector("[aria-invalid=true]")?.focus();
 focusWrong();
