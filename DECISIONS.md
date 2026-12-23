@@ -67,3 +67,7 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Số liệu mỗi hãng đổi về một bộ tên chung `eve:*` ngay trong Prometheus | Biểu đồ, cảnh báo viết một lần, thêm hãng mới chỉ sửa cấu hình đọc số liệu |
 | 24/12/2026 | Windows Server dùng windows_exporter 0.32.1 kèm mTLS, chỉ mở cổng 9182 cho IP của EveSystem | Dịch vụ SNMP của Windows chỉ có v2c, không mã hoá, không báo được dịch vụ đang dừng |
 | 24/12/2026 | Tự viết file cấu hình của snmp_exporter, chỉ hỏi đúng OID cần dùng | Cấu hình mẫu hỏi hàng nghìn giá trị mỗi lượt, làm CPU của thiết bị nhỏ tăng cao |
+| 24/12/2026 | Thêm Chart.js 4.6.3, GridStack 14.1.1, đều giấy phép MIT, file đặt sẵn trong mã nguồn | Vẽ biểu đồ, kéo thả bố cục. Trang không tải gì từ Internet, chạy được với chính sách CSP đang có |
+| 24/12/2026 | Thiết bị còn kết nối khi trả lời ping hoặc trả lời SNMP, agent | Windows Server thường chặn ping, chỉ dựa vào ping sẽ báo mất kết nối nhầm |
+| 24/12/2026 | Trang tự làm mới không kéo dài phiên đăng nhập | Màn hình Tổng quan để mở cả ngày vẫn tự đăng xuất sau 30 phút không thao tác |
+| 24/12/2026 | Trình duyệt chỉ gửi tên biểu đồ, câu truy vấn Prometheus luôn viết sẵn trong code | Không ai gửi được câu truy vấn tuỳ ý qua trang web |

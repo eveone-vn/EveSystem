@@ -190,9 +190,9 @@ wait "$new_pid" || exit 1
 
 # Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
 ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
-for _ in $(seq 10); do [[ "$(ask 'count_values("v", probe_success)' | wc -w)" == 2 ]] && break; sleep 3; done
-[[ "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)')" == "1 7" ]] || fail "Prometheus kiểm tra kết nối thiết bị"
-[[ "$(ask 'count(up{job="he-thong"} == 1)')" == 3 ]] || fail "Prometheus đọc được cả ba bộ thu số liệu"
+collected() { echo "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
+for _ in $(seq 10); do [[ "$(collected)" == "1 7 3" ]] && break; sleep 3; done
+[[ "$(collected)" == "1 7 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
 kept="$(ask 'sum(count_over_time(probe_success[1h]))')"
 ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiết bị mất kết nối"
 compared="$(dc exec -T canh-bao python manage.py shell -v 0 -c "$(cat scripts/gia-lap/doi-chieu.py)")"
