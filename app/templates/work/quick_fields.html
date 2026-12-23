@@ -10,6 +10,7 @@
       {% if not procedure %}{% include "parts/field.html" with field=form.day %}{% endif %}
       {% include "parts/field.html" with field=form.start_time %}
       {% include "parts/field.html" with field=form.end_time %}
+      {% if form.asks_overnight %}<label class="check">{{ form.overnight }}<span>{{ form.overnight.label }}</span></label>{% endif %}
       {% include "parts/field.html" with field=form.result %}
       {% include "parts/field.html" with field=form.site %}
     </div>

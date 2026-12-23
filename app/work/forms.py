@@ -79,6 +79,7 @@ class TaskForm(PlaceMixin, forms.ModelForm):
     )
     start_time = _time_field("Bắt đầu")
     end_time = _time_field("Kết thúc")
+    overnight = forms.BooleanField(label="Làm qua nửa đêm, kết thúc vào hôm sau", required=False)
 
     class Meta:
         model = Task
@@ -112,8 +113,30 @@ class TaskForm(PlaceMixin, forms.ModelForm):
             # Ô nhiều dòng gửi xuống dòng thành 2 ký tự nên máy chủ là nơi đếm đúng.
             self.fields[name].widget.attrs.pop("maxlength", None)
 
+        task = self.instance
+        self.initial["overnight"] = bool(
+            task.start_time and task.end_time and task.end_time < task.start_time
+        )
+
+    @property
+    def asks_overnight(self):
+        """Chỉ hỏi khi giờ kết thúc nhỏ hơn giờ bắt đầu, để biểu mẫu thường ngày vẫn gọn."""
+        return self.initial["overnight"] or "overnight" in self.data or self._backwards
+
+    _backwards = False
+
     def clean_title(self):
         return " ".join(self.cleaned_data["title"].split())
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("start_time"), data.get("end_time")
+        self._backwards = bool(start and end and end < start)
+        if self._backwards and not data.get("overnight"):
+            self.add_error(
+                "end_time", "Nhỏ hơn giờ bắt đầu. Làm qua nửa đêm thì đánh dấu ô bên dưới"
+            )
+        return data
 
 
 class QuickForm(TaskForm):
@@ -175,6 +198,18 @@ class EditForm(TaskForm):
             task.is_started = True
         task.save()
         return task
+
+
+class CancelForm(forms.Form):
+    reason = forms.CharField(
+        label="Lý do",
+        max_length=300,
+        help_text="Ví dụ: tạo nhầm, nhà cung cấp đã tự xử lý.",
+        error_messages={"required": "Ghi lý do", "max_length": "Dài quá 300 ký tự"},
+    )
+
+    def clean_reason(self):
+        return " ".join(self.cleaned_data["reason"].split())
 
 
 class NoteForm(forms.ModelForm):

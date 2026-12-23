@@ -101,6 +101,22 @@ def of_device(device):
     return [_from_expiry(row, today) for row in rows]
 
 
+def for_home(found, limit):
+    """Chọn mục hiện ở trang Hôm nay từ danh sách của due_soon.
+
+    Mục đã quá hạn nằm riêng, nếu không thì vài thiết bị hết bảo hành từ lâu sẽ che mất
+    chứng chỉ còn vài ngày. Mục còn không quá 7 ngày luôn hiện đủ, dù vượt giới hạn.
+    """
+    coming = [item for item in found if item.left >= 0]
+    coming = [item for i, item in enumerate(coming) if i < limit or item.left <= MILESTONES[-1]]
+    # Mới quá hạn đứng trước. Bảo hành đứng sau vì hết bảo hành thì hệ thống vẫn chạy.
+    past = sorted(
+        (item for item in found if item.left < 0),
+        key=lambda item: (item.kind == WARRANTY, -item.left, item.name),
+    )
+    return coming, past[: limit // 2]
+
+
 def due_soon(today=None):
     """Mục cần nhắc: đã quá hạn hoặc còn không quá 60 ngày."""
     today = today or timezone.localdate()

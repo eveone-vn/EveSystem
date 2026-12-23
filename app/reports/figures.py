@@ -60,7 +60,7 @@ class Report:
 
     @property
     def tasks(self):
-        found = Task.objects.with_day().filter(day__range=(self.start, self.end))
+        found = Task.objects.with_day().kept().filter(day__range=(self.start, self.end))
         return found.filter(site=self.site) if self.site else found
 
     def work_url(self, **extra):
