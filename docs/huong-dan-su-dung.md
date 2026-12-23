@@ -52,6 +52,10 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
 - Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.1.2.
 
+### Kết nối thiết bị: Domain Controller (dự kiến, v0.1.3)
+
+Chức năng này chưa có. Khi có, EveSystem kiểm tra Active Directory qua JEA bằng tài khoản riêng quyền vừa đủ, không dùng Domain Admins, hỏi mật khẩu mỗi lần. Gợi ý tạo tài khoản, phân quyền, cách thử, cách gỡ nằm trong [Tài khoản Domain Controller cho EveSystem](tai-khoan-dc.md). Trang đó là bản nháp, chưa làm trên DC thật.
+
 ## Quy trình, kế hoạch định kỳ
 
 1. Vào **Quy trình** để xem 5 mẫu có sẵn, sửa cho đúng công ty hoặc thêm mẫu mới. Bấm **Tạo việc từ mẫu này** khi cần làm ngay, ví dụ nhân viên nghỉ việc.

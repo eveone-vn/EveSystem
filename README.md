@@ -20,6 +20,7 @@ Container `khoi-tao` chỉ chạy lúc cài hoặc cập nhật rồi tự thoá
 
 - [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md): từng chức năng, việc nên làm khi hệ thống còn trống.
 - [Cài đặt, vận hành](docs/cai-dat-van-hanh.md): cài đặt chi tiết, backup, khôi phục, cập nhật, rollback, xử lý lỗi.
+- [Tài khoản Domain Controller](docs/tai-khoan-dc.md): bản nháp cho v0.1.3, gợi ý tài khoản kiểm tra Active Directory quyền vừa đủ.
 
 ## Cài đặt
 
