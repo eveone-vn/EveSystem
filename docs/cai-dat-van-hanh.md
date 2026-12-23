@@ -6,6 +6,17 @@ Mọi lệnh chạy trên VM, trong thư mục EveSystem. Tài khoản không th
 
 Yêu cầu: Ubuntu Server 24.04, từ 2 core, 4 GB RAM, 20 GB đĩa trống, Docker Engine kèm Docker Compose, cổng 80, 443 còn trống.
 
+Đặt múi giờ Việt Nam cho VM trước khi cài. EveSystem tự tính theo giờ Việt Nam, bước này để nhật ký của Ubuntu khớp giờ với EveSystem:
+
+```bash
+sudo timedatectl set-timezone Asia/Ho_Chi_Minh
+timedatectl
+```
+
+Kết quả đúng: `Time zone: Asia/Ho_Chi_Minh (+07, +0700)`, `System clock synchronized: yes`.
+
+Sau đó cài EveSystem:
+
 ```bash
 scripts/tao-env.sh <IP của VM hoặc tên miền nội bộ>
 docker compose up -d --build --wait
