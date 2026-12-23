@@ -1,0 +1,18 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Nhập thiết bị từ Excel{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
+{% block heading %}Nhập thiết bị từ Excel{% endblock %}
+{% block content %}
+{% if not has_site %}<div class="note note-warning">{% icon "warning" %}<span>Chưa có địa điểm nào. <a href="{% url 'dia-diem-them' %}">Thêm địa điểm</a> trước để file Excel khớp tên.</span></div>{% endif %}
+<section class="card narrow">
+  <h2>1. Tải file mẫu</h2>
+  <p>File mẫu có sẵn các cột, danh sách loại thiết bị, tên địa điểm đang có.</p>
+  <div><a class="btn" href="{% url 'nhap-excel-mau' %}">{% icon "download" %}Tải file mẫu</a></div>
+</section>
+<form class="card narrow" method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  <h2>2. Chọn file đã điền</h2>
+  {% include "parts/form.html" %}
+  <p class="muted">Bước này chỉ xem trước, chưa thay đổi dữ liệu.</p>
+  <div><button class="btn btn-primary" type="submit">{% icon "upload" %}Xem trước</button></div>
+</form>
+{% endblock %}

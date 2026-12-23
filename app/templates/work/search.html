@@ -1,0 +1,17 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Tìm kiếm{% endblock %}
+{% block heading %}{% if text %}Kết quả cho “{{ text }}”{% else %}Tìm kiếm{% endif %}{% endblock %}
+{% block content %}
+{% if text %}
+<section class="card">
+  <div class="card-head"><h2>Việc: {{ task_count }}</h2>{% if task_count > 20 %}<a class="btn" href="{% url 'viec-danh-sach' %}?tim={{ text|urlencode }}">Xem tất cả</a>{% endif %}</div>
+  {% if tasks %}{% include "work/task_table.html" %}{% else %}<p>Không có việc nào khớp.</p>{% endif %}
+</section>
+<section class="card">
+  <div class="card-head"><h2>Thiết bị: {{ device_count }}</h2>{% if device_count > 10 %}<a class="btn" href="{% url 'thiet-bi' %}?tim={{ text|urlencode }}">Xem tất cả</a>{% endif %}</div>
+  {% if devices %}<ul class="rows">{% for device in devices %}
+    <li><span><a class="row-link" href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a><span class="muted block">{{ device.get_kind_display }}, {{ device.site.name }}{% if device.mgmt_ip %}, {{ device.mgmt_ip }}{% endif %}</span></span>{% if not device.is_active %}<span class="chip">Ngừng dùng</span>{% endif %}</li>
+  {% endfor %}</ul>{% else %}<p>Không có thiết bị nào khớp.</p>{% endif %}
+</section>
+{% else %}<section class="card"><p>Gõ tên thiết bị, việc đã làm hoặc địa chỉ IP vào ô tìm kiếm.</p></section>{% endif %}
+{% endblock %}

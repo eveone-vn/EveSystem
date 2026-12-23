@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập | EveSystem{% endblock %}
+{% block body %}
+<main class="center">
+  <form class="card login" method="post" action="{% url 'dang-nhap' %}" novalidate>{% csrf_token %}
+    <div class="logo">EveSystem</div>
+    <h1>Đăng nhập</h1>
+    {% include "parts/messages.html" %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% include "parts/form.html" %}
+    <button class="btn btn-primary btn-wide" type="submit">Tiếp tục</button>
+    <p class="muted">Chỉ mở được trong mạng nội bộ hoặc qua VPN.</p>
+  </form>
+</main>
+{% endblock %}

@@ -1,0 +1,81 @@
+from django import forms
+from django.contrib.auth.password_validation import validate_password
+
+
+class LoginForm(forms.Form):
+    username = forms.CharField(
+        label="Tên đăng nhập",
+        max_length=150,
+        error_messages={"required": "Nhập tên đăng nhập"},
+        widget=forms.TextInput(
+            attrs={"autocomplete": "username", "autocapitalize": "none", "spellcheck": "false"}
+        ),
+    )
+    password = forms.CharField(
+        label="Mật khẩu",
+        max_length=256,
+        strip=False,
+        error_messages={"required": "Nhập mật khẩu"},
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+
+class CodeForm(forms.Form):
+    code = forms.CharField(
+        label="Mã 6 số trong ứng dụng xác thực",
+        max_length=12,
+        error_messages={"required": "Nhập mã 6 số"},
+        widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "inputmode": "numeric"}),
+    )
+
+
+class BackupCodeForm(forms.Form):
+    code = forms.CharField(
+        label="Mã dự phòng",
+        max_length=20,
+        help_text="Mỗi mã chỉ dùng được một lần.",
+        error_messages={"required": "Nhập một mã dự phòng"},
+        widget=forms.TextInput(
+            attrs={"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}
+        ),
+    )
+
+
+class ChangePasswordForm(forms.Form):
+    old = forms.CharField(
+        label="Mật khẩu hiện tại",
+        max_length=256,
+        strip=False,
+        error_messages={"required": "Nhập mật khẩu hiện tại"},
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+    new = forms.CharField(
+        label="Mật khẩu mới",
+        max_length=256,
+        strip=False,
+        help_text="Từ 12 ký tự. Một câu dài dễ nhớ tốt hơn một từ phức tạp.",
+        error_messages={"required": "Nhập mật khẩu mới"},
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+    again = forms.CharField(
+        label="Nhập lại mật khẩu mới",
+        max_length=256,
+        strip=False,
+        error_messages={"required": "Nhập lại mật khẩu mới"},
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_new(self):
+        value = self.cleaned_data["new"]
+        validate_password(value, self.user)
+        return value
+
+    def clean(self):
+        data = super().clean()
+        if data.get("new") and data.get("again") and data["new"] != data["again"]:
+            self.add_error("again", "Hai lần nhập mật khẩu mới chưa giống nhau")
+        return data

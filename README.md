@@ -1,0 +1,64 @@
+# EveSystem
+
+Ứng dụng web hỗ trợ System Admin: kế hoạch bảo trì, sổ việc, thiết bị, báo cáo. Chạy trong mạng nội bộ, không mở ra Internet.
+
+Phiên bản đã nghiệm thu: v0.1 (tag `v0.1.0`). Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md).
+
+## Thành phần
+
+| Container | Nhiệm vụ |
+| --- | --- |
+| caddy | Nhận HTTPS cổng 443, chỉ cho máy có IP riêng (LAN, VPN) |
+| web | Ứng dụng Django |
+| worker | Bộ chạy nền, cứ 10 phút tìm việc tới hạn, tự chạy bù sau khi tắt máy |
+| postgres | Cơ sở dữ liệu |
+| backup | Backup có mã hoá lúc 02:00 hằng ngày, lỡ giờ thì chạy bù |
+
+Container `khoi-tao` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
+
+## Tài liệu
+
+- [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md): từng chức năng, việc nên làm khi hệ thống còn trống.
+- [Cài đặt, vận hành](docs/cai-dat-van-hanh.md): cài đặt chi tiết, backup, khôi phục, cập nhật, rollback, xử lý lỗi.
+
+## Cài đặt
+
+Yêu cầu: Ubuntu Server 24.04, Docker Engine kèm Docker Compose.
+
+```bash
+scripts/tao-env.sh <tên miền nội bộ hoặc IP của VM>
+docker compose up -d --build --wait
+docker compose run --rm backup khoi-tao
+docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
+```
+
+- Lệnh 1 tạo file `.env` chứa mật khẩu ngẫu nhiên. File này chỉ nằm trên VM, không đưa lên GitHub.
+- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 5 container phải là `Up`.
+- Lệnh 3 tạo kho backup, chỉ chạy một lần.
+- Lệnh 4 tạo tài khoản quản trị, hỏi mật khẩu từ 12 ký tự. Lần đăng nhập đầu tiên sẽ hướng dẫn cài MFA rồi hiện 8 mã dự phòng.
+
+> **Cảnh báo:** chép dòng `RESTIC_PASSWORD` trong `.env` cất ở nơi khác VM. Mất mật khẩu này thì không khôi phục được backup.
+
+Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏng VM. Đổi sang ổ đĩa khác trước khi nhập dữ liệu thật, cách làm nằm trong [Cài đặt, vận hành](docs/cai-dat-van-hanh.md#đưa-kho-backup-ra-khỏi-vm).
+
+## Bảo mật đăng nhập
+
+- Mật khẩu băm bằng Argon2, bắt buộc MFA, mã dự phòng chỉ lưu dạng băm.
+- Sai mật khẩu hoặc mã MFA 5 lần từ cùng một máy thì khoá 15 phút.
+- Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập. Đổi mật khẩu thì các máy khác bị đăng xuất.
+- Nhật ký kiểm toán chỉ thêm được. Cơ sở dữ liệu chặn cả sửa lẫn xoá.
+- Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`.
+
+## Phát triển
+
+- Kiểm tra code: `scripts/kiem-tra.sh`
+- Dựng thử cả hệ thống bằng dữ liệu tạm: `scripts/chay-thu.sh`
+- Quét lỗ hổng trong image: `scripts/quet-image.sh`
+- Đổi phiên bản thư viện: sửa `app/requirements.in` rồi chạy `scripts/khoa-thu-vien.sh`
+
+GitHub tự chạy ba lệnh đầu mỗi lần đưa code lên. Mỗi chức năng làm trên nhánh `feature/...`, gộp vào `v0.1`. Nhánh `main` chỉ nhận code sau khi QA, Security đều đạt.
+
+## Thành phần bên thứ ba đặt sẵn
+
+- HTMX 2.0.11, giấy phép 0BSD
+- Phông Be Vietnam Pro, giấy phép SIL OFL 1.1. Bản đầy đủ dùng cho PDF nằm ở `app/reports/fonts`

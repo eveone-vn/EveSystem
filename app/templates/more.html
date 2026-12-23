@@ -1,0 +1,15 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Thêm{% endblock %}
+{% block heading %}Thêm{% endblock %}
+{% block content %}
+<nav class="card links" aria-label="Trang khác">
+  <a class="btn" href="{% url 'thiet-bi' %}">{% icon "device" %}Thiết bị</a>
+  <a class="btn" href="{% url 'dia-diem' %}">{% icon "place" %}Địa điểm</a>
+  <a class="btn" href="{% url 'ke-hoach' %}">{% icon "maintenance" %}Kế hoạch</a>
+  <a class="btn" href="{% url 'quy-trinh' %}">{% icon "sop" %}Quy trình</a>
+  <a class="btn" href="{% url 'het-han' %}">{% icon "expiry" %}Ngày hết hạn</a>
+  <a class="btn" href="{% url 'bao-cao' %}">{% icon "report" %}Báo cáo</a>
+  <a class="btn" href="{% url 'cai-dat' %}">{% icon "settings" %}Cài đặt</a>
+  <form method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button class="btn" type="submit">{% icon "logout" %}Đăng xuất</button></form>
+</nav>
+{% endblock %}

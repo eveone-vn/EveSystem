@@ -1,0 +1,4 @@
+{% load eve %}{% for error in form.non_field_errors %}
+<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>
+{% endfor %}
+{% for field in form %}{% include "parts/field.html" %}{% endfor %}

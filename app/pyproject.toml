@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+# F, E, W: lỗi cơ bản. I: thứ tự import. B: lỗi hay gặp. S: bảo mật. DJ: Django.
+select = ["F", "E", "W", "I", "B", "S", "DJ", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"core/templatetags/eve.py" = ["E501"]
+"**/tests/*" = ["S105", "S106", "S107"]

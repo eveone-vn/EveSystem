@@ -1,0 +1,11 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if plan %}Sửa {{ name }}{% else %}Thêm kế hoạch{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ke-hoach' %}">Kế hoạch</a>{% endblock %}
+{% block heading %}{% if plan %}{{ name }}{% else %}Thêm kế hoạch{% endif %}{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  <p class="muted">Ô có dấu * là bắt buộc.{% if plan %} Thay đổi chỉ áp dụng cho các lần sau, việc đã tạo giữ nguyên.{% endif %}</p>
+  <div class="grid">{% include "parts/form.html" with mark_required=True %}</div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu kế hoạch</button><a class="btn" href="{% url 'ke-hoach' %}">Huỷ</a></div>
+</form>
+{% endblock %}

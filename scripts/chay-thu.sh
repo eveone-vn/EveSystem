@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# Dựng cả hệ thống với dữ liệu tạm rồi kiểm tra từ ngoài vào. Xong thì xoá sạch.
+# Dùng cổng 80, 443 của 127.0.0.1 nên không chạy trên VM đang có EveSystem thật.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+WORK="$(mktemp -d)"
+FILES=(-f compose.yaml)
+[[ -n "${EVE_COMPOSE_EXTRA:-}" ]] && FILES+=(-f "$EVE_COMPOSE_EXTRA")
+PROJECT=evesystem-thu ENV="$WORK/env" IP=127.0.0.1
+dc() { docker compose -p "$PROJECT" --env-file "$ENV" "${FILES[@]}" "$@"; }
+finish() {
+  local code=$?
+  (( code )) && { dc ps -a; dc logs --tail 40; }
+  for PROJECT in evesystem-thu evesystem-thu-moi evesystem-thu-thu-khoi-phuc; do
+    dc down -v --timeout 5 > /dev/null 2>&1 &
+  done
+  wait
+  rm -rf "$WORK"
+  exit "$code"
+}
+trap finish EXIT
+
+ok() { echo "ĐẠT  $1 (${SECONDS}s)"; }
+fail() { echo "KHÔNG ĐẠT  $1" >&2; exit 1; }
+sql() { dc exec -T -e PGPASSWORD="$2" postgres psql -h 127.0.0.1 -U "$1" -d evesystem -v ON_ERROR_STOP=1 -qtAc "$3"; }
+page() { curl -sk --noproxy '*' --max-time 10 --resolve "eve.internal:443:$IP" --resolve "eve.internal:80:$IP" "$@"; }
+
+new_env() { # $1: thư mục kho backup, $2: mật khẩu của kho
+  {
+    echo "EVE_HOST=eve.internal"; echo "EVE_BIND_IP=$IP"; echo "EVE_BACKUP_DIR=$1"
+    echo "EVE_UID=$(id -u)"; echo "EVE_GID=$(id -g)"; echo "RESTIC_PASSWORD=$2"
+    for name in DJANGO_SECRET_KEY DB_SUPERUSER_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD DB_BACKUP_PASSWORD; do
+      echo "$name=$(openssl rand -hex 32)"
+    done
+  } > "$ENV"
+  # shellcheck disable=SC1090
+  source "$ENV"
+}
+new_env "$WORK/kho" "$(openssl rand -hex 32)"
+mkdir "$WORK/kho"
+
+dc up -d --build --wait --wait-timeout 180 --quiet-pull
+ok "các container khởi động"
+
+LOGIN=https://eve.internal/dang-nhap
+page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "trang đăng nhập"
+[[ "$(page -o /dev/null -w '%{http_code}' https://eve.internal/)" == 302 ]] || fail "trang chủ phải đòi đăng nhập"
+ok "trang đăng nhập qua HTTPS, chưa đăng nhập thì không xem được trang chủ"
+worker_ok() { [[ "$(sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM core_jobrun WHERE name = 'bo-chay-nen' AND last_success_at > now() - interval '15 minutes'")" == 1 ]]; }
+for _ in $(seq 20); do worker_ok && break; sleep 1; done
+worker_ok || fail "bộ chạy nền"
+ok "bộ chạy nền"
+password="$(openssl rand -hex 16)"
+printf '%s\n%s\n' "$password" "$password" | dc exec -T web python manage.py tao_tai_khoan trung 2> /dev/null | grep "Đã tạo" > /dev/null || fail "tạo tài khoản"
+ok "tạo tài khoản bằng lệnh trên VM"
+css="$(page "$LOGIN" | grep -o '/static/css/[^"]*')"
+[[ "$(page -o /dev/null -w '%{http_code}' "https://eve.internal$css")" == 200 ]] || fail "file giao diện"
+ok "file giao diện"
+[[ "$(page -o /dev/null -w '%{http_code}' http://eve.internal/)" == 308 ]] || fail "chuyển HTTP sang HTTPS"
+ok "HTTP tự chuyển sang HTTPS"
+[[ "$(page -o /dev/null -w '%{http_code}' https://eve.internal/healthz)" == 404 ]] || fail "chặn healthz"
+ok "địa chỉ kiểm tra nội bộ bị chặn từ ngoài"
+for scheme in http https; do
+  if page -o /dev/null -H "Host: la.example" "$scheme://eve.internal/"; then fail "trả lời cho tên máy lạ qua $scheme"; fi
+done
+ok "gọi bằng tên máy lạ thì bị ngắt"
+[[ "$(docker ps --filter label=com.docker.compose.project=evesystem-thu --format '{{.Names}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1)" == evesystem-thu-caddy-1 ]] || fail "có container khác mở cổng"
+ok "chỉ caddy mở cổng"
+
+sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM core_jobrun" > /dev/null
+if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "eve_app tạo được bảng"; fi
+for change in "UPDATE audit_auditevent SET summary = ''" "DELETE FROM audit_auditevent" "TRUNCATE audit_auditevent"; do
+  if sql eve_app "$DB_APP_PASSWORD" "$change" 2> /dev/null; then fail "eve_app sửa được nhật ký kiểm toán"; fi
+  if sql eve_owner "$DB_OWNER_PASSWORD" "$change" 2> /dev/null; then fail "trigger không chặn sửa nhật ký kiểm toán"; fi
+done
+[[ "$(sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM audit_auditevent WHERE action = 'create'")" == 1 ]] || fail "nhật ký kiểm toán thiếu dòng tạo tài khoản"
+if sql eve_backup "$DB_BACKUP_PASSWORD" "DELETE FROM core_jobrun" 2> /dev/null; then fail "eve_backup xoá được dữ liệu"; fi
+if sql eve_backup "$DB_BACKUP_PASSWORD" "SELECT 1 FROM pg_authid" 2> /dev/null; then fail "eve_backup đọc được mật khẩu băm của cơ sở dữ liệu"; fi
+ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán không sửa được"
+
+if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy khi chưa có kho"; fi
+dc exec -T backup eve-backup khoi-tao > /dev/null
+shell() { dc exec -T web python manage.py shell -v 0 -c "$1"; }
+shell "
+from io import BytesIO
+from PIL import Image
+from accounts.models import User
+from inventory.models import Device, Site
+from work import photos
+from work.models import Task
+site = Site.objects.create(name='Trụ sở')
+fw = Device.objects.create(name='FW-THU', kind='firewall', site=site)
+task = Task.objects.create(title='Việc có ảnh', kind='check', device=fw, site=site, assignee=User.objects.get())
+out = BytesIO(); Image.new('RGB', (900, 600), 'red').save(out, 'JPEG'); out.size = out.tell(); out.seek(0)
+photos.store(task, photos.clean_all([out]))
+task.close()"
+dc exec -T backup eve-backup chay
+dc exec -T backup bash -c 'restic --no-cache dump --tag du-lieu latest evesystem.dump | pg_restore --list | grep -q core_jobrun' || fail "đọc lại bản backup"
+[[ -z "$(grep -rl core_jobrun "$WORK/kho" || true)" ]] || fail "bản backup chưa mã hoá"
+ok "backup có mã hoá, đọc lại được"
+
+state() { shell "from core.backup import status; print(status().label)"; }
+[[ "$(state)" == "Thành công" ]] || fail "trang web đọc trạng thái backup"
+sleep 1; shell "from core.backup import request_backup; request_backup()"
+for _ in $(seq 40); do sleep 0.5; [[ "$(dc logs backup)" == *"theo yêu cầu"*"Backup xong"* ]] && break; done
+[[ "$(state)" == "Thành công" && "$(dc logs backup)" == *"theo yêu cầu"*"Backup xong"* ]] || fail "nút Backup ngay"
+ok "trang web xem được trạng thái, yêu cầu được backup"
+kept="$(dc exec -T backup eve-backup truoc-cap-nhat | grep -oE '[0-9a-f]{8}$')" || fail "giữ dữ liệu trước khi cập nhật"
+for _ in 1 2; do dc exec -T backup eve-backup chay > /dev/null; done
+list="$(dc exec -T backup eve-backup danh-sach)"
+[[ "$list" == *"$kept"*"trước khi cập nhật"* ]] || fail "bản giữ trước khi cập nhật bị lượt backup sau xoá"
+# restic luôn giữ thêm bản cũ nhất khi chưa đủ số bản.
+(( $(grep -vc "trước khi" <<< "$list") <= 2 )) || fail "dọn bớt bản backup trong ngày"
+ok "bản giữ trước khi cập nhật còn nguyên sau 2 lượt backup trong ngày"
+
+restore() { EVE_PROJECT="$PROJECT" EVE_ENV_FILE="$ENV" scripts/khoi-phuc.sh "$@"; }
+names() { shell "from inventory.models import Site; print(*Site.objects.values_list('name', flat=True))"; }
+photo_sum() { dc exec -T web sh -c 'cat $(find /srv/media -name "*.jpg") | sha256sum'; }
+before="$(photo_sum)"
+[[ "$(dc exec -T web sh -c 'find /srv/media -name "*.jpg" | wc -l')" == 1 ]] || fail "chưa có ảnh để thử"
+
+# Như trên VM mới: ổ dữ liệu trống, mật khẩu cơ sở dữ liệu mới, chỉ còn bản sao kho backup với mật khẩu của kho.
+new_machine() {
+  PROJECT=evesystem-thu-moi ENV="$WORK/env-moi" IP=127.0.0.2
+  new_env "$WORK/kho-moi" "$RESTIC_PASSWORD"
+  restore --dong-y > "$WORK/moi.log" 2>&1 || { cat "$WORK/moi.log"; fail "khôi phục trên máy mới"; }
+  [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu trên máy mới"
+  page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "trang đăng nhập trên máy mới"
+  ok "khôi phục trên máy mới chỉ với kho backup"
+}
+cp -R "$WORK/kho" "$WORK/kho-moi"
+(trap - EXIT; new_machine) & new_pid=$!
+
+shell "from inventory.models import Site; Site.objects.create(name='Sau backup')"
+restore --thu | grep "ĐẠT:" > /dev/null || fail "thử khôi phục"
+[[ "$(names)" == "Sau backup Trụ sở" ]] || fail "thử khôi phục làm đổi dữ liệu đang dùng"
+[[ -z "$(docker volume ls -q --filter name=thu-khoi-phuc)" ]] || fail "thử khôi phục chưa dọn chỗ tạm"
+ok "thử khôi phục không đụng dữ liệu đang dùng"
+
+dc exec -T web sh -c 'rm -r /srv/media/anh'
+if restore --dong-y ffffffff > /dev/null 2>&1; then fail "nhận mã bản backup không có"; fi
+restore --dong-y > "$WORK/khoi-phuc.log" 2>&1 || { cat "$WORK/khoi-phuc.log"; fail "khôi phục"; }
+[[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu sau khi khôi phục"
+[[ "$(dc exec -T backup eve-backup danh-sach)" == *"trước khi khôi phục"* ]] || fail "giữ lại dữ liệu trước khi khôi phục"
+if sql eve_app "$DB_APP_PASSWORD" "UPDATE audit_auditevent SET summary = ''" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
+if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
+ok "khôi phục đủ dữ liệu, ảnh, giữ đúng quyền"
+wait "$new_pid" || exit 1
+
+
+dc restart --timeout 20 > /dev/null 2>&1
+for _ in $(seq 40); do page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null && break; sleep 1; done
+page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "khởi động lại"
+ok "chạy lại bình thường sau khi khởi động lại"

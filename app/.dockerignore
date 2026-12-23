@@ -1,0 +1,6 @@
+**/__pycache__
+**/*.pyc
+staticfiles
+media
+.ruff_cache
+.env*

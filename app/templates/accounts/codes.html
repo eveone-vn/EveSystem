@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load eve %}
+{% block title %}Mã dự phòng | EveSystem{% endblock %}
+{% block body %}
+<main class="center">
+  <section class="card login">
+    <div class="logo">EveSystem</div>
+    <h1>8 mã dự phòng</h1>
+    <div class="note note-warning">{% icon "warning" %}<span>Mã chỉ hiện một lần. Cất vào nơi an toàn trước khi rời trang này.</span></div>
+    <p>Khi mất điện thoại, dùng một mã bên dưới thay cho mã 6 số. Mỗi mã dùng được một lần.</p>
+    <ul class="codes" id="codes">{% for code in codes %}<li>{{ code }}</li>{% endfor %}</ul>
+    <button class="btn btn-wide" type="button" data-copy="codes">Sao chép 8 mã</button>
+    <a class="btn btn-primary btn-wide" href="{{ next }}">Đã cất mã, tiếp tục</a>
+  </section>
+</main>
+{% endblock %}

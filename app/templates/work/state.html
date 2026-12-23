@@ -1,0 +1,1 @@
+{% if task.state == "da-huy" %}<span class="chip">Đã huỷ</span>{% elif task.state == "da-chot" %}<span class="chip chip-ok">Đã chốt</span>{% elif task.state == "qua-han" %}<span class="chip chip-danger">Quá hạn</span>{% elif task.state == "dang-lam" %}<span class="chip chip-primary">Đang làm</span>{% else %}<span class="chip">Chưa làm</span>{% endif %}

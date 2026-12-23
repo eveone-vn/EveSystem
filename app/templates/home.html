@@ -1,0 +1,37 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Hôm nay{% endblock %}
+{% block heading %}Hôm nay, {{ today|date:"l d/m/Y" }}{% endblock %}
+{% block content %}
+{% if not worker %}<div class="note note-warning">{% icon "warning" %}<span>Bộ chạy nền chưa sẵn sàng nên việc định kỳ có thể chưa xuất hiện. Vừa bật máy thì chờ khoảng 1 phút rồi tải lại trang.</span></div>{% endif %}
+{% if login_alert %}<div class="note note-warning" role="status">{% icon "warning" %}<span>Từ lần đăng nhập trước có {{ login_alert.failed }} lần đăng nhập sai{% if login_alert.locked %}, {{ login_alert.locked }} lần tạm khoá{% endif %}. Nếu không phải do mình gõ nhầm thì đổi mật khẩu. <a href="{% url 'cai-dat' %}?hanh-dong={% if login_alert.locked %}locked{% else %}login_failed{% endif %}#nhat-ky">Xem từ địa chỉ nào</a></span></div>{% endif %}
+<div class="columns">
+<div class="stack">
+  {% if late_count %}<section class="card">
+    <h2>Quá hạn: {{ late_count }} việc</h2>
+    <ul class="rows today">{% for task in late %}{% include "home_task.html" %}{% endfor %}</ul>
+    {% if late_count > late|length %}<a class="btn btn-link" href="{% url 'viec-danh-sach' %}?trang-thai=qua-han">Xem tất cả {{ late_count }} việc quá hạn</a>{% endif %}
+  </section>{% endif %}
+  <section class="card">
+    <div class="card-head"><h2>Hôm nay: {{ due|length }} việc</h2>{% if done_count %}<span class="muted">Đã xong {{ done_count }} việc</span>{% endif %}</div>
+    {% if due %}<ul class="rows today">{% for task in due %}{% include "home_task.html" %}{% endfor %}</ul>
+    {% else %}<p>{% if late_count %}Không có việc nào tới hạn hôm nay. Làm việc quá hạn trước.{% else %}Không còn việc nào tới hạn hôm nay.{% endif %}</p>{% endif %}
+  </section>
+</div>
+<div class="stack">
+<section class="card">
+  <h2>Sắp hết hạn: {{ coming_count }} mục</h2>
+  {% if coming %}<ul class="rows today">{% for item in coming %}{% include "home_expiry.html" %}{% endfor %}</ul>
+  {% if coming_count > coming|length %}<a class="btn btn-link" href="{% url 'het-han' %}?thoi-gian=60-ngay">Xem đủ {{ coming_count }} mục sắp hết hạn</a>{% endif %}
+  {% else %}<p>Không có mục nào hết hạn trong 60 ngày tới.</p>{% endif %}
+  {% if past %}<h3>Đã quá hạn: {{ past_count }} mục</h3>
+  <ul class="rows today">{% for item in past %}{% include "home_expiry.html" %}{% endfor %}</ul>
+  {% if past_count > past|length %}<a class="btn btn-link" href="{% url 'het-han' %}?thoi-gian=qua-han">Xem đủ {{ past_count }} mục đã quá hạn</a>{% endif %}{% endif %}
+  <a class="btn btn-link" href="{% url 'het-han' %}">Xem tất cả ngày hết hạn</a>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Backup EveSystem</h2><span class="chip {{ backup.level }}">{{ backup.label }}</span></div>
+  {% include "backup_text.html" %}
+</section>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Địa điểm{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
+{% block heading %}Địa điểm{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'dia-diem-them' %}">{% icon "plus" %}Thêm địa điểm</a>{% endblock %}
+{% block content %}
+<section class="card">
+  {% if sites %}
+  <table class="table">
+    <thead><tr><th scope="col">Địa điểm</th><th scope="col">Địa chỉ</th><th scope="col">Đang dùng</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>
+    {% for site in sites %}
+      <tr>
+        <td class="first"><a href="{% url 'thiet-bi' %}?dia-diem={{ site.pk }}"><strong>{{ site.name }}</strong></a>{% if site.note %}<span class="muted block">{{ site.note }}</span>{% endif %}</td>
+        <td data-label="Địa chỉ">{{ site.address|default:"Chưa ghi" }}</td>
+        <td data-label="Đang dùng">{{ site.active }} thiết bị</td>
+        <td class="action"><div class="buttons"><a class="btn" href="{% url 'dia-diem-sua' site.pk %}" aria-label="Sửa {{ site.name }}">Sửa</a>
+          {% if not site.total %}<form method="post" action="{% url 'dia-diem-xoa' site.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Xoá {{ site.name }}">Xoá</button></form>{% endif %}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">Địa điểm còn thiết bị, kể cả thiết bị đã ngừng dùng, hoặc còn việc đã ghi thì không xoá được.</p>
+  {% else %}<p>Chưa có địa điểm nào. Thêm trụ sở, chi nhánh, kho để gắn thiết bị vào.</p>{% endif %}
+</section>
+{% endblock %}

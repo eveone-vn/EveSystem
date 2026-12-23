@@ -1,0 +1,3 @@
+<li class="step-row"><textarea name="buoc" rows="1" aria-label="Nội dung bước" maxlength="{{ max_length }}">{{ step.text }}</textarea>
+  <select name="bat-buoc" aria-label="Mức độ"><option value="1"{% if step.required %} selected{% endif %}>Bắt buộc</option><option value="0"{% if not step.required %} selected{% endif %}>Không bắt buộc</option></select>
+  <span class="buttons"><button class="btn" type="button" data-step="len" aria-label="Đưa bước lên">Lên</button><button class="btn" type="button" data-step="xuong" aria-label="Đưa bước xuống">Xuống</button><button class="btn" type="button" data-step="xoa" aria-label="Xoá bước">Xoá</button></span></li>

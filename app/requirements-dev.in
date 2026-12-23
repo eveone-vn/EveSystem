@@ -1,0 +1,4 @@
+# Công cụ kiểm tra, không có trong bản chạy thật.
+-c requirements.txt
+ruff==0.17.8
+pip-audit==2.10.1

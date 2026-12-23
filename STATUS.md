@@ -2,8 +2,8 @@
 
 Cập nhật: 23/12/2026
 
-- Phiên bản đang làm: v0.1
-- Giai đoạn hiện tại: Chờ anh Trung duyệt kế hoạch kỹ thuật
+- Phiên bản đã nghiệm thu: v0.1, tag `v0.1.0`
+- Giai đoạn hiện tại: anh Trung đã dùng thử, nghiệm thu v0.1 ngày 23/12/2026, đã gộp vào `main`
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -14,20 +14,70 @@ Cập nhật: 23/12/2026
 - Anh Trung đã chốt [Yêu cầu EveSystem v0.1](https://claude.ai/artifact/8zm8EJ8zZi71Sa4cADQHEs).
 - Developer đã xong [Kế hoạch kỹ thuật v0.1](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP).
 - Developer đã xong [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv).
+- Anh Trung đã duyệt màn hình, công nghệ, nơi lưu backup, nhánh GitHub.
+- Phần 1 trên 8 phần code: khung ứng dụng, Docker Compose, backup có mã hoá, kiểm tra tự động trên GitHub.
+- Phần 2 trên 8: đăng nhập có MFA, mã dự phòng, tạm khoá, đổi mật khẩu, nhật ký kiểm toán kèm tải Excel (F01, F12).
+- Phần 3 trên 8: địa điểm, thiết bị, bộ lọc, nhập Excel có xem trước (F02, F03, F04). Bộ lọc địa điểm cho báo cáo thuộc phần 7.
+- Phần 4 trên 8: sổ việc, ghi nhanh, ghi bổ sung, ảnh, tra cứu, lịch sử việc của thiết bị (F05, F09, F10).
+- Phần 5 trên 8: quy trình theo từng bản, 5 mẫu có sẵn, checklist trong việc, kế hoạch định kỳ tự tạo việc (F06, F07).
+- Phần 6 trên 8: ngày hết hạn, gia hạn, trang Hôm nay (F08).
+- Phần 7 trên 8: báo cáo tháng có lọc địa điểm, tải PDF, Excel (F11).
+- Phần 8 trên 8: khôi phục, thử khôi phục, trạng thái backup, chọn giao diện, tài liệu hướng dẫn (F13).
+- EveSystem đã chạy trên VM bằng bản đủ 8 phần, tự chạy lại sau khi khởi động lại VM, nhật ký ghi đúng IP khi VMware dùng NAT.
+- QA, Security đã kiểm thử bản a80968f, xem [Báo cáo kiểm thử EveSystem v0.1](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
+- Developer đã sửa 25 trên 26 mục, QA cùng Security đã kiểm tra lại từng mục, đều đạt.
+- VM đã cập nhật lên bản 950f303, kho backup nằm ở ổ đĩa khác, tự gắn lại sau khi khởi động VM.
+- Anh Trung đã đăng nhập lại bằng MFA ở bản mới, thử khôi phục ở bản mới đạt. Phần đối chiếu ảnh chưa thử được vì VM chưa có dữ liệu.
+- Bảng tiến độ có biểu đồ phần trăm, mỗi phiên bản là một tab, có mục tạm hoãn, không làm.
 
 ## Đang chờ anh Trung
 
-- Duyệt màn hình, công nghệ, nơi lưu backup, việc tạo nhánh main trên GitHub.
+- Không còn việc nào của v0.1.
 
 ## Bước tiếp theo
 
-1. Dựng khung dự án, Docker Compose, kiểm tra tự động.
-2. Hướng dẫn anh Trung kiểm tra VM từng bước.
+1. Làm v0.2 theo danh sách việc trên Bảng tiến độ, bắt đầu từ bước BA làm rõ yêu cầu.
 
 ## Cần theo dõi
 
-- Pillow 13.0.0 có CVE-2026-137940, chờ bản 13.1.0 để nâng cấp.
+- Pillow 13.0.0 có CVE-2026-137940 trong ImageMath, bản vá 13.1.0 chưa có trên PyPI (kiểm tra ngày 23/12/2026). EveSystem không dùng ImageMath, chỉ mở ảnh JPEG. Có 13.1.0 thì nâng cấp ngay, bỏ dòng bỏ qua trong `scripts/kiem-tra.sh`.
+- Caddy 2.11.9, restic 0.20.0 là bản mới nhất nhưng dựng bằng Go cũ hơn bản vá. Các lỗ hổng tạm chấp nhận nằm trong `.trivyignore.yaml`, hết hạn 31/03/2027. Có bản mới thì nâng cấp.
+- Phiên bản đã chốt thêm: Caddy 2.11.9, restic 0.20.0.
 
 ## Lỗi còn mở
 
-Chưa có. Dự án chưa có mã nguồn.
+| Mã | Mức | Lỗi | Kế hoạch |
+| --- | --- | --- | --- |
+| SEC-03 | Low | Nhánh trên GitHub chưa có khoá bảo vệ | Cần gói GitHub trả phí cho repository private. Tạm thời Claude chỉ đẩy lên `main` sau nghiệm thu |
+
+## Lỗi đã đóng
+
+Cách tái hiện, bằng chứng nằm trong [báo cáo kiểm thử](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-01 | High | Mục sắp hết hạn bị che khỏi trang Hôm nay khi có từ 10 mục quá hạn | Đạt 23/12/2026 |
+| QA-02 | Medium | Bản backup trước khi cập nhật bị lượt backup sau trong ngày xoá | Đạt 23/12/2026 |
+| QA-03 | Medium | Gia hạn mục có ngày 31/12/9999 bị lỗi 500 | Đạt 23/12/2026 |
+| QA-04 | Medium | Chữ Unicode tổ hợp không được chuẩn hoá khi tìm, nhập Excel, so trùng tên | Đạt 23/12/2026 |
+| QA-05 | Medium | Hết phiên khi đang sửa thì mất nội dung vừa gõ | Đạt 23/12/2026 |
+| QA-06 | Medium | Không có cách huỷ việc tạo nhầm | Đạt 23/12/2026 |
+| QA-07 | Medium | Chữ dài không có dấu cách làm trang tràn ngang | Đạt 23/12/2026 |
+| QA-08 | Medium | Chép chữ, tìm chữ trong file PDF bị mất dấu | Đạt 23/12/2026 |
+| QA-09 | Low | Kế hoạch chạy lại dù quy trình đã ngừng dùng, không báo | Đạt 23/12/2026 |
+| QA-10 | Low | Từ chối trang quản trị dạng `https://nas:5001`, thông báo sai | Đạt 23/12/2026 |
+| QA-11 | Low | File Excel hơn 10 MB hiện trang trắng | Đạt 23/12/2026 |
+| QA-12 | Low | Nhật ký ghi cũ, mới giống nhau khi sửa sau ký tự thứ 200 | Đạt 23/12/2026 |
+| QA-13 | Low | Biểu mẫu cũ hiện trang 403 tiếng Anh | Đạt 23/12/2026 |
+| QA-14 | Low | Thông báo thời gian chờ khi sai mã MFA không đúng | Đạt 23/12/2026 |
+| QA-15 | Low | Vài chỗ bấm thấp hơn 44 px | Đạt 23/12/2026 |
+| QA-16 | Low | Giờ kết thúc nhỏ hơn giờ bắt đầu được tính qua nửa đêm, không cảnh báo | Đạt 23/12/2026 |
+| QA-17 | Low | Bộ lọc chiếm hết màn hình đầu trên điện thoại | Đạt 23/12/2026 |
+| QA-18 | Low | Ghi bổ sung quá 32.767 ký tự bị Excel cắt, không báo | Đạt 23/12/2026 |
+| SEC-01 | Medium | Chưa quét lỗ hổng image, image còn công cụ thừa có lỗ hổng đã công bố | Đạt 23/12/2026 |
+| SEC-02 | Low | Phiên đăng nhập không có giới hạn tổng thời gian | Đạt 23/12/2026 |
+| SEC-04 | Low | `eve_backup` đọc được mật khẩu băm của cơ sở dữ liệu | Đạt 23/12/2026 |
+| SEC-05 | Low | Trình duyệt giữ ảnh tới 1 giờ sau khi đăng xuất | Đạt 23/12/2026 |
+| SEC-06 | Low | Thiếu tiêu đề Permissions-Policy | Đạt 23/12/2026 |
+| SEC-07 | Low | Tài khoản bị khoá chưa có cảnh báo chủ động | Đạt 23/12/2026 |
+| SEC-08 | Low | Khoá MFA lưu nguyên văn trong cơ sở dữ liệu | Đạt 23/12/2026 |

@@ -1,0 +1,7 @@
+{% load eve %}<fieldset class="choices">
+  <legend>Loại việc *</legend>
+  <div class="choice-grid">
+    {% for radio in form.kind %}<label class="choice">{{ radio.tag }}{% icon radio.data.value %}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+  </div>
+  {% for error in form.kind.errors %}<span class="field-error" id="id_kind_error">{% icon "warning" %}{{ error }}</span>{% endfor %}
+</fieldset>

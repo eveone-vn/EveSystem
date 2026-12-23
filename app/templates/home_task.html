@@ -1,0 +1,5 @@
+<li>
+  <span class="grow"><strong>{{ task.title }}</strong><span class="muted block">{% if task.device %}{{ task.device.name }}{% if task.site %}, {{ task.site.name }}{% endif %}{% elif task.site %}{{ task.site.name }}{% else %}{{ task.get_kind_display }}{% endif %}</span></span>
+  {% if task.late %}<span class="chip chip-danger">Trễ {{ task.late }} ngày</span>{% elif task.steps_done %}<span class="chip chip-primary">{{ task.steps_done }}/{{ task.steps_all }} bước</span>{% elif task.is_started %}<span class="chip chip-primary">Đang làm</span>{% else %}<span class="chip">Chưa làm</span>{% endif %}
+  <a class="btn" href="{{ task.get_absolute_url }}" aria-label="Làm việc này: {{ task.title }}">Làm việc này</a>
+</li>

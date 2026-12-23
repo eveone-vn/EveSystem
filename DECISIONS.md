@@ -22,3 +22,21 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Dùng AI đám mây, che thông tin nhạy cảm trước khi gửi | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Kiểm tra bảo mật chỉ quét lỗ hổng, kiểm tra cấu hình, không khai thác | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Chỉ bật khi làm ứng dụng, bật 24/24 khi chạy thử trên hệ thống thật | Anh Trung cung cấp trong thread lập kế hoạch |
+| 23/12/2026 | Màn hình v0.1 theo [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv) | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | Công nghệ: Django 5.2 LTS, HTMX, PostgreSQL 18, Docker Compose theo [Kế hoạch kỹ thuật v0.1](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP) | Anh Trung duyệt trên thẻ quyết định. Ít thành phần phải cập nhật, còn vá bảo mật tới 30/04/2028 |
+| 23/12/2026 | Backup lưu ở ổ đĩa khác của máy cá nhân, chuyển sang Synology khi chạy thử trên hệ thống thật | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | GitHub có nhánh main, v0.1, nhánh riêng cho từng chức năng | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | Tạm chấp nhận CVE-2026-137940 của Pillow 13.0.0 cho tới khi có bản 13.1.0 | Nằm trong kế hoạch kỹ thuật anh Trung đã duyệt. EveSystem không dùng ImageMath, chỉ mở ảnh JPEG |
+| 23/12/2026 | Sửa 25 trên 26 mục trong [báo cáo kiểm thử](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp) ngay ở v0.1. Mục SEC-03 (khoá nhánh GitHub) cần gói GitHub trả phí nên chưa làm | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | Phát hiện lỗi thì Claude chủ động sửa, không cần hỏi lại | Anh Trung yêu cầu trong thread lập kế hoạch |
+| 23/12/2026 | Nghiệm thu v0.1, gộp vào `main`, gắn tag `v0.1.0` | Anh Trung dùng thử trên VM đạt, yêu cầu gộp |
+
+## Lựa chọn kỹ thuật khi sửa lỗi v0.1
+
+Do Developer chọn để thực hiện quyết định sửa lỗi ở trên.
+
+| Ngày | Nội dung | Lý do |
+| --- | --- | --- |
+| 23/12/2026 | Thêm thư viện `cryptography` 51.0.1, giấy phép Apache-2.0 hoặc BSD-3-Clause | Mã hoá khoá MFA (SEC-08) bằng AES-GCM. Đây là thư viện mã hoá phổ biến nhất của Python, không tự viết phần mã hoá |
+| 23/12/2026 | Tự dựng image cho postgres, caddy từ bản chính thức | Bỏ chương trình `gosu` không dùng tới, lấy bản vá Alpine mới nhất (SEC-01) |
+| 23/12/2026 | Quét image bằng Trivy 0.76.2 trên GitHub | Biết sớm lỗ hổng của hệ điều hành trong image, pip-audit chỉ xem được thư viện Python |

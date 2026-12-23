@@ -1,0 +1,36 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Ngày hết hạn{% endblock %}
+{% block heading %}Ngày hết hạn{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'het-han-them' %}">{% icon "plus" %}Thêm mục</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field"><label for="loai">Loại</label>
+      <select id="loai" name="loai" data-autosubmit><option value="">Tất cả loại</option>{% for value, label in kinds %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="thoi-gian">Thời gian</label>
+      <select id="thoi-gian" name="thoi-gian" data-autosubmit><option value="">Tất cả</option>{% for value, label in periods %}<option value="{{ value }}"{% if value == period %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <noscript><button class="btn" type="submit">Lọc</button></noscript>
+    {% if filtering %}<a class="btn btn-link" href="{% url 'het-han' %}">Bỏ lọc</a>{% endif %}
+  </form>
+  {% if page.object_list %}
+  <table class="table">
+    <thead><tr><th scope="col">Mục</th><th scope="col">Loại</th><th scope="col">Địa điểm</th><th scope="col">Ngày hết hạn</th><th scope="col">Còn lại</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>
+    {% for item in page %}
+      <tr>
+        <td class="first"><a href="{{ item.edit_url }}"><strong>{{ item.name }}</strong></a></td>
+        <td data-label="Loại">{{ item.kind_name }}</td>
+        <td data-label="Địa điểm">{% if item.site %}{{ item.site.name }}{% else %}Toàn công ty{% endif %}</td>
+        <td class="nowrap" data-label="Ngày hết hạn">{{ item.day|date:"d/m/Y" }}</td>
+        <td>{% if item.active %}<span class="chip {{ item.level }}">{{ item.text }}</span>{% else %}<span class="chip">Ngừng theo dõi</span>{% endif %}</td>
+        <td class="action nowrap">{% if item.active %}<a class="btn" href="{{ item.renew_url }}" aria-label="Gia hạn {{ item.name }}">Gia hạn</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% include "parts/pager.html" with unit="mục" %}
+  {% elif filtering %}<p>Không có mục nào khớp. Thử bỏ bớt bộ lọc.</p>
+  {% else %}<p>Chưa có mục nào. Thêm bản quyền, chứng chỉ SSL, tên miền, hợp đồng để được nhắc trước khi hết hạn.</p>{% endif %}
+  <p class="muted">Nhắc trên trang Hôm nay trước 60, 30, 7 ngày. Ngày bảo hành lấy từ trang thiết bị.</p>
+</section>
+{% endblock %}

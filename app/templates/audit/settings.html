@@ -1,0 +1,71 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Cài đặt{% endblock %}
+{% block heading %}Cài đặt{% endblock %}
+{% block content %}
+<div class="settings">
+<section class="card">
+  <div class="card-head"><h2>Backup</h2><span class="chip {{ backup.level }}">{{ backup.label }}</span></div>
+  {% include "backup_text.html" %}
+  <p>{% if backup.size %}Kho backup đang dùng {{ backup.size|filesizeformat }}. {% endif %}{% if trial %}Lần thử khôi phục gần nhất: {{ trial.at|date:"d/m/Y" }}.{% else %}Chưa thử khôi phục lần nào, nên thử mỗi quý một lần.{% endif %}</p>
+  <form method="post" action="{% url 'backup-ngay' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "upload" %}Backup ngay</button></form>
+  <details class="more"><summary>Xem cách khôi phục</summary>
+    <p>Làm trên VM, trong thư mục EveSystem.</p>
+    <p>Thử khôi phục, không đụng dữ liệu đang dùng:</p><code class="command">sudo scripts/khoi-phuc.sh --thu</code>
+    <p>Khôi phục thật bản mới nhất, dữ liệu ghi sau bản đó sẽ mất:</p><code class="command">sudo scripts/khoi-phuc.sh</code>
+  </details>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Bảo mật đăng nhập</h2><span class="chip chip-ok">MFA đang bật</span></div>
+  <p>Tài khoản <strong>{{ request.user.username }}</strong>. Còn {{ codes_left }} mã dự phòng chưa dùng. Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập.</p>
+  <div class="buttons">
+    <a class="btn" href="{% url 'doi-mat-khau' %}">Đổi mật khẩu</a>
+    <a class="btn" href="{% url 'ma-du-phong' %}">Tạo lại mã dự phòng</a>
+  </div>
+</section>
+<section class="card">
+  <h2>Giao diện</h2>
+  <form class="stack" method="post" action="{% url 'giao-dien' %}">{% csrf_token %}
+    <div class="field"><label for="nen">Nền</label><select id="nen" name="nen">{% for value, label in backgrounds %}<option value="{{ value }}"{% if value == look.nen %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="chu">Cỡ chữ</label><select id="chu" name="chu">{% for value, label in sizes %}<option value="{{ value }}"{% if value == look.chu %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn" type="submit">Lưu giao diện</button>
+    <p class="muted">Chỉ áp dụng cho trình duyệt đang dùng.</p>
+  </form>
+</section>
+</div>
+<section class="card" id="nhat-ky">
+  <div class="card-head"><h2>Nhật ký kiểm toán</h2>
+    <form method="post" action="{% url 'xuat-nhat-ky' %}">{% csrf_token %}<input type="hidden" name="hanh-dong" value="{{ action }}">
+      <button class="btn" type="submit">{% icon "download" %}Tải Excel</button></form>
+  </div>
+  <form class="filters" method="get" action="#nhat-ky">
+    <div class="field"><label for="hanh-dong">Hành động</label>
+      <select id="hanh-dong" name="hanh-dong" data-autosubmit><option value="">Tất cả</option>{% for value, label in actions %}<option value="{{ value }}"{% if value == action %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <noscript><button class="btn" type="submit">Lọc</button></noscript>
+  </form>
+  {% if page.object_list %}
+  <table class="table">
+    <thead><tr><th scope="col">Thời gian</th><th scope="col">Hành động</th><th scope="col">Nội dung</th><th scope="col">Người làm</th><th scope="col">Từ địa chỉ</th></tr></thead>
+    <tbody>
+    {% for event in page %}
+      <tr>
+        <td data-label="Thời gian" class="nowrap">{{ event.at|date:"d/m/Y H:i" }}</td>
+        <td data-label="Hành động"><strong>{{ event.get_action_display }}</strong></td>
+        <td data-label="Nội dung">{{ event.summary }}{% if event.changes %}
+          <details><summary>Xem thay đổi</summary><dl>{% for name, pair in event.changes.items %}<dt>{{ name|capfirst }}</dt><dd>{{ pair.0|default:"(trống)" }} → {{ pair.1|default:"(trống)" }}</dd>{% endfor %}</dl></details>{% endif %}</td>
+        <td data-label="Người làm">{{ event.actor_name }}</td>
+        <td data-label="Từ địa chỉ" class="nowrap">{{ event.ip|default:"Trên VM" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="pager">
+    <span class="muted">Trang {{ page.number }} trên {{ page.paginator.num_pages }}, tổng {{ page.paginator.count }} dòng</span>
+    <div class="buttons">
+      {% if page.has_previous %}<a class="btn" href="?hanh-dong={{ action }}&amp;trang={{ page.previous_page_number }}#nhat-ky">Mới hơn</a>{% endif %}
+      {% if page.has_next %}<a class="btn" href="?hanh-dong={{ action }}&amp;trang={{ page.next_page_number }}#nhat-ky">Cũ hơn</a>{% endif %}
+    </div>
+  </div>
+  {% else %}<p>Chưa có dòng nào khớp bộ lọc.</p>{% endif %}
+  <p class="muted">Nhật ký này không sửa, không xoá được.</p>
+</section>
+{% endblock %}

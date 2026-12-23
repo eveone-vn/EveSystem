@@ -1,0 +1,14 @@
+{% load eve %}<section class="card" id="anh">
+  <h2>Ảnh đính kèm</h2>
+  {% if photos %}<ul class="photos">
+    {% for photo in photos %}<li>
+      <a href="{% url 'anh' photo.pk %}" target="_blank" rel="noopener"><img src="{% url 'anh' photo.pk %}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" alt="Ảnh {{ forloop.counter }}, thêm {{ photo.added_at|date:'d/m/Y H:i' }}"></a>
+      {% if not task.is_closed %}<form method="post" action="{% url 'anh-xoa' photo.pk %}" hx-post="{% url 'anh-xoa' photo.pk %}" hx-target="#anh" hx-swap="outerHTML">{% csrf_token %}<button class="btn btn-wide" type="submit" aria-label="Xoá ảnh {{ forloop.counter }}">Xoá ảnh</button></form>{% endif %}
+    </li>{% endfor %}
+  </ul>{% elif task.is_closed %}<p class="muted">Không có ảnh.</p>{% endif %}
+  {% if photo_error %}<span class="field-error" role="alert">{% icon "warning" %}{{ photo_error }}</span>{% endif %}
+  {% if max_photos > 0 %}<form method="post" action="{% url 'anh-them' task.pk %}" enctype="multipart/form-data" hx-post="{% url 'anh-them' task.pk %}" hx-encoding="multipart/form-data" hx-target="#anh" hx-swap="outerHTML">{% csrf_token %}
+    {% include "work/photo_input.html" with label="Thêm ảnh" send=True %}
+    <noscript><button class="btn" type="submit">Gửi ảnh</button></noscript>
+  </form>{% else %}<p class="muted">Việc này đã đủ số ảnh tối đa.</p>{% endif %}
+</section>

@@ -1,0 +1,7 @@
+<div class="pager">
+  <span class="muted">Đang xem {{ page.start_index }} tới {{ page.end_index }} trên {{ page.paginator.count }} {{ unit }}</span>
+  <div class="buttons">
+    {% if page.has_previous %}<a class="btn" href="?{{ query }}&amp;trang={{ page.previous_page_number }}">Trang trước</a>{% endif %}
+    {% if page.has_next %}<a class="btn" href="?{{ query }}&amp;trang={{ page.next_page_number }}">Trang sau</a>{% endif %}
+  </div>
+</div>

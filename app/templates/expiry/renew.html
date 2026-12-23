@@ -1,0 +1,11 @@
+{% extends "app.html" %}
+{% block heading_title %}Gia hạn {{ row.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'het-han' %}">Ngày hết hạn</a>{% endblock %}
+{% block heading %}Gia hạn {% if warranty %}bảo hành {% endif %}{{ row.name }}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <p>Đang ghi hết hạn ngày <strong>{{ current|date:"d/m/Y" }}</strong>{% if left < 0 %}, đã qua{% endif %}. Đổi ngày sau khi đã gia hạn xong với nhà cung cấp.</p>
+  {% include "parts/form.html" with mark_required=True %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu ngày mới</button><a class="btn" href="{% url 'het-han' %}">Huỷ</a></div>
+</form>
+{% endblock %}

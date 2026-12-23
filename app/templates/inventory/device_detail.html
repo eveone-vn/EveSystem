@@ -1,0 +1,49 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
+{% block heading %}{{ device.name }}{% endblock %}
+{% block actions %}
+<div class="buttons">
+  {% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở trang quản trị</a>{% endif %}
+  <a class="btn" href="{% url 'thiet-bi-sua' device.pk %}">Sửa thông tin</a>
+  {% if device.is_active %}<a class="btn btn-primary" href="{% url 'ghi-nhanh' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Ghi việc cho thiết bị này</a>{% endif %}
+</div>
+{% endblock %}
+{% block content %}
+{% if not device.is_active %}<div class="note">{% icon "warning" %}<span>Thiết bị này đã ngừng dùng.</span></div>{% endif %}
+<div class="columns columns-side">
+<section class="card">
+  <h2>Thông tin</h2>
+  <dl class="facts">
+    <div><dt>Loại</dt><dd>{{ device.get_kind_display }}</dd></div>
+    <div><dt>Hãng, model</dt><dd>{{ device.vendor }} {{ device.model }}{% if not device.vendor and not device.model %}Chưa ghi{% endif %}</dd></div>
+    <div><dt>Serial</dt><dd>{{ device.serial|default:"Chưa ghi" }}</dd></div>
+    <div><dt>Firmware</dt><dd>{{ device.firmware|default:"Chưa ghi" }}</dd></div>
+    <div><dt>IP quản trị</dt><dd>{{ device.mgmt_ip|default:"Chưa ghi" }}</dd></div>
+    <div><dt>Địa điểm</dt><dd>{{ device.site.name }}{% if device.place %}, {{ device.place }}{% endif %}</dd></div>
+    <div><dt>Bảo hành tới</dt><dd>{% include "inventory/warranty.html" %}</dd></div>
+    {% if device.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ device.note|linebreaksbr }}</dd></div>{% endif %}
+  </dl>
+  <form method="post" action="{% url 'thiet-bi-trang-thai' device.pk %}">{% csrf_token %}
+    <input type="hidden" name="dang-dung" value="{% if device.is_active %}0{% else %}1{% endif %}">
+    <button class="btn" type="submit">{% if device.is_active %}Ngừng dùng thiết bị{% else %}Dùng trở lại{% endif %}</button>
+  </form>
+</section>
+<div class="stack">
+{% if plans %}<section class="card">
+  <h2>Kế hoạch đang áp dụng</h2>
+  <ul class="rows">{% for plan in plans %}<li><span><a class="row-link" href="{% url 'ke-hoach-sua' plan.pk %}"><strong>{{ plan.name }}</strong></a><span class="muted block">{{ plan.repeats }}</span></span><span class="nowrap">Lần tới {{ plan.next_on|date:"d/m/Y" }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+{% if expiries %}<section class="card">
+  <h2>Ngày hết hạn</h2>
+  <ul class="rows">{% for item in expiries %}<li><span><a class="row-link" href="{{ item.edit_url }}"><strong>{{ item.name }}</strong></a><span class="muted block">{{ item.kind_name }}, {{ item.day|date:"d/m/Y" }}</span></span><span class="chip {{ item.level }}">{{ item.text }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+<section class="card">
+  <div class="card-head"><h2>Lịch sử: {{ history_count }} việc</h2>{% if history_count %}<a class="btn" href="{% url 'viec-danh-sach' %}?thiet-bi={{ device.pk }}">Xem, lọc tất cả</a>{% endif %}</div>
+  {% if history %}<ul class="history">{% for task in history %}
+    <li><span class="muted">{{ task.day|date:"d/m/Y" }}</span><div><a class="row-link" href="{{ task.get_absolute_url }}"><strong>{{ task.title }}</strong></a>{% if task.result %}<span class="block">{{ task.result|truncatechars:160 }}</span>{% endif %}</div><span class="chips"><span class="chip">{{ task.get_kind_display }}</span>{% if not task.is_closed %}{% include "work/state.html" %}{% endif %}</span></li>
+  {% endfor %}</ul>{% else %}<p>Chưa ghi việc nào cho thiết bị này.</p>{% endif %}
+</section>
+</div>
+</div>
+{% endblock %}

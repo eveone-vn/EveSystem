@@ -1,0 +1,63 @@
+{
+	admin off
+	skip_install_trust
+	# Cho phép mở bằng địa chỉ IP, khi đó trình duyệt không gửi tên máy.
+	default_sni {$EVE_HOST}
+	servers {
+		protocols h1 h2
+	}
+}
+
+# Gọi bằng tên khác thì ngắt, không trả lời gì cho máy đang dò tìm.
+http:// {
+	abort
+}
+
+https:// {
+	tls internal
+	abort
+}
+
+{$EVE_HOST} {
+	tls internal
+	encode zstd gzip
+	header -Server
+
+	route {
+		# Chỉ nhận máy trong LAN hoặc VPN dùng dải IP riêng.
+		@ngoai not remote_ip private_ranges
+		abort @ngoai
+
+		request_body {
+			max_size 10MB
+		}
+
+		handle /healthz {
+			respond 404
+		}
+
+		handle_path /static/* {
+			root * /srv/static
+			header {
+				Cache-Control "public, max-age=31536000"
+				X-Content-Type-Options nosniff
+			}
+			file_server
+		}
+
+		handle {
+			reverse_proxy web:8000
+		}
+	}
+
+	handle_errors 413 {
+		header Content-Type "text/html; charset=utf-8"
+		respond "<!doctype html><html lang=vi><meta name=viewport content='width=device-width'><title>EveSystem</title><h1>File quá lớn</h1><p>Mỗi lần gửi tối đa 10 MB, dữ liệu chưa thay đổi. Bấm nút quay lại của trình duyệt rồi chọn file nhỏ hơn.</p></html>"
+	}
+
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Refresh 5
+		respond "<!doctype html><html lang=vi><meta name=viewport content='width=device-width'><title>EveSystem</title><h1>EveSystem đang khởi động</h1><p>Trang tự tải lại sau 5 giây.</p></html>"
+	}
+}
