@@ -25,8 +25,13 @@ def _text(instance, field):
     return str(value)[:200]
 
 
-def audited(*, ignore=(), secret=()):
-    """ignore: trường không cần ghi. secret: chỉ ghi là có đổi, không ghi giá trị."""
+def audited(*, ignore=(), secret=(), created=True):
+    """ignore: trường không cần ghi. secret: chỉ ghi là có đổi, không ghi giá trị.
+
+    created=False: không ghi lúc thêm, dùng cho dòng con luôn được thêm cùng dòng cha.
+    """
+
+    log_created = created
 
     def wrap(model):
         fields = [
@@ -45,7 +50,8 @@ def audited(*, ignore=(), secret=()):
             if raw:
                 return
             if created:
-                record(Action.CREATE, label(instance), obj=instance)
+                if log_created:
+                    record(Action.CREATE, label(instance), obj=instance)
                 return
             before = instance._audit_before
             changes = {}

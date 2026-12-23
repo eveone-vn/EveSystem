@@ -20,6 +20,7 @@
         <div><dt>Kết quả</dt><dd class="plain">{{ task.result|default:"Chưa ghi"|linebreaksbr }}</dd></div>
       </dl>
     </section>
+    {% if steps %}{% include "work/steps.html" %}{% endif %}
     <section class="card">
       <h2>Ghi bổ sung</h2>
       {% if notes %}<ul class="rows">{% for note in notes %}<li><span><span class="muted block">{{ note.at|date:"d/m/Y H:i" }}, {{ note.author.get_username }}</span>{{ note.text|linebreaksbr }}</span></li>{% endfor %}</ul>{% endif %}

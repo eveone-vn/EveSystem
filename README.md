@@ -79,6 +79,18 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Ảnh được trình duyệt thu nhỏ còn tối đa 1920 px, xoá vị trí GPS trước khi gửi. Máy chủ ghi lại ảnh lần nữa để loại dữ liệu ẩn.
 - Mỗi lần gửi tối đa 5 ảnh, mỗi việc tối đa 20 ảnh. Ảnh tự xoá sau 12 tháng, phần chữ vẫn giữ.
 
+## Quy trình, kế hoạch định kỳ
+
+1. Vào **Quy trình** để xem 5 mẫu có sẵn, sửa cho đúng công ty hoặc thêm mẫu mới. Bấm **Tạo việc từ mẫu này** khi cần làm ngay, ví dụ nhân viên nghỉ việc.
+2. Vào **Kế hoạch**, bấm **Thêm kế hoạch**: chọn chu kỳ tuần, tháng, quý hoặc năm, ngày của lần tới, quy trình đi kèm.
+3. Tới hạn thì việc tự xuất hiện trong **Công việc**, có sẵn các bước để đánh dấu.
+
+- Hệ thống kiểm tra kế hoạch 10 phút một lần. Máy tắt qua ngày tới hạn thì khi bật lại vẫn tạo đủ các lần đã lỡ, không tạo trùng.
+- Thời gian **Tạm dừng** không được tạo bù. Thiết bị **Ngừng dùng** thì kế hoạch của thiết bị đó không tạo việc.
+- Kế hoạch đặt vào ngày 29, 30, 31 sẽ lấy ngày cuối tháng khi tháng đó ngắn hơn.
+- Còn bước bắt buộc chưa xong thì không chốt được việc.
+- Đổi các bước của quy trình sẽ tạo bản mới. Việc đã tạo giữ nguyên các bước của bản cũ.
+
 ## Phát triển
 
 - Kiểm tra code: `scripts/kiem-tra.sh`

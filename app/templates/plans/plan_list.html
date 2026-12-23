@@ -1,0 +1,33 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Kế hoạch{% endblock %}
+{% block heading %}Kế hoạch{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'ke-hoach-them' %}">{% icon "plus" %}Thêm kế hoạch</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>7 ngày tới</h2>
+  <ul class="week">{% for weekday, day, count in week %}
+    <li{% if forloop.first %} class="today"{% endif %}><span class="muted">{% if forloop.first %}Hôm nay{% else %}{{ weekday|capfirst }}{% endif %}</span><strong>{{ day|date:"d/m" }}</strong>{% if count %}<strong>{{ count }} việc</strong>{% else %}<span class="muted">Trống</span>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+<section class="card">
+  <h2>Kế hoạch định kỳ: {{ plans|length }}</h2>
+  {% if plans %}
+  <table class="table">
+    <thead><tr><th scope="col">Kế hoạch</th><th scope="col">Lặp lại</th><th scope="col">Áp dụng cho</th><th scope="col">Quy trình</th><th scope="col">Lần tới</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>
+    {% for plan in plans %}
+      <tr>
+        <td class="first"><a href="{% url 'ke-hoach-sua' plan.pk %}"><strong>{{ plan.name }}</strong></a><span class="muted block">{{ plan.get_kind_display }}</span></td>
+        <td data-label="Lặp lại">{{ plan.repeats }}</td>
+        <td data-label="Áp dụng cho">{% if plan.device %}{{ plan.device.name }}{% elif plan.site %}{{ plan.site.name }}{% else %}Không gắn thiết bị{% endif %}</td>
+        <td data-label="Quy trình">{% if plan.procedure %}<a class="row-link" href="{{ plan.procedure.get_absolute_url }}">{{ plan.procedure.name }}</a>{% else %}Không dùng{% endif %}</td>
+        <td class="nowrap" data-label="Lần tới">{% if not plan.is_active %}<span class="chip">Tạm dừng</span>{% elif plan.is_waiting %}<span class="chip chip-warning">Thiết bị ngừng dùng</span>{% else %}{{ plan.next_on|date:"d/m/Y" }}{% endif %}</td>
+        <td class="action nowrap"><form method="post" action="{% url 'ke-hoach-trang-thai' plan.pk %}">{% csrf_token %}<input type="hidden" name="chay" value="{% if plan.is_active %}0{% else %}1{% endif %}"><button class="btn" type="submit" aria-label="{% if plan.is_active %}Tạm dừng{% else %}Chạy lại{% endif %} {{ plan.name }}">{% if plan.is_active %}Tạm dừng{% else %}Chạy lại{% endif %}</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>Chưa có kế hoạch nào. Thêm kế hoạch để việc kiểm tra, bảo trì tự xuất hiện đúng ngày.</p>{% endif %}
+  <p class="muted">Tới hạn thì việc tự xuất hiện. Nếu máy tắt qua ngày tới hạn, việc được tạo bù khi bật lại, không bị tạo trùng. Thời gian tạm dừng thì không tạo bù.</p>
+</section>
+{% endblock %}

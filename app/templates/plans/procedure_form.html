@@ -1,0 +1,23 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if procedure %}Sửa {{ name }}{% else %}Thêm quy trình{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% if procedure %}{{ procedure.get_absolute_url }}{% else %}{% url 'quy-trinh' %}{% endif %}">Quy trình</a>{% endblock %}
+{% block heading %}{% if procedure %}{{ name }}{% else %}Thêm quy trình{% endif %}{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  {% if procedure %}<p class="muted">Lưu thay đổi các bước sẽ tạo bản mới. Bản cũ, việc đã tạo giữ nguyên.</p>{% endif %}
+  <div class="grid">
+    {% include "parts/field.html" with field=form.name mark_required=True %}
+    {% include "parts/field.html" with field=form.kind mark_required=True %}
+  </div>
+  <div class="stack">
+    <h2>Các bước</h2>
+    <p class="muted">Tối đa {{ max_steps }} bước. Dòng để trống được bỏ qua. Bước bắt buộc chưa xong thì việc không chốt được.</p>
+    {% if form.steps_error %}<span class="field-error" role="alert">{% icon "warning" %}{{ form.steps_error }}</span>{% endif %}
+    <ol class="step-rows" id="buoc-soan" data-max="{{ max_steps }}">{% for step in form.step_rows %}{% include "plans/step_row.html" %}{% endfor %}</ol>
+    <template id="buoc-mau">{% include "plans/step_row.html" with step=new_step %}</template>
+    <div class="buttons"><button class="btn" type="button" data-step="them">{% icon "plus" %}Thêm bước</button></div>
+    <span class="hidden-text" role="status" id="buoc-bao"></span>
+  </div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu quy trình</button><a class="btn" href="{% if procedure %}{{ procedure.get_absolute_url }}{% else %}{% url 'quy-trinh' %}{% endif %}">Huỷ</a></div>
+</form>
+{% endblock %}
