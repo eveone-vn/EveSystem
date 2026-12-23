@@ -1,9 +1,10 @@
 #!/bin/bash
 # Backup EveSystem bằng restic: cơ sở dữ liệu, ảnh. Dữ liệu được mã hoá trước khi ghi ra đích.
-#   eve-backup khoi-tao    tạo kho backup, chạy một lần
-#   eve-backup chay        backup ngay
-#   eve-backup danh-sach   xem các bản đang có
-#   eve-backup lich        chạy lúc 02:00 hằng ngày, lỡ giờ thì chạy bù (mặc định)
+#   eve-backup khoi-tao        tạo kho backup, chạy một lần
+#   eve-backup chay            backup ngay
+#   eve-backup truoc-cap-nhat  giữ một bản riêng để quay về, lượt backup sau trong ngày không xoá
+#   eve-backup danh-sach       xem các bản đang có
+#   eve-backup lich            chạy lúc 02:00 hằng ngày, lỡ giờ thì chạy bù (mặc định)
 # Các lệnh còn lại do scripts/khoi-phuc.sh gọi, không gõ tay.
 set -euo pipefail
 
@@ -34,6 +35,20 @@ store() { # $1: nhãn của cơ sở dữ liệu, $2: nhãn của ảnh
     && restic backup --host evesystem --tag "$2" /anh
 }
 
+# Mỗi ngày chỉ giữ bản mới nhất. Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng,
+# nếu không thì lượt backup kế tiếp trong ngày sẽ xoá mất đường quay về.
+clean_up() {
+  restic forget --host evesystem --tag du-lieu --tag anh --group-by host,tags \
+    --keep-daily 7 --keep-weekly 4 --keep-monthly 6 \
+    && restic forget --host evesystem --tag truoc-khoi-phuc --tag truoc-cap-nhat --group-by host,tags,paths \
+      --keep-last 5 --prune
+}
+
+keep_before_update() {
+  store truoc-cap-nhat truoc-cap-nhat || { note "LỖI: chưa giữ được dữ liệu, đừng cập nhật vội"; return 1; }
+  note "Đã giữ dữ liệu trước khi cập nhật. Mã để quay về: $(snapshots --path "$DUMP" --tag truoc-cap-nhat | tail -n 1 | cut -f2)"
+}
+
 run() {
   # Chỉ một lượt backup tại một thời điểm, kể cả khi vừa tới giờ vừa có người bấm.
   exec 9> "$STATE/khoa"
@@ -48,8 +63,7 @@ run() {
   fi
   # Máy bị tắt giữa chừng để lại khoá cũ. Lệnh này chỉ gỡ khoá không còn ai dùng.
   restic unlock || true
-  if store du-lieu anh \
-     && restic forget --host evesystem --group-by host,tags --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune; then
+  if store du-lieu anh && clean_up; then
     write_state ok "$(now)"
     publish false ""
     note "Backup xong"
@@ -92,11 +106,12 @@ snapshots() {
 }
 
 list() {
-  local time id before
-  before="$(snapshots --path "$DUMP" --tag truoc-khoi-phuc || true)"
+  local time id
+  local -A label=()
+  while read -r time id; do label[$id]="  trước khi khôi phục"; done < <(snapshots --path "$DUMP" --tag truoc-khoi-phuc)
+  while read -r time id; do label[$id]="  trước khi cập nhật"; done < <(snapshots --path "$DUMP" --tag truoc-cap-nhat)
   snapshots --path "$DUMP" | while read -r time id; do
-    printf '%s  %s' "$id" "$(date -d "$time" '+%d/%m/%Y %H:%M')"
-    if grep -q "$id" <<< "$before"; then echo "  trước khi khôi phục"; else echo; fi
+    echo "$id  $(date -d "$time" '+%d/%m/%Y %H:%M')${label[$id]:-}"
   done
 }
 
@@ -139,6 +154,7 @@ restore_data() {
 case "${1:-lich}" in
   khoi-tao) command restic --no-cache init ;;
   chay) run ;;
+  truoc-cap-nhat) keep_before_update ;;
   danh-sach) list ;;
   lich) schedule ;;
   restic) shift; command restic --no-cache "$@" ;;

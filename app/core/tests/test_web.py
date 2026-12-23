@@ -23,6 +23,7 @@ class WebTests(TestCase):
         headers = self.client.get("/dang-nhap", **HTTPS).headers
         self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
         self.assertNotIn("unsafe", headers["Content-Security-Policy"])
+        self.assertIn("geolocation=()", headers["Permissions-Policy"])
         self.assertEqual(headers["X-Frame-Options"], "DENY")
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("max-age", headers["Strict-Transport-Security"])

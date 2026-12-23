@@ -44,3 +44,13 @@ jobs:
         run: *lay-ma
       - name: Dựng, kiểm tra từ ngoài vào
         run: scripts/chay-thu.sh
+
+  quet-image:
+    name: Lỗ hổng trong image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Lấy mã nguồn
+        run: *lay-ma
+      - name: Dựng image rồi quét
+        run: scripts/quet-image.sh

@@ -1,0 +1,46 @@
+# Lỗ hổng tạm chấp nhận khi quét image. Mỗi dòng chỉ áp dụng cho đúng chương trình ghi ở paths.
+# Caddy 2.11.9, restic 0.20.0 là bản mới nhất ngày 23/12/2026 nhưng được dựng bằng Go, thư viện cũ hơn bản vá.
+# Phần lớn là kiểu gửi dữ liệu dị dạng làm tốn CPU, bộ nhớ: chỉ máy trong LAN gọi được Caddy, Caddy bị giới hạn 512 MB.
+# restic không nhận kết nối từ ngoài, không có Internet. Không lỗi nào cho đọc hoặc sửa dữ liệu của EveSystem.
+# Hết ngày expired_at thì quét báo lại: có Caddy, restic mới thì nâng cấp rồi xoá dòng tương ứng.
+vulnerabilities:
+  - id: CVE-2026-116591
+    paths:
+      - usr/bin/caddy
+    statement: Nằm trong github.com/klauspost/compress của bản phát hành chính thức, chờ nhà phát triển dựng lại
+    expired_at: 2027-03-31
+  - id: CVE-2026-78661
+    paths:
+      - usr/bin/caddy
+    statement: Nằm trong golang.org/x/net của bản phát hành chính thức, chờ nhà phát triển dựng lại
+    expired_at: 2027-03-31
+  - id: CVE-2026-97044
+    paths:
+      - usr/bin/caddy
+      - usr/local/bin/restic
+    statement: Nằm trong golang.org/x/net, stdlib của bản phát hành chính thức, chờ nhà phát triển dựng lại
+    expired_at: 2027-03-31
+  - id: CVE-2026-97048
+    paths:
+      - usr/bin/caddy
+      - usr/local/bin/restic
+    statement: Nằm trong stdlib của bản phát hành chính thức, chờ nhà phát triển dựng lại
+    expired_at: 2027-03-31
+  - id: CVE-2026-97049
+    paths:
+      - usr/bin/caddy
+      - usr/local/bin/restic
+    statement: Nằm trong stdlib của bản phát hành chính thức, chờ nhà phát triển dựng lại
+    expired_at: 2027-03-31
+  - id: CVE-2026-97050
+    paths:
+      - usr/bin/caddy
+      - usr/local/bin/restic
+    statement: Nằm trong stdlib của bản phát hành chính thức, chờ nhà phát triển dựng lại
+    expired_at: 2027-03-31
+  - id: CVE-2026-97053
+    paths:
+      - usr/bin/caddy
+      - usr/local/bin/restic
+    statement: Nằm trong stdlib của bản phát hành chính thức, chờ nhà phát triển dựng lại
+    expired_at: 2027-03-31

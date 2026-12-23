@@ -1,15 +1,24 @@
+import time
+from base64 import b32encode
 from datetime import timedelta
+from importlib import import_module
+from io import StringIO
 from unittest import mock
 
 from axes.models import AccessAttempt
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.core.management import call_command
+from django.db import connection
 from django.utils import timezone
 from django_otp.plugins.otp_static.models import StaticToken
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from accounts import mfa
+from accounts.middleware import SIGNED_IN_AT
+from accounts.models import AppDevice
+from accounts.seal import MARK, SealBroken, seal, unseal
 from audit.models import AuditEvent
 
 from .helpers import PASSWORD, AccountTestCase, HttpsClient, code_for
@@ -107,7 +116,7 @@ class LoginTests(AccountTestCase):
     def test_next_only_follows_own_pages(self):
         self.add_mfa()
         for target, expected in ((SIGNED_IN, SIGNED_IN), ("https://evil.example/", "/")):
-            TOTPDevice.objects.update(last_t=-1)
+            AppDevice.objects.update(last_t=-1)
             client = HttpsClient()
             self.password_step(client, next=target)
             page = client.post("/dang-nhap/ma", {"code": code_for(self.device)})
@@ -171,7 +180,7 @@ class LockoutTests(AccountTestCase):
 
     def test_waiting_time_is_exact_and_unlock_clears_it(self):
         self.add_mfa()
-        TOTPDevice.objects.update(
+        AppDevice.objects.update(
             throttling_failure_timestamp=timezone.now(), throttling_failure_count=9
         )
         self.password_step()
@@ -186,7 +195,7 @@ class SetupTests(AccountTestCase):
     def test_first_login_sets_up_mfa_and_shows_codes_once(self):
         self.assertRedirects(self.password_step(), "/dang-nhap/cai-mfa")
         first = self.client.get("/dang-nhap/cai-mfa")
-        device = TOTPDevice.objects.get()
+        device = AppDevice.objects.get()
         self.assertFalse(device.confirmed)
         self.assertEqual(first.context["qr"], self.client.get("/dang-nhap/cai-mfa").context["qr"])
         self.assertContains(
@@ -210,7 +219,7 @@ class SetupTests(AccountTestCase):
         self.password_step()
         page = self.client.get("/dang-nhap/cai-mfa")
         key = page.context["key"].replace(" ", "")
-        self.assertIn(f"secret={key}", TOTPDevice.objects.get().config_url)
+        self.assertIn(f"secret={key}", AppDevice.objects.get().config_url)
 
 
 class BackupCodeTests(AccountTestCase):
@@ -297,3 +306,72 @@ class CommandTests(AccountTestCase):
         self.assertRedirects(
             self.password_step(HttpsClient()), "/dang-nhap/cai-mfa", fetch_redirect_response=False
         )
+
+
+class SessionLimitTests(AccountTestCase):
+    def test_busy_session_still_ends_after_12_hours(self):
+        self.sign_in()
+        session = self.client.session
+        session[SIGNED_IN_AT] = int(time.time()) - 12 * 3600 + 60
+        session.save()
+        self.assertEqual(self.client.get(SIGNED_IN).status_code, 200)
+        session[SIGNED_IN_AT] = int(time.time()) - 12 * 3600 - 1
+        session.save()
+        self.assertEqual(self.client.get(SIGNED_IN).status_code, 302)
+        event = AuditEvent.objects.filter(action=AuditEvent.Action.LOGOUT).first()
+        self.assertEqual(event.actor, self.user)
+        self.assertIn("quá thời gian tối đa", event.summary)
+
+    def test_session_from_before_the_limit_is_ended(self):
+        self.sign_in()
+        session = self.client.session
+        del session[SIGNED_IN_AT]
+        session.save()
+        self.assertEqual(self.client.get(SIGNED_IN).status_code, 302)
+
+
+class SealedKeyTests(AccountTestCase):
+    def test_key_is_not_readable_in_the_database(self):
+        device = self.add_mfa()
+        plain = device.bin_key
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT key FROM otp_totp_totpdevice")
+            stored = cursor.fetchone()[0]
+        self.assertTrue(stored.startswith(MARK))
+        self.assertNotIn(plain.hex(), stored)
+        self.assertNotIn(b32encode(plain).decode(), stored)
+
+    def test_sealed_key_does_not_open_for_another_user(self):
+        sealed = seal(b"x" * 20, 1)
+        self.assertEqual(unseal(sealed, 1), b"x" * 20)
+        with self.assertRaises(SealBroken):
+            unseal(sealed, 2)
+
+    def test_migration_keeps_existing_phones_working(self):
+        plain = bytes(range(20))
+        old = TOTPDevice.objects.create(user=self.user, confirmed=True, key=plain.hex())
+        step = import_module("accounts.migrations.0002_ma_hoa_khoa_mfa")
+        step.lock(apps, None)
+        step.lock(apps, None)
+        self.device = AppDevice.objects.get(pk=old.pk)
+        self.assertEqual(self.device.bin_key, plain)
+        self.sign_in()
+        self.assertEqual(self.client.get(SIGNED_IN).status_code, 200)
+        step.unlock(apps, None)
+        old.refresh_from_db()
+        self.assertEqual(old.key, plain.hex())
+
+    def test_changed_secret_key_is_explained(self):
+        device = self.add_mfa()
+        code = code_for(device)
+        self.password_step()
+        with self.settings(SECRET_KEY="khoa-cua-may-moi-" * 4):
+            self.password_step()
+            page = self.client.post("/dang-nhap/ma", {"code": code})
+            self.assertContains(page, "dat_lai_mfa")
+            page = self.client.post("/dang-nhap/ma", {"code": "abcde-fghjk", "cach": "du-phong"})
+            self.assertContains(page, "dat_lai_mfa")
+            out = StringIO()
+            call_command("sau_khoi_phuc", stdout=out)
+            self.assertIn("MFA của trung", out.getvalue())
+            self.assertEqual(self.client.get(SIGNED_IN).status_code, 302)

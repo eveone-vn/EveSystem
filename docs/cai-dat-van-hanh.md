@@ -41,6 +41,7 @@ Chép `eve-root.crt` về Windows, mở file, bấm **Install Certificate**, ch�
 | Xem trạng thái | `docker compose ps` |
 | Xem nhật ký | `docker compose logs --tail 50 web` |
 | Backup ngay | `docker compose exec backup eve-backup chay` |
+| Giữ một bản riêng trước khi cập nhật | `docker compose exec backup eve-backup truoc-cap-nhat` |
 | Xem các bản backup | `docker compose exec backup eve-backup danh-sach` |
 | Mất điện thoại, hết mã dự phòng | `docker compose exec web python manage.py dat_lai_mfa <tên>` |
 | Mở khoá đăng nhập ngay, giữ MFA | `docker compose exec web python manage.py dat_lai_mfa <tên> --chi-mo-khoa` |
@@ -53,9 +54,10 @@ Chép `eve-root.crt` về Windows, mở file, bấm **Install Certificate**, ch�
 
 - Chạy lúc 02:00 hằng ngày. Máy tắt lúc đó thì chạy bù khi bật lại.
 - Mỗi lần gồm cơ sở dữ liệu, ảnh. Dữ liệu được mã hoá trước khi ghi ra đích.
-- Giữ 7 bản ngày, 4 bản tuần, 6 bản tháng.
+- Giữ 7 bản ngày, 4 bản tuần, 6 bản tháng. Backup nhiều lần trong ngày thì giữ bản mới nhất của ngày.
+- Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng: 5 bản gần nhất mỗi loại, lượt backup hằng ngày không xoá.
 - Trạng thái hiện ở trang **Hôm nay**, trang **Cài đặt**.
-- File `.env` không nằm trong backup. Chỉ cần cất riêng `RESTIC_PASSWORD`, các mật khẩu khác được tạo mới khi khôi phục sang VM mới.
+- File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
 
 ### Đưa kho backup ra khỏi VM
 
@@ -106,29 +108,49 @@ scripts/khoi-phuc.sh <mã bản backup>
 
 1. Cài Docker, lấy mã nguồn EveSystem đúng phiên bản đang dùng hoặc mới hơn.
 2. Chạy `scripts/tao-env.sh <IP của VM mới>`.
-3. Sửa `.env`: `RESTIC_PASSWORD` là mật khẩu đã cất riêng, `EVE_BACKUP_DIR` là thư mục chứa kho backup.
+3. Sửa `.env`: `RESTIC_PASSWORD` là mật khẩu đã cất riêng, `EVE_BACKUP_DIR` là thư mục chứa kho backup. Có cất `DJANGO_SECRET_KEY` của máy cũ thì điền vào luôn.
 4. Chạy `scripts/khoi-phuc.sh`. Không chạy lệnh `khoi-tao` vì kho đã có.
-5. Đăng nhập bằng tài khoản cũ, ứng dụng xác thực cũ. Mã dự phòng cũ hết hiệu lực, vào **Cài đặt** tạo lại.
+5. Đăng nhập bằng tài khoản, mật khẩu cũ:
+   - `DJANGO_SECRET_KEY` giống máy cũ: ứng dụng xác thực, mã dự phòng cũ dùng tiếp.
+   - `DJANGO_SECRET_KEY` mới: khoá MFA không giải mã được. Chạy `docker compose exec web python manage.py dat_lai_mfa <tên>`, đăng nhập lại để quét mã QR mới.
 
 ## Cập nhật phiên bản
 
 ```bash
-docker compose exec backup eve-backup chay
+docker compose exec backup eve-backup truoc-cap-nhat
 git log -1 --format=%h
 git pull
 docker compose up -d --build --wait
 ```
 
-Lệnh 2 in ra mã phiên bản đang chạy, ghi lại để quay về khi cần. Rollback:
+Lệnh 1 in ra mã bản backup, lệnh 2 in ra mã phiên bản đang chạy. Ghi lại cả hai để quay về khi cần. Rollback:
 
 ```bash
-docker compose exec backup eve-backup danh-sach
 git checkout <mã đã ghi>
 docker compose build
-scripts/khoi-phuc.sh <mã bản backup làm ngay trước khi cập nhật>
+scripts/khoi-phuc.sh <mã bản backup ở lệnh 1>
 ```
 
 Phải khôi phục cả dữ liệu vì phiên bản mới có thể đã đổi cấu trúc bảng.
+
+### Riêng máy cài từ bản a80968f trở về trước
+
+- Bản cũ chưa có lệnh `truoc-cap-nhat`: dùng `eve-backup chay` cho lần cập nhật này, không bấm **Backup ngay** trước lúc cập nhật xong.
+- Cập nhật xong thì thu hồi quyền đọc thừa của tài khoản backup, chạy một lần. Kết quả đúng là `REVOKE ROLE`:
+
+```bash
+docker compose exec postgres psql -U postgres -d evesystem -c "REVOKE pg_read_all_data FROM eve_backup"
+```
+
+Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực trên điện thoại vẫn dùng như cũ.
+
+## Lỗ hổng của image
+
+GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Hai. Báo không đạt nghĩa là đã có bản vá:
+
+- Image `evesystem-caddy`: dựng lại để lấy bản vá Alpine bằng `docker compose build --no-cache caddy`, sau đó `docker compose up -d`.
+- Image khác: cập nhật phiên bản trong `docker/`, `app/requirements.in` rồi cập nhật EveSystem như trên.
+- Lỗ hổng tạm chấp nhận nằm trong `.trivyignore.yaml` kèm lý do, ngày phải xem lại.
 
 ## Xử lý lỗi
 
@@ -139,6 +161,8 @@ Phải khôi phục cả dữ liệu vì phiên bản mới có thể đã đổ
 | Trình duyệt báo mã 403 hoặc bị ngắt kết nối | Máy đang mở không có IP riêng. EveSystem chỉ nhận máy trong LAN, VPN |
 | Trang Hôm nay báo bộ chạy nền chưa sẵn sàng | Chờ 1 phút sau khi bật máy. Vẫn còn thì `docker compose restart worker` |
 | Backup báo không mở được kho | Ổ chứa kho có kết nối không, đã chạy `khoi-tao` chưa, `RESTIC_PASSWORD` có bị đổi không |
+| Báo không đọc được khoá MFA | `DJANGO_SECRET_KEY` trong `.env` đã đổi. Trả lại giá trị cũ hoặc chạy `dat_lai_mfa` |
+| Trình duyệt báo kết nối bị ngắt khi mở bằng tên khác | Chỉ mở được bằng đúng địa chỉ ghi ở `EVE_HOST` |
 | Mã MFA luôn sai | Giờ trên VM, trên điện thoại có lệch không: `timedatectl` |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |
 | Hết dung lượng đĩa | `docker system df`, xoá bản dựng cũ bằng `docker image prune` |

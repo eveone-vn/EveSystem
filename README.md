@@ -45,19 +45,20 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 
 - Mật khẩu băm bằng Argon2, bắt buộc MFA, mã dự phòng chỉ lưu dạng băm.
 - Sai mật khẩu hoặc mã MFA 5 lần từ cùng một máy thì khoá 15 phút.
-- Tự đăng xuất sau 30 phút không thao tác. Đổi mật khẩu thì các máy khác bị đăng xuất.
+- Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập. Đổi mật khẩu thì các máy khác bị đăng xuất.
 - Nhật ký kiểm toán chỉ thêm được. Cơ sở dữ liệu chặn cả sửa lẫn xoá.
-- Đổi `DJANGO_SECRET_KEY` thì mã dự phòng cũ hết hiệu lực, cần tạo lại trong Cài đặt.
+- Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`.
 
 ## Phát triển
 
 - Kiểm tra code: `scripts/kiem-tra.sh`
 - Dựng thử cả hệ thống bằng dữ liệu tạm: `scripts/chay-thu.sh`
+- Quét lỗ hổng trong image: `scripts/quet-image.sh`
 - Đổi phiên bản thư viện: sửa `app/requirements.in` rồi chạy `scripts/khoa-thu-vien.sh`
 
-GitHub tự chạy hai lệnh đầu mỗi lần đưa code lên. Mỗi chức năng làm trên nhánh `feature/...`, gộp vào `v0.1`. Nhánh `main` chỉ nhận code sau khi QA, Security đều đạt.
+GitHub tự chạy ba lệnh đầu mỗi lần đưa code lên. Mỗi chức năng làm trên nhánh `feature/...`, gộp vào `v0.1`. Nhánh `main` chỉ nhận code sau khi QA, Security đều đạt.
 
 ## Thành phần bên thứ ba đặt sẵn
 
 - HTMX 2.0.11, giấy phép 0BSD
-- Phông Be Vietnam Pro, giấy phép SIL OFL 1.1
+- Phông Be Vietnam Pro, giấy phép SIL OFL 1.1. Bản đầy đủ dùng cho PDF nằm ở `app/reports/fonts`

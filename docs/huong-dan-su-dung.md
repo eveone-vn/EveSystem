@@ -9,7 +9,9 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 3. Lần đầu đăng nhập, màn hình hướng dẫn quét mã QR rồi hiện 8 mã dự phòng. Cất mã ở nơi an toàn, mỗi mã dùng được một lần khi không có điện thoại.
 
 - Sai mật khẩu hoặc mã 5 lần từ cùng một máy thì khoá 15 phút.
-- Tự đăng xuất sau 30 phút không thao tác.
+- Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập.
+- Hết phiên khi đang gõ dở thì nội dung vẫn còn trên màn hình: đăng nhập ở thẻ mới rồi quay lại bấm lưu.
+- Từ lần đăng nhập trước có từ 5 lần nhập sai hoặc có lần bị tạm khoá thì trang **Hôm nay** hiện cảnh báo kèm đường dẫn tới nhật ký.
 - Đổi mật khẩu, tạo lại mã dự phòng trong **Cài đặt**. Đổi mật khẩu thì các máy khác bị đăng xuất.
 
 ## Bắt đầu với hệ thống trống
@@ -32,6 +34,8 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 
 - **Ghi nhanh việc** có ở mọi trang, chỉ bắt buộc 3 mục: loại việc, thiết bị, nội dung. Việc chưa xong thì bỏ chọn **Đã làm xong, chốt luôn**.
 - Việc đã chốt không sửa, không xoá được. Cần thêm thông tin thì dùng **Ghi bổ sung**. Cơ sở dữ liệu cũng chặn việc sửa.
+- Việc tạo nhầm: mở việc, chọn **Không làm việc này**, ghi lý do. Việc đã huỷ không tính vào báo cáo, vẫn xem được khi lọc trạng thái **Đã huỷ**.
+- Giờ xong nhỏ hơn giờ bắt đầu thì màn hình hỏi lại, đánh dấu xác nhận nếu đúng là việc làm qua nửa đêm.
 - Ô tìm ở đầu trang tìm cả thiết bị lẫn việc. Trang **Công việc** lọc theo từ khoá, loại, thiết bị, địa điểm, trạng thái, thời gian.
 - Ảnh được trình duyệt thu nhỏ còn tối đa 1920 px, xoá vị trí GPS trước khi gửi. Máy chủ ghi lại ảnh lần nữa để loại dữ liệu ẩn.
 - Mỗi lần gửi tối đa 5 ảnh, mỗi việc tối đa 20 ảnh. Ảnh tự xoá sau 12 tháng, phần chữ vẫn giữ.
@@ -56,6 +60,7 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 
 - Hệ thống kiểm tra kế hoạch 10 phút một lần. Máy tắt qua ngày tới hạn thì khi bật lại vẫn tạo đủ các lần đã lỡ, không tạo trùng.
 - Thời gian **Tạm dừng** không được tạo bù. Thiết bị **Ngừng dùng** thì kế hoạch của thiết bị đó không tạo việc.
+- Kế hoạch có quy trình đã ngừng dùng thì không bật chạy lại được, phải chọn quy trình khác trước.
 - Kế hoạch đặt vào ngày 29, 30, 31 sẽ lấy ngày cuối tháng khi tháng đó ngắn hơn.
 - Còn bước bắt buộc chưa xong thì không chốt được việc.
 - Đổi các bước của quy trình sẽ tạo bản mới. Việc đã tạo giữ nguyên các bước của bản cũ.

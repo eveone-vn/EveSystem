@@ -8,7 +8,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.cache import cache_control, never_cache
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from core.params import choice_param, date_param, id_param, query_without_page, text_param
@@ -322,7 +322,7 @@ def photo_delete(request, pk):
     return redirect(task)
 
 
-@cache_control(private=True, max_age=3600)
+@never_cache
 @require_safe
 def photo_file(request, pk):
     photo = get_object_or_404(Photo, pk=pk)

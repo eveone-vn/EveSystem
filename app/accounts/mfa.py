@@ -8,7 +8,8 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django_otp import verify_token
 from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
-from django_otp.plugins.otp_totp.models import TOTPDevice
+
+from .models import AppDevice
 
 CODE_COUNT = 8
 # Bỏ các ký tự dễ nhìn nhầm: 0 với o, 1 với l, i.
@@ -22,13 +23,16 @@ def _digest(code):
 
 
 def totp_device(user):
-    return TOTPDevice.objects.filter(user=user, confirmed=True).first()
+    return AppDevice.objects.filter(user=user, confirmed=True).first()
 
 
 def pending_device(user):
     """Thiết bị đang cài dở. Dùng lại để tải lại trang không làm đổi mã QR."""
-    device = TOTPDevice.objects.filter(user=user, confirmed=False).first()
-    return device or TOTPDevice.objects.create(user=user, confirmed=False, name="Ứng dụng xác thực")
+    device = AppDevice.objects.filter(user=user, confirmed=False).first()
+    if device and device.is_broken:
+        device.delete()
+        device = None
+    return device or AppDevice.new(user)
 
 
 def backup_device(user):
@@ -51,6 +55,19 @@ def new_backup_codes(user):
     return [f"{c[:5]}-{c[5:]}" for c in codes]
 
 
+BROKEN = (
+    "Không đọc được khoá MFA, thường do khôi phục sang máy mới. "
+    "Chạy lệnh dat_lai_mfa trên VM rồi đăng nhập lại để cài MFA mới."
+)
+
+
+def refusal(user, device):
+    """Lý do chưa nhận mã lúc này, rỗng là nhận."""
+    totp = totp_device(user)
+    # Mã dự phòng cũng băm bằng khoá trong .env, khoá đó đổi thì cả hai cách cùng hỏng.
+    return BROKEN if totp and totp.is_broken else wait_text(device)
+
+
 def wait_text(device):
     """Sau mỗi lần sai, thư viện bắt chờ lâu gấp đôi. Đang chờ thì mã đúng cũng bị từ chối.
 
@@ -65,7 +82,7 @@ def wait_text(device):
 
 
 def clear_wait(user):
-    for model in (TOTPDevice, StaticDevice):
+    for model in (AppDevice, StaticDevice):
         for device in model.objects.filter(user=user):
             device.throttle_reset()
 
@@ -85,5 +102,5 @@ def check(user, device, code):
 
 @transaction.atomic
 def reset(user):
-    TOTPDevice.objects.filter(user=user).delete()
+    AppDevice.objects.filter(user=user).delete()
     StaticDevice.objects.filter(user=user).delete()

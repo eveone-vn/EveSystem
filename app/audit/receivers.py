@@ -42,4 +42,5 @@ def on_locked_out(request, username, **_):
 @receiver(user_logged_out)
 def on_logout(request, user, **_):
     if user is not None:
-        record(Action.LOGOUT, "Đăng xuất", actor=user, request=request)
+        reason = getattr(request, "logout_reason", "Đăng xuất")
+        record(Action.LOGOUT, reason, actor=user, request=request)

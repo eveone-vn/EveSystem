@@ -2,7 +2,7 @@ from django.contrib.sessions.models import Session
 from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError
 
-from accounts.models import User
+from accounts.models import AppDevice, User
 from audit.models import AuditEvent
 from inventory.models import Device
 from work.models import Photo, Task
@@ -25,6 +25,13 @@ class Command(BaseCommand):
         self.stdout.write("    Có " + ", ".join(counts))
         if not User.objects.exists():
             raise CommandError("Bản backup không có tài khoản nào")
+        for device in AppDevice.objects.filter(confirmed=True).select_related("user"):
+            if device.is_broken:
+                name = device.user
+                self.stdout.write(
+                    f"    LƯU Ý: DJANGO_SECRET_KEY khác máy cũ nên MFA của {name} không dùng được. "
+                    f"Chạy lệnh dat_lai_mfa {name} rồi đăng nhập để cài MFA mới."
+                )
         names = Photo.objects.values_list("file", flat=True).iterator()
         missing = sum(not default_storage.exists(name) for name in names)
         if missing:
