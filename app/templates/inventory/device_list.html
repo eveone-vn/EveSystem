@@ -1,0 +1,51 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Thiết bị{% endblock %}
+{% block heading %}Thiết bị{% endblock %}
+{% block actions %}
+<div class="buttons">
+  <a class="btn" href="{% url 'dia-diem' %}">Địa điểm</a>
+  <a class="btn" href="{% url 'nhap-excel' %}">{% icon "upload" %}Nhập từ Excel</a>
+  <a class="btn btn-primary" href="{% url 'thiet-bi-them' %}">{% icon "plus" %}Thêm thiết bị</a>
+</div>
+{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field grow"><label for="tim">Tìm</label><input id="tim" name="tim" type="search" value="{{ text }}" placeholder="Tên, hãng, model, serial, IP"></div>
+    <div class="field"><label for="dia-diem">Địa điểm</label>
+      <select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Tất cả địa điểm</option>{% for site in sites %}<option value="{{ site.pk }}"{% if site.pk == chosen.dia_diem %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="loai">Loại thiết bị</label>
+      <select id="loai" name="loai" data-autosubmit><option value="">Tất cả loại</option>{% for value, label in kinds %}<option value="{{ value }}"{% if value == chosen.loai %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="bao-hanh">Bảo hành</label>
+      <select id="bao-hanh" name="bao-hanh" data-autosubmit><option value="">Tất cả</option><option value="sap"{% if chosen.bao_hanh == "sap" %} selected{% endif %}>Hết hạn trong 60 ngày</option><option value="het"{% if chosen.bao_hanh == "het" %} selected{% endif %}>Đã hết hạn</option></select></div>
+    <div class="field"><label for="ngung">Trạng thái</label>
+      <select id="ngung" name="ngung" data-autosubmit><option value="">Đang dùng</option><option value="1"{% if chosen.ngung %} selected{% endif %}>Ngừng dùng</option></select></div>
+    <div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button>{% if filtering %}<a class="btn btn-link" href="{% url 'thiet-bi' %}">Bỏ lọc</a>{% endif %}</div>
+  </form>
+  {% if page.object_list %}
+  <table class="table">
+    <thead><tr><th scope="col">Thiết bị</th><th scope="col">Loại</th><th scope="col">Địa điểm</th><th scope="col">IP quản trị</th><th scope="col">Bảo hành tới</th><th scope="col">Mở nhanh</th></tr></thead>
+    <tbody>
+    {% for device in page %}
+      <tr>
+        <td class="first"><a href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a>{% if device.vendor or device.model %}<span class="muted block">{{ device.vendor }} {{ device.model }}</span>{% endif %}</td>
+        <td data-label="Loại">{{ device.get_kind_display }}</td>
+        <td data-label="Địa điểm">{{ device.site.name }}</td>
+        <td data-label="IP quản trị" class="mono">{{ device.mgmt_ip|default:"Chưa có" }}</td>
+        <td data-label="Bảo hành tới" class="nowrap">{% include "inventory/warranty.html" %}</td>
+        <td class="action">{% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer" aria-label="Mở trang quản trị {{ device.name }}">{% icon "open" %}Mở web</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="pager">
+    <span class="muted">Đang xem {{ page.start_index }} tới {{ page.end_index }} trên {{ page.paginator.count }} thiết bị</span>
+    <div class="buttons">
+      {% if page.has_previous %}<a class="btn" href="?{{ query }}&amp;trang={{ page.previous_page_number }}">Trang trước</a>{% endif %}
+      {% if page.has_next %}<a class="btn" href="?{{ query }}&amp;trang={{ page.next_page_number }}">Trang sau</a>{% endif %}
+    </div>
+  </div>
+  {% elif filtering %}<p>Không có thiết bị nào khớp. Thử bỏ bớt bộ lọc.</p>
+  {% else %}<p>Chưa có thiết bị nào. {% if sites %}Thêm từng thiết bị hoặc nhập cả danh sách từ Excel.{% else %}Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

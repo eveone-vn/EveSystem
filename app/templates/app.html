@@ -5,8 +5,9 @@
 <div class="shell">
   <nav class="menu" aria-label="Menu chính">
     <div class="brand">EveSystem</div>
-    {% url 'home' as home_url %}{% url 'cai-dat' as settings_url %}
+    {% url 'home' as home_url %}{% url 'thiet-bi' as devices_url %}{% url 'dia-diem' as sites_url %}{% url 'cai-dat' as settings_url %}
     <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "today" %}<span>Hôm nay</span></a>
+    <a href="{{ devices_url }}"{% if devices_url in request.path or sites_url in request.path %} aria-current="page"{% endif %}>{% icon "device" %}<span>Thiết bị</span></a>
     <a href="{{ settings_url }}"{% if settings_url in request.path %} aria-current="page"{% endif %}>{% icon "settings" %}<span>Cài đặt</span></a>
     <form class="menu-end" method="post" action="{% url 'dang-xuat' %}">{% csrf_token %}
       <button type="submit">{% icon "logout" %}<span>Đăng xuất</span></button>

@@ -16,6 +16,8 @@ x-ung-dung: &ung-dung
   <<: *chung
   image: evesystem-app:${EVE_TAG:-dev}
   tmpfs: [/tmp]
+  # Một file hoặc một báo cáo bất thường không làm cả VM hết bộ nhớ.
+  mem_limit: 1g
   networks: [du-lieu]
 
 x-moi-truong: &moi-truong

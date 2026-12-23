@@ -59,6 +59,18 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Nhật ký kiểm toán chỉ thêm được. Cơ sở dữ liệu chặn cả sửa lẫn xoá.
 - Đổi `DJANGO_SECRET_KEY` thì mã dự phòng cũ hết hiệu lực, cần tạo lại trong Cài đặt.
 
+## Địa điểm, thiết bị, nhập Excel
+
+1. Vào **Thiết bị**, bấm **Địa điểm** để thêm trụ sở, chi nhánh trước.
+2. Thêm từng thiết bị bằng **Thêm thiết bị** hoặc bấm **Nhập từ Excel**, tải file mẫu, điền rồi chọn file.
+3. Màn hình xem trước cho biết dòng nào đúng, dòng nào lỗi kèm cách sửa. Chưa bấm **Nhập** thì dữ liệu chưa thay đổi.
+4. Dòng lỗi tải về thành file riêng để sửa rồi nhập lại.
+
+- Mỗi lần nhập tối đa 5 MB, 1.000 dòng. Chỉ nhận file `.xlsx`.
+- Trùng tên với thiết bị đã có thì báo lỗi, trừ khi chọn **Cập nhật thiết bị đã có cùng tên**. Ô để trống thì giữ thông tin cũ.
+- Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
+- Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.3.
+
 ## Phát triển
 
 - Kiểm tra code: `scripts/kiem-tra.sh`

@@ -15,6 +15,7 @@ class AuditEvent(models.Model):
         CREATE = "create", "Thêm"
         UPDATE = "update", "Sửa"
         DELETE = "delete", "Xoá"
+        IMPORT = "import", "Nhập dữ liệu"
         EXPORT = "export", "Xuất dữ liệu"
 
     at = models.DateTimeField("thời gian", default=timezone.now, db_index=True)

@@ -27,7 +27,14 @@ class Job:
     run: Callable[[], None]
 
 
+def _drop_old_import_drafts():
+    from inventory.models import ImportDraft
+
+    ImportDraft.objects.filter(created_at__lt=timezone.now() - timedelta(days=1)).delete()
+
+
 JOBS = [
+    Job("xoa-ban-nhap-excel", timedelta(days=1), _drop_old_import_drafts),
     Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),
 ]
 
