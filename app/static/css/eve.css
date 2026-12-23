@@ -262,8 +262,8 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .numbers summary { padding: 10px 0; }
 .scroll { max-height: 320px; overflow-y: auto; }
 /* Chữ thấp hơn 44px, nới vùng bấm lên trên, xuống dưới cho dễ bấm bằng ngón tay. */
-.meters a, .signs strong > a { position: relative; }
-.meters a::after, .signs strong > a::after { content: ""; position: absolute; inset: -12px 0; }
+.meters a, .signs strong > a, .note a:not(.btn) { position: relative; }
+.meters a::after, .signs strong > a::after, .note a:not(.btn)::after { content: ""; position: absolute; inset: -12px 0; }
 .meters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .meter { display: flex; flex-direction: column; gap: 6px; }
 .meter > div { display: flex; justify-content: space-between; gap: 12px; }

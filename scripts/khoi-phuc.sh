@@ -96,6 +96,7 @@ if (( trial )); then
 else
   manage sau_khoi_phuc --xoa-phien
   manage ghi_khoi_phuc "$data" "$when"
-  dc up -d --wait
+  # Docker đôi khi chưa kịp trả cổng 443 vừa dùng, thử lại một lần trước khi coi là lỗi.
+  dc up -d --wait || { echo "    Chưa mở được hệ thống, thử lại sau 5 giây"; sleep 5; dc up -d --wait; }
   echo "XONG: EveSystem đã chạy lại với dữ liệu lúc $when. Đăng nhập lại để dùng."
 fi
