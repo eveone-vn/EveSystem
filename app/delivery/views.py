@@ -9,11 +9,11 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from monitor.pages import data_page
 
-from .forms import ChatForm, MailForm, PingForm
+from .forms import ChatForm, HoursForm, MailForm, PingForm
 from .models import Channel, ChannelRequest, ChannelState, Delivery, DeliverySettings
 from .outbox import queue, received
 
-FORMS = {"chat": ChatForm, "mail": MailForm, "ping": PingForm}
+FORMS = {"chat": ChatForm, "mail": MailForm, "ping": PingForm, "hours": HoursForm}
 ZALO_QUOTA = 3000
 # Quá lâu không có kết quả nghĩa là container gui-tin không chạy.
 GIVE_UP = timedelta(seconds=60)
@@ -40,7 +40,7 @@ def channels(request):
         forms[part].save()
         # Khoá mới thì thử lại ngay, không chờ hết giờ nghỉ của lần lỗi trước.
         ChannelState.objects.filter(name=part).delete()
-        more = "" if part == "ping" else " Bấm Gửi thử để kiểm tra."
+        more = "" if part in ("ping", "hours") else " Bấm Gửi thử để kiểm tra."
         messages.success(request, f"Đã lưu.{more}")
         return redirect("kenh-gui")
     setup = DeliverySettings.load()

@@ -44,6 +44,16 @@
     <p class="muted">Không có IP thiết bị, tài khoản, cấu hình trong tin. Đường dẫn chỉ mở được trong mạng nội bộ hoặc qua VPN.</p>
   </section>
   <section class="card">
+    <h2>Giờ làm việc</h2>
+    <form class="stack" method="post" novalidate>{% csrf_token %}<input type="hidden" name="phan" value="hours">
+      <div class="grid">{% include "parts/field.html" with field=forms.hours.work_from %}{% include "parts/field.html" with field=forms.hours.work_to %}</div>
+      {% include "parts/field.html" with field=forms.hours.work_days %}
+      <label class="check">{{ forms.hours.is_morning_on }}<span><strong>Gửi tin sáng khi bắt đầu giờ làm việc</strong><span class="muted block">Cảnh báo ngoài giờ, việc hôm nay, mục sắp hết hạn. Ngày nghỉ không gửi.</span></span></label>
+      <p class="muted">Ngoài giờ chỉ gửi ngay mức Khẩn cấp, mức Cảnh báo để tới giờ làm việc kế tiếp.</p>
+      <div class="buttons"><button class="btn" type="submit">Lưu giờ làm việc</button></div>
+    </form>
+  </section>
+  <section class="card">
     <div class="card-head"><h2>Báo khi EveSystem ngừng chạy</h2>{% if ping_ready %}{% if setup.is_ping_paused %}<span class="chip chip-warning">Tạm dừng</span>{% elif states.ping.failing_since %}<span class="chip chip-danger">Lỗi</span>{% elif states.ping.last_ok_at %}<span class="chip chip-ok">Đang bật</span>{% else %}<span class="chip">Đang thử</span>{% endif %}{% endif %}</div>
     {% if ping_ready %}<p>{% if states.ping.last_ok_at %}Healthchecks.io nhận tín hiệu lúc {{ states.ping.last_ok_at|date:"H:i, d/m/Y" }}. {% endif %}Quá 15 phút không có tín hiệu thì họ gửi email cho mình.</p>
     {% if states.ping.failing_since %}<div class="note note-warning">{% icon "warning" %}<span>{{ states.ping.last_error }}</span></div>{% endif %}

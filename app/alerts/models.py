@@ -83,6 +83,25 @@ class Incident(models.Model):
     alerted_at = models.DateTimeField(null=True, blank=True)
     reminders = models.PositiveIntegerField(default=0)
     remind_at = models.DateTimeField(null=True, blank=True)
+    # Đang giữ lại, chưa báo: trong giờ bảo trì hoặc ngoài giờ làm việc.
+    is_held = models.BooleanField(default=False)
+    maintenance = models.ForeignKey(
+        "Maintenance",
+        verbose_name="cửa sổ bảo trì",
+        on_delete=models.SET_NULL,
+        related_name="incidents",
+        null=True,
+        blank=True,
+    )
+    task = models.ForeignKey(
+        "work.Task",
+        verbose_name="việc",
+        on_delete=models.SET_NULL,
+        related_name="incidents",
+        null=True,
+        blank=True,
+    )
+    had_task = models.BooleanField(default=False)
 
     objects = IncidentQuerySet.as_manager()
 
@@ -139,6 +158,7 @@ class IncidentEvent(models.Model):
         LOWERED = "lowered"
         SENT = "sent"
         FAILED = "failed"
+        HELD = "held"
         ACKED = "acked"
         UNACKED = "unacked"
         TASK = "task"
@@ -150,6 +170,7 @@ class IncidentEvent(models.Model):
         "lowered": ("down", ""),
         "sent": ("send", "sign-info"),
         "failed": ("warning", "sign-warn"),
+        "held": ("pause", ""),
         "acked": ("check", "sign-ok"),
         "unacked": ("bell", ""),
         "task": ("work", "sign-info"),
@@ -186,6 +207,8 @@ class Message(models.Model):
         ALERT = "alert", "Cảnh báo"
         REMINDER = "reminder", "Nhắc lại"
         RECOVERY = "recovery", "Đã hết"
+        MORNING = "morning", "Tin sáng"
+        SECURITY = "security", "Bảo mật"
 
     kind = models.CharField(max_length=10, choices=Kind.choices)
     site = models.ForeignKey(Site, on_delete=models.SET_NULL, null=True, blank=True)
@@ -202,6 +225,47 @@ class Message(models.Model):
 
     def __str__(self):
         return self.subject or self.get_kind_display()
+
+
+@audited()
+class Maintenance(models.Model):
+    """Giờ bảo trì của một thiết bị hoặc cả địa điểm. Sự cố vẫn được ghi, chỉ không gửi tin."""
+
+    device = models.ForeignKey(
+        Device, verbose_name="thiết bị", on_delete=models.CASCADE, null=True, blank=True
+    )
+    site = models.ForeignKey(
+        Site, verbose_name="địa điểm", on_delete=models.CASCADE, null=True, blank=True
+    )
+    starts_at = models.DateTimeField("bắt đầu")
+    ends_at = models.DateTimeField("kết thúc", db_index=True)
+    reason = models.CharField("lý do", max_length=200)
+
+    class Meta:
+        verbose_name = "giờ bảo trì"
+        verbose_name_plural = "giờ bảo trì"
+        ordering = ["starts_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(device=None, site__isnull=False)
+                | models.Q(device__isnull=False, site=None),
+                name="maintenance_one_target",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(ends_at__gt=models.F("starts_at")), name="maintenance_in_order"
+            ),
+        ]
+
+    def __str__(self):
+        return self.target
+
+    @property
+    def target(self):
+        return self.device.name if self.device else f"Cả địa điểm {self.site}"
+
+    @property
+    def is_now(self):
+        return self.starts_at <= timezone.now() < self.ends_at
 
 
 @audited()

@@ -1,0 +1,28 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Giờ bảo trì{% endblock %}
+{% block heading %}Cài đặt{% endblock %}
+{% block content %}
+{% include "parts/settings_tabs.html" %}
+<div class="columns">
+  <form class="card" method="post" novalidate>{% csrf_token %}
+    <h2>Đặt giờ bảo trì</h2>
+    {% include "parts/field.html" with field=form.target %}
+    <div class="grid">{% include "parts/field.html" with field=form.starts_at %}{% include "parts/field.html" with field=form.ends_at %}</div>
+    {% include "parts/field.html" with field=form.reason %}
+    <div class="note">{% icon "pause" %}<span>Trong giờ bảo trì EveSystem không gửi tin, sự cố vẫn được ghi lại. Hết giờ mà chưa hoạt động lại thì gửi tin ngay. Tắt máy chủ ảo hoá thì chọn cả địa điểm, vì máy ảo cũng mất kết nối theo.</span></div>
+    <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu</button></div>
+  </form>
+  <div class="stack">
+    <section class="card">
+      <h2>Đang, sắp bảo trì: {{ coming|length }}</h2>
+      {% if coming %}<ul class="rows">{% for row in coming %}<li><span class="grow"><strong>{{ row.target }}</strong>{% if row.is_now %} <span class="chip chip-warning">Đang bảo trì</span>{% endif %}<span class="muted block">{{ row.starts_at|date:"H:i d/m" }} tới {{ row.ends_at|date:"H:i d/m" }}. {{ row.reason }}{% if row.silent %}. {{ row.silent }} cảnh báo chưa gửi{% endif %}</span></span>
+        <form method="post" action="{% url 'bao-tri-dung' row.pk %}">{% csrf_token %}<button class="btn" type="submit">{% if row.is_now %}Kết thúc{% else %}Huỷ{% endif %}<span class="hidden-text"> {{ row.target }}</span></button></form></li>{% endfor %}</ul>
+      {% else %}<p>Chưa có. Đặt trước khi cập nhật, tắt máy có kế hoạch để không nhận tin báo giả.</p>{% endif %}
+    </section>
+    {% if past %}<section class="card">
+      <h2>Đã qua</h2>
+      <ul class="rows signs">{% for row in past %}<li class="sign-ok">{% icon "check" %}<span class="grow"><strong>{{ row.target }}</strong><span class="muted block">{{ row.starts_at|date:"H:i d/m/Y" }} tới {{ row.ends_at|date:"H:i d/m/Y" }}. {{ row.reason }}. {% if row.silent %}{{ row.silent }} cảnh báo không gửi{% else %}Không có cảnh báo{% endif %}</span></span></li>{% endfor %}</ul>
+    </section>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -28,6 +28,7 @@ WHAT = {
     Message.Kind.ALERT: "tin cảnh báo",
     Message.Kind.REMINDER: "tin nhắc lại",
     Message.Kind.RECOVERY: "tin báo đã hết",
+    Message.Kind.MORNING: "tin sáng",
 }
 
 

@@ -58,6 +58,14 @@ class ChannelPageTests(AccountTestCase):
         self.assertTrue(DeliverySettings.load().is_ping_paused)
         self.assertEqual(ChannelRequest.objects.get().kind, "pause")
 
+    def test_work_hours(self):
+        data = {"phan": "hours", "work_from": "07:30", "work_to": "07:00", "work_days": "5"}
+        self.assertContains(self.client.post(URL, data), "phải sau giờ bắt đầu")
+        self.client.post(URL, data | {"work_to": "16:30"})
+        saved = DeliverySettings.load()
+        self.assertEqual((saved.work_from.hour, saved.work_days), (7, 5))
+        self.assertFalse(saved.is_morning_on)
+
     def test_send_a_test(self):
         self.assertContains(self.client.post(f"{URL}/thu", {"kenh": "chat"}), "Lưu đủ khai báo")
         internet = FakeInternet(self)

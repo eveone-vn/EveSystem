@@ -1,3 +1,5 @@
+from datetime import time
+
 from django.db import models
 from django.utils import timezone
 
@@ -5,6 +7,8 @@ from accounts.seal import SealBroken, seal, unseal
 from audit.tracking import audited
 
 CHANNEL_KEY = "eve.channel-key"
+# Số ngày làm việc tính từ thứ Hai.
+WORK_DAYS = [(5, "Thứ Hai tới thứ Sáu"), (6, "Thứ Hai tới thứ Bảy"), (7, "Cả tuần")]
 
 
 class Channel(models.TextChoices):
@@ -37,6 +41,14 @@ class DeliverySettings(models.Model):
     sealed_ping = models.TextField("địa chỉ ping Healthchecks.io", blank=True)
     sealed_pause = models.TextField("API key Healthchecks.io", blank=True)
     is_ping_paused = models.BooleanField("tạm dừng báo khi EveSystem ngừng chạy", default=False)
+
+    # Ngoài giờ này chỉ gửi mức Khẩn cấp.
+    work_from = models.TimeField("giờ bắt đầu làm việc", default=time(8, 0))
+    work_to = models.TimeField("giờ kết thúc làm việc", default=time(17, 30))
+    work_days = models.PositiveSmallIntegerField(
+        "ngày làm việc", choices=WORK_DAYS, default=WORK_DAYS[1][0]
+    )
+    is_morning_on = models.BooleanField("gửi tin sáng", default=True)
 
     SECRETS = ("zalo", "telegram", "mail", "ping", "pause")
 
