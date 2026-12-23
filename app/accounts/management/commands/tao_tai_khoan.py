@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
-    help = "Tạo tài khoản quản trị đầu tiên. Bản v0.1 chỉ có một tài khoản."
+    help = "Tạo tài khoản quản trị đầu tiên. Bản v0.1.0 chỉ có một tài khoản."
 
     def add_arguments(self, parser):
         parser.add_argument("ten", help="Tên đăng nhập")
