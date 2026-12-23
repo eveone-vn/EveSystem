@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from audit.tracking import audited
+from core.find import has, has_label, words
 
 WARRANTY_SOON = timedelta(days=60)
 # Tên máy trong mạng nội bộ, ví dụ https://nas:5001. Django chỉ nhận tên có dấu chấm.
@@ -51,11 +52,9 @@ class DeviceQuerySet(models.QuerySet):
     def search(self, text):
         """Mỗi từ phải có ở ít nhất một trường, vì vậy gõ "forti truso" vẫn tìm ra."""
         found = self
-        for word in text.split()[:8]:
-            match = models.Q()
-            for field in ("name", "vendor", "model", "serial", "mgmt_ip", "site__name", "place"):
-                match |= models.Q(**{f"{field}__icontains": word})
-            found = found.filter(match)
+        fields = ("name", "vendor", "model", "serial", "mgmt_ip", "site__name", "place")
+        for word in words(text):
+            found = found.filter(has(fields, word) | has_label("kind", Device.Kind.choices, word))
         return found
 
     def warranty(self, state, today=None):

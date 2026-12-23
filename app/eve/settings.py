@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "django_otp",
     "django_otp.plugins.otp_totp",
     "django_otp.plugins.otp_static",
@@ -36,6 +37,7 @@ INSTALLED_APPS = [
     "monitor",
     "alerts",
     "delivery",
+    "backups",
 ]
 
 MIDDLEWARE = [

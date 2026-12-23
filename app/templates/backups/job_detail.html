@@ -1,0 +1,19 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ job.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'backup' %}">Backup</a>{% endblock %}
+{% block heading %}{{ job.name }}{% endblock %}
+{% block content %}
+<div class="columns">
+  <section class="card">
+    <h2>Kết quả đã nhận</h2>
+    <ul class="rows signs">{% for row in results %}<li class="{% if row.state == 'ok' %}sign-ok{% elif row.state == 'partial' %}sign-warn{% else %}sign-bad{% endif %}">{% if row.state == "ok" %}{% icon "check" %}{% else %}{% icon "warning" %}{% endif %}<span class="grow"><strong>{{ row.get_state_display }}</strong>, {{ row.at|date:"H:i d/m/Y" }}<span class="muted block">{{ row.text|truncatechars:300 }}</span></span></li>{% endfor %}</ul>
+  </section>
+  <form class="card" method="post" novalidate>{% csrf_token %}
+    <h2>Theo dõi</h2>
+    <p>NAS: {{ job.source }}. Bản đạt gần nhất: {% if job.last_ok_at %}{{ job.last_ok_at|date:"H:i d/m/Y" }}{% else %}chưa có{% endif %}.</p>
+    {% include "parts/field.html" with field=form.max_hours %}
+    <label class="check">{{ form.is_watched }}<span>Theo dõi job này<span class="muted block">{{ form.is_watched.help_text }}</span></span></label>
+    <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% url 'backup' %}">Huỷ</a></div>
+  </form>
+</div>
+{% endblock %}

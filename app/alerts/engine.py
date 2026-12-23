@@ -6,9 +6,10 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from backups.models import BackupJob
 from monitor.prometheus import PrometheusDown
 
-from . import notify
+from . import backup_rules, notify
 from .models import Incident, IncidentEvent, Kind, Level
 from .rules import Finding, Review
 from .snapshot import broken_collectors
@@ -45,6 +46,7 @@ class Engine:
                 _sync_collectors(broken, now)
             if review:
                 _sync(review, now)
+            _sync_backups(now)
             notify.release(now)
 
 
@@ -63,6 +65,24 @@ def _sync_collectors(broken, now):
     for name, incident in old.items():
         if name not in broken:
             _close(incident, now)
+
+
+def _sync_backups(now):
+    old = {row.item: row for row in Incident.objects.open().filter(kind=Kind.BACKUP)}
+    for job, finding in backup_rules.findings(now):
+        incident = old.pop(finding.item, None)
+        if not incident:
+            _open(finding, now)
+            continue
+        _update(incident, finding, now)
+        if incident.acked_at and job.last_at > incident.acked_at:
+            # Đã nhận lần lỗi trước, đêm nay lại lỗi thì báo lại.
+            _again(incident, f"Lần chạy mới nhất vẫn chưa đạt: {incident.title}", now)
+    if old:
+        watched = {f"job-{pk}" for pk in BackupJob.objects.watched().values_list("pk", flat=True)}
+        for incident in old.values():
+            gone = "" if incident.item in watched else "Job không còn được theo dõi"
+            _close(incident, now, gone)
 
 
 def _sync(review, now):
@@ -121,11 +141,15 @@ def _update(incident, finding, now):
         incident.tell(Event.LOWERED, f"Giảm xuống mức Cảnh báo: {incident.title}", at=now)
     if raised or added:
         text = f"Thêm {', '.join(added)}" if added else f"Tăng lên mức Khẩn cấp: {incident.title}"
-        incident.tell(Event.RAISED, text[:500], at=now)
-        # Tình hình xấu hơn lúc bấm Đã nhận nên báo lại, nhắc lại từ đầu.
-        incident.acked_at = incident.acked_by = None
-        incident.save(update_fields=["acked_at", "acked_by"])
-        notify.alert(incident, now)
+        _again(incident, text, now)
+
+
+def _again(incident, text, now):
+    """Tình hình xấu hơn lúc bấm Đã nhận nên báo lại, nhắc lại từ đầu."""
+    incident.tell(Event.RAISED, text[:500], at=now)
+    incident.acked_at = incident.acked_by = None
+    incident.save(update_fields=["acked_at", "acked_by"])
+    notify.alert(incident, now)
 
 
 def _close(incident, now, reason=""):

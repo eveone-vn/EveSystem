@@ -235,6 +235,24 @@ snmp_config="$(shell "from urllib.request import urlopen; print(urlopen('http://
 if grep -qF "$snmp_password" <<< "$snmp_config$(dc logs 2>&1)$(sql eve_app "$DB_APP_PASSWORD" "SELECT * FROM monitor_snmpaccount")"; then fail "lộ mật khẩu SNMP"; fi
 ok "mật khẩu SNMP tới được snmp_exporter, không nằm trong nhật ký, cơ sở dữ liệu"
 
+# NAS gọi vào từ ngoài Docker nên đi qua caddy. Lần đầu sai IP phải bị từ chối, địa chỉ có mã không nằm trong nhật ký.
+nas_token="$(shell "
+from backups.models import BackupSource
+from inventory.models import Device
+source = BackupSource(device=Device.objects.get(name='GIA-synology')); print(source.new_token()); source.save()")"
+nas_send() { page -o /dev/null -w '%{http_code}' -d '{"text": "Backup task \"SRV-THU\" on NAS has failed."}' "https://eve.internal/nhan/backup/$1"; }
+[[ "$(nas_send "$nas_token") $(nas_send sai-ma)" == "404 404" ]] || fail "nhận kết quả backup từ IP lạ"
+shell "from backups.models import BackupSource; row = BackupSource.objects.get(); row.address = row.refused_ip; row.save()"
+[[ "$(nas_send "$nas_token")" == 204 ]] || fail "nhận kết quả backup từ NAS"
+backup_alert() { shell "from alerts.models import Incident; print(Incident.objects.open().filter(kind='backup', title='Backup SRV-THU lỗi').count())"; }
+for _ in $(seq 15); do [[ "$(backup_alert)" == 1 ]] && break; sleep 2; done
+[[ "$(backup_alert)" == 1 ]] || fail "job backup lỗi thì có sự cố"
+if dc logs 2>&1 | grep -F -- "$nas_token" > /dev/null; then fail "địa chỉ nhận tin của NAS nằm trong nhật ký"; fi
+ok "nhận kết quả backup từ NAS, từ chối IP lạ, không lộ mã trong nhật ký"
+[[ "$(shell "from monitor.tls import expiry_of; from datetime import date; print(expiry_of('$PROJECT-gia-agent:9182') > date.today())")" == True ]] || fail "đọc ngày hết hạn SSL"
+[[ "$(shell "from inventory.models import Device; print(Device.objects.search('tuong lua thu').get())")" == FW-THU ]] || fail "tìm không dấu"
+ok "đọc ngày hết hạn chứng chỉ, tìm không dấu"
+
 if dc exec -T canh-bao python -c "import socket; socket.create_connection(('$prometheus_ip', 9090), 3)" 2> /dev/null; then fail "canh-bao ra được mạng LAN"; fi
 ok "bộ xét cảnh báo không ra được mạng LAN, Internet"
 

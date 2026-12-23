@@ -425,3 +425,20 @@ button.step { cursor: pointer; }
   .table .action:empty { display: none; }
   .table td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-family: "Be Vietnam Pro", system-ui, sans-serif; }
 }
+
+/* Trang Backup: 7 ngày gần nhất của từng job. */
+.nights { display: inline-flex; gap: 4px; }
+.night { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: var(--surface-2); }
+.night .icon, .nights-key .icon { width: 16px; height: 16px; }
+.night-ok { background: var(--ok-soft); color: var(--ok); }
+.night-partial, .night-none { background: var(--warn-soft); color: var(--warn); }
+.night-failed { background: var(--danger-soft); color: var(--danger); }
+.nights-key { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.nights-key span { display: inline-flex; align-items: center; gap: 6px; }
+.ink-ok { color: var(--ok); }
+.ink-danger { color: var(--danger); }
+.ink-warning { color: var(--warn); }
+
+/* Ô địa chỉ SSL chỉ hiện khi loại là chứng chỉ SSL. */
+.field:has(#id_ssl_address) { display: none; }
+form:has(#id_kind option[value=ssl]:checked) .field:has(#id_ssl_address) { display: flex; }

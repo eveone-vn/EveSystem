@@ -15,3 +15,12 @@ modules:
         cert_file: /chung-chi/client.crt
         key_file: /chung-chi/client.key
         min_version: TLS13
+  # Chỉ đọc ngày hết hạn, không gửi gì qua kết nối này. Bỏ kiểm tra người cấp vì thiết bị trong
+  # LAN thường dùng chứng chỉ tự ký, chứng chỉ đã hết hạn cũng phải đọc được ngày.
+  ssl:
+    prober: tcp
+    timeout: 8s
+    tcp:
+      preferred_ip_protocol: ip4
+      tls: true
+      tls_config: {insecure_skip_verify: true}

@@ -34,6 +34,7 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Vào **Ngày hết hạn**, bấm **Thêm mục** để ghi bản quyền, chứng chỉ SSL, tên miền, hợp đồng. Ngày bảo hành ghi ở trang thiết bị, tự có trong danh sách.
 - Mục còn không quá 60 ngày thì hiện trên trang Hôm nay, đổi màu khi còn 30 ngày, 7 ngày. Mục quá hạn vẫn hiện cho tới khi gia hạn hoặc ngừng theo dõi.
 - Gia hạn xong thì bấm **Gia hạn**, ghi ngày mới. Ngày cũ nằm trong nhật ký kiểm toán.
+- Chứng chỉ SSL: ghi thêm **Địa chỉ dùng chứng chỉ**, ví dụ `mail.congty.example` hoặc `10.0.0.5:8443`. EveSystem đọc ngày hết hạn từ chứng chỉ đang chạy mỗi 6 giờ, đổi chứng chỉ thì ngày tự đổi theo. Không đọc được thì giữ ngày cũ, ghi lý do ngay dưới tên mục.
 
 ## Sổ việc, ảnh, tra cứu
 
@@ -41,7 +42,7 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Việc đã chốt không sửa, không xoá được. Cần thêm thông tin thì dùng **Ghi bổ sung**. Cơ sở dữ liệu cũng chặn việc sửa.
 - Việc tạo nhầm: mở việc, chọn **Không làm việc này**, ghi lý do. Việc đã huỷ không tính vào báo cáo, vẫn xem được khi lọc trạng thái **Đã huỷ**.
 - Giờ xong nhỏ hơn giờ bắt đầu thì màn hình hỏi lại, đánh dấu xác nhận nếu đúng là việc làm qua nửa đêm.
-- Ô tìm ở đầu trang tìm cả thiết bị lẫn việc. Trang **Công việc** lọc theo từ khoá, loại, thiết bị, địa điểm, trạng thái, thời gian.
+- Ô tìm ở đầu trang tìm cả thiết bị lẫn việc, gõ không dấu cũng ra: `tuong lua` ra "tường lửa". Trang **Công việc** lọc theo từ khoá, loại, thiết bị, địa điểm, trạng thái, thời gian.
 - Ảnh được trình duyệt thu nhỏ còn tối đa 1920 px, xoá vị trí GPS trước khi gửi. Máy chủ ghi lại ảnh lần nữa để loại dữ liệu ẩn.
 - Mỗi lần gửi tối đa 5 ảnh, mỗi việc tối đa 20 ảnh. Ảnh tự xoá sau 12 tháng, phần chữ vẫn giữ.
 
@@ -171,6 +172,22 @@ VM tắt hoặc mất Internet thì EveSystem không tự gửi tin được. He
 3. Sắp tắt VM lâu thì bấm Tạm dừng trước, xong việc bấm Bật lại. Nút này cần API key loại read-write của project trên Healthchecks.io.
 
 Khoá, mật khẩu lưu có mã hoá, không hiện lại trên trang. Một kênh lỗi thì EveSystem tự thử lại, trang Hôm nay hiện lý do. Mất Internet lâu thì các tin bị giữ lại được gộp thành một tin khi có mạng.
+
+## Theo dõi backup của Synology
+
+Trang **Backup** cho biết job nào của Active Backup for Business đạt, job nào lỗi trong 7 ngày gần nhất. NAS tự gửi kết quả về EveSystem trong mạng nội bộ, không cần Internet.
+
+1. Thêm NAS vào mục **Thiết bị**, loại **Lưu trữ**, ghi **IP quản trị**.
+2. Mở **Backup**, bấm **Thêm nguồn**, chọn NAS rồi bấm **Lưu**.
+3. EveSystem hiện một địa chỉ riêng cho NAS này. Sao chép ngay, địa chỉ chỉ hiện một lần. Trong đó có mã bí mật nên không gửi qua chat, email.
+4. Trên DSM mở **Control Panel**, **Notification**, **Webhooks**, thêm loại **Custom**, dán địa chỉ, chọn **POST**.
+5. Bấm gửi thử trên DSM. Trang **Backup** có giờ của tin gần nhất là đạt.
+
+Danh sách job tự có sau lần chạy đầu tiên. Job lỗi, chỉ xong một phần hoặc quá 26 giờ không có kết quả thì có cảnh báo. Job chạy hằng tuần thì bấm vào tên job, đổi số giờ thành 170. Tin sáng có thêm một dòng tổng kết backup trong 24 giờ.
+
+- **Từ chối một tin gửi từ IP khác**: NAS có nhiều IP thì ghi đúng IP đó vào ô **IP gửi tin**.
+- **Tin chưa đọc được kết quả**: tin thử của DSM nằm ở đây là bình thường. Nếu là kết quả backup thật thì báo lại để bổ sung cách đọc. Ngôn ngữ thông báo của DSM phải là tiếng Anh.
+- Quên địa chỉ hoặc nghi bị lộ: mở nguồn đó, bấm **Tạo địa chỉ mới**, dán lại vào DSM.
 
 ## Quy trình, kế hoạch định kỳ
 

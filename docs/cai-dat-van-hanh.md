@@ -185,7 +185,8 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Agent trên Windows Server dùng cổng TCP 9182, hai bên kiểm tra chứng chỉ của nhau. Chứng chỉ gốc nằm trong cơ sở dữ liệu, khoá riêng lưu dạng mã hoá, có trong backup.
 - Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, mật khẩu SNMP, tải, cài lại bộ cài agent trên từng máy chủ.
 - Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1`.
-- Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent).
+- Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
+- Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
 
 ## Lỗ hổng của image
 

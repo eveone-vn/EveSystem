@@ -3,6 +3,7 @@ from django.urls import path
 from accounts import views as accounts
 from alerts import views as alerts
 from audit import views as audit
+from backups import views as backups
 from core import views as core
 from delivery import views as delivery
 from expiry import views as expiry
@@ -80,6 +81,13 @@ urlpatterns = [
     path("het-han/<int:pk>/trang-thai", expiry.expiry_toggle, name="het-han-trang-thai"),
     path("het-han/<int:pk>/gia-han", expiry.renew, name="het-han-gia-han"),
     path("thiet-bi/<int:pk>/gia-han", expiry.renew, {"warranty": True}, name="bao-hanh-gia-han"),
+    path("backup", backups.backup_list, name="backup"),
+    path("backup/nguon/them", backups.source_edit, name="backup-nguon-them"),
+    path("backup/nguon/<int:pk>", backups.source_edit, name="backup-nguon"),
+    path("backup/nguon/<int:pk>/ma", backups.source_renew, name="backup-nguon-ma"),
+    path("backup/nguon/<int:pk>/xoa", backups.source_delete, name="backup-nguon-xoa"),
+    path("backup/job/<int:pk>", backups.job_detail, name="backup-job"),
+    path("nhan/backup/<str:token>", backups.inbox, name="nhan-backup"),
     path("bao-cao", reports.monthly, name="bao-cao"),
     path("cai-dat", audit.settings_view, name="cai-dat"),
     path("cai-dat/kenh-gui", delivery.channels, name="kenh-gui"),
