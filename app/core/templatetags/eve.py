@@ -16,6 +16,7 @@ ICONS = {
     "expiry": (
         '<path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/>'
     ),
+    "report": ('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
     "more": ('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     "camera": (
         '<path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>'

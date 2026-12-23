@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "work",
     "plans",
     "expiry",
+    "reports",
 ]
 
 MIDDLEWARE = [
@@ -152,4 +153,9 @@ LOGGING = {
     "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
     "root": {"handlers": ["console"], "level": "INFO"},
+    # Hai thư viện tạo PDF ghi từng bước nhỏ, chỉ giữ lại cảnh báo.
+    "loggers": {
+        "fontTools": {"level": "WARNING"},
+        "weasyprint.progress": {"level": "WARNING"},
+    },
 }

@@ -9,3 +9,4 @@ django-axes==9.1.1
 XlsxWriter==3.3.7
 python-calamine==0.11.0
 Pillow==13.0.0
+weasyprint==70.0

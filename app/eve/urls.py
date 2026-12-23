@@ -6,6 +6,7 @@ from core import views as core
 from expiry import views as expiry
 from inventory import views as inventory
 from plans import views as plans
+from reports import views as reports
 from work import views as work
 
 urlpatterns = [
@@ -52,6 +53,7 @@ urlpatterns = [
     path("het-han/<int:pk>/trang-thai", expiry.expiry_toggle, name="het-han-trang-thai"),
     path("het-han/<int:pk>/gia-han", expiry.renew, name="het-han-gia-han"),
     path("thiet-bi/<int:pk>/gia-han", expiry.renew, {"warranty": True}, name="bao-hanh-gia-han"),
+    path("bao-cao", reports.monthly, name="bao-cao"),
     path("cai-dat", audit.settings_view, name="cai-dat"),
     path("cai-dat/mat-khau", accounts.password_view, name="doi-mat-khau"),
     path("cai-dat/ma-du-phong", accounts.backup_codes_view, name="ma-du-phong"),

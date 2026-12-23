@@ -8,10 +8,14 @@ COPY requirements.txt /tmp/
 RUN /venv/bin/pip install --require-hashes --only-binary :all: -r /tmp/requirements.txt
 
 FROM nen AS ung-dung
+# Thư viện dàn trang, WeasyPrint cần để tạo PDF.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+ && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin eve \
  && install -d -o eve -g eve /srv/static /srv/media
 COPY --from=thu-vien /venv /venv
-ENV PATH=/venv/bin:$PATH STATIC_ROOT=/srv/static MEDIA_ROOT=/srv/media
+ENV PATH=/venv/bin:$PATH STATIC_ROOT=/srv/static MEDIA_ROOT=/srv/media XDG_CACHE_HOME=/tmp
 WORKDIR /app
 COPY . /app
 RUN python -m compileall -q /app

@@ -137,7 +137,7 @@ def site_delete(request, pk):
     except ProtectedError:
         messages.error(
             request,
-            f"{site.name} đang được dùng ở thiết bị, việc, kế hoạch hoặc ngày hết hạn "
+            f"{site.name} đang được dùng ở thiết bị, việc, kế hoạch, ngày hết hạn hoặc báo cáo "
             "nên chưa xoá được",
         )
     else:
