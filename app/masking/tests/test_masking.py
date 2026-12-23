@@ -22,7 +22,8 @@ CONFIGS = [
         "/ppp secret add name=kho password=Kho@2026 service=l2tp\n"
         '/interface wifi security add name=s1 passphrase="Wifi Kho 123"\n'
         "/ip ipsec identity add peer=p1 secret=Bi-Mat-IPsec\n"
-        '/interface wireguard add private-key="yAnz5~TF+lXXJ~te14tji~3zlMNq~+hd2rYU~IgJBgB3~fBmk="\n'
+        '/interface wireguard add private-key='
+        '"yAnz5~TF+lXXJ~te14tji~3zlMNq~+hd2rYU~IgJBgB3~fBmk="\n'
         "/user add name=ketoan password=12345\n/snmp community add name=eve-ro",
         ["Kho@2026", "Wifi Kho 123", "Bi-Mat-IPsec", "yAnz5TF", "12345", "eve-ro"],
     ),

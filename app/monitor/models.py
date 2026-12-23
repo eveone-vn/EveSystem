@@ -1,7 +1,105 @@
-from django.db import models
+import uuid
 
+from django.db import models
+from django.db.models.functions import Lower
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.seal import SealBroken, seal, unseal
 from audit.tracking import audited
 from inventory.models import Device
+
+from .profiles import WITH_AGENT, Profile
+
+SNMP_KEY = "eve.snmp-key"
+
+
+@audited(
+    secret=("sealed_auth", "sealed_priv", "sealed_community"),
+    ignore=("changed_at",),
+)
+class SnmpAccount(models.Model):
+    """Bộ mật khẩu SNMP, dùng chung cho nhiều thiết bị. Mật khẩu chỉ lưu dạng đã mã hoá."""
+
+    class Version(models.TextChoices):
+        V3 = "3", "SNMPv3"
+        V2 = "2", "SNMP v2c"
+
+    # Giá trị là tên snmp_exporter hiểu được.
+    class Auth(models.TextChoices):
+        SHA256 = "SHA256", "SHA-256"
+        SHA512 = "SHA512", "SHA-512"
+        SHA1 = "SHA", "SHA-1"
+        MD5 = "MD5", "MD5, yếu"
+
+    class Priv(models.TextChoices):
+        AES128 = "AES", "AES-128"
+        AES256 = "AES256", "AES-256"
+        AES256C = "AES256C", "AES-256 kiểu Cisco"
+        DES = "DES", "DES, yếu"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField("tên bộ mật khẩu", max_length=60)
+    version = models.CharField(
+        "phiên bản", max_length=1, choices=Version.choices, default=Version.V3
+    )
+    username = models.CharField("tên người dùng SNMP", max_length=32, blank=True)
+    auth_protocol = models.CharField(
+        "authentication", max_length=10, choices=Auth.choices, default=Auth.SHA256
+    )
+    priv_protocol = models.CharField(
+        "privacy", max_length=10, choices=Priv.choices, default=Priv.AES128
+    )
+    sealed_auth = models.TextField("authentication password", blank=True)
+    sealed_priv = models.TextField("privacy password", blank=True)
+    sealed_community = models.TextField("community", blank=True)
+    changed_at = models.DateTimeField("đổi lần cuối", default=timezone.now)
+
+    SECRETS = ("auth", "priv", "community")
+
+    class Meta:
+        verbose_name = "bộ mật khẩu SNMP"
+        verbose_name_plural = "bộ mật khẩu SNMP"
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(Lower("name"), name="snmp_account_name_unique")]
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("snmp-sua", args=[self.pk])
+
+    @property
+    def label(self):
+        return f"{self.name}, {self.get_version_display()}"
+
+    @property
+    def is_v3(self):
+        return self.version == self.Version.V3
+
+    @property
+    def export_name(self):
+        """Tên trong cấu hình của snmp_exporter. Tên người dùng đặt thì có dấu, đổi được."""
+        return f"bo_{self.pk.hex}"
+
+    def set_secret(self, name, value):
+        text = seal(value.encode(), f"{self.pk}:{name}", SNMP_KEY) if value else ""
+        setattr(self, f"sealed_{name}", text)
+        self.changed_at = timezone.now()
+
+    def secret(self, name):
+        text = getattr(self, f"sealed_{name}")
+        return unseal(text, f"{self.pk}:{name}", SNMP_KEY).decode() if text else ""
+
+    @property
+    def is_broken(self):
+        """DJANGO_SECRET_KEY đã đổi, thường do khôi phục sang máy mới. Phải nhập lại mật khẩu."""
+        try:
+            for name in self.SECRETS:
+                self.secret(name)
+        except SealBroken:
+            return True
+        return False
 
 
 class MonitorQuerySet(models.QuerySet):
@@ -14,16 +112,73 @@ class MonitorQuerySet(models.QuerySet):
 class Monitor(models.Model):
     """Khai báo giám sát của một thiết bị."""
 
+    class Method(models.TextChoices):
+        AGENT = "agent", "Agent"
+        SNMP3 = "snmp3", "SNMPv3"
+        SNMP2 = "snmp2", "SNMP v2c"
+        PING = "ping", "Chỉ kiểm tra kết nối"
+
     device = models.OneToOneField(
         Device, verbose_name="thiết bị", on_delete=models.CASCADE, related_name="monitor"
     )
     is_on = models.BooleanField("đang giám sát", default=True)
+    profile = models.CharField(
+        "loại số liệu", max_length=20, choices=Profile.choices, default=Profile.OTHER
+    )
+    method = models.CharField(
+        "cách lấy số liệu", max_length=10, choices=Method.choices, default=Method.PING
+    )
+    account = models.ForeignKey(
+        SnmpAccount,
+        verbose_name="bộ mật khẩu SNMP",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="monitors",
+    )
+    is_gateway = models.BooleanField("thiết bị cửa ngõ của địa điểm", default=False)
 
     objects = MonitorQuerySet.as_manager()
 
     class Meta:
         verbose_name = "giám sát"
         verbose_name_plural = "giám sát"
+
+    def __str__(self):
+        return self.device.name
+
+    @property
+    def uses_agent(self):
+        return self.method == self.Method.AGENT and self.profile in WITH_AGENT
+
+
+class AgentAuthority(models.Model):
+    """Nơi cấp chứng chỉ cho agent, chỉ có một dòng. Khoá riêng lưu dạng đã mã hoá."""
+
+    certificate = models.TextField()
+    sealed_key = models.TextField()
+    client_certificate = models.TextField()
+    sealed_client_key = models.TextField()
+    created_at = models.DateTimeField()
+
+    def __str__(self):
+        return "Nơi cấp chứng chỉ cho agent"
+
+
+@audited()
+class AgentCertificate(models.Model):
+    """Lần gần nhất tải bộ cài agent của một máy."""
+
+    device = models.OneToOneField(
+        Device, verbose_name="thiết bị", on_delete=models.CASCADE, related_name="agent_certificate"
+    )
+    address = models.GenericIPAddressField("IP trong chứng chỉ")
+    issued_at = models.DateTimeField("ngày tải bộ cài")
+    expires_on = models.DateField("hết hạn")
+
+    class Meta:
+        verbose_name = "bộ cài agent"
+        verbose_name_plural = "bộ cài agent"
 
     def __str__(self):
         return self.device.name

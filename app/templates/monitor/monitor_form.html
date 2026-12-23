@@ -1,0 +1,45 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Giám sát {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% endblock %}
+{% block heading %}{% if form.instance.pk and form.instance.is_on %}Khai báo giám sát{% else %}Bật giám sát{% endif %}{% endblock %}
+{% block content %}
+<form class="columns monitor-form" method="post" novalidate>{% csrf_token %}
+<section class="card">
+  <h2>Cách lấy số liệu</h2>
+  <p class="muted">{{ device.vendor }} {{ device.model }}{% if device.vendor or device.model %}, {% endif %}{{ device.site.name }}, IP quản trị {{ device.mgmt_ip }}</p>
+  {% include "parts/field.html" with field=form.profile %}
+  <fieldset class="choices">
+    <legend>Chọn một cách</legend>
+    {% for radio, help in form.methods %}<label class="choice option{% if radio.data.value == "agent" %} for-agent{% endif %}">{{ radio.tag }}<span><strong>{{ radio.choice_label }}</strong><span class="muted block">{{ help }}</span></span></label>{% endfor %}
+    {% for error in form.method.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
+  </fieldset>
+  <div class="only-snmp3">{% include "parts/field.html" with field=form.account3 %}</div>
+  <div class="only-snmp2">{% include "parts/field.html" with field=form.account2 %}</div>
+  <div class="only-agent">{% include "parts/field.html" with field=form.spare %}</div>
+  <a class="btn only-snmp" href="{% url 'snmp-them' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Thêm bộ mật khẩu mới</a>
+</section>
+<section class="card only-agent">
+  <h2>Cài agent trên máy chủ</h2>
+  {% if agent_problem and form.instance.uses_agent %}<div class="note note-warning">{% icon "warning" %}<span>{{ agent_problem }}</span></div>{% endif %}
+  <p>Tải bộ cài, chép vào {{ device.name }}, chạy <strong>cai-dat.ps1</strong> bằng quyền Administrator. Cách làm nằm trong file HUONG-DAN.txt. Không phải khởi động lại máy chủ.</p>
+  {% include "parts/field.html" with field=agent_form.eve_ip %}
+  <button class="btn" type="submit" formaction="{% url 'giam-sat-bo-cai' device.pk %}">{% icon "download" %}Tải bộ cài</button>
+</section>
+<section class="card try">
+  <h2>Thử kết nối</h2>
+  <div id="ket-qua-thu" role="status"><p class="muted">Bấm Thử kết nối trước khi lưu. Chỉ đọc số liệu, không thay đổi gì trên thiết bị.</p></div>
+  <button class="btn" type="button" hx-post="{% url 'giam-sat-thu' device.pk %}" hx-include="closest form" hx-target="#ket-qua-thu" hx-disabled-elt="this" data-busy="Đang thử, tối đa 25 giây…">{% icon "link" %}<span>Thử kết nối</span></button>
+</section>
+<section class="card">
+  <h2>Cảnh báo</h2>
+  <label class="check">{{ form.is_gateway }}<span><strong>Đây là thiết bị cửa ngõ của {{ device.site.name }}</strong><span class="muted block">Chọn cho tường lửa hoặc router. Mất thiết bị này thì chỉ gửi một tin cho cả địa điểm.</span></span></label>
+  {% for error in form.is_gateway.errors %}<span class="field-error" id="id_is_gateway_error">{% icon "warning" %}{{ error }}</span>{% endfor %}
+</section>
+<div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}{% if form.instance.pk and form.instance.is_on %}Lưu khai báo{% else %}Lưu, bật giám sát{% endif %}</button><a class="btn" href="{{ device.get_absolute_url }}">Huỷ</a></div>
+</form>
+{% if form.instance.pk and form.instance.is_on %}<section class="card wide-form">
+  <h2>Ngừng giám sát</h2>
+  <p>Không thu số liệu, không cảnh báo cho thiết bị này nữa. Khai báo, số liệu cũ vẫn giữ.</p>
+  <form method="post" action="{% url 'giam-sat-trang-thai' device.pk %}">{% csrf_token %}<input type="hidden" name="giam-sat" value="0"><button class="btn" type="submit">Ngừng giám sát</button></form>
+</section>{% endif %}
+{% endblock %}

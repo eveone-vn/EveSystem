@@ -1,0 +1,5 @@
+{% url 'cai-dat' as main_url %}{% url 'snmp' as snmp_url %}
+<nav class="tabs" aria-label="Cài đặt">
+  <a href="{{ snmp_url }}"{% if snmp_url in request.path %} aria-current="page"{% endif %}>Mật khẩu SNMP</a>
+  <a href="{{ main_url }}"{% if request.path == main_url %} aria-current="page"{% endif %}>Tài khoản</a>
+</nav>

@@ -60,7 +60,7 @@ services:
       - media:/srv/media
       - trang-thai:/trang-thai:ro
       - yeu-cau:/srv/yeu-cau
-    networks: [web, du-lieu]
+    networks: [web, du-lieu, giam-sat]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -159,6 +159,8 @@ services:
     environment: *moi-truong
     volumes:
       - muc-tieu:/srv/muc-tieu
+      - mat-khau-snmp:/srv/mat-khau-snmp
+      - chung-chi:/srv/chung-chi
     networks: [du-lieu, giam-sat]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -186,6 +188,7 @@ services:
     volumes:
       - prometheus-data:/prometheus
       - muc-tieu:/muc-tieu:ro
+      - chung-chi:/chung-chi:ro
     networks: [giam-sat, ra-lan]
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9090/-/ready"]
@@ -200,8 +203,14 @@ services:
     build: docker/snmp_exporter
     image: evesystem-snmp-exporter:${EVE_TAG:-dev}
     user: "10001:10001"
+    command: ["--config.file=/etc/snmp_exporter/snmp.yml", "--config.file=/mat-khau-snmp/*.yml"]
     mem_limit: 256m
+    volumes:
+      - mat-khau-snmp:/mat-khau-snmp:ro
     networks: [giam-sat, ra-lan]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9116/-/healthy"]
+      <<: &nhip {interval: 30s, timeout: 5s, start_period: 30s, start_interval: 2s}
 
   blackbox_exporter:
     <<: *chung
@@ -211,7 +220,12 @@ services:
     mem_limit: 256m
     # Cho phép ping bằng tài khoản thường, không cần quyền NET_RAW.
     sysctls: {net.ipv4.ping_group_range: "10001 10001"}
+    volumes:
+      - chung-chi:/chung-chi:ro
     networks: [giam-sat, ra-lan]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9115/-/healthy"]
+      <<: *nhip
 
 networks:
   ra-ngoai: {}
@@ -231,3 +245,9 @@ volumes:
   yeu-cau:
   prometheus-data:
   muc-tieu:
+  # Mật khẩu SNMP đã giải mã chỉ nằm trong RAM, không ghi xuống ổ đĩa. canh-bao ghi lại mỗi lần khởi động.
+  mat-khau-snmp: &trong-ram
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev"}
+  # Chứng chỉ để hỏi agent trên Windows Server, kèm khoá riêng.
+  chung-chi: *trong-ram

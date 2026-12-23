@@ -3,3 +3,15 @@ modules:
     prober: icmp
     timeout: 5s
     icmp: {preferred_ip_protocol: ip4}
+  # Nút Thử kết nối của agent. Đưa chứng chỉ giống hệt Prometheus.
+  agent:
+    prober: http
+    timeout: 8s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_body_not_matches_regexp: ["windows_os_info"]
+      tls_config:
+        ca_file: /chung-chi/ca.crt
+        cert_file: /chung-chi/client.crt
+        key_file: /chung-chi/client.key
+        min_version: TLS13

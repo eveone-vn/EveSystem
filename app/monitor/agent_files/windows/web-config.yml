@@ -1,0 +1,7 @@
+# Chỉ trả lời máy có chứng chỉ do EveSystem cấp.
+tls_server_config:
+  cert_file: agent.crt
+  key_file: agent.key
+  client_ca_file: ca.crt
+  client_auth_type: RequireAndVerifyClientCert
+  min_version: TLS13

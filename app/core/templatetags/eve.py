@@ -44,6 +44,10 @@ ICONS = {
     "settings": (
         '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
     ),
+    "link": ('<path d="M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>'),
+    "eye": (
+        '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+    ),
     "check": ('<path d="M4 12l5 5L20 6"/>'),
     "warning": ('<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>'),
     "back": ('<path d="M15 5l-7 7 7 7"/>'),
