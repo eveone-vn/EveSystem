@@ -109,7 +109,7 @@ Nên dùng agent vì dịch vụ SNMP của Windows chỉ có SNMP v2c, không m
 
 ## Trang Tổng quan
 
-Mở mục Tổng quan trên menu, điện thoại thì nằm trong mục Thêm. Có sẵn một trang gồm băng thông Internet, địa điểm, ổ đĩa gần đầy, CPU cao nhất, mục sắp hết hạn. Số liệu tự làm mới mỗi phút.
+Mở mục Tổng quan trên menu, điện thoại thì nằm ở thanh dưới. Có sẵn một trang gồm băng thông Internet, địa điểm, ổ đĩa gần đầy, CPU cao nhất, mục sắp hết hạn. Số liệu tự làm mới mỗi phút.
 
 Sửa bố cục chỉ làm trên máy tính:
 
@@ -121,6 +121,22 @@ Sửa bố cục chỉ làm trên máy tính:
 "Thêm biểu đồ" cho chọn biểu đồ của từng thiết bị. "Thêm trang" tạo trang riêng, ví dụ một trang cho máy chủ. Mỗi tài khoản có bố cục riêng, tối đa 10 trang.
 
 Trang này tự làm mới nhưng không giữ phiên đăng nhập: sau 30 phút không thao tác vẫn tự đăng xuất.
+
+## Sự cố, cảnh báo
+
+EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự cố, hiện ở trang Hôm nay, trang Tổng quan, mục Sự cố trên menu.
+
+| Mức | Khi nào |
+| --- | --- |
+| Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu |
+| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80%; nguồn, quạt, HA cần kiểm tra |
+
+- **Mất đường mạng của một địa điểm:** chỉ có một sự cố cho cả địa điểm, thiết bị phía sau không báo riêng. Muốn vậy phải đánh dấu "cửa ngõ" cho router hoặc tường lửa trong phần khai báo giám sát.
+- **Đã nhận:** bấm khi bắt đầu xử lý để ngừng nhắc. Chưa ai nhận thì nhắc lại sau 30 phút, sau đó 2 giờ, rồi mỗi 4 giờ.
+- **Tự hết:** thiết bị trả lời đều trong 1 phút thì sự cố tự đóng. Ổ đĩa phải xuống thấp hơn ngưỡng 2% mới đóng, để không báo đi báo lại quanh một con số.
+- **Lịch sử:** lọc theo địa điểm, mức, thời gian, bấm "Xuất Excel" để tải về.
+
+Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
 
 ## Quy trình, kế hoạch định kỳ
 

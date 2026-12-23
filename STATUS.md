@@ -44,11 +44,12 @@ Cập nhật: 24/12/2026
 - Phần 2 trên 10: khai báo giám sát, mật khẩu SNMP có mã hoá, nút Thử kết nối (F14, F15).
 - Phần 3 trên 10: đọc số liệu MikroTik, FortiGate, Windows Server, ESXi, Synology (F17). Đã thử với thiết bị giả lập, chưa thử trên thiết bị thật.
 - Phần 4 trên 10: biểu đồ trên trang thiết bị, trang Tổng quan có kéo thả (F18, F19).
+- Phần 5 trên 10: phát hiện sự cố, gộp tin, nhắc lại, ngưỡng riêng từng thiết bị (F21, F22). Tin mới nằm trong hàng đợi, phần 6 mới gửi ra ngoài.
 - Đã có [trang 17 câu hỏi làm rõ v0.1.1](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
 - Anh Trung đã trả lời đủ ngày 23/12/2026. BA đã viết [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), 19 chức năng F14 tới F32. Anh Trung chốt ngày 23/12/2026.
 - Đã làm ngay theo yêu cầu của anh Trung: VM chuyển sang múi giờ Việt Nam, trang quản trị có đồng hồ giờ Việt Nam (nhánh `feature/13-dong-ho`, gộp vào `dev/v0.1.1`).
 - Đã thử trong môi trường giả lập: đọc SNMPv3, agent chỉ nhận đúng chứng chỉ, báo mất kết nối sau 77 tới 89 giây, dashboard kéo thả với chính sách bảo mật hiện tại, tìm không dấu.
-- Bước tiếp theo: phần 5, phát hiện sự cố, gộp cảnh báo, nhắc lại (F21, F22).
+- Bước tiếp theo: phần 6, gửi tin qua Zalo Bot, Telegram, email, báo khi chính EveSystem ngừng chạy (F23, F27).
 - Phải thử trước khi viết code: webhook của Synology có sự kiện của Active Backup for Business hay không, có nhận chứng chỉ nội bộ của EveSystem hay không.
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
 - Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.

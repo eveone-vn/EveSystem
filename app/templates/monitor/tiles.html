@@ -1,7 +1,9 @@
-{% load eve %}{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Không đọc được số liệu. Kiểm tra container prometheus.</span></div>
+{% load eve su_co %}{% open_incidents %}{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Không đọc được số liệu. Kiểm tra container prometheus.</span></div>
 {% elif not total %}<div class="note">{% icon "link" %}<span>Chưa giám sát thiết bị nào. <a href="{% url 'thiet-bi' %}">Mở một thiết bị</a> rồi bấm Bật giám sát.</span></div>
-{% else %}<div class="tiles">
+{% else %}{% incident_count as count %}<div class="tiles">
   <div class="tile tile-ok"><strong>{{ online }}/{{ total }}</strong><span>thiết bị đang kết nối</span></div>
   <div class="tile{% if lost %} tile-danger{% endif %}"><strong>{{ lost }}</strong><span>thiết bị mất kết nối</span></div>
+  <a class="tile{% if count.critical %} tile-danger{% endif %}" href="{% url 'su-co' %}"><strong>{{ count.critical }}</strong><span>sự cố Khẩn cấp</span></a>
+  <a class="tile{% if count.warning %} tile-warning{% endif %}" href="{% url 'su-co' %}"><strong>{{ count.warning }}</strong><span>sự cố Cảnh báo</span></a>
   {% if unknown %}<div class="tile"><strong>{{ unknown }}</strong><span>thiết bị chưa có số liệu</span></div>{% endif %}
 </div>{% endif %}

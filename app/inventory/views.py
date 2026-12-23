@@ -73,6 +73,9 @@ def device_detail(request, pk):
             "plans": device.plans.filter(is_active=True) if device.is_active else [],
             "expiries": of_device(device),
             "monitor": monitor,
+            "open_incidents": device.incidents.open().select_related("site", "acked_by"),
+            "incidents": device.incidents.all()[:HISTORY],
+            "incident_total": device.incidents.count(),
             "agent_problem": agent.problem(device) if monitor and monitor.uses_agent else "",
         }
         | device_context(request, monitor),

@@ -5,6 +5,8 @@ import re
 import time
 from dataclasses import dataclass, field
 
+from alerts.thresholds import NEVER, Thresholds
+
 from .prometheus import query, query_range, quote, series
 
 
@@ -46,7 +48,6 @@ class Chart:
     by: str = ""
     by_title: str = ""
     top: float | None = None
-    limit: float | None = None
     digits: int = 0
     # Băng thông đổi sang Kbps, Mbps, Gbps cho dễ đọc.
     scaled: bool = False
@@ -59,8 +60,8 @@ class Chart:
 CHARTS = {
     chart.key: chart
     for chart in (
-        Chart("cpu", "CPU", "%", (("CPU", "eve:cpu:percent"),), top=100, limit=90),
-        Chart("ram", "RAM", "%", (("RAM", "eve:ram:percent"),), top=100, limit=90),
+        Chart("cpu", "CPU", "%", (("CPU", "eve:cpu:percent"),), top=100),
+        Chart("ram", "RAM", "%", (("RAM", "eve:ram:percent"),), top=100),
         Chart(
             "port",
             "Băng thông",
@@ -79,7 +80,6 @@ CHARTS = {
             by="disk",
             by_title="Ổ đĩa",
             top=100,
-            limit=90,
         ),
         Chart("sessions", "Số phiên", "phiên", (("Số phiên", "eve:sessions:count"),)),
         Chart(
@@ -151,6 +151,18 @@ def busiest_port(device_id):
     return rows[0].labels["port"] if rows else ""
 
 
+def _limit(device_id, chart):
+    """Ngưỡng của chính thiết bị này. Thiết bị tắt báo thì không vẽ đường ngưỡng."""
+    limits = Thresholds()
+    if chart.key == "disk":
+        limit = limits.disk(device_id)[1]
+    elif chart.key in ("cpu", "ram"):
+        limit = limits.percent(chart.key, device_id)
+    else:
+        return None
+    return limit if limit < NEVER else None
+
+
 def _finite(value):
     return value is not None and math.isfinite(value)
 
@@ -184,6 +196,6 @@ def read(device_id, chart, period, item="", now=None):
         "unit": unit,
         "digits": digits,
         "top": chart.top,
-        "limit": chart.limit,
+        "limit": _limit(device_id, chart),
         "day": period.seconds <= DAY.seconds,
     }

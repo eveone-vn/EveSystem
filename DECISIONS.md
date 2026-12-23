@@ -71,3 +71,7 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Thiết bị còn kết nối khi trả lời ping hoặc trả lời SNMP, agent | Windows Server thường chặn ping, chỉ dựa vào ping sẽ báo mất kết nối nhầm |
 | 24/12/2026 | Trang tự làm mới không kéo dài phiên đăng nhập | Màn hình Tổng quan để mở cả ngày vẫn tự đăng xuất sau 30 phút không thao tác |
 | 24/12/2026 | Trình duyệt chỉ gửi tên biểu đồ, câu truy vấn Prometheus luôn viết sẵn trong code | Không ai gửi được câu truy vấn tuỳ ý qua trang web |
+| 24/12/2026 | Sự cố mất kết nối chỉ đóng khi thiết bị trả lời đều trong 1 phút, ổ đĩa phải xuống dưới ngưỡng 2% | Thiết bị chập chờn, ổ đĩa dao động quanh ngưỡng không tạo ra nhiều tin |
+| 24/12/2026 | Các bộ phận lưu trữ hỏng của một thiết bị nằm chung một sự cố | Một ổ cứng hỏng thường kéo theo RAID, volume cùng báo lỗi |
+| 24/12/2026 | Sự cố, tin chờ gửi nằm trong PostgreSQL | Khởi động lại VM giữa lúc có sự cố không mất, không gửi trùng tin |
+| 24/12/2026 | Thanh dưới của điện thoại đổi thành Hôm nay, Tổng quan, Ghi việc, Sự cố, Thêm | Sự cố cần mở nhanh nhất trên điện thoại, Công việc chuyển vào mục Thêm |

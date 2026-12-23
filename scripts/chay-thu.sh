@@ -193,6 +193,10 @@ ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometh
 collected() { echo "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
 for _ in $(seq 10); do [[ "$(collected)" == "1 7 3" ]] && break; sleep 3; done
 [[ "$(collected)" == "1 7 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
+lost() { dc exec -T canh-bao python manage.py shell -v 0 -c "from alerts.models import Incident, Message; print(Incident.objects.open().filter(kind='lost').count(), Message.objects.exclude(released_at=None).filter(incidents__kind='lost').count())"; }
+for _ in $(seq 24); do [[ "$(lost)" == "1 1" ]] && break; sleep 5; done
+[[ "$(lost)" == "1 1" ]] || fail "một thiết bị mất kết nối thì có một sự cố, một tin: $(lost)"
+ok "phát hiện sự cố, xếp tin chờ gửi"
 kept="$(ask 'sum(count_over_time(probe_success[1h]))')"
 ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiết bị mất kết nối"
 compared="$(dc exec -T canh-bao python manage.py shell -v 0 -c "$(cat scripts/gia-lap/doi-chieu.py)")"
