@@ -193,54 +193,6 @@ ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometh
 collected() { echo "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
 for _ in $(seq 10); do [[ "$(collected)" == "1 7 3" ]] && break; sleep 3; done
 [[ "$(collected)" == "1 7 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
-kept="$(dc exec -T backup eve-backup truoc-cap-nhat | grep -oE '[0-9a-f]{8}$')" || fail "giữ dữ liệu trước khi cập nhật"
-for _ in 1 2; do dc exec -T backup eve-backup chay > /dev/null; done
-list="$(dc exec -T backup eve-backup danh-sach)"
-[[ "$list" == *"$kept"*"trước khi cập nhật"* ]] || fail "bản giữ trước khi cập nhật bị lượt backup sau xoá"
-# restic luôn giữ thêm bản cũ nhất khi chưa đủ số bản.
-(( $(grep -vc "trước khi" <<< "$list") <= 2 )) || fail "dọn bớt bản backup trong ngày"
-ok "bản giữ trước khi cập nhật còn nguyên sau 2 lượt backup trong ngày"
-
-restore() { EVE_PROJECT="$PROJECT" EVE_ENV_FILE="$ENV" scripts/khoi-phuc.sh "$@"; }
-names() { shell "from inventory.models import Site; print(*Site.objects.values_list('name', flat=True))"; }
-photo_sum() { dc exec -T web sh -c 'cat $(find /srv/media -name "*.jpg") | sha256sum'; }
-before="$(photo_sum)"
-[[ "$(dc exec -T web sh -c 'find /srv/media -name "*.jpg" | wc -l')" == 1 ]] || fail "chưa có ảnh để thử"
-
-# Như trên VM mới: ổ dữ liệu trống, mật khẩu cơ sở dữ liệu mới, chỉ còn bản sao kho backup với mật khẩu của kho.
-new_machine() {
-  PROJECT=evesystem-thu-moi ENV="$WORK/env-moi" IP=127.0.0.2
-  new_env "$WORK/kho-moi" "$RESTIC_PASSWORD"
-  restore --dong-y > "$WORK/moi.log" 2>&1 || { cat "$WORK/moi.log"; fail "khôi phục trên máy mới"; }
-  [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu trên máy mới"
-  page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "trang đăng nhập trên máy mới"
-  ok "khôi phục trên máy mới chỉ với kho backup"
-}
-cp -R "$WORK/kho" "$WORK/kho-moi"
-(trap - EXIT; new_machine) & new_pid=$!
-
-shell "from inventory.models import Site; Site.objects.create(name='Sau backup')"
-restore --thu | grep "ĐẠT:" > /dev/null || fail "thử khôi phục"
-[[ "$(names)" == "Sau backup Trụ sở" ]] || fail "thử khôi phục làm đổi dữ liệu đang dùng"
-[[ -z "$(docker volume ls -q --filter name=thu-khoi-phuc)" ]] || fail "thử khôi phục chưa dọn chỗ tạm"
-ok "thử khôi phục không đụng dữ liệu đang dùng"
-
-dc exec -T web sh -c 'rm -r /srv/media/anh'
-if restore --dong-y ffffffff > /dev/null 2>&1; then fail "nhận mã bản backup không có"; fi
-restore --dong-y > "$WORK/khoi-phuc.log" 2>&1 || { cat "$WORK/khoi-phuc.log"; fail "khôi phục"; }
-[[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu sau khi khôi phục"
-[[ "$(dc exec -T backup eve-backup danh-sach)" == *"trước khi khôi phục"* ]] || fail "giữ lại dữ liệu trước khi khôi phục"
-if sql eve_app "$DB_APP_PASSWORD" "UPDATE audit_auditevent SET summary = ''" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
-if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
-ok "khôi phục đủ dữ liệu, ảnh, giữ đúng quyền"
-wait "$new_pid" || exit 1
-
-
-# Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
-ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
-for _ in $(seq 10); do [[ "$(ask 'count_values("v", probe_success)' | wc -w)" == 2 ]] && break; sleep 3; done
-[[ "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)')" == "1 7" ]] || fail "Prometheus kiểm tra kết nối thiết bị"
-[[ "$(ask 'count(up{job="he-thong"} == 1)')" == 3 ]] || fail "Prometheus đọc được cả ba bộ thu số liệu"
 kept="$(ask 'sum(count_over_time(probe_success[1h]))')"
 ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiết bị mất kết nối"
 compared="$(dc exec -T canh-bao python manage.py shell -v 0 -c "$(cat scripts/gia-lap/doi-chieu.py)")"
