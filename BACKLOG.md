@@ -12,6 +12,8 @@ Mức ưu tiên:
 
 ## v0.1.1 Giám sát, cảnh báo
 
+Danh sách đầy đủ nằm trong [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), anh Trung chốt ngày 23/12/2026.
+
 | STT | Mức | Việc | Vì sao xếp ở đây |
 | --- | --- | --- | --- |
 | 1 | P1 | Thu số liệu thiết bị bằng Prometheus, chỉ đọc | Mọi biểu đồ, cảnh báo đều cần số liệu này |
@@ -20,7 +22,7 @@ Mức ưu tiên:
 | 4 | P1 | Báo khi chính EveSystem ngừng chạy | Hệ thống giám sát bị dừng thì mọi cảnh báo khác đều mất |
 | 5 | P1 | Dashboard đổi được vị trí, kích thước biểu đồ | Anh Trung yêu cầu từ đầu |
 | 6 | P2 | Cửa sổ bảo trì | Tránh tin báo giả khi đang bảo trì có kế hoạch |
-| 7 | P2 | Theo dõi kết quả backup | Phát hiện sớm job lỗi của Active Backup for Business, Veeam |
+| 7 | P2 | Theo dõi kết quả backup | Phát hiện sớm job lỗi của Active Backup for Business |
 | 8 | P2 | Cảnh báo khi đăng nhập sai nhiều lần | Dùng lại kênh gửi ở việc số 3 |
 | 9 | P2 | Tìm kiếm không dấu | Nhỏ, độc lập, giúp tra cứu nhanh hơn |
 | 10 | P3 | Tự gửi báo cáo tháng qua email | Đang tải được báo cáo bằng tay |
@@ -70,5 +72,7 @@ Mức ưu tiên:
 
 ## Chưa xếp phiên bản
 
+- Theo dõi backup của Veeam.
+- Gửi email bằng Microsoft 365, mail server.
 - Theo dõi Microsoft 365, Entra ID.
 - Grafana, chỉ cài khi cần phân tích số liệu sâu.

@@ -1,4 +1,5 @@
 from django import template
+from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
@@ -59,3 +60,10 @@ def icon(name):
         '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">{}</svg>',
         mark_safe(ICONS[name]),  # noqa: S308 (nội dung cố định trong file này)
     )
+
+
+@register.inclusion_tag("parts/clock.html")
+def clock():
+    """Giờ máy chủ, trình duyệt lấy làm mốc rồi tự chạy tiếp."""
+    now = timezone.now()
+    return {"now": now, "stamp": f"{now.timestamp() * 1000:.0f}"}

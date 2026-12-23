@@ -14,6 +14,11 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Từ lần đăng nhập trước có từ 5 lần nhập sai hoặc có lần bị tạm khoá thì trang **Hôm nay** hiện cảnh báo kèm đường dẫn tới nhật ký.
 - Đổi mật khẩu, tạo lại mã dự phòng trong **Cài đặt**. Đổi mật khẩu thì các máy khác bị đăng xuất.
 
+## Giờ hiển thị
+
+- Mọi ngày giờ trong EveSystem, kể cả nhật ký kiểm toán, báo cáo, lịch việc định kỳ, đều là giờ Việt Nam.
+- Đồng hồ ở đầu trang lấy giờ của máy chủ làm chuẩn. Máy đang xem để sai giờ hoặc sai múi giờ thì đồng hồ vẫn đúng.
+
 ## Bắt đầu với hệ thống trống
 
 1. **Địa điểm**: thêm trụ sở, chi nhánh.

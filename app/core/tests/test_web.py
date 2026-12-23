@@ -1,7 +1,9 @@
+from datetime import UTC, datetime
 from unittest import mock
 
 from django.conf import settings
 from django.db import DatabaseError
+from django.template import Context, Template
 from django.test import TestCase
 
 from accounts.tests.helpers import AccountTestCase, HttpsClient
@@ -16,6 +18,20 @@ class HomeTests(AccountTestCase):
         self.assertContains(self.client.get("/"), "Bộ chạy nền chưa sẵn sàng")
         jobs.beat()
         self.assertNotContains(self.client.get("/"), "Bộ chạy nền")
+
+    def test_clock_uses_vietnam_time(self):
+        # 17:30:05 ngày 23 giờ UTC là 00:30:05 ngày 24 giờ Việt Nam.
+        now = datetime(2026, 12, 23, 17, 30, 5, tzinfo=UTC)
+        with mock.patch("core.templatetags.eve.timezone.now", return_value=now):
+            text = Template("{% load eve %}{% clock %}").render(Context())
+        self.assertIn('data-clock="1798047005000"', text)
+        self.assertIn('<span data-part="gio">00:30</span>', text)
+        self.assertIn("Thứ 5, 24/12/2026", text)
+
+    def test_clock_shows_only_when_signed_in(self):
+        self.assertNotContains(self.client.get("/dang-nhap"), "data-clock")
+        self.sign_in()
+        self.assertContains(self.client.get("/"), "data-clock", count=1)
 
 
 class WebTests(TestCase):

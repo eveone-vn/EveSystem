@@ -1,0 +1,39 @@
+# Danh sách thiết bị không nằm ở đây. Container canh-bao đọc từ cơ sở dữ liệu rồi ghi vào /muc-tieu,
+# Prometheus tự nhận trong vài giây, không phải khởi động lại.
+# Nhãn device là mã thiết bị trong EveSystem. Không dùng IP làm nhãn để đổi IP thì biểu đồ vẫn liền mạch.
+global:
+  scrape_interval: 60s
+  scrape_timeout: 30s
+
+scrape_configs:
+  - job_name: he-thong
+    static_configs:
+      - targets: [localhost:9090, snmp_exporter:9116, blackbox_exporter:9115]
+
+  - job_name: ket-noi
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    metrics_path: /probe
+    params: {module: [ping]}
+    file_sd_configs: [{files: [/muc-tieu/ket-noi.json]}]
+    relabel_configs:
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [device], target_label: instance}
+      - {target_label: __address__, replacement: "blackbox_exporter:9115"}
+
+  # Tên module, tên bộ mật khẩu nằm trong nhãn __param_module, __param_auth của từng thiết bị.
+  - job_name: snmp
+    metrics_path: /snmp
+    file_sd_configs: [{files: [/muc-tieu/snmp.json]}]
+    relabel_configs: &qua-snmp
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [device], target_label: instance}
+      - {target_label: __address__, replacement: "snmp_exporter:9116"}
+
+  # Dung lượng ổ đĩa thay đổi chậm, đọc dày làm ESXi, NAS tốn tài nguyên.
+  - job_name: snmp-cham
+    scrape_interval: 5m
+    scrape_timeout: 60s
+    metrics_path: /snmp
+    file_sd_configs: [{files: [/muc-tieu/snmp-cham.json]}]
+    relabel_configs: *qua-snmp

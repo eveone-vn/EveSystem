@@ -31,6 +31,14 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Phát hiện lỗi thì Claude chủ động sửa, không cần hỏi lại | Anh Trung yêu cầu trong thread lập kế hoạch |
 | 23/12/2026 | Nghiệm thu v0.1.0, gộp vào `main`, gắn tag `v0.1.0` | Anh Trung dùng thử trên VM đạt, yêu cầu gộp |
 | 23/12/2026 | Đánh số phiên bản liên tiếp: v0.1.0, v0.1.1, v0.1.2, v0.1.3, v0.1.4. Tên cũ v0.1, v0.2, v0.3, v0.4, v1.0 không dùng nữa, tài liệu cũ còn ghi tên cũ thì hiểu theo thứ tự này. Nhánh phát triển đặt là `dev/<phiên bản>` để không trùng tên tag | Anh Trung yêu cầu: "Phiên bản đầu sẽ là v0.1.0. Các phiên bản sau sẽ là v0.1.1 và +1 cho các bản tiếp theo" |
+| 23/12/2026 | Đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo qua Zalo hoặc Telegram khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy | Anh Trung đồng ý trong thread lập kế hoạch, chuyển sang luồng phát triển v0.1.1 xử lý |
+| 23/12/2026 | Chốt [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw): 19 chức năng F14 tới F32, kèm bảng ngưỡng cảnh báo mặc định | Anh Trung nhắn “chốt” trong luồng v0.1.1 |
+| 23/12/2026 | v0.1.1 theo dõi 11 loại thiết bị. Loại không có thiết bị thật thì thử bằng dữ liệu giả lập, ghi rõ chưa kiểm chứng trên thiết bị thật | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
+| 23/12/2026 | Super Admin xem lại được mật khẩu SNMP sau khi nhập lại mật khẩu kèm mã MFA, hiện 30 giây, mỗi lần xem đều ghi nhật ký kiểm toán. Chỉ áp dụng cho mật khẩu SNMP | Anh Trung yêu cầu trên trang câu hỏi, xác nhận cách làm khi chốt yêu cầu |
+| 23/12/2026 | Gửi email bằng Gmail cá nhân tạm thời, Microsoft 365, mail server bổ sung ở bản sau | Anh Trung yêu cầu trên trang câu hỏi |
+| 23/12/2026 | Giờ làm việc mặc định 08:00 tới 17:30, thứ Hai tới thứ Bảy, sửa được trong phần cài đặt | Anh Trung xác nhận khi chốt yêu cầu |
+| 23/12/2026 | v0.1.1 chỉ theo dõi Active Backup for Business, Veeam chuyển vào backlog | Anh Trung xác nhận khi chốt yêu cầu |
+| 23/12/2026 | Toàn hệ thống dùng múi giờ Việt Nam: VM, EveSystem, tài liệu cài đặt. Trang quản trị có đồng hồ giờ Việt Nam | Anh Trung yêu cầu trong luồng v0.1.1 |
 | 23/12/2026 | GitHub tự gắn tag, tạo release khi gộp phiên bản mới vào `main`, số phiên bản lấy từ CHANGELOG.md | Anh Trung yêu cầu trong thread lập kế hoạch |
 | 24/12/2026 | v0.1.3: EveSystem đăng nhập ChatGPT giống EveBrain, bằng mã ứng dụng của Codex. Phần này tách riêng, có chỗ nhập API key để dự phòng | Anh Trung chọn trên thẻ quyết định, muốn dùng gói đang có. Đã biết đây không phải cách chính thức, OpenAI có thể chặn bất cứ lúc nào |
 | 24/12/2026 | v0.1.3: mục Kết nối thiết bị có gợi ý [tài khoản DC quyền vừa đủ](docs/tai-khoan-dc.md), không dùng Domain Admins | Anh Trung yêu cầu ghi lại khuyến nghị vào ứng dụng, tài liệu hướng dẫn |
@@ -39,6 +47,8 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | Trợ lý làm ngay việc nhỏ có Hoàn tác, tự chạy lệnh chỉ xem khi phiên cấp quyền đang mở. Lệnh thay đổi luôn chờ anh duyệt | Anh Trung chọn. Thay nguyên tắc cũ "AI không tự chạy lệnh" |
 | 24/12/2026 | Dữ liệu gốc xoá định kỳ thì trang trong Second Brain mất theo. Trò chuyện xoá sau 12 tháng, trừ cuộc đã ghim | Anh Trung chọn |
 | 24/12/2026 | Làm trước các phần v0.1.3 không cần v0.1.2, để trên nhánh riêng, chưa gộp | Anh Trung nhắn "Công việc còn lại tự chủ động làm, sang mai anh kiểm tra sau". Kế hoạch v0.1.3 vẫn chờ anh duyệt, anh đổi ý thì chỉ sửa trên nhánh này |
+| 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB): thêm 5 container, EveSystem tự xét cảnh báo thay cho Alertmanager, thêm Chart.js 4.6.3, GridStack 14.1.1, không backup số liệu Prometheus, dung lượng ổ đĩa lấy 5 phút một lần | Anh Trung duyệt trong luồng v0.1.1 |
+| 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
@@ -49,3 +59,13 @@ Do Developer chọn để thực hiện quyết định sửa lỗi ở trên.
 | 23/12/2026 | Thêm thư viện `cryptography` 51.0.1, giấy phép Apache-2.0 hoặc BSD-3-Clause | Mã hoá khoá MFA (SEC-08) bằng AES-GCM. Đây là thư viện mã hoá phổ biến nhất của Python, không tự viết phần mã hoá |
 | 23/12/2026 | Tự dựng image cho postgres, caddy từ bản chính thức | Bỏ chương trình `gosu` không dùng tới, lấy bản vá Alpine mới nhất (SEC-01) |
 | 23/12/2026 | Quét image bằng Trivy 0.76.2 trên GitHub | Biết sớm lỗ hổng của hệ điều hành trong image, pip-audit chỉ xem được thư viện Python |
+
+## Lựa chọn kỹ thuật của v0.1.1
+
+Do Developer chọn khi thực hiện kế hoạch đã duyệt.
+
+| Ngày | Nội dung | Lý do |
+| --- | --- | --- |
+| 24/12/2026 | Số liệu gắn với mã thiết bị trong EveSystem, không gắn với IP | Đổi IP, đổi tên thiết bị thì biểu đồ vẫn liền mạch |
+| 24/12/2026 | Prometheus giữ tối đa 90 ngày hoặc 20 GB, tới mức nào trước thì bỏ phần cũ | Không để số liệu làm đầy ổ đĩa của VM, kéo theo cơ sở dữ liệu ngừng ghi |
+| 24/12/2026 | Tạm chấp nhận lỗ hổng trong thư viện Go của Prometheus, snmp_exporter, blackbox_exporter tới 31/03/2027 | Đây đã là bản mới nhất, ba container không mở cổng ra ngoài VM. Danh sách nằm trong `.trivyignore.yaml` |

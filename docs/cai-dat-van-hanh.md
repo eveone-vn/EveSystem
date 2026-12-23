@@ -6,6 +6,17 @@ Mọi lệnh chạy trên VM, trong thư mục EveSystem. Tài khoản không th
 
 Yêu cầu: Ubuntu Server 24.04, từ 2 core, 4 GB RAM, 20 GB đĩa trống, Docker Engine kèm Docker Compose, cổng 80, 443 còn trống.
 
+Đặt múi giờ Việt Nam cho VM trước khi cài. EveSystem tự tính theo giờ Việt Nam, bước này để nhật ký của Ubuntu khớp giờ với EveSystem:
+
+```bash
+sudo timedatectl set-timezone Asia/Ho_Chi_Minh
+timedatectl
+```
+
+Kết quả đúng: `Time zone: Asia/Ho_Chi_Minh (+07, +0700)`, `System clock synchronized: yes`.
+
+Sau đó cài EveSystem:
+
 ```bash
 scripts/tao-env.sh <IP của VM hoặc tên miền nội bộ>
 docker compose up -d --build --wait
@@ -16,7 +27,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 5 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 9 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
@@ -159,6 +170,15 @@ docker compose exec postgres psql -U postgres -d evesystem -c "GRANT pg_read_all
 
 Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực trên điện thoại vẫn dùng như cũ.
 
+## Giám sát
+
+- Container `prometheus` giữ số liệu 90 ngày trong volume `prometheus-data`. Vượt 20 GB thì tự bỏ phần cũ nhất.
+- Số liệu này không nằm trong backup. Mất VM thì biểu đồ cũ mất, khai báo giám sát vẫn còn trong backup.
+- Prometheus, hai bộ đọc số liệu không mở cổng ra ngoài VM. Kiểm tra bằng `docker compose ps`: chỉ `caddy` có dấu `->` ở cột PORTS.
+- Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
+
+> **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
+
 ## Lỗ hổng của image
 
 GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Hai. Báo không đạt nghĩa là đã có bản vá:
@@ -179,5 +199,7 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Báo không đọc được khoá MFA | `DJANGO_SECRET_KEY` trong `.env` đã đổi. Trả lại giá trị cũ hoặc chạy `dat_lai_mfa` |
 | Trình duyệt báo kết nối bị ngắt khi mở bằng tên khác | Chỉ mở được bằng đúng địa chỉ ghi ở `EVE_HOST` |
 | Mã MFA luôn sai | Giờ trên VM, trên điện thoại có lệch không: `timedatectl` |
+| Thiết bị vẫn mở được từ máy khác nhưng EveSystem báo mất kết nối | Thiết bị có chặn ping không. IP của thiết bị có trùng dải mạng của Docker không, xem mục [Giám sát](#giám-sát) |
+| Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |
 | Hết dung lượng đĩa | `docker system df`, xoá bản dựng cũ bằng `docker image prune` |
