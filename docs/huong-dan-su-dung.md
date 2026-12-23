@@ -10,7 +10,7 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 
 - Sai mật khẩu hoặc mã 5 lần từ cùng một máy thì khoá 15 phút.
 - Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập.
-- Hết phiên khi đang gõ dở thì nội dung vẫn còn trên màn hình: đăng nhập ở thẻ mới rồi quay lại bấm lưu.
+- Hết phiên khi đang gõ dở thì nội dung vẫn còn trên màn hình: bấm **Đăng nhập ở tab mới** rồi quay lại bấm lưu.
 - Từ lần đăng nhập trước có từ 5 lần nhập sai hoặc có lần bị tạm khoá thì trang **Hôm nay** hiện cảnh báo kèm đường dẫn tới nhật ký.
 - Đổi mật khẩu, tạo lại mã dự phòng trong **Cài đặt**. Đổi mật khẩu thì các máy khác bị đăng xuất.
 
