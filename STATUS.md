@@ -3,7 +3,7 @@
 Cập nhật: 23/12/2026
 
 - Phiên bản đang làm: v0.1
-- Giai đoạn hiện tại: QA, Security đã kiểm thử xong, chờ anh Trung duyệt danh sách lỗi cần sửa
+- Giai đoạn hiện tại: đã sửa lỗi, QA và Security kiểm tra lại đạt, chờ anh Trung dùng thử rồi nghiệm thu
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -25,52 +25,59 @@ Cập nhật: 23/12/2026
 - Phần 8 trên 8: khôi phục, thử khôi phục, trạng thái backup, chọn giao diện, tài liệu hướng dẫn (F13).
 - EveSystem đã chạy trên VM bằng bản đủ 8 phần, tự chạy lại sau khi khởi động lại VM, nhật ký ghi đúng IP khi VMware dùng NAT.
 - QA, Security đã kiểm thử bản a80968f, xem [Báo cáo kiểm thử EveSystem v0.1](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
+- Developer đã sửa 25 trên 26 mục, QA cùng Security đã kiểm tra lại từng mục, đều đạt.
 
 ## Đang chờ anh Trung
 
-- Duyệt danh sách lỗi cần sửa trong v0.1.
+- Dùng thử bản mới trên VM rồi nghiệm thu v0.1.
 - Trên VM, làm ở luồng riêng: chạy thử khôi phục, đưa kho backup ra ổ khác qua Shared Folders.
 
 ## Bước tiếp theo
 
-1. Developer sửa các lỗi anh Trung duyệt, mỗi nhóm lỗi một nhánh riêng, gộp vào `v0.1` khi kiểm tra tự động đạt.
-2. QA, Security kiểm tra lại từng lỗi, đạt mới đóng.
-3. Cập nhật VM, anh Trung dùng thử rồi nghiệm thu. Sau đó gộp vào `main`, gắn tag `v0.1.0`.
+1. Cập nhật VM lên bản mới, làm ở luồng cài đặt.
+2. Anh Trung dùng thử, nghiệm thu.
+3. Gộp vào `main`, gắn tag `v0.1.0`, lập danh sách việc cho v0.2 theo thứ tự ưu tiên.
 
 ## Cần theo dõi
 
 - Pillow 13.0.0 có CVE-2026-137940 trong ImageMath, bản vá 13.1.0 chưa có trên PyPI (kiểm tra ngày 23/12/2026). EveSystem không dùng ImageMath, chỉ mở ảnh JPEG. Có 13.1.0 thì nâng cấp ngay, bỏ dòng bỏ qua trong `scripts/kiem-tra.sh`.
+- Caddy 2.11.9, restic 0.20.0 là bản mới nhất nhưng dựng bằng Go cũ hơn bản vá. Các lỗ hổng tạm chấp nhận nằm trong `.trivyignore.yaml`, hết hạn 31/03/2027. Có bản mới thì nâng cấp.
 - Phiên bản đã chốt thêm: Caddy 2.11.9, restic 0.20.0.
 
 ## Lỗi còn mở
 
-Cách tái hiện, bằng chứng, vị trí trong code nằm trong [báo cáo kiểm thử](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp). Cột Đề xuất chưa được anh Trung duyệt.
-
-| Mã | Mức | Lỗi | Đề xuất |
+| Mã | Mức | Lỗi | Kế hoạch |
 | --- | --- | --- | --- |
-| QA-01 | High | Mục sắp hết hạn bị che khỏi trang Hôm nay khi có từ 10 mục quá hạn | v0.1 |
-| QA-02 | Medium | Bản backup trước khi cập nhật bị lượt backup sau trong ngày xoá | v0.1 |
-| QA-03 | Medium | Gia hạn mục có ngày 31/12/9999 bị lỗi 500 | v0.1 |
-| QA-04 | Medium | Chữ Unicode tổ hợp không được chuẩn hoá khi tìm, nhập Excel, so trùng tên | v0.1 |
-| QA-05 | Medium | Hết phiên khi đang sửa thì mất nội dung vừa gõ | v0.1 |
-| QA-06 | Medium | Không có cách huỷ việc tạo nhầm | v0.1 |
-| QA-07 | Medium | Chữ dài không có dấu cách làm trang tràn ngang | v0.1 |
-| QA-08 | Medium | Chép chữ, tìm chữ trong file PDF bị mất dấu | v0.1 |
-| QA-09 | Low | Kế hoạch chạy lại dù quy trình đã ngừng dùng, không báo | v0.1 |
-| QA-10 | Low | Từ chối trang quản trị dạng `https://nas:5001`, thông báo sai | v0.1 |
-| QA-11 | Low | File Excel hơn 10 MB hiện trang trắng | v0.1 |
-| QA-12 | Low | Nhật ký ghi cũ, mới giống nhau khi sửa sau ký tự thứ 200 | v0.1 |
-| QA-13 | Low | Biểu mẫu cũ hiện trang 403 tiếng Anh | v0.1 |
-| QA-14 | Low | Thông báo thời gian chờ khi sai mã MFA không đúng | v0.1 |
-| QA-15 | Low | Vài chỗ bấm thấp hơn 44 px | v0.1 |
-| QA-16 | Low | Giờ kết thúc nhỏ hơn giờ bắt đầu được tính qua nửa đêm, không cảnh báo | v0.2 |
-| QA-17 | Low | Bộ lọc chiếm hết màn hình đầu trên điện thoại | v0.2 |
-| QA-18 | Low | Ghi bổ sung quá 32.767 ký tự bị Excel cắt, không báo | v0.2 |
-| SEC-01 | Medium | Chưa quét lỗ hổng image, image còn công cụ thừa có lỗ hổng đã công bố | v0.1 |
-| SEC-02 | Low | Phiên đăng nhập không có giới hạn tổng thời gian | v0.1 |
-| SEC-03 | Low | Nhánh trên GitHub chưa có khoá bảo vệ | Anh Trung quyết định |
-| SEC-04 | Low | `eve_backup` đọc được mật khẩu băm của cơ sở dữ liệu | v0.2 |
-| SEC-05 | Low | Trình duyệt giữ ảnh tới 1 giờ sau khi đăng xuất | v0.1 |
-| SEC-06 | Low | Thiếu tiêu đề Permissions-Policy | v0.1 |
-| SEC-07 | Low | Tài khoản bị khoá chưa có cảnh báo chủ động | v0.2 |
-| SEC-08 | Low | Khoá MFA lưu nguyên văn trong cơ sở dữ liệu | v0.3 |
+| SEC-03 | Low | Nhánh trên GitHub chưa có khoá bảo vệ | Cần gói GitHub trả phí cho repository private. Tạm thời Claude chỉ đẩy lên `main` sau nghiệm thu |
+
+## Lỗi đã đóng
+
+Cách tái hiện, bằng chứng nằm trong [báo cáo kiểm thử](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-01 | High | Mục sắp hết hạn bị che khỏi trang Hôm nay khi có từ 10 mục quá hạn | Đạt 23/12/2026 |
+| QA-02 | Medium | Bản backup trước khi cập nhật bị lượt backup sau trong ngày xoá | Đạt 23/12/2026 |
+| QA-03 | Medium | Gia hạn mục có ngày 31/12/9999 bị lỗi 500 | Đạt 23/12/2026 |
+| QA-04 | Medium | Chữ Unicode tổ hợp không được chuẩn hoá khi tìm, nhập Excel, so trùng tên | Đạt 23/12/2026 |
+| QA-05 | Medium | Hết phiên khi đang sửa thì mất nội dung vừa gõ | Đạt 23/12/2026 |
+| QA-06 | Medium | Không có cách huỷ việc tạo nhầm | Đạt 23/12/2026 |
+| QA-07 | Medium | Chữ dài không có dấu cách làm trang tràn ngang | Đạt 23/12/2026 |
+| QA-08 | Medium | Chép chữ, tìm chữ trong file PDF bị mất dấu | Đạt 23/12/2026 |
+| QA-09 | Low | Kế hoạch chạy lại dù quy trình đã ngừng dùng, không báo | Đạt 23/12/2026 |
+| QA-10 | Low | Từ chối trang quản trị dạng `https://nas:5001`, thông báo sai | Đạt 23/12/2026 |
+| QA-11 | Low | File Excel hơn 10 MB hiện trang trắng | Đạt 23/12/2026 |
+| QA-12 | Low | Nhật ký ghi cũ, mới giống nhau khi sửa sau ký tự thứ 200 | Đạt 23/12/2026 |
+| QA-13 | Low | Biểu mẫu cũ hiện trang 403 tiếng Anh | Đạt 23/12/2026 |
+| QA-14 | Low | Thông báo thời gian chờ khi sai mã MFA không đúng | Đạt 23/12/2026 |
+| QA-15 | Low | Vài chỗ bấm thấp hơn 44 px | Đạt 23/12/2026 |
+| QA-16 | Low | Giờ kết thúc nhỏ hơn giờ bắt đầu được tính qua nửa đêm, không cảnh báo | Đạt 23/12/2026 |
+| QA-17 | Low | Bộ lọc chiếm hết màn hình đầu trên điện thoại | Đạt 23/12/2026 |
+| QA-18 | Low | Ghi bổ sung quá 32.767 ký tự bị Excel cắt, không báo | Đạt 23/12/2026 |
+| SEC-01 | Medium | Chưa quét lỗ hổng image, image còn công cụ thừa có lỗ hổng đã công bố | Đạt 23/12/2026 |
+| SEC-02 | Low | Phiên đăng nhập không có giới hạn tổng thời gian | Đạt 23/12/2026 |
+| SEC-04 | Low | `eve_backup` đọc được mật khẩu băm của cơ sở dữ liệu | Đạt 23/12/2026 |
+| SEC-05 | Low | Trình duyệt giữ ảnh tới 1 giờ sau khi đăng xuất | Đạt 23/12/2026 |
+| SEC-06 | Low | Thiếu tiêu đề Permissions-Policy | Đạt 23/12/2026 |
+| SEC-07 | Low | Tài khoản bị khoá chưa có cảnh báo chủ động | Đạt 23/12/2026 |
+| SEC-08 | Low | Khoá MFA lưu nguyên văn trong cơ sở dữ liệu | Đạt 23/12/2026 |
