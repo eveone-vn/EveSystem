@@ -1,0 +1,41 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Xem trước file Excel{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'nhap-excel' %}">Nhập từ Excel</a>{% endblock %}
+{% block heading %}Xem trước {{ draft.file_name }}{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'nhap-excel' %}">{% icon "upload" %}Chọn file khác</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="tiles">
+    <div class="tile tile-ok"><strong>{{ good|length }} dòng đúng</strong><span>{% if good %}Thêm mới {{ good_new }}, cập nhật {{ good_update }}{% else %}Chưa có dòng nào nhập được{% endif %}</span></div>
+    <div class="tile {% if bad %}tile-danger{% endif %}"><strong>{{ bad|length }} dòng lỗi</strong><span>{% if bad %}Chưa nhập, dữ liệu cũ giữ nguyên{% else %}Không có lỗi{% endif %}</span></div>
+  </div>
+  <form method="get"><label class="check"><input type="checkbox" name="cap-nhat" value="1" data-autosubmit{% if update %} checked{% endif %}><span><strong>Cập nhật thiết bị đã có cùng tên</strong><span class="muted block">Ô để trống trong file thì giữ thông tin cũ.</span></span></label><noscript><button class="btn" type="submit">Kiểm tra lại</button></noscript></form>
+  <div class="buttons">
+    <form method="post" action="{% url 'nhap-excel-luu' draft.pk %}">{% csrf_token %}{% if update %}<input type="hidden" name="cap-nhat" value="1">{% endif %}
+      {% if good %}<button class="btn btn-primary" type="submit">{% icon "check" %}Nhập {{ good|length }} dòng đúng</button>{% endif %}</form>
+    {% if bad %}<a class="btn" href="{% url 'nhap-excel-loi' draft.pk %}{% if update %}?cap-nhat=1{% endif %}">{% icon "download" %}Tải {{ bad|length }} dòng lỗi về sửa</a>{% endif %}
+  </div>
+</section>
+{% if bad %}
+<section class="card">
+  <h2>Dòng cần sửa</h2>
+  <table class="table">
+    <thead><tr><th scope="col">Dòng</th><th scope="col">Cột</th><th scope="col">Giá trị trong file</th><th scope="col">Cách sửa</th></tr></thead>
+    <tbody>{% for row in bad %}{% for column, value, message in row.errors %}
+      <tr><td data-label="Dòng"><strong>{{ row.number }}</strong></td><td data-label="Cột">{{ column }}</td><td data-label="Giá trị trong file">{{ value|default:"(trống)" }}</td><td data-label="Cách sửa">{{ message }}</td></tr>
+    {% endfor %}{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% if good %}
+<section class="card">
+  <details><summary>Xem {{ good|length }} dòng đúng</summary>
+  <table class="table">
+    <thead><tr><th scope="col">Dòng</th><th scope="col">Thiết bị</th><th scope="col">Địa điểm</th><th scope="col">IP quản trị</th><th scope="col">Sẽ</th></tr></thead>
+    <tbody>{% for row in good %}
+      <tr><td data-label="Dòng">{{ row.number }}</td><td data-label="Thiết bị"><strong>{{ row.values.name }}</strong></td><td data-label="Địa điểm">{{ row.values.site }}</td><td data-label="IP quản trị">{{ row.values.mgmt_ip|default:"(trống)" }}</td><td data-label="Sẽ">{% if row.updates %}Cập nhật{% else %}Thêm mới{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></details>
+</section>
+{% endif %}
+{% endblock %}

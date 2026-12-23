@@ -1,0 +1,30 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
+{% block heading %}{{ device.name }}{% endblock %}
+{% block actions %}
+<div class="buttons">
+  {% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở trang quản trị</a>{% endif %}
+  <a class="btn btn-primary" href="{% url 'thiet-bi-sua' device.pk %}">Sửa thông tin</a>
+</div>
+{% endblock %}
+{% block content %}
+{% if not device.is_active %}<div class="note">{% icon "warning" %}<span>Thiết bị này đã ngừng dùng.</span></div>{% endif %}
+<section class="card narrow">
+  <h2>Thông tin</h2>
+  <dl class="facts">
+    <div><dt>Loại</dt><dd>{{ device.get_kind_display }}</dd></div>
+    <div><dt>Hãng, model</dt><dd>{{ device.vendor }} {{ device.model }}{% if not device.vendor and not device.model %}Chưa ghi{% endif %}</dd></div>
+    <div><dt>Serial</dt><dd>{{ device.serial|default:"Chưa ghi" }}</dd></div>
+    <div><dt>Firmware</dt><dd>{{ device.firmware|default:"Chưa ghi" }}</dd></div>
+    <div><dt>IP quản trị</dt><dd>{{ device.mgmt_ip|default:"Chưa ghi" }}</dd></div>
+    <div><dt>Địa điểm</dt><dd>{{ device.site.name }}{% if device.place %}, {{ device.place }}{% endif %}</dd></div>
+    <div><dt>Bảo hành tới</dt><dd>{% include "inventory/warranty.html" %}</dd></div>
+    {% if device.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ device.note|linebreaksbr }}</dd></div>{% endif %}
+  </dl>
+  <form method="post" action="{% url 'thiet-bi-trang-thai' device.pk %}">{% csrf_token %}
+    <input type="hidden" name="dang-dung" value="{% if device.is_active %}0{% else %}1{% endif %}">
+    <button class="btn" type="submit">{% if device.is_active %}Ngừng dùng thiết bị{% else %}Dùng trở lại{% endif %}</button>
+  </form>
+</section>
+{% endblock %}

@@ -76,7 +76,7 @@ a { color: var(--primary); }
 /* Biểu mẫu */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-weight: 600; }
-.field input, .field select {
+.field input, .field select, .field textarea {
   width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: 8px;
   background: var(--surface); color: var(--text); font: inherit;
 }
@@ -87,6 +87,23 @@ a { color: var(--primary); }
 .note-success { background: var(--ok-soft); color: var(--ok); }
 .note-warning { background: var(--warn-soft); color: var(--warn); }
 .note-error { background: var(--danger-soft); color: var(--danger); }
+
+.field textarea { resize: vertical; }
+.wide-form { max-width: 880px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; align-items: start; }
+.grid > .note, .grid > .field:has(textarea) { grid-column: 1 / -1; }
+.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; }
+.check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.tile { display: flex; flex-direction: column; padding: 16px; border-radius: 8px; background: var(--surface-2); }
+.tile strong { font-size: 24px; line-height: 32px; }
+.tile-ok { background: var(--ok-soft); color: var(--ok); }
+.tile-danger { background: var(--danger-soft); color: var(--danger); }
+.facts { display: flex; flex-direction: column; gap: 10px; }
+.facts > div { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.facts dt { flex: 0 0 130px; color: var(--muted); }
+.facts dd { flex: 1 1 200px; font-weight: 600; overflow-wrap: anywhere; }
+.facts .plain { font-weight: 400; }
 
 /* Đăng nhập */
 .login { max-width: 440px; padding: 32px; gap: 20px; }
@@ -112,13 +129,16 @@ details > p, details > dl { padding-top: 8px; }
 .page { flex: 1; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 24px; outline: none; }
 .page-head, .card-head, .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .crumb { display: inline-flex; align-items: center; min-height: 32px; }
-.filters { display: flex; flex-wrap: wrap; gap: 12px; }
-.filters .field { flex: 0 1 260px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.filters .field { flex: 0 1 200px; }
+.filters .grow { flex: 1 1 260px; }
 
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { padding: 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.table .first > a { display: inline-block; min-width: 44px; padding: 10px 0; margin: -10px 0; }
 .table thead th { background: var(--surface-2); color: var(--muted); font-weight: 600; }
 .nowrap { white-space: nowrap; }
+.mono { font-family: ui-monospace, Consolas, monospace; }
 .table dt { font-weight: 600; }
 
 @media (max-width: 767px) {
@@ -137,5 +157,10 @@ details > p, details > dl { padding-top: 8px; }
   .table, .table tbody, .table tr, .table td { display: block; }
   .table tr { padding: 12px 0; border-bottom: 1px solid var(--border); }
   .table td { padding: 2px 0; border: 0; }
-  .table td::before { content: attr(data-label) ": "; color: var(--muted); }
+  .filters .field { flex: 1 1 140px; }
+  .filters .grow { flex-basis: 100%; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .table .action { padding-top: 8px; }
+  .table .action:empty { display: none; }
+  .table td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-family: "Be Vietnam Pro", system-ui, sans-serif; }
 }

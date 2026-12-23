@@ -1,0 +1,10 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if site %}Sửa {{ site.name }}{% else %}Thêm địa điểm{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'dia-diem' %}">Địa điểm</a>{% endblock %}
+{% block heading %}{% if site %}Sửa {{ site.name }}{% else %}Thêm địa điểm{% endif %}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  {% include "parts/form.html" with mark_required=True %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu địa điểm</button><a class="btn" href="{% url 'dia-diem' %}">Huỷ</a></div>
+</form>
+{% endblock %}

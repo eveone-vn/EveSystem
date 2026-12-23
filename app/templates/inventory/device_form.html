@@ -1,0 +1,11 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if device %}Sửa {{ device.name }}{% else %}Thêm thiết bị{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% if device %}{{ device.get_absolute_url }}{% else %}{% url 'thiet-bi' %}{% endif %}">{% if device %}{{ device.name }}{% else %}Thiết bị{% endif %}</a>{% endblock %}
+{% block heading %}{% if device %}Sửa thông tin{% else %}Thêm thiết bị{% endif %}{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  <p class="muted">Ô có dấu * là bắt buộc.</p>
+  <div class="grid">{% include "parts/form.html" with mark_required=True %}</div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu thiết bị</button><a class="btn" href="{% if device %}{{ device.get_absolute_url }}{% else %}{% url 'thiet-bi' %}{% endif %}">Huỷ</a></div>
+</form>
+{% endblock %}

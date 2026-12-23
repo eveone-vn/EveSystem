@@ -17,6 +17,7 @@ Cập nhật: 23/12/2026
 - Anh Trung đã duyệt màn hình, công nghệ, nơi lưu backup, nhánh GitHub.
 - Phần 1 trên 8 phần code: khung ứng dụng, Docker Compose, backup có mã hoá, kiểm tra tự động trên GitHub.
 - Phần 2 trên 8: đăng nhập có MFA, mã dự phòng, tạm khoá, đổi mật khẩu, nhật ký kiểm toán kèm tải Excel (F01, F12).
+- Phần 3 trên 8: địa điểm, thiết bị, bộ lọc, nhập Excel có xem trước (F02, F03, F04). Lịch sử việc của thiết bị, bộ lọc địa điểm cho việc thuộc phần 4, cho báo cáo thuộc phần 7.
 
 ## Đang chờ anh Trung
 
@@ -24,13 +25,13 @@ Cập nhật: 23/12/2026
 
 ## Bước tiếp theo
 
-1. Phần 3: địa điểm, thiết bị, nhập Excel (F02, F03, F04).
-2. Cài Docker lên VM, chạy thử phần 1, phần 2.
+1. Phần 4: sổ việc, ghi nhanh, ảnh, tra cứu (F05, F09, F10).
+2. Cài Docker lên VM, chạy thử các phần đã xong.
 3. Trên VM thật: kiểm tra nhật ký ghi đúng IP của máy tính, điện thoại trong LAN.
 
 ## Cần theo dõi
 
-- Pillow 13.0.0 có CVE-2026-137940. Phần 1 chưa dùng Pillow, sẽ kiểm tra bản 13.1.0 khi làm phần ảnh.
+- Pillow 13.0.0 có CVE-2026-137940. Tới phần 3 chưa dùng Pillow, sẽ kiểm tra bản 13.1.0 khi làm phần ảnh.
 - Phiên bản đã chốt thêm: Caddy 2.11.9, restic 0.20.0.
 
 ## Lỗi còn mở
