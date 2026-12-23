@@ -10,12 +10,12 @@ Cập nhật: 23/12/2026
 
 - Nghiên cứu, đánh giá ý tưởng (BA).
 - Anh Trung đã trả lời đủ 17 câu trên [trang câu hỏi làm rõ](https://claude.ai/artifact/1dmjZZDMtuTps3QnbRx8bX).
+- Anh Trung đã cho biết máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Máy chỉ bật khi làm ứng dụng, sẽ bật 24/24 khi chạy thử trên hệ thống thật.
 
 ## Đang chờ anh Trung
 
 - Xác nhận [Yêu cầu EveSystem v0.1](https://claude.ai/artifact/8zm8EJ8zZi71Sa4cADQHEs): 13 chức năng, 3 điểm BA diễn giải.
 - Duyệt [Kế hoạch phát triển](https://claude.ai/artifact/2q2F72QAFYGidGzV8GrPYn), lộ trình đã sửa thành 4 giai đoạn.
-- Cho biết phần mềm tạo VM, RAM còn trống, máy có bật 24/7 không.
 
 ## Bước tiếp theo
 
