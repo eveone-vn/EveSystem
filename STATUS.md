@@ -3,7 +3,7 @@
 Cập nhật: 23/12/2026
 
 - Phiên bản đã nghiệm thu: v0.1.0, nằm trên nhánh `main`
-- Giai đoạn hiện tại: anh Trung đã dùng thử, nghiệm thu v0.1.0 ngày 23/12/2026, đã gộp vào `main`
+- Giai đoạn hiện tại: anh Trung đã dùng thử, nghiệm thu v0.1.0 ngày 23/12/2026, đã gộp vào `main`, đã gắn tag
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -32,22 +32,22 @@ Cập nhật: 23/12/2026
 
 ## Đang chờ anh Trung
 
-- Gắn tag `v0.1.0` trên GitHub, quyền của Claude không gắn được tag.
-- v0.1.1: đọc bản yêu cầu, xác nhận 5 điểm ở đầu tài liệu.
+- Chưa có việc nào. Việc tiếp theo là duyệt kế hoạch kỹ thuật v0.1.1 khi Claude gửi.
 
 ## v0.1.1 Giám sát, cảnh báo
 
-- Giai đoạn: chốt yêu cầu. Chưa viết code.
+- Giai đoạn: lập kế hoạch kỹ thuật. Chưa viết code các chức năng F14 tới F32.
 - Đã có [trang 17 câu hỏi làm rõ v0.1.1](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
-- Anh Trung đã trả lời đủ ngày 23/12/2026. BA đã viết [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), 19 chức năng F14 tới F32, đang chờ anh chốt.
-- Sau khi chốt: Developer lập kế hoạch kỹ thuật, thiết kế màn hình, anh duyệt rồi mới viết code.
+- Anh Trung đã trả lời đủ ngày 23/12/2026. BA đã viết [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), 19 chức năng F14 tới F32. Anh Trung chốt ngày 23/12/2026.
+- Đã làm ngay theo yêu cầu của anh Trung: VM chuyển sang múi giờ Việt Nam, trang quản trị có đồng hồ giờ Việt Nam (nhánh `feature/13-dong-ho`, gộp vào `dev/v0.1.1`).
+- Bước tiếp theo: Developer lập kế hoạch kỹ thuật, thiết kế màn hình, anh duyệt rồi mới viết code.
 - Phải thử trước khi viết code: webhook của Synology có sự kiện của Active Backup for Business hay không, có nhận chứng chỉ nội bộ của EveSystem hay không.
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
-- Nhánh code v0.1.1 tách từ `main` sau khi v0.1.0 đã gộp.
+- Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.
 
 ## Bước tiếp theo
 
-1. Làm v0.1.1 theo thứ tự trong [BACKLOG.md](BACKLOG.md), bắt đầu từ bước anh Trung chốt yêu cầu.
+1. Làm v0.1.1 theo thứ tự trong [BACKLOG.md](BACKLOG.md), đang ở bước lập kế hoạch kỹ thuật.
 
 ## Cần theo dõi
 

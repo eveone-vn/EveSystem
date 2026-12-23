@@ -32,6 +32,13 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Nghiệm thu v0.1.0, gộp vào `main`, gắn tag `v0.1.0` | Anh Trung dùng thử trên VM đạt, yêu cầu gộp |
 | 23/12/2026 | Đánh số phiên bản liên tiếp: v0.1.0, v0.1.1, v0.1.2, v0.1.3, v0.1.4. Tên cũ v0.1, v0.2, v0.3, v0.4, v1.0 không dùng nữa, tài liệu cũ còn ghi tên cũ thì hiểu theo thứ tự này. Nhánh phát triển đặt là `dev/<phiên bản>` để không trùng tên tag | Anh Trung yêu cầu: "Phiên bản đầu sẽ là v0.1.0. Các phiên bản sau sẽ là v0.1.1 và +1 cho các bản tiếp theo" |
 | 23/12/2026 | Đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo qua Zalo hoặc Telegram khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy | Anh Trung đồng ý trong thread lập kế hoạch, chuyển sang luồng phát triển v0.1.1 xử lý |
+| 23/12/2026 | Chốt [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw): 19 chức năng F14 tới F32, kèm bảng ngưỡng cảnh báo mặc định | Anh Trung nhắn “chốt” trong luồng v0.1.1 |
+| 23/12/2026 | v0.1.1 theo dõi 11 loại thiết bị. Loại không có thiết bị thật thì thử bằng dữ liệu giả lập, ghi rõ chưa kiểm chứng trên thiết bị thật | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
+| 23/12/2026 | Super Admin xem lại được mật khẩu SNMP sau khi nhập lại mật khẩu kèm mã MFA, hiện 30 giây, mỗi lần xem đều ghi nhật ký kiểm toán. Chỉ áp dụng cho mật khẩu SNMP | Anh Trung yêu cầu trên trang câu hỏi, xác nhận cách làm khi chốt yêu cầu |
+| 23/12/2026 | Gửi email bằng Gmail cá nhân tạm thời, Microsoft 365, mail server bổ sung ở bản sau | Anh Trung yêu cầu trên trang câu hỏi |
+| 23/12/2026 | Giờ làm việc mặc định 08:00 tới 17:30, thứ Hai tới thứ Bảy, sửa được trong phần cài đặt | Anh Trung xác nhận khi chốt yêu cầu |
+| 23/12/2026 | v0.1.1 chỉ theo dõi Active Backup for Business, Veeam chuyển vào backlog | Anh Trung xác nhận khi chốt yêu cầu |
+| 23/12/2026 | Toàn hệ thống dùng múi giờ Việt Nam: VM, EveSystem, tài liệu cài đặt. Trang quản trị có đồng hồ giờ Việt Nam | Anh Trung yêu cầu trong luồng v0.1.1 |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
