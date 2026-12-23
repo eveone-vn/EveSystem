@@ -3,7 +3,7 @@
 Cập nhật: 23/12/2026
 
 - Phiên bản đang làm: v0.1
-- Giai đoạn hiện tại: Chờ anh Trung duyệt kế hoạch kỹ thuật
+- Giai đoạn hiện tại: Viết code (Developer)
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -14,20 +14,23 @@ Cập nhật: 23/12/2026
 - Anh Trung đã chốt [Yêu cầu EveSystem v0.1](https://claude.ai/artifact/8zm8EJ8zZi71Sa4cADQHEs).
 - Developer đã xong [Kế hoạch kỹ thuật v0.1](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP).
 - Developer đã xong [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv).
+- Anh Trung đã duyệt màn hình, công nghệ, nơi lưu backup, nhánh GitHub.
+- Phần 1 trên 8 phần code: khung ứng dụng, Docker Compose, backup có mã hoá, kiểm tra tự động trên GitHub.
 
 ## Đang chờ anh Trung
 
-- Duyệt màn hình, công nghệ, nơi lưu backup, việc tạo nhánh main trên GitHub.
+- Kiểm tra VM theo hướng dẫn từng bước của Developer.
 
 ## Bước tiếp theo
 
-1. Dựng khung dự án, Docker Compose, kiểm tra tự động.
-2. Hướng dẫn anh Trung kiểm tra VM từng bước.
+1. Phần 2: đăng nhập MFA, nhật ký kiểm toán (F01, F12).
+2. Cài Docker lên VM, chạy thử phần 1.
 
 ## Cần theo dõi
 
-- Pillow 13.0.0 có CVE-2026-137940, chờ bản 13.1.0 để nâng cấp.
+- Pillow 13.0.0 có CVE-2026-137940. Phần 1 chưa dùng Pillow, sẽ kiểm tra bản 13.1.0 khi làm phần ảnh.
+- Phiên bản đã chốt thêm: Caddy 2.11.9, restic 0.20.0.
 
 ## Lỗi còn mở
 
-Chưa có. Dự án chưa có mã nguồn.
+Chưa có. QA, Security chưa kiểm thử, sẽ làm sau khi xong 8 phần code.
