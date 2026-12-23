@@ -105,6 +105,7 @@ Mở trang thiết bị đang được giám sát:
 - Bên dưới là biểu đồ. Chọn 1 giờ, 24 giờ, 7 ngày hoặc 90 ngày. Thiết bị có nhiều cổng, nhiều ổ đĩa thì chọn ngay trên biểu đồ.
 - Bấm "Bảng số liệu" để xem con số của từng thời điểm.
 - Chỗ đường biểu đồ bị ngắt là lúc không thu được số liệu.
+- Dưới mỗi ổ đĩa, datastore, volume có **ngày dự báo đầy**, tính từ tốc độ tăng trong 28 ngày qua. Chưa đủ 7 ngày số liệu thì ghi rõ là chưa đủ. Một lần chép dữ liệu lớn hoặc dọn ổ đĩa gần như không làm lệch dự báo. Đây là ước tính để lên kế hoạch, không phải ngày chính xác.
 
 ### Cài agent trên Windows Server
 
@@ -160,11 +161,12 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 | Mức | Khi nào |
 | --- | --- |
 | Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu |
-| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80%; nguồn, quạt, HA cần kiểm tra |
+| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80% hoặc dự báo đầy trong 14 ngày; nguồn, quạt, HA cần kiểm tra; thiết bị khởi động lại ngoài giờ bảo trì |
 
 - **Mất đường mạng của một địa điểm:** chỉ có một sự cố cho cả địa điểm, thiết bị phía sau không báo riêng. Muốn vậy phải đánh dấu "cửa ngõ" cho router hoặc tường lửa trong phần khai báo giám sát.
 - **Đã nhận:** bấm khi bắt đầu xử lý để ngừng nhắc. Chưa ai nhận thì nhắc lại sau 30 phút, sau đó 2 giờ, rồi mỗi 4 giờ.
 - **Tự hết:** thiết bị trả lời đều trong 1 phút thì sự cố tự đóng. Ổ đĩa phải xuống thấp hơn ngưỡng 2% mới đóng, để không báo đi báo lại quanh một con số.
+- **Khởi động lại:** chỉ báo một tin, không nhắc lại, không cần bấm Đã nhận, tự đóng sau 1 giờ. Khởi động lại có kế hoạch thì đặt giờ bảo trì trước. Thiết bị chỉ có SNMP thì dịch vụ SNMP khởi động lại cũng có thể bị tính là khởi động lại. Thiết bị chạy liên tục trên 490 ngày thì lần khởi động lại đầu tiên không báo, vì bộ đếm của nhiều hãng tự quay về 0 ở ngày 497.
 - **Ngoài giờ làm việc:** mức Khẩn cấp vẫn gửi ngay, mức Cảnh báo để tới tin sáng. Giờ làm việc đặt ở Cài đặt, mục Kênh gửi, mặc định 08:00 tới 17:30, thứ Hai tới thứ Bảy.
 - **Tin sáng:** gửi khi bắt đầu giờ làm việc, gồm cảnh báo ngoài giờ, việc hôm nay, mục sắp hết hạn. Ngày nghỉ không gửi. Tin có tên việc, tên mục hết hạn nên không ghi mật khẩu, IP vào các tên đó.
 - **Tự tạo việc:** sự cố Khẩn cấp kéo dài quá 15 phút thì có một việc trong Sổ việc. Trang của việc hiện giờ bắt đầu, giờ hết, thời gian gián đoạn.
@@ -192,6 +194,7 @@ Gói miễn phí có 3.000 tin mỗi tháng, trang này hiện số tin đã dù
 
 1. Bật 2-Step Verification cho tài khoản Google, tạo App Password riêng cho EveSystem.
 2. Nhập địa chỉ Gmail, App Password, người nhận, bấm "Lưu email", bấm "Gửi thử".
+3. "Người nhận báo cáo tháng" là người quản lý nhận báo cáo, không nhận cảnh báo. Email chỉ đi khi bấm Gửi báo cáo ở trang Báo cáo.
 
 **Báo khi EveSystem ngừng chạy**
 
@@ -237,10 +240,15 @@ Danh sách job tự có sau lần chạy đầu tiên. Job lỗi, chỉ xong m�
 1. Vào **Báo cáo**, chọn tháng, địa điểm. Mặc định là tháng trước.
 2. Ghi **Nhận xét của IT**, phần này nằm ở đầu bản PDF.
 3. Bấm **Tải PDF cho quản lý** hoặc **Tải Excel chi tiết**. Mỗi lần tải đều ghi vào nhật ký kiểm toán.
+4. Muốn gửi email: kiểm tra ô **Gửi tới**, **Tiêu đề**, bấm **Gửi báo cáo**, đọc lại rồi bấm **Đồng ý, gửi**. Email có PDF, Excel đính kèm, gửi rồi không thu hồi được.
 
 - Việc thuộc tháng nào thì tính theo ngày làm, chưa làm thì theo hạn. Bấm vào con số để mở **Công việc** với đúng bộ lọc đó.
 - Mục sắp hết hạn tính tới ngày lập báo cáo, không phải ngày cuối tháng.
-- Bản Excel có 4 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sắp hết hạn.
+- **Gián đoạn** là thời gian có ít nhất một tường lửa, router, switch, máy chủ, thiết bị lưu trữ mất kết nối. Nhiều thiết bị mất cùng lúc chỉ tính một lần, không tính giờ bảo trì.
+- **Lần backup đạt** tính trên các kết quả NAS đã gửi. Đêm nào NAS không gửi gì thì không nằm trong tỷ lệ này, xem cột "Lần đạt cuối" của từng job.
+- Bản Excel có 6 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sự cố, backup, sắp hết hạn. Nội dung, kết quả của từng việc đều nằm trong bản này, cân nhắc trước khi gửi ra ngoài phòng IT.
+- Email lỗi thì trang báo ngay lý do, sửa xong bấm gửi lại. EveSystem không tự gửi lại báo cáo.
+- Tin sáng đầu tiên của tháng nhắc gửi báo cáo tháng trước. Đã khai người nhận thì trang Hôm nay cũng nhắc trong 10 ngày đầu tháng, gửi xong thì hết nhắc.
 
 ## Cài đặt
 

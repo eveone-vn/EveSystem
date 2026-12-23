@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from core.models import JobRun
+from reports import mail
 
 from . import heartbeat, outbox, senders
 from .models import ChannelRequest, DeliverySettings
@@ -35,6 +36,7 @@ def tick():
             request.error = str(problem)[:300]
         request.done_at = timezone.now()
         request.save()
+    mail.send_waiting()
     heartbeat.beat()
     done = timezone.now()
     JobRun.objects.update_or_create(

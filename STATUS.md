@@ -53,14 +53,15 @@ Cập nhật: 24/12/2026
 - Anh Trung đã trả lời đủ ngày 23/12/2026. BA đã viết [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), 19 chức năng F14 tới F32. Anh Trung chốt ngày 23/12/2026.
 - Đã làm ngay theo yêu cầu của anh Trung: VM chuyển sang múi giờ Việt Nam, trang quản trị có đồng hồ giờ Việt Nam (nhánh `feature/13-dong-ho`, gộp vào `dev/v0.1.1`).
 - Đã thử trong môi trường giả lập: đọc SNMPv3, agent chỉ nhận đúng chứng chỉ, báo mất kết nối sau 77 tới 89 giây, dashboard kéo thả với chính sách bảo mật hiện tại, tìm không dấu.
-- Bước tiếp theo: phần 10, dự báo dung lượng, cảnh báo thiết bị khởi động lại, gửi báo cáo tháng qua email (F20, F28, F31).
+- Phần 10 trên 10: dự báo ngày đầy ổ đĩa, cảnh báo thiết bị khởi động lại, số liệu sự cố, backup trong báo cáo tháng, gửi báo cáo qua email (F20, F28, F31). Đã thử với số liệu giả lập 90 ngày, máy chủ email giả lập.
+- Code đủ 10 phần. Bước tiếp theo: QA, sau đó Security, chờ anh Trung duyệt.
 - Phải thử cùng anh Trung trên NAS thật, khoảng 15 phút: webhook của DSM có sự kiện của Active Backup for Business hay không, câu chữ ra sao, có nhận chứng chỉ nội bộ của EveSystem hay không.
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
 - Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.
 
 ## Bước tiếp theo
 
-1. Viết code v0.1.1 theo 10 phần trong kế hoạch kỹ thuật, sau đó QA, Security.
+1. QA v0.1.1, sau đó Security, sửa lỗi, kiểm tra lại, chạy thử với thiết bị thật, nghiệm thu.
 
 ## Cần theo dõi
 

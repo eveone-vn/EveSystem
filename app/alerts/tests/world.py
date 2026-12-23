@@ -19,11 +19,15 @@ class World:
         self.engine = Engine()
         self.down = set()
         self.probes = {}
-        self.disks, self.parts = {}, {}
+        self.disks, self.parts, self.booted = {}, {}, {}
+        self.forecasts = {}
         self.load = {"cpu": {}, "ram": {}}
         self.broken = []
         self.is_prometheus_down = False
         self.sites = {}
+        patch = mock.patch("monitor.forecast.of_devices", lambda now: self.forecasts)
+        patch.start()
+        test.addCleanup(patch.stop)
         for name, new in (("Snapshot", self._snapshot), ("broken_collectors", None)):
             target = "alerts.rules" if new else "alerts.engine"
             patch = mock.patch(f"{target}.{name}", new or (lambda: self.broken))
@@ -73,6 +77,12 @@ class FakeSnapshot:
     def _seen(self, device_id, seconds):
         start = self.world.second - seconds
         return [ok for at, ok in self.world.probes[device_id] if at > start]
+
+    @property
+    def booted(self):
+        """world.booted: {mã thiết bị: giây thứ mấy thì khởi động}."""
+        ages = {key: self.world.second - at for key, at in self.world.booted.items()}
+        return {key: age for key, age in ages.items() if 0 <= age < 3600}
 
     def is_lost(self, device_id, seconds):
         seen = self._seen(device_id, seconds)

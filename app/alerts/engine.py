@@ -7,10 +7,11 @@ from django.db import transaction
 from django.utils import timezone
 
 from backups.models import BackupJob
+from monitor import forecast
 from monitor.prometheus import PrometheusDown
 
 from . import backup_rules, notify
-from .models import Incident, IncidentEvent, Kind, Level
+from .models import TOLD_ONCE, Incident, IncidentEvent, Kind, Level
 from .rules import Finding, Review
 from .snapshot import broken_collectors
 from .words import opening
@@ -21,19 +22,27 @@ Event = IncidentEvent.Kind
 PROMETHEUS = "prometheus"
 # Prometheus khởi động lại mất khoảng 1 phút, chưa phải sự cố.
 PATIENCE = timedelta(minutes=2)
+# Dự báo dựa trên số liệu nhiều ngày nên không cần tính lại mỗi lượt.
+FORECAST_EVERY = timedelta(hours=1)
 
 
 class Engine:
-    """Giữ trong bộ nhớ lúc Prometheus bắt đầu không trả lời."""
+    """Giữ trong bộ nhớ dự báo ổ đĩa, lúc Prometheus bắt đầu không trả lời."""
 
     def __init__(self):
         self.down_since = None
+        self.forecasts, self.forecast_at = {}, None
+
+    def _review(self, now):
+        if not self.forecast_at or now - self.forecast_at >= FORECAST_EVERY:
+            self.forecasts, self.forecast_at = forecast.of_devices(now=now), now
+        return Review(now, self.forecasts)
 
     def run(self, now=None):
         now = now or timezone.now()
         try:
             # Đọc hết số liệu trước, xong mới mở giao dịch với cơ sở dữ liệu.
-            review, broken = Review(now), broken_collectors()
+            review, broken = self._review(now), broken_collectors()
             self.down_since = None
         except PrometheusDown as error:
             self.down_since = self.down_since or now
@@ -156,6 +165,9 @@ def _close(incident, now, reason=""):
     incident.ended_at = now
     incident.remind_at = None
     incident.save(update_fields=["ended_at", "remind_at"])
-    incident.tell(Event.ENDED, reason or "Đã hoạt động bình thường trở lại", at=now)
+    usual = "Đã hoạt động bình thường trở lại"
+    if incident.kind in TOLD_ONCE:
+        usual = "Đã chạy đủ 1 giờ từ lúc khởi động lại"
+    incident.tell(Event.ENDED, reason or usual, at=now)
     log.info("Hết sự cố %s: %s", incident.pk, incident.title)
     notify.ended(incident, now, silent=bool(reason))

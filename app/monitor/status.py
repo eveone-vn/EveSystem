@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from alerts.thresholds import Thresholds
 
+from . import forecast
 from .charts import natural, readable
 from .models import Monitor
 from .prometheus import query
@@ -44,6 +45,7 @@ class Disk:
     device: object = None
     # Ngưỡng Cảnh báo, Khẩn cấp của thiết bị này.
     limits: tuple = (80, 90)
+    forecast: object = None
 
     @property
     def title(self):
@@ -129,8 +131,18 @@ def of_device(device_id):
     used = {row.labels["disk"]: row.value for row in values["eve:disk:used_bytes"]}
     size = {row.labels["disk"]: row.value for row in values["eve:disk:size_bytes"]}
     limits = Thresholds().disk(device_id)
+    guesses = {}
+    if values["eve:disk:percent"]:
+        guesses = forecast.of_devices([device_id]).get(device_id, {})
     now.disks = [
-        Disk(name, row.value, used.get(name, 0), size.get(name, 0), limits=limits)
+        Disk(
+            name,
+            row.value,
+            used.get(name, 0),
+            size.get(name, 0),
+            limits=limits,
+            forecast=guesses.get(name),
+        )
         for row in values["eve:disk:percent"]
         for name in [row.labels["disk"]]
     ]
@@ -205,7 +217,12 @@ def fullest_disks(count):
         if row.device_id in devices
     ]
     rows.sort(key=lambda disk: -disk.percent)
-    return rows[:count]
+    rows = rows[:count]
+    if rows:
+        guesses = forecast.of_devices({disk.device.pk for disk in rows})
+        for disk in rows:
+            disk.forecast = guesses.get(disk.device.pk, {}).get(disk.name)
+    return rows
 
 
 def broken_parts():

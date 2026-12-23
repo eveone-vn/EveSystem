@@ -37,6 +37,7 @@ class DeliverySettings(models.Model):
     mail_user = models.EmailField("hộp thư Gmail dùng để gửi", blank=True)
     sealed_mail = models.TextField("App Password", blank=True)
     mail_to = models.CharField("người nhận cảnh báo", max_length=500, blank=True)
+    report_to = models.CharField("người nhận báo cáo tháng", max_length=500, blank=True)
     # Phần cuối của ping URL, ai có nó thì báo giả được là EveSystem còn chạy.
     sealed_ping = models.TextField("địa chỉ ping Healthchecks.io", blank=True)
     sealed_pause = models.TextField("API key Healthchecks.io", blank=True)
@@ -79,9 +80,13 @@ class DeliverySettings(models.Model):
     def chat_id(self):
         return {"zalo": self.zalo_chat, "telegram": self.telegram_chat}.get(self.chat_kind, "")
 
+    @property
+    def can_mail(self):
+        return bool(self.mail_user and self.secret("mail"))
+
     def is_ready(self, channel):
         if channel == Channel.MAIL:
-            return bool(self.mail_user and self.mail_to and self.secret("mail"))
+            return bool(self.mail_to and self.can_mail)
         if self.chat_kind == self.Chat.NONE:
             return False
         return bool(self.chat_id and self.secret(self.chat_kind))

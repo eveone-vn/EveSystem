@@ -89,6 +89,7 @@ urlpatterns = [
     path("backup/job/<int:pk>", backups.job_detail, name="backup-job"),
     path("nhan/backup/<str:token>", backups.inbox, name="nhan-backup"),
     path("bao-cao", reports.monthly, name="bao-cao"),
+    path("bao-cao/gui/<int:pk>", reports.mail_result, name="bao-cao-gui-xem"),
     path("cai-dat", audit.settings_view, name="cai-dat"),
     path("cai-dat/kenh-gui", delivery.channels, name="kenh-gui"),
     path("cai-dat/kenh-gui/thu", delivery.channel_test, name="kenh-gui-thu"),

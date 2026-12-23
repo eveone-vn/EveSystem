@@ -92,3 +92,9 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Agent Linux chạy bằng tài khoản riêng không có quyền, systemd chặn mọi IP khác ngoài EveSystem | Máy không bật tường lửa thì agent vẫn không trả lời máy lạ |
 | 24/12/2026 | Cisco, Ruijie, UniFi, Aruba, Dell iDRAC chỉ đọc qua SNMP, tự viết danh sách OID theo MIB của hãng | Không cài gì lên thiết bị mạng. Chưa có thiết bị thật nên ghi rõ chưa kiểm chứng |
 | 24/12/2026 | Ổ cứng SMART báo sắp hỏng là Cảnh báo, ổ đã hỏng hoặc RAID suy giảm là Khẩn cấp | Ổ sắp hỏng còn thời gian đặt mua, thay trong giờ làm việc |
+| 24/12/2026 | Dự báo ngày đầy lấy tốc độ tăng ở giữa trong mọi cặp ngày của 28 ngày qua, không dùng `predict_linear` của Prometheus | Một lần chép dữ liệu lớn hoặc dọn ổ đĩa không làm báo nhầm |
+| 24/12/2026 | Ổ đĩa đầy, sắp đầy theo dự báo chung một sự cố | Báo dự báo rồi, chạm 80% không báo lại lần nữa, chỉ báo lại khi lên mức Khẩn cấp |
+| 24/12/2026 | Khởi động lại chỉ báo một tin, không nhắc, không cần nhận. Bỏ qua khi bộ đếm thời gian chạy đã trên 490 ngày | Chuyện đã xảy ra xong nên nhắc lại không có ích. Bộ đếm 32 bit tự về 0 ở ngày 497, không phân biệt được với khởi động lại |
+| 24/12/2026 | Gián đoạn trong báo cáo là thời gian có ít nhất một thiết bị chính mất kết nối, không cộng dồn từng thiết bị | Quản lý hiểu được con số, một switch hỏng không bị nhân lên theo số thiết bị phía sau |
+| 24/12/2026 | Email báo cáo chỉ thử gửi một lần mỗi lần bấm, đang gửi mà mất điện thì không tự gửi lại | Người nhận là quản lý, gửi trùng hoặc gửi muộn không đúng ý thì không thu hồi được |
+| 24/12/2026 | File PDF, Excel nằm tạm trong hàng đợi, gửi xong thì xoá | Không giữ thêm bản sao, tháng nào cũng tạo lại được từ số liệu |

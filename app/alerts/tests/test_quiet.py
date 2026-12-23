@@ -74,6 +74,13 @@ class NightTests(QuietTestCase):
         self.world.run(120)
         self.assertEqual(self.told()[1:], ["ĐÃ HẾT: SRV-1, C: đã dùng 85%"])
 
+    def test_first_morning_of_the_month_asks_for_the_report(self):
+        for day, is_asked in ((1, True), (2, False)):
+            self.world.go_to(day, 8)
+            self.world.run(30)
+            text = Message.objects.order_by("pk").last().text
+            self.assertEqual("Báo cáo tháng 11/2026 chưa gửi" in text, is_asked)
+
     def test_critical_goes_at_night(self):
         self.world.disks[self.server.pk] = {"C:": 85}
         self.world.run(60)

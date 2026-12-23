@@ -13,10 +13,10 @@
       <tr><td class="first"><strong>Mất kết nối</strong><span class="muted block">Wi-Fi, camera, máy in, thiết bị khác</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.minor_minutes before="Không trả lời" unit="phút" %}</td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
       <tr><td class="first"><strong>CPU</strong><span class="muted block">Vượt liên tục 10 phút</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.cpu before="Trên" unit="%" %}</td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
       <tr><td class="first"><strong>RAM</strong><span class="muted block">Vượt liên tục 10 phút</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.ram before="Trên" unit="%" %}</td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
-      <tr><td class="first"><strong>Ổ đĩa, datastore, volume</strong></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.disk_warning before="Từ" unit="%" %}</td><td data-label="Mức Khẩn cấp">{% include "alerts/limit.html" with field=form.disk_critical before="Từ" unit="%" %}</td></tr>
+      <tr><td class="first"><strong>Ổ đĩa, datastore, volume</strong><span class="muted block">Còn báo mức Cảnh báo khi dự báo đầy trong 14 ngày</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.disk_warning before="Từ" unit="%" %}</td><td data-label="Mức Khẩn cấp">{% include "alerts/limit.html" with field=form.disk_critical before="Từ" unit="%" %}</td></tr>
     </tbody>
   </table>
-  <p class="muted">Luôn báo Khẩn cấp: ổ cứng hỏng, RAID suy giảm, cả địa điểm mất kết nối, không thu được số liệu.</p>
+  <p class="muted">Luôn báo Khẩn cấp: ổ cứng hỏng, RAID suy giảm, cả địa điểm mất kết nối, không thu được số liệu. Luôn báo Cảnh báo: thiết bị khởi động lại ngoài giờ bảo trì.</p>
   <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu thay đổi</button></div>
   </form>
 </section>

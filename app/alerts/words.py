@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from monitor.templatetags.so_lieu import khoang
 
-from .models import Kind, Message
+from .models import TOLD_ONCE, Kind, Message
 
 SHOWN = 10
 
@@ -63,7 +63,8 @@ def _one(message, incident, now):
         lines.append(f"Kéo dài: {khoang(incident.lasted)}")
         lines.append(f"Từ {clock(incident.started_at, now)} tới {clock(incident.ended_at, now)}")
         return head, lines
-    lines.append(f"Bắt đầu: {timezone.localtime(incident.started_at):%H:%M, %d/%m/%Y}")
+    start = "Khởi động lúc" if incident.kind == Kind.REBOOT else "Bắt đầu"
+    lines.append(f"{start}: {timezone.localtime(incident.started_at):%H:%M, %d/%m/%Y}")
     if incident.kind == Kind.SITE and incident.behind:
         lines.append(behind(incident))
     if incident.kind == Kind.ALL:
@@ -109,5 +110,7 @@ def compose(message, incidents, now):
     else:
         head, lines = _many(message, incidents, now)
         path = reverse("su-co")
-    ask = "Xem lại" if message.kind == Message.Kind.RECOVERY else "Xem, bấm Đã nhận"
+    needs_ack = any(item.kind not in TOLD_ONCE for item in incidents)
+    is_over = message.kind == Message.Kind.RECOVERY
+    ask = "Xem, bấm Đã nhận" if needs_ack and not is_over else "Xem lại"
     return head[:300], "\n".join([head, *lines, f"{ask}: {link(path)}"])

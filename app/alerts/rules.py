@@ -9,13 +9,17 @@ from monitor.models import Monitor
 from monitor.status import PARTS
 
 from .models import OWN_RULES, Incident, Kind, Level
-from .snapshot import EVERY, Snapshot
+from .quiet import Quiet
+from .snapshot import EVERY, JUST_BOOTED, Snapshot
 from .thresholds import Thresholds
 
 # Hỏng thì có nguy cơ mất dữ liệu nên gộp thành một sự cố, luôn là Khẩn cấp.
 STORAGE_PARTS = {"disk", "disk-health", "raid"}
 # Giảm xuống dưới ngưỡng thêm chừng này mới tính là hết, để không báo đi báo lại quanh ngưỡng.
 DISK_MARGIN = 2
+# Dự báo đầy trong chừng này ngày thì báo, xa hơn FULL_CALM mới tính là hết.
+FULL_SOON = 14
+FULL_CALM = 21
 BROKEN = 2
 # Ngưỡng mất kết nối dài nhất đặt được, cộng thêm một ít.
 LONGEST = timedelta(hours=1, minutes=5)
@@ -35,16 +39,25 @@ class Finding:
     since: timedelta = timedelta(0)
 
     @property
+    def device_id(self):
+        return self.device and self.device.pk
+
+    @property
+    def site_id(self):
+        return self.site and self.site.pk
+
+    @property
     def key(self):
-        ids = (self.device and self.device.pk, self.site and self.site.pk)
-        return (self.kind, *ids, self.item)
+        return (self.kind, self.device_id, self.site_id, self.item)
 
 
 class Review:
     """Một lượt xét. findings là các sự cố đang có, state_of cho biết sự cố cũ còn hay hết."""
 
-    def __init__(self, now):
+    def __init__(self, now, forecasts):
+        """forecasts: {mã thiết bị: {tên ổ đĩa: dự báo}}."""
         self.now = now
+        self.forecasts = forecasts
         rows = Monitor.objects.running().select_related("device__site").order_by("device__name")
         self.monitors = {row.device_id: row for row in rows}
         self.thresholds = Thresholds()
@@ -161,6 +174,8 @@ class Review:
             for disk, percent in self.data.disks.get(key, {}).items():
                 self._disk(monitor.device, disk, percent)
             self._hardware(monitor.device, self.data.parts.get(key, {}))
+            if key in self.data.booted:
+                self._reboot(monitor.device, self.data.booted[key])
 
     def _load(self, device, metric):
         limit = self.thresholds.percent(metric, device.pk)
@@ -187,16 +202,37 @@ class Review:
             warning -= DISK_MARGIN
             if old.is_critical:
                 critical -= DISK_MARGIN
+        state = f"đã dùng {int(percent)}%"
         if percent < warning:
-            return
+            guess = self.forecasts.get(device.pk, {}).get(disk)
+            is_muted = warning > 100
+            if is_muted or not guess or not guess.days:
+                return
+            if guess.days > (FULL_CALM if old else FULL_SOON):
+                return
+            state = f"dự báo đầy ngày {guess.day:%d/%m}"
         self._add(
             kind=Kind.DISK,
             level=Level.CRITICAL if percent >= critical else Level.WARNING,
-            title=f"{device.name}, {readable(disk)} đã dùng {int(percent)}%",
+            title=f"{device.name}, {readable(disk)} {state}",
             device=device,
             site=device.site,
             item=disk,
         )
+
+    def _reboot(self, device, seconds):
+        since = timedelta(seconds=seconds)
+        finding = Finding(
+            kind=Kind.REBOOT,
+            level=Level.WARNING,
+            title=f"{device.name} khởi động lại ngoài giờ bảo trì",
+            device=device,
+            site=device.site,
+            since=since,
+        )
+        # Xét theo lúc khởi động: tắt máy trong giờ bảo trì, lên lại sau đó vẫn là có kế hoạch.
+        if finding.key in self.open or not Quiet(self.now - since).maintenance_of(finding):
+            self.findings[finding.key] = finding
 
     def _hardware(self, device, parts):
         storage = []
@@ -238,6 +274,8 @@ class Review:
             return key in self.data.highest[incident.kind]
         if incident.kind == Kind.DISK:
             return key in self.data.disks
+        if incident.kind == Kind.REBOOT:
+            return self.now - incident.started_at >= timedelta(seconds=JUST_BOOTED)
         return key in self.data.parts
 
     def is_dropped(self, incident):
