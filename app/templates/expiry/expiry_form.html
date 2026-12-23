@@ -1,0 +1,19 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if expiry %}Sửa {{ name }}{% else %}Thêm mục hết hạn{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'het-han' %}">Ngày hết hạn</a>{% endblock %}
+{% block heading %}{% if expiry %}{{ name }}{% else %}Thêm mục hết hạn{% endif %}{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  <p class="muted">Ô có dấu * là bắt buộc.</p>
+  <div class="grid">{% include "parts/form.html" with mark_required=True %}</div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% url 'het-han' %}">Huỷ</a></div>
+</form>
+{% if expiry %}<section class="card wide-form">
+  <h2>Theo dõi</h2>
+  <p>{% if expiry.is_active %}Không dùng nữa thì ngừng theo dõi, mục này sẽ không nhắc nữa. Thông tin vẫn giữ.{% else %}Mục này đã ngừng theo dõi nên không nhắc.{% endif %}</p>
+  <form method="post" action="{% url 'het-han-trang-thai' expiry.pk %}">{% csrf_token %}
+    <input type="hidden" name="theo-doi" value="{% if expiry.is_active %}0{% else %}1{% endif %}">
+    <button class="btn" type="submit">{% if expiry.is_active %}Ngừng theo dõi{% else %}Theo dõi lại{% endif %}</button>
+  </form>
+</section>{% endif %}
+{% endblock %}

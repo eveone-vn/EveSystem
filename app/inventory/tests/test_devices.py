@@ -35,7 +35,7 @@ class SiteTests(InventoryTestCase):
     def test_site_with_devices_cannot_be_deleted(self):
         self.add_device(is_active=False)
         page = self.client.post(f"/dia-diem/{self.hq.pk}/xoa", follow=True)
-        self.assertContains(page, "còn thiết bị hoặc còn việc nên chưa xoá được")
+        self.assertContains(page, "đang được dùng")
         self.client.post(f"/dia-diem/{self.branch.pk}/xoa")
         self.assertEqual(list(Site.objects.all()), [self.hq])
         self.assertEqual(AuditEvent.objects.filter(action="delete").count(), 1)

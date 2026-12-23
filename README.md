@@ -91,6 +91,13 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Còn bước bắt buộc chưa xong thì không chốt được việc.
 - Đổi các bước của quy trình sẽ tạo bản mới. Việc đã tạo giữ nguyên các bước của bản cũ.
 
+## Trang Hôm nay, ngày hết hạn
+
+- **Hôm nay** cho biết việc quá hạn, việc tới hạn hôm nay, mục sắp hết hạn. Bấm **Làm việc này** để mở việc.
+- Vào **Ngày hết hạn**, bấm **Thêm mục** để ghi bản quyền, chứng chỉ SSL, tên miền, hợp đồng. Ngày bảo hành ghi ở trang thiết bị, tự có trong danh sách.
+- Mục còn không quá 60 ngày thì hiện trên trang Hôm nay, đổi màu khi còn 30 ngày, 7 ngày. Mục quá hạn vẫn hiện cho tới khi gia hạn hoặc ngừng theo dõi.
+- Gia hạn xong thì bấm **Gia hạn**, ghi ngày mới. Ngày cũ nằm trong nhật ký kiểm toán.
+
 ## Phát triển
 
 - Kiểm tra code: `scripts/kiem-tra.sh`

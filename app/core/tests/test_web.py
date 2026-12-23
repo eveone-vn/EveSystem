@@ -13,9 +13,9 @@ HTTPS = {"HTTP_X_FORWARDED_PROTO": "https", "HTTP_HOST": settings.EVE_HOST}
 class HomeTests(AccountTestCase):
     def test_home_shows_status(self):
         self.sign_in()
-        self.assertContains(self.client.get("/"), "Chưa sẵn sàng")
+        self.assertContains(self.client.get("/"), "Bộ chạy nền chưa sẵn sàng")
         jobs.beat()
-        self.assertContains(self.client.get("/"), "Các thành phần đang chạy tốt")
+        self.assertNotContains(self.client.get("/"), "Bộ chạy nền")
 
 
 class WebTests(TestCase):

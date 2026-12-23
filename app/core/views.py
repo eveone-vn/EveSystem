@@ -2,14 +2,22 @@ import logging
 
 from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, connection
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
+
+from expiry.items import due_soon
+from work.models import Task
 
 from .jobs import worker_alive
 
 log = logging.getLogger("eve")
+
+# Số dòng tối đa của mỗi phần ở trang Hôm nay, còn nữa thì có liên kết xem tất cả.
+SHOWN = 10
 
 
 def database_ok():
@@ -22,21 +30,35 @@ def database_ok():
         return False
 
 
+def _tasks_with_steps():
+    return Task.objects.select_related("device", "site").annotate(
+        steps_all=Count("steps"),
+        steps_done=Count("steps", filter=Q(steps__done_at__isnull=False)),
+    )
+
+
 @never_cache
 @require_safe
 def home(request):
-    """Trang chủ. Phần 6 sẽ đưa việc hôm nay, quá hạn, sắp hết hạn vào đây."""
-    db = database_ok()
-    try:
-        worker = db and worker_alive()
-    except DatabaseError:
-        worker = False
-    checks = [
-        ("Ứng dụng web", True, ""),
-        ("Cơ sở dữ liệu", db, "Xem nhật ký container postgres"),
-        ("Bộ chạy nền", worker, "Chờ khoảng 1 phút rồi tải lại trang"),
-    ]
-    return render(request, "home.html", {"checks": checks, "all_ok": all(c[1] for c in checks)})
+    """Trang chủ trả lời: việc nào quá hạn, hôm nay làm gì, mục nào sắp hết hạn."""
+    today = timezone.localdate()
+    late = Task.objects.state("qua-han", today)
+    late_rows = list(_tasks_with_steps().state("qua-han", today).order_by("due_on", "id")[:SHOWN])
+    for task in late_rows:
+        task.late = (today - task.due_on).days
+    due = _tasks_with_steps().filter(closed_at=None, due_on=today).order_by("-is_started", "id")
+    expiring = due_soon(today)
+    context = {
+        "today": today,
+        "worker": worker_alive(),
+        "late": late_rows,
+        "late_count": late.count(),
+        "due": list(due),
+        "done_count": Task.objects.filter(closed_at__isnull=False, worked_on=today).count(),
+        "expiring": expiring[:SHOWN],
+        "expiring_count": len(expiring),
+    }
+    return render(request, "home.html", context)
 
 
 @require_safe
