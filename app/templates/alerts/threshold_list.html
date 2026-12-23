@@ -1,0 +1,33 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Ngưỡng cảnh báo{% endblock %}
+{% block heading %}Cài đặt{% endblock %}
+{% block content %}
+{% include "parts/settings_tabs.html" %}
+<section class="card">
+  <div class="card-head"><h2>Ngưỡng mặc định</h2><form method="post" action="{% url 'nguong-goc' %}">{% csrf_token %}<button class="btn btn-link" type="submit">Về giá trị ban đầu</button></form></div>
+  <form class="stack" method="post" novalidate>{% csrf_token %}
+  <table class="table limits">
+    <thead><tr><th scope="col">Tình huống</th><th scope="col">Mức Cảnh báo</th><th scope="col">Mức Khẩn cấp</th></tr></thead>
+    <tbody>
+      <tr><td class="first"><strong>Mất kết nối</strong><span class="muted block">Tường lửa, router, switch, máy chủ, lưu trữ, thiết bị cửa ngõ</span></td><td data-label="Mức Cảnh báo" class="muted">Không có</td><td data-label="Mức Khẩn cấp">{% include "alerts/limit.html" with field=form.main_seconds before="Không trả lời" unit="giây" %}</td></tr>
+      <tr><td class="first"><strong>Mất kết nối</strong><span class="muted block">Wi-Fi, camera, máy in, thiết bị khác</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.minor_minutes before="Không trả lời" unit="phút" %}</td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
+      <tr><td class="first"><strong>CPU</strong><span class="muted block">Vượt liên tục 10 phút</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.cpu before="Trên" unit="%" %}</td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
+      <tr><td class="first"><strong>RAM</strong><span class="muted block">Vượt liên tục 10 phút</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.ram before="Trên" unit="%" %}</td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
+      <tr><td class="first"><strong>Ổ đĩa, datastore, volume</strong></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.disk_warning before="Từ" unit="%" %}</td><td data-label="Mức Khẩn cấp">{% include "alerts/limit.html" with field=form.disk_critical before="Từ" unit="%" %}</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Luôn báo Khẩn cấp: ổ cứng hỏng, RAID suy giảm, cả địa điểm mất kết nối, không thu được số liệu.</p>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu thay đổi</button></div>
+  </form>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Ngưỡng riêng của thiết bị: {{ rows|length }}</h2><a class="btn" href="{% url 'nguong-them' %}">{% icon "plus" %}Thêm</a></div>
+  {% if rows %}<table class="table">
+    <thead><tr><th scope="col">Thiết bị</th><th scope="col">Số liệu</th><th scope="col">Ngưỡng riêng</th><th scope="col">Lý do</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <td class="first"><a href="{{ row.device.get_absolute_url }}"><strong>{{ row.device.name }}</strong></a><span class="muted block">{{ row.device.site.name }}</span></td>
+      <td data-label="Số liệu">{{ row.get_metric_display }}</td><td data-label="Ngưỡng riêng">{{ row.summary }}</td><td data-label="Lý do">{{ row.reason }}</td>
+      <td class="action"><a class="btn" href="{% url 'nguong-sua' row.pk %}" aria-label="Sửa ngưỡng {{ row }}">{% icon "edit" %}Sửa</a></td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p>Chưa có. Thêm khi một thiết bị thường xuyên vượt ngưỡng mặc định mà vẫn bình thường.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,82 @@
+"""Đọc từ Prometheus mọi số liệu cần cho một lượt xét cảnh báo."""
+
+from collections import defaultdict
+
+from monitor.prometheus import query
+
+PING = 'probe_success{job="ket-noi"}'
+DATA = 'up{job=~"snmp|agent"}'
+# Chu kỳ kiểm tra kết nối, giây. Khớp với job ket-noi trong prometheus.yml.
+EVERY = 30
+CPU_WINDOW = "10m"
+CPU_SAMPLES = 9
+CPU_CALM = "5m"
+
+
+def _by_device(expression):
+    return {row.device_id: row.value for row in query(expression)}
+
+
+def _by_item(expression, label):
+    found = defaultdict(dict)
+    for row in query(expression):
+        found[row.device_id][row.labels[label]] = row.value
+    return found
+
+
+class Snapshot:
+    def __init__(self, windows):
+        """windows: các khoảng thời gian (giây) đang dùng để xét mất kết nối."""
+        self._best, self._count = {}, {}
+        for seconds in windows:
+            self._best[seconds] = _by_device(
+                f"max by (device) (max_over_time({PING}[{seconds}s])"
+                f" or max_over_time({DATA}[{seconds}s]))"
+            )
+            self._count[seconds] = _by_device(
+                f"max by (device) (count_over_time({PING}[{seconds}s]))"
+            )
+        # Có trả lời trong gần 1 phút qua hay không. Ngắn hơn 90 giây để lúc kết luận một
+        # thiết bị mất kết nối thì đã biết các thiết bị khác cùng đường mạng ra sao.
+        self.recent = _by_device(
+            f"max by (device) (max_over_time({PING}[55s]) or max_over_time({DATA}[55s]))"
+        )
+        # Trả lời đều trong 1 phút. Thiết bị chập chờn chưa tính là đã hết sự cố.
+        self.steady = _by_device(
+            f"max by (device) (min_over_time({PING}[60s]) or min_over_time({DATA}[60s]))"
+        )
+        self.highest = {}
+        self.lowest = {}
+        for name in ("cpu", "ram"):
+            metric = f"eve:{name}:percent"
+            self.lowest[name] = _by_device(
+                f"min_over_time({metric}[{CPU_WINDOW}])"
+                f" and count_over_time({metric}[{CPU_WINDOW}]) >= {CPU_SAMPLES}"
+            )
+            self.highest[name] = _by_device(f"max_over_time({metric}[{CPU_CALM}])")
+        self.disks = _by_item("eve:disk:percent", "disk")
+        self.parts = defaultdict(dict)
+        for row in query("eve:hardware:state"):
+            name = (row.labels["part"], row.labels.get("name", ""))
+            self.parts[row.device_id][name] = int(row.value)
+
+    def is_lost(self, device_id, seconds):
+        """Đủ số lần kiểm tra trong khoảng này mà không lần nào trả lời."""
+        best = self._best[seconds].get(device_id)
+        count = self._count[seconds].get(device_id, 0)
+        return best == 0 and count >= seconds // EVERY
+
+    def answers(self, device_id):
+        return self.recent.get(device_id, 0) > 0
+
+    def is_steady(self, device_id):
+        return self.steady.get(device_id, 0) > 0
+
+
+def broken_collectors():
+    """Các bộ thu số liệu không trả lời Prometheus trong 2 phút."""
+    rows = query(
+        'max_over_time(up{job="he-thong"}[2m]) == 0'
+        ' and count_over_time(up{job="he-thong"}[2m]) >= 2'
+    )
+    return sorted(row.labels["instance"].partition(":")[0] for row in rows)

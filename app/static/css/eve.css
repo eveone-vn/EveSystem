@@ -295,6 +295,38 @@ p.sign-ok, p.sign-bad { display: flex; align-items: center; gap: 8px; }
 .tools button:hover { background: var(--surface-2); }
 .widget-form:not(:has([value=chart]:checked)) .only-device { display: none; }
 
+/* Sự cố, cảnh báo */
+.count { min-width: 24px; margin-left: auto; padding: 0 7px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); text-align: center; }
+.count-danger { background: var(--danger); color: var(--surface); }
+.sign-info .icon { color: var(--primary); }
+.tile-warning { background: var(--warn-soft); color: var(--warn); }
+.alert-line { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 8px; text-decoration: none; }
+.alert-line .icon { margin-top: 2px; }
+.alert-line:hover strong { text-decoration: underline; }
+.alert-line + .alert-line { margin-top: 8px; }
+.alert-line + .tiles, .alert-line + .note, .alert-line + .columns { margin-top: 16px; }
+.alert-critical { background: var(--danger-soft); color: var(--danger); }
+.alert-warning { background: var(--warn-soft); color: var(--warn); }
+.columns-side-end { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.strip { display: flex; gap: 2px; }
+.strip span { flex: 1 1 0; height: 32px; border-radius: 2px; }
+.strip-good { background: var(--chart-1); }
+.strip-part { background: var(--warn); }
+.strip-bad { background: var(--danger); }
+.strip-none { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
+.legend i { width: 12px; height: 12px; border-radius: 2px; }
+.ends { display: flex; justify-content: space-between; }
+.ack-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.ack-form .field { flex: 1 1 280px; }
+.btn-big { min-height: 52px; padding: 0 28px; }
+.limit { display: inline-flex; white-space: nowrap; align-items: center; gap: 8px; }
+.limit input { width: 88px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.limit input[aria-invalid=true] { border-color: var(--danger); }
+.limit-form:not(:has([value=lost]:checked)) .only-lost,
+.limit-form:has([value=lost]:checked) .only-percent,
+.limit-form:not(:has([value=disk]:checked)) .only-disk,
+.limit-form:has([name=is_muted]:checked) .when-loud { display: none; }
+
 /* Quy trình, kế hoạch */
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .grow { flex: 1 1 auto; min-width: 0; }
@@ -308,7 +340,12 @@ progress::-moz-progress-bar { background: var(--primary); }
 .bars li { display: grid; grid-template-columns: 140px minmax(0, 1fr) 40px; align-items: center; gap: 12px; }
 .bars progress { height: 24px; border-radius: 4px; }
 .bars strong { text-align: right; }
-a.tile { color: inherit; text-decoration: none; }
+.chat-form:not(:has([value=zalo]:checked)) .only-zalo,
+.chat-form:not(:has([value=telegram]:checked)) .only-telegram { display: none; }
+.sample { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--primary-soft); overflow-wrap: anywhere; }
+a.tile { text-decoration: none; }
+a.tile:not(.tile-danger, .tile-warning) { color: inherit; }
+td .btn { white-space: nowrap; }
 a.tile:hover { text-decoration: underline; }
 .step-list, .plain-steps, .picker, .week, .step-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .step { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; text-align: left; overflow-wrap: anywhere; }
@@ -364,6 +401,9 @@ button.step { cursor: pointer; }
   .menu a, .menu form { flex: 1 1 0; margin: 0; }
   .menu a, .menu button { flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 4px; text-align: center; }
   .menu a[aria-current] { background: transparent; }
+  .menu a { position: relative; }
+  .count { position: absolute; top: 2px; left: calc(50% + 4px); margin: 0; min-width: 20px; padding: 0 5px; font-size: 14px; line-height: 20px; }
+  .btn-big { width: 100%; }
   .menu a span { font-size: 15px; white-space: nowrap; }
   h1 { font-size: 24px; line-height: 32px; }
   .login { padding: 24px 20px; }

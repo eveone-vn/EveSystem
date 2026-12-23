@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 WORK="$(mktemp -d)"
-FILES=(-f compose.yaml)
+FILES=(-f compose.yaml -f scripts/gia-lap/internet.yaml)
 [[ -n "${EVE_COMPOSE_EXTRA:-}" ]] && FILES+=(-f "$EVE_COMPOSE_EXTRA")
 PROJECT=evesystem-thu ENV="$WORK/env" IP=127.0.0.1
 dc() { docker compose -p "$PROJECT" --env-file "$ENV" "${FILES[@]}" "$@"; }
@@ -186,13 +186,34 @@ if sql eve_app "$DB_APP_PASSWORD" "UPDATE audit_auditevent SET summary = ''" 2> 
 if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
 ok "khôi phục đủ dữ liệu, ảnh, giữ đúng quyền"
 wait "$new_pid" || exit 1
-
+# khoi-phuc.sh dựng lại bằng compose.yaml gốc, trả Prometheus về chu kỳ 10 giây, gui-tin về máy giả lập.
+dc up -d --wait --quiet-pull > /dev/null 2>&1 || fail "dựng lại với cấu hình chạy thử"
 
 # Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
 ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
 collected() { echo "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
-for _ in $(seq 10); do [[ "$(collected)" == "1 7 3" ]] && break; sleep 3; done
+for _ in $(seq 15); do [[ "$(collected)" == "1 7 3" ]] && break; sleep 3; done
 [[ "$(collected)" == "1 7 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
+lost() { dc exec -T canh-bao python manage.py shell -v 0 -c "from alerts.models import Incident, Message; print(Incident.objects.open().filter(kind='lost').count(), Message.objects.exclude(released_at=None).filter(incidents__kind='lost').count())"; }
+for _ in $(seq 24); do [[ "$(lost)" == "1 1" ]] && break; sleep 5; done
+[[ "$(lost)" == "1 1" ]] || fail "một thiết bị mất kết nối thì có một sự cố, một tin: $(lost)"
+ok "phát hiện sự cố, xếp tin chờ gửi"
+shell "
+from delivery.models import DeliverySettings
+row = DeliverySettings(pk=1, chat_kind='zalo', zalo_chat='chat-1', mail_user='eve@example.com', mail_to='a@example.com')
+for name in DeliverySettings.SECRETS: row.set_secret(name, 'khoa-thu-kenh-gui')
+row.save()
+from alerts.models import Incident
+incident = Incident.objects.open().get(kind='lost')
+incident.remind_at = incident.started_at
+incident.save()
+"
+outside() { dc logs --no-log-prefix internet-gia 2> /dev/null; }
+sent() { [[ "$(outside | grep '"chat"' | grep -c SW-TAT)" == 1 && "$(outside | grep '"mail"' | grep -c SW-TAT)" == 1 && "$(outside | grep -c '"ping"')" -ge 1 ]]; }
+for _ in $(seq 15); do sent && break; sleep 3; done
+sent || fail "gửi tin qua chat, email, báo Healthchecks.io: $(outside | tail -5)"
+if dc logs gui-tin 2> /dev/null | grep "khoa-thu" > /dev/null; then fail "khoá nằm trong nhật ký của gui-tin"; fi
+ok "tin nhắc tới chat, email, tín hiệu tới Healthchecks.io"
 kept="$(ask 'sum(count_over_time(probe_success[1h]))')"
 ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiết bị mất kết nối"
 compared="$(dc exec -T canh-bao python manage.py shell -v 0 -c "$(cat scripts/gia-lap/doi-chieu.py)")"

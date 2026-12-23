@@ -109,7 +109,7 @@ Nên dùng agent vì dịch vụ SNMP của Windows chỉ có SNMP v2c, không m
 
 ## Trang Tổng quan
 
-Mở mục Tổng quan trên menu, điện thoại thì nằm trong mục Thêm. Có sẵn một trang gồm băng thông Internet, địa điểm, ổ đĩa gần đầy, CPU cao nhất, mục sắp hết hạn. Số liệu tự làm mới mỗi phút.
+Mở mục Tổng quan trên menu, điện thoại thì nằm ở thanh dưới. Có sẵn một trang gồm băng thông Internet, địa điểm, ổ đĩa gần đầy, CPU cao nhất, mục sắp hết hạn. Số liệu tự làm mới mỗi phút.
 
 Sửa bố cục chỉ làm trên máy tính:
 
@@ -121,6 +121,50 @@ Sửa bố cục chỉ làm trên máy tính:
 "Thêm biểu đồ" cho chọn biểu đồ của từng thiết bị. "Thêm trang" tạo trang riêng, ví dụ một trang cho máy chủ. Mỗi tài khoản có bố cục riêng, tối đa 10 trang.
 
 Trang này tự làm mới nhưng không giữ phiên đăng nhập: sau 30 phút không thao tác vẫn tự đăng xuất.
+
+## Sự cố, cảnh báo
+
+EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự cố, hiện ở trang Hôm nay, trang Tổng quan, mục Sự cố trên menu.
+
+| Mức | Khi nào |
+| --- | --- |
+| Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu |
+| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80%; nguồn, quạt, HA cần kiểm tra |
+
+- **Mất đường mạng của một địa điểm:** chỉ có một sự cố cho cả địa điểm, thiết bị phía sau không báo riêng. Muốn vậy phải đánh dấu "cửa ngõ" cho router hoặc tường lửa trong phần khai báo giám sát.
+- **Đã nhận:** bấm khi bắt đầu xử lý để ngừng nhắc. Chưa ai nhận thì nhắc lại sau 30 phút, sau đó 2 giờ, rồi mỗi 4 giờ.
+- **Tự hết:** thiết bị trả lời đều trong 1 phút thì sự cố tự đóng. Ổ đĩa phải xuống thấp hơn ngưỡng 2% mới đóng, để không báo đi báo lại quanh một con số.
+- **Lịch sử:** lọc theo địa điểm, mức, thời gian, bấm "Xuất Excel" để tải về.
+
+Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
+
+## Kênh gửi cảnh báo
+
+Mở **Cài đặt**, mục **Kênh gửi**. Khai báo cả chat lẫn email: một kênh lỗi thì kênh còn lại vẫn tới.
+
+**Zalo Bot**
+
+1. Mở Zalo trên điện thoại, tìm Official Account "Zalo Bot Manager", tạo bot, chép Bot Token.
+2. Ở EveSystem chọn Zalo Bot, dán Bot Token, bấm "Lưu kênh chat".
+3. Nhắn một tin bất kỳ cho bot vừa tạo, quay lại bấm "Tìm người nhận", chọn đúng tên.
+4. Bấm "Gửi thử".
+
+Gói miễn phí có 3.000 tin mỗi tháng, trang này hiện số tin đã dùng. **Telegram** làm tương tự, tạo bot bằng BotFather.
+
+**Email Gmail**
+
+1. Bật 2-Step Verification cho tài khoản Google, tạo App Password riêng cho EveSystem.
+2. Nhập địa chỉ Gmail, App Password, người nhận, bấm "Lưu email", bấm "Gửi thử".
+
+**Báo khi EveSystem ngừng chạy**
+
+VM tắt hoặc mất Internet thì EveSystem không tự gửi tin được. Healthchecks.io chờ tín hiệu mỗi 5 phút, quá 15 phút không thấy thì gửi email.
+
+1. Tạo tài khoản ở healthchecks.io, thêm một check, đặt Period 5 phút, Grace Time 10 phút. Không đặt tên công ty vào tên check.
+2. Chép ping URL vào EveSystem, bấm Lưu.
+3. Sắp tắt VM lâu thì bấm Tạm dừng trước, xong việc bấm Bật lại. Nút này cần API key loại read-write của project trên Healthchecks.io.
+
+Khoá, mật khẩu lưu có mã hoá, không hiện lại trên trang. Một kênh lỗi thì EveSystem tự thử lại, trang Hôm nay hiện lý do. Mất Internet lâu thì các tin bị giữ lại được gộp thành một tin khi có mạng.
 
 ## Quy trình, kế hoạch định kỳ
 

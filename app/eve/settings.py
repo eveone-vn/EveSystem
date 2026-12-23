@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "expiry",
     "reports",
     "monitor",
+    "alerts",
+    "delivery",
 ]
 
 MIDDLEWARE = [
@@ -133,6 +135,12 @@ AGENT_CERT_DIR = Path(os.environ.get("AGENT_CERT_DIR", "/srv/chung-chi"))
 SNMP_EXPORTER_URL = "http://snmp_exporter:9116"
 BLACKBOX_URL = "http://blackbox_exporter:9115"
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
+# Chỉ container gui-tin ra được Internet để gọi các địa chỉ này. Biến môi trường dành cho chạy thử.
+ZALO_URL = os.environ.get("ZALO_URL", "https://bot-api.zaloplatforms.com")
+TELEGRAM_URL = os.environ.get("TELEGRAM_URL", "https://api.telegram.org")
+MAIL_URL = os.environ.get("MAIL_URL", "smtps://smtp.gmail.com:465")
+PING_URL = os.environ.get("PING_URL", "https://hc-ping.com")
+PING_API_URL = os.environ.get("PING_API_URL", "https://healthchecks.io/api/v3")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},

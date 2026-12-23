@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from alerts.engine import Engine
 from core.models import JobRun
 
 from . import targets
@@ -17,6 +18,7 @@ TICK = timedelta(seconds=15)
 WATCHER = "bo-canh-bao"
 auth_file = AuthFile()
 certificate_files = CertificateFiles()
+engine = Engine()
 
 
 def tick(now=None):
@@ -28,6 +30,7 @@ def tick(now=None):
         log.info("Đã ghi chứng chỉ để hỏi agent")
     for name in targets.write():
         log.info("Đã đổi danh sách thiết bị %s", name)
+    engine.run(now)
     JobRun.objects.update_or_create(
         name=WATCHER, defaults={"last_run_at": now, "last_success_at": now}
     )

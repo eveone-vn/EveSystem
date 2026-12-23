@@ -3,6 +3,8 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from alerts.thresholds import Thresholds
+
 from .charts import natural, readable
 from .models import Monitor
 from .prometheus import query
@@ -23,14 +25,6 @@ PARTS = {
     "sensor": "Cảm biến",
     "ha": "Đồng bộ HA",
 }
-WARN_DISK, FULL_DISK = 80, 90
-GOOD, CHECK, BAD = 0, 1, 2
-
-
-def level_of_disk(percent):
-    if percent >= FULL_DISK:
-        return "danger"
-    return "warning" if percent >= WARN_DISK else ""
 
 
 def reachable():
@@ -45,6 +39,8 @@ class Disk:
     used: float = 0
     size: float = 0
     device: object = None
+    # Ngưỡng Cảnh báo, Khẩn cấp của thiết bị này.
+    limits: tuple = (80, 90)
 
     @property
     def title(self):
@@ -52,7 +48,10 @@ class Disk:
 
     @property
     def level(self):
-        return level_of_disk(self.percent)
+        warning, critical = self.limits
+        if self.percent >= critical:
+            return "danger"
+        return "warning" if self.percent >= warning else ""
 
     @property
     def shown(self):
@@ -124,8 +123,9 @@ def of_device(device_id):
         now.availability = row.value
     used = {row.labels["disk"]: row.value for row in values["eve:disk:used_bytes"]}
     size = {row.labels["disk"]: row.value for row in values["eve:disk:size_bytes"]}
+    limits = Thresholds().disk(device_id)
     now.disks = [
-        Disk(name, row.value, used.get(name, 0), size.get(name, 0))
+        Disk(name, row.value, used.get(name, 0), size.get(name, 0), limits=limits)
         for row in values["eve:disk:percent"]
         for name in [row.labels["disk"]]
     ]
@@ -188,8 +188,14 @@ def highest(metric, count):
 
 def fullest_disks(count):
     devices = watched()
+    limits = Thresholds()
     rows = [
-        Disk(row.labels["disk"], row.value, device=devices[row.device_id])
+        Disk(
+            row.labels["disk"],
+            row.value,
+            device=devices[row.device_id],
+            limits=limits.disk(row.device_id),
+        )
         for row in query("eve:disk:percent")
         if row.device_id in devices
     ]
