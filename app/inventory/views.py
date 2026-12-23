@@ -12,6 +12,7 @@ from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, id_param, query_without_page, text_param
 from expiry.items import of_device
+from monitor.models import Monitor
 
 from . import excel
 from .forms import DeviceForm, SiteForm, UploadForm
@@ -68,6 +69,7 @@ def device_detail(request, pk):
             "history_count": history.count(),
             "plans": device.plans.filter(is_active=True) if device.is_active else [],
             "expiries": of_device(device),
+            "monitor": Monitor.objects.select_related("account").filter(device=device).first(),
         },
     )
 

@@ -51,7 +51,7 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Sai mật khẩu hoặc mã MFA 5 lần từ cùng một máy thì khoá 15 phút.
 - Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập. Đổi mật khẩu thì các máy khác bị đăng xuất.
 - Nhật ký kiểm toán chỉ thêm được. Cơ sở dữ liệu chặn cả sửa lẫn xoá.
-- Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`.
+- Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`. Mật khẩu SNMP cũng vậy, đổi thì phải nhập lại.
 
 ## Phát triển
 

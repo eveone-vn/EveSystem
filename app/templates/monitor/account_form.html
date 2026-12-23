@@ -1,0 +1,31 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if account %}Sửa {{ name }}{% else %}Thêm bộ mật khẩu SNMP{% endif %}{% endblock %}
+{% block crumb %}{% if device %}<a class="crumb" href="{% url 'giam-sat' device.pk %}">Khai báo giám sát {{ device.name }}</a>{% else %}<a class="crumb" href="{% url 'snmp' %}">Mật khẩu SNMP</a>{% endif %}{% endblock %}
+{% block heading %}{% if account %}{{ name }}{% else %}Thêm bộ mật khẩu SNMP{% endif %}{% endblock %}
+{% block content %}
+<form class="card quick snmp-form" method="post" novalidate autocomplete="off">{% csrf_token %}
+  {% include "parts/field.html" with field=form.name %}
+  <fieldset class="choices"><legend>Phiên bản</legend>
+    <div class="choice-grid">{% for radio in form.version %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+    {% for error in form.version.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
+  </fieldset>
+  <div class="stack only-snmp3">
+    {% include "parts/field.html" with field=form.username %}
+    {% include "parts/field.html" with field=form.auth_protocol %}
+    {% include "parts/field.html" with field=form.auth %}
+    {% include "parts/field.html" with field=form.priv_protocol %}
+    {% include "parts/field.html" with field=form.priv %}
+    <p class="muted">Tên, thuật toán, mật khẩu phải giống hệt phần khai báo SNMP trên thiết bị.</p>
+  </div>
+  <div class="stack only-snmp2">
+    <div class="note note-warning">{% icon "warning" %}<span>SNMP v2c gửi community không mã hoá. Chỉ dùng cho thiết bị cũ không có SNMPv3, không đặt trùng mật khẩu khác.</span></div>
+    {% include "parts/field.html" with field=form.community %}
+  </div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% if device %}{% url 'giam-sat' device.pk %}{% else %}{% url 'snmp' %}{% endif %}">Huỷ</a></div>
+</form>
+{% if account %}<section class="card quick">
+  <h2>Xoá bộ này</h2>
+  <p>Chỉ xoá được khi không còn thiết bị nào dùng.</p>
+  <form method="post" action="{% url 'snmp-xoa' account.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá {{ name }}</button></form>
+</section>{% endif %}
+{% endblock %}

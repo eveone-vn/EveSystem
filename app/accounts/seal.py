@@ -1,4 +1,4 @@
-"""Mã hoá khoá MFA trước khi lưu, để có bản sao cơ sở dữ liệu cũng không tạo được mã đăng nhập.
+"""Mã hoá khoá MFA, mật khẩu SNMP trước khi lưu. Có bản sao cơ sở dữ liệu cũng không đọc được.
 
 Khoá mã hoá sinh từ DJANGO_SECRET_KEY nằm trong .env, không nằm trong cơ sở dữ liệu, backup.
 """
@@ -18,20 +18,23 @@ class SealBroken(Exception):
     """DJANGO_SECRET_KEY đã đổi hoặc dữ liệu bị sửa."""
 
 
-def _cipher():
-    return AESGCM(salted_hmac("eve.mfa-key", MARK, algorithm="sha256").digest())
+MFA = "eve.mfa-key"
 
 
-def seal(secret, owner):
-    """owner: mã người dùng. Chép sang dòng của người khác thì không mở được."""
+def _cipher(use):
+    return AESGCM(salted_hmac(use, MARK, algorithm="sha256").digest())
+
+
+def seal(secret, owner, use=MFA):
+    """owner: mã của dòng dữ liệu, chép sang dòng khác thì không mở được. use: mỗi loại một khoá."""
     nonce = os.urandom(NONCE)
-    sealed = _cipher().encrypt(nonce, secret, str(owner).encode())
+    sealed = _cipher(use).encrypt(nonce, secret, str(owner).encode())
     return MARK + urlsafe_b64encode(nonce + sealed).decode()
 
 
-def unseal(text, owner):
+def unseal(text, owner, use=MFA):
     try:
         raw = urlsafe_b64decode(text.removeprefix(MARK))
-        return _cipher().decrypt(raw[:NONCE], raw[NONCE:], str(owner).encode())
+        return _cipher(use).decrypt(raw[:NONCE], raw[NONCE:], str(owner).encode())
     except (InvalidTag, ValueError):
         raise SealBroken from None

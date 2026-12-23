@@ -83,18 +83,23 @@ if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy 
 dc exec -T backup eve-backup khoi-tao > /dev/null
 shell() { dc exec -T web python manage.py shell -v 0 -c "$1"; }
 prometheus_ip="$(docker inspect "$(dc ps -q prometheus)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
+snmp_password="$(openssl rand -hex 16)"
 shell "
 from io import BytesIO
 from PIL import Image
 from accounts.models import User
 from inventory.models import Device, Site
-from monitor.models import Monitor
+from monitor.models import Monitor, SnmpAccount
 from work import photos
 from work.models import Task
 site = Site.objects.create(name='Trụ sở')
 fw = Device.objects.create(name='FW-THU', kind='firewall', site=site, mgmt_ip='$prometheus_ip')
 off = Device.objects.create(name='SW-TAT', kind='switch', site=site, mgmt_ip='${prometheus_ip%.*}.250')
-for device in (fw, off): Monitor.objects.create(device=device)
+snmp = SnmpAccount(name='SNMP-THU', username='eve')
+for name in ('auth', 'priv'): snmp.set_secret(name, '$snmp_password')
+snmp.save()
+Monitor.objects.create(device=fw, method='snmp3', account=snmp)
+Monitor.objects.create(device=off, method='ping')
 task = Task.objects.create(title='Việc có ảnh', kind='check', device=fw, site=site, assignee=User.objects.get())
 out = BytesIO(); Image.new('RGB', (900, 600), 'red').save(out, 'JPEG'); out.size = out.tell(); out.seek(0)
 photos.store(task, photos.clean_all([out]))
@@ -160,6 +165,20 @@ for _ in $(seq 10); do [[ "$(ask 'sort(probe_success)')" == "0 1" ]] && break; s
 [[ "$(ask 'count(up{job="he-thong"} == 1)')" == 3 ]] || fail "Prometheus đọc được cả ba bộ thu số liệu"
 kept="$(ask 'sum(count_over_time(probe_success[1h]))')"
 ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiết bị mất kết nối"
+
+# Thiết bị thử không có SNMP. Câu trả lời đúng là hết giờ chờ, không phải thiếu bộ mật khẩu.
+try_snmp() { shell "
+from monitor import trial
+from monitor.models import SnmpAccount
+print(*(line.title for line in trial.run('$prometheus_ip', SnmpAccount.objects.get()).lines), sep=', ')"; }
+[[ "$(try_snmp)" == "Kết nối, SNMP không trả lời" ]] || fail "snmp_exporter nhận mật khẩu SNMP: $(try_snmp)"
+[[ "$(ask 'count(up{job="snmp"})')" == 1 ]] || fail "Prometheus hỏi thiết bị SNMP"
+[[ "$(dc exec -T canh-bao stat -c %a /srv/mat-khau-snmp/bo-mat-khau.yml)" == 600 ]] || fail "quyền của file mật khẩu SNMP"
+snmp_config="$(shell "from urllib.request import urlopen; print(urlopen('http://snmp_exporter:9116/config').read().decode())")"
+[[ "$snmp_config" == *"username: eve"* ]] || fail "đọc cấu hình snmp_exporter"
+if grep -qF "$snmp_password" <<< "$snmp_config$(dc logs 2>&1)$(sql eve_app "$DB_APP_PASSWORD" "SELECT * FROM monitor_snmpaccount")"; then fail "lộ mật khẩu SNMP"; fi
+ok "mật khẩu SNMP tới được snmp_exporter, không nằm trong nhật ký, cơ sở dữ liệu"
+
 if dc exec -T canh-bao python -c "import socket; socket.create_connection(('$prometheus_ip', 9090), 3)" 2> /dev/null; then fail "canh-bao ra được mạng LAN"; fi
 ok "bộ xét cảnh báo không ra được mạng LAN, Internet"
 

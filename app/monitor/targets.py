@@ -8,18 +8,34 @@ import json
 
 from django.conf import settings
 
+from . import snmp
 from .models import Monitor
 
 REACH = "ket-noi.json"
+SNMP = "snmp.json"
 
 
-def _entry(monitor):
-    return {"targets": [monitor.device.mgmt_ip], "labels": {"device": str(monitor.device_id)}}
+def _entry(monitor, **labels):
+    labels = {"device": str(monitor.device_id)} | labels
+    return {"targets": [monitor.device.mgmt_ip], "labels": labels}
+
+
+def _snmp_entry(monitor):
+    return _entry(
+        monitor,
+        __param_auth=monitor.account.export_name,
+        __param_module=",".join(snmp.MODULES),
+    )
 
 
 def build():
-    monitors = Monitor.objects.running().select_related("device").order_by("device_id")
-    return {REACH: [_entry(monitor) for monitor in monitors]}
+    monitors = list(
+        Monitor.objects.running().select_related("device", "account").order_by("device_id")
+    )
+    return {
+        REACH: [_entry(monitor) for monitor in monitors],
+        SNMP: [_snmp_entry(monitor) for monitor in monitors if monitor.account],
+    }
 
 
 def write():

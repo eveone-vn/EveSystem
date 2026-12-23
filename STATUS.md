@@ -41,11 +41,12 @@ Cập nhật: 24/12/2026
 - Giai đoạn: Code. Anh Trung duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB) ngày 24/12/2026.
 - VM đang chạy bản 07ed42f: v0.1.0 kèm đồng hồ giờ Việt Nam.
 - Phần 1 trên 10: khung thu số liệu, container Prometheus, snmp_exporter, blackbox_exporter, `canh-bao` (F16).
+- Phần 2 trên 10: khai báo giám sát, mật khẩu SNMP có mã hoá, nút Thử kết nối (F14, F15).
 - Đã có [trang 17 câu hỏi làm rõ v0.1.1](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
 - Anh Trung đã trả lời đủ ngày 23/12/2026. BA đã viết [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), 19 chức năng F14 tới F32. Anh Trung chốt ngày 23/12/2026.
 - Đã làm ngay theo yêu cầu của anh Trung: VM chuyển sang múi giờ Việt Nam, trang quản trị có đồng hồ giờ Việt Nam (nhánh `feature/13-dong-ho`, gộp vào `dev/v0.1.1`).
 - Đã thử trong môi trường giả lập: đọc SNMPv3, agent chỉ nhận đúng chứng chỉ, báo mất kết nối sau 77 tới 89 giây, dashboard kéo thả với chính sách bảo mật hiện tại, tìm không dấu.
-- Bước tiếp theo: phần 2, khai báo giám sát, mật khẩu SNMP, nút thử kết nối (F14, F15).
+- Bước tiếp theo: phần 3, đọc số liệu MikroTik, FortiGate, Windows Server, ESXi, Synology (F17).
 - Phải thử trước khi viết code: webhook của Synology có sự kiện của Active Backup for Business hay không, có nhận chứng chỉ nội bộ của EveSystem hay không.
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
 - Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.

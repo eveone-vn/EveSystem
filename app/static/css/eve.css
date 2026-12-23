@@ -201,6 +201,28 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .history li + li { border-top: 1px solid var(--border); }
 .chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: flex-start; }
 
+/* Giám sát */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; text-decoration: none; }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current] { color: var(--primary); border-color: var(--primary); }
+.option { align-items: flex-start; font-weight: 400; }
+.signs li { align-items: flex-start; justify-content: flex-start; }
+.signs .icon { margin-top: 2px; color: var(--muted); }
+.sign-ok .icon { color: var(--ok); }
+.sign-bad .icon { color: var(--danger); }
+/* Chỉ hiện ô của cách đang chọn. */
+/* Khung Thử kết nối đứng bên phải, trên điện thoại nằm ngay sau phần cần thử. */
+.monitor-form { grid-auto-flow: row; }
+.monitor-form > * { grid-column: 1; }
+.monitor-form > .try { grid-area: 1 / 2 / span 3; }
+.try:has(.htmx-request) #ket-qua-thu { visibility: hidden; }
+.monitor-form:not(:has([value=snmp3]:checked)) .only-snmp3,
+.monitor-form:not(:has([value=snmp2]:checked)) .only-snmp2,
+.monitor-form:not(:has([value=snmp3]:checked, [value=snmp2]:checked)) .only-snmp,
+.snmp-form:not(:has([name=version][value="3"]:checked)) .only-snmp3,
+.snmp-form:not(:has([name=version][value="2"]:checked)) .only-snmp2 { display: none; }
+
 /* Quy trình, kế hoạch */
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .grow { flex: 1 1 auto; min-width: 0; }
@@ -241,6 +263,7 @@ button.step { cursor: pointer; }
 
 @media (max-width: 1100px) {
   .columns { grid-template-columns: minmax(0, 1fr); }
+  .monitor-form > .try { grid-area: auto; }
   /* Màn hình hẹp: chọn kỳ báo cáo đứng trước số liệu. */
   .report > .stack { display: contents; }
   .report .period { order: -1; }

@@ -2,6 +2,7 @@
 {% block heading_title %}Cài đặt{% endblock %}
 {% block heading %}Cài đặt{% endblock %}
 {% block content %}
+{% include "parts/settings_tabs.html" %}
 <div class="settings">
 <section class="card">
   <div class="card-head"><h2>Backup</h2><span class="chip {{ backup.level }}">{{ backup.label }}</span></div>

@@ -68,7 +68,7 @@ Chép `eve-root.crt` về Windows, mở file, bấm **Install Certificate**, ch�
 - Giữ 7 bản ngày, 4 bản tuần, 6 bản tháng. Backup nhiều lần trong ngày thì giữ bản mới nhất của ngày.
 - Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng: 5 bản gần nhất mỗi loại, lượt backup hằng ngày không xoá.
 - Trạng thái hiện ở trang **Hôm nay**, trang **Cài đặt**.
-- File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
+- File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA, mật khẩu SNMP khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
 
 ### Đưa kho backup ra khỏi VM
 
@@ -123,7 +123,7 @@ scripts/khoi-phuc.sh <mã bản backup>
 4. Chạy `scripts/khoi-phuc.sh`. Không chạy lệnh `khoi-tao` vì kho đã có.
 5. Đăng nhập bằng tài khoản, mật khẩu cũ:
    - `DJANGO_SECRET_KEY` giống máy cũ: ứng dụng xác thực, mã dự phòng cũ dùng tiếp.
-   - `DJANGO_SECRET_KEY` mới: khoá MFA không giải mã được. Chạy `docker compose exec web python manage.py dat_lai_mfa <tên>`, đăng nhập lại để quét mã QR mới.
+   - `DJANGO_SECRET_KEY` mới: khoá MFA không giải mã được. Chạy `docker compose exec web python manage.py dat_lai_mfa <tên>`, đăng nhập lại để quét mã QR mới. Mật khẩu SNMP cũng phải nhập lại trong **Cài đặt**, **Mật khẩu SNMP**.
 
 ## Cập nhật phiên bản
 
@@ -178,6 +178,8 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
 
 > **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
+
+- Mật khẩu SNMP lưu có mã hoá trong cơ sở dữ liệu. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
 
 ## Lỗ hổng của image
 

@@ -243,3 +243,31 @@ document.addEventListener("change", async (event) => {
     (failed.length ? ` Không đọc được: ${failed.join(", ")}. Đổi sang ảnh JPEG hoặc PNG rồi chọn lại.` : "");
   if ("send" in input.dataset && ready.files.length) input.form.requestSubmit();
 });
+
+// Mật khẩu vừa xem: đếm ngược rồi xoá khỏi trang. Chuyển tab đi rồi quay lại vẫn tính đúng giờ.
+const secret = document.querySelector("[data-hide-after]");
+if (secret) {
+  const until = Date.now() + Number(secret.dataset.hideAfter) * 1000;
+  const leave = () => {
+    secret.remove();
+    location.replace(secret.dataset.hideTo);
+  };
+  const timer = setInterval(() => {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    if (left > 0) return (secret.querySelector("[data-left]").textContent = left);
+    clearInterval(timer);
+    leave();
+  }, 250);
+  // Bấm nút quay lại của trình duyệt thì không hiện lại mật khẩu từ bộ nhớ đệm.
+  addEventListener("pagehide", () => secret.remove());
+}
+
+// Nút chạy lâu: đổi chữ trong lúc chờ kết quả.
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const { elt } = event.detail;
+  if (!elt.dataset.busy) return;
+  const label = elt.querySelector("span");
+  const before = label.textContent;
+  label.textContent = elt.dataset.busy;
+  elt.addEventListener("htmx:afterRequest", () => (label.textContent = before), { once: true });
+});

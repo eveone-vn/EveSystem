@@ -10,7 +10,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 
 from core.models import JobRun
 from inventory.models import Device, Site
-from monitor import prometheus, targets, watch
+from monitor import prometheus, snmp, targets, watch
 from monitor.models import Monitor
 
 
@@ -46,7 +46,7 @@ class TargetTests(TestCase):
         )
 
     def test_file_changes_only_when_list_changes(self):
-        self.assertEqual(targets.write(), [targets.REACH])
+        self.assertEqual(targets.write(), [targets.REACH, targets.SNMP])
         self.assertEqual(self.reach(), [])
         self.assertEqual(targets.write(), [])
         monitor = self.device("SW-1")
@@ -55,11 +55,18 @@ class TargetTests(TestCase):
         monitor.device.save()
         self.assertEqual(targets.write(), [targets.REACH])
         self.assertEqual(self.reach()[0]["targets"], ["10.0.0.2"])
-        self.assertEqual([path.name for path in self.folder.iterdir()], [targets.REACH])
+        self.assertEqual(
+            {path.name for path in self.folder.iterdir()}, {targets.REACH, targets.SNMP}
+        )
 
     def test_command_writes_list_and_marks_itself_alive(self):
         self.device("SW-1")
-        with self.assertLogs("eve.monitor", "INFO"):
+        with (
+            mock.patch("monitor.snmp.urlopen"),
+            mock.patch.object(watch, "auth_file", snmp.AuthFile()),
+            override_settings(SNMP_SECRET_DIR=self.folder),
+            self.assertLogs("eve.monitor", "INFO"),
+        ):
             call_command("chay_canh_bao", "--mot-lan")
         self.assertEqual(len(self.reach()), 1)
         self.assertTrue(JobRun.objects.filter(name=watch.WATCHER).exists())
