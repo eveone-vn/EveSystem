@@ -22,3 +22,7 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Dùng AI đám mây, che thông tin nhạy cảm trước khi gửi | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Kiểm tra bảo mật chỉ quét lỗ hổng, kiểm tra cấu hình, không khai thác | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Chỉ bật khi làm ứng dụng, bật 24/24 khi chạy thử trên hệ thống thật | Anh Trung cung cấp trong thread lập kế hoạch |
+| 23/12/2026 | Màn hình v0.1 theo [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv) | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | Công nghệ: Django 5.2 LTS, HTMX, PostgreSQL 18, Docker Compose theo [Kế hoạch kỹ thuật v0.1](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP) | Anh Trung duyệt trên thẻ quyết định. Ít thành phần phải cập nhật, còn vá bảo mật tới 30/04/2028 |
+| 23/12/2026 | Backup lưu ở ổ đĩa khác của máy cá nhân, chuyển sang Synology khi chạy thử trên hệ thống thật | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | GitHub có nhánh main, v0.1, nhánh riêng cho từng chức năng | Anh Trung duyệt trên thẻ quyết định |

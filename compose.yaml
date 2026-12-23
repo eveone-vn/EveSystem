@@ -1,0 +1,160 @@
+# EveSystem chạy bằng 5 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
+name: evesystem
+
+x-chung: &chung
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+x-ung-dung: &ung-dung
+  <<: *chung
+  image: evesystem-app:${EVE_TAG:-dev}
+  tmpfs: [/tmp]
+  networks: [du-lieu]
+
+x-moi-truong: &moi-truong
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Chưa có file .env. Chạy scripts/tao-env.sh}
+  EVE_HOST: ${EVE_HOST:?Thiếu EVE_HOST trong .env}
+  DB_USER: eve_app
+  DB_PASSWORD: ${DB_APP_PASSWORD:?Thiếu DB_APP_PASSWORD trong .env}
+
+services:
+  caddy:
+    <<: *chung
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      EVE_HOST: ${EVE_HOST}
+    ports:
+      - "${EVE_BIND_IP:-0.0.0.0}:80:80"
+      - "${EVE_BIND_IP:-0.0.0.0}:443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      - static:/srv/static:ro
+    networks: [ra-ngoai, web]
+    depends_on:
+      web: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+
+  web:
+    <<: *ung-dung
+    build: {context: app, dockerfile: ../docker/app/Dockerfile, target: chay}
+    environment: *moi-truong
+    volumes:
+      - static:/srv/static:ro
+      - media:/srv/media
+    networks: [web, du-lieu]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-m", "eve.healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+
+  worker:
+    <<: *ung-dung
+    command: ["python", "manage.py", "chay_nen"]
+    environment: *moi-truong
+    volumes:
+      - media:/srv/media
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      # Bộ chạy nền chạm vào file này mỗi 10 phút.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/chay_nen -mmin -25)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+
+  # Chạy xong thì thoát: cập nhật cấu trúc bảng, chép file giao diện cho caddy.
+  khoi-tao:
+    <<: *ung-dung
+    restart: "no"
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput"]
+    environment:
+      <<: *moi-truong
+      DB_USER: eve_owner
+      DB_PASSWORD: ${DB_OWNER_PASSWORD:?Thiếu DB_OWNER_PASSWORD trong .env}
+    volumes:
+      - static:/srv/static
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  postgres:
+    <<: *chung
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    user: "999:999"
+    shm_size: 128m
+    stop_grace_period: 60s
+    tmpfs: [/tmp, "/var/run/postgresql:uid=999,gid=999"]
+    environment:
+      POSTGRES_DB: evesystem
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD:?Thiếu DB_SUPERUSER_PASSWORD trong .env}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?Thiếu DB_BACKUP_PASSWORD trong .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    networks: [du-lieu]
+    healthcheck:
+      # Kiểm tra qua TCP vì lúc khởi tạo lần đầu PostgreSQL chỉ mở socket nội bộ.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "evesystem"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  backup:
+    <<: *chung
+    build: docker/backup
+    image: evesystem-backup:${EVE_TAG:-dev}
+    user: "${EVE_UID:-1000}:${EVE_GID:-1000}"
+    tmpfs: [/tmp]
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      PGHOST: postgres
+      PGDATABASE: evesystem
+      PGUSER: eve_backup
+      PGPASSWORD: ${DB_BACKUP_PASSWORD}
+      RESTIC_REPOSITORY: /kho
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?Thiếu RESTIC_PASSWORD trong .env}
+    volumes:
+      - media:/anh:ro
+      - trang-thai:/trang-thai
+      - type: bind
+        source: ${EVE_BACKUP_DIR:?Thiếu EVE_BACKUP_DIR trong .env}
+        target: /kho
+        # Thiếu thư mục đích thì báo lỗi, không tự tạo thư mục rỗng.
+        bind: {create_host_path: false}
+    networks: [du-lieu]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+networks:
+  ra-ngoai: {}
+  web: {internal: true}
+  du-lieu: {internal: true}
+
+volumes:
+  caddy-data:
+  caddy-config:
+  static:
+  media:
+  postgres-data:
+  trang-thai:

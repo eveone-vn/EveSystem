@@ -1,0 +1,78 @@
+"""Danh sách việc nền, cách quyết định việc nào tới hạn.
+
+Mỗi việc tới hạn khi đã qua một khoảng thời gian kể từ lần thành công gần nhất.
+Nhờ vậy máy tắt nhiều ngày rồi bật lại thì việc bị lỡ vẫn được chạy bù.
+"""
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import timedelta
+
+from django.core.management import call_command
+from django.utils import timezone
+
+from .models import JobRun
+
+log = logging.getLogger("eve.jobs")
+
+TICK = timedelta(minutes=10)
+WORKER = "bo-chay-nen"
+
+
+@dataclass(frozen=True)
+class Job:
+    name: str
+    every: timedelta
+    run: Callable[[], None]
+
+
+JOBS = [
+    Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),
+]
+
+
+def is_due(job, now):
+    last = JobRun.objects.filter(name=job.name).values_list("last_success_at", flat=True).first()
+    # Đồng hồ máy bị chỉnh lùi thì lần chạy cũ nằm ở tương lai, vẫn coi là tới hạn.
+    return last is None or last > now or now - last >= job.every
+
+
+def run_due(jobs=None, now=None):
+    """Chạy mọi việc tới hạn. Một việc lỗi không làm dừng việc khác."""
+    now = now or timezone.now()
+    done = []
+    for job in JOBS if jobs is None else jobs:
+        if not is_due(job, now):
+            continue
+        try:
+            job.run()
+        except Exception as error:
+            log.exception("Việc nền %s bị lỗi", job.name)
+            JobRun.objects.update_or_create(
+                name=job.name,
+                defaults={"last_run_at": now, "last_error": type(error).__name__},
+            )
+        else:
+            log.info("Việc nền %s đã xong", job.name)
+            JobRun.objects.update_or_create(
+                name=job.name,
+                defaults={"last_run_at": now, "last_success_at": now, "last_error": ""},
+            )
+            done.append(job.name)
+    return done
+
+
+def beat(now=None):
+    """Ghi lại lúc bộ chạy nền còn hoạt động."""
+    now = now or timezone.now()
+    JobRun.objects.update_or_create(
+        name=WORKER, defaults={"last_run_at": now, "last_success_at": now}
+    )
+
+
+def worker_alive(now=None):
+    now = now or timezone.now()
+    return JobRun.objects.filter(
+        name=WORKER, last_success_at__gte=now - 2 * TICK - timedelta(minutes=1)
+    ).exists()
