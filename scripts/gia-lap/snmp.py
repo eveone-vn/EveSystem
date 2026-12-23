@@ -89,10 +89,15 @@ def encode(tag, value):
     return tlv(tag, number(count))
 
 
+COMMUNITIES = {b"public", b"gia-lap"}
+
+
 def answer(packet, values, order):
     _, message, _ = read(packet)
     _, version, at = read(message)
     _, community, at = read(message, at)
+    if community not in COMMUNITIES:
+        return None
     kind, pdu, _ = read(message, at)
     _, request, at = read(pdu)
     _, first, at = read(pdu, at)
@@ -133,7 +138,9 @@ def main(path, port=161):
     print(f"Giả lập {path}: {len(values)} giá trị", flush=True)
     while True:
         packet, sender = server.recvfrom(65535)
-        server.sendto(answer(packet, values, order), sender)
+        # Sai community thì im lặng, giống thiết bị thật.
+        if reply := answer(packet, values, order):
+            server.sendto(reply, sender)
 
 
 if __name__ == "__main__":

@@ -80,6 +80,8 @@ class Now:
     """Mọi số liệu hiện có của một thiết bị."""
 
     online: bool | None = None
+    # Còn kết nối nhưng SNMP hoặc agent không trả lời.
+    is_unread: bool = False
     uptime: float | None = None
     latency: float | None = None
     availability: float | None = None
@@ -126,6 +128,8 @@ def of_device(device_id):
         now.version = values["eve:version:info"][0].labels["version"]
     for row in query(REACHABLE % {"one": f", {chosen}"}):
         now.online = row.value > 0
+    for row in query(f'max(max_over_time(up{{job=~"snmp|agent", {chosen}}}[3m]))'):
+        now.is_unread = bool(now.online) and not row.value
     for row in query(f"100 * avg_over_time(eve:reachable:bool{{{chosen}}}[1d])"):
         now.availability = row.value
     used = {row.labels["disk"]: row.value for row in values["eve:disk:used_bytes"]}

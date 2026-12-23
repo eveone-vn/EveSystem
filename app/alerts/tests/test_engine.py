@@ -88,6 +88,22 @@ class ConnectionTests(EngineTestCase):
         self.world.run(300)
         self.assertEqual(self.subjects()[1:], ["ĐÃ HẾT: Kho mất kết nối cả địa điểm"])
 
+    def test_device_behind_answers_before_the_gateway(self):
+        self.world.device("SRV-1", kind="server")
+        gateway = self.world.device("RT-KHO", "Kho", kind="router", is_gateway=True)
+        behind = [self.world.device(f"SW-{n}", "Kho") for n in range(3)]
+        self.world.run(120)
+        self.world.down |= {gateway.pk, *(device.pk for device in behind)}
+        self.world.run(300)
+        for device in behind:
+            self.world.down.remove(device.pk)
+            self.world.run(30)
+        ended = "ĐÃ HẾT: Kho mất kết nối cả địa điểm"
+        self.assertEqual(self.subjects()[1:], [ended])
+        # Cửa ngõ vẫn im lặng thì báo riêng cửa ngõ, một lần.
+        self.world.run(300)
+        self.assertEqual(self.subjects()[1:], [ended, "KHẨN CẤP: RT-KHO mất kết nối"])
+
     def test_device_still_lost_after_gateway_is_back_gets_its_own_message(self):
         self.world.device("SRV-1", kind="server")
         gateway = self.world.device("RT-KHO", "Kho", kind="router", is_gateway=True)
@@ -279,6 +295,10 @@ class CollectorTests(EngineTestCase):
         self.world.broken = ["snmp_exporter"]
         self.world.run(30)
         self.assertEqual(self.titles(), ["Không thu được số liệu, snmp_exporter không trả lời"])
+        # Prometheus hỏng theo thì chưa biết snmp_exporter đã chạy lại, không báo là đã hết.
+        self.world.is_prometheus_down = True
+        self.world.run(240)
+        self.assertEqual(Incident.objects.open().count(), 2)
 
 
 class GroupingTests(EngineTestCase):
@@ -321,6 +341,27 @@ class GroupingTests(EngineTestCase):
         incident.save()
         self.world.run(5 * 3600)
         self.assertEqual(Message.objects.filter(kind="reminder").count(), 4)
+
+
+class UnreadTests(EngineTestCase):
+    def test_told_as_a_warning_until_numbers_are_back(self):
+        server = self.world.device("SRV-1", kind="server")
+        self.world.device("SW-1")
+        self.world.run(60)
+        self.world.unread = {server.pk}
+        self.world.run(120)
+        title = "SRV-1 còn kết nối nhưng không đọc được số liệu"
+        self.assertEqual(self.subjects(), [f"CẢNH BÁO: {title}"])
+        self.world.unread = set()
+        self.world.run(120)
+        self.assertEqual(self.subjects()[1:], [f"ĐÃ HẾT: {title}"])
+
+    def test_muted_device(self):
+        server = self.world.device("PC-1", kind="server")
+        DeviceThreshold.objects.create(device=server, metric="lost", is_muted=True)
+        self.world.unread = {server.pk}
+        self.world.run(120)
+        self.assertEqual(self.subjects(), [])
 
 
 class RebootTests(EngineTestCase):

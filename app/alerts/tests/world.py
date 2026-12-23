@@ -22,6 +22,8 @@ class World:
         self.disks, self.parts, self.booted = {}, {}, {}
         self.forecasts = {}
         self.load = {"cpu": {}, "ram": {}}
+        # Thiết bị còn kết nối mà không đọc được số liệu.
+        self.unread = set()
         self.broken = []
         self.is_prometheus_down = False
         self.sites = {}
@@ -73,6 +75,8 @@ class FakeSnapshot:
         self.world = world
         self.disks, self.parts = world.disks, world.parts
         self.lowest = self.highest = world.load
+        self.unread = world.unread
+        self.read = {key: float(key not in world.unread | world.down) for key in world.probes}
 
     def _seen(self, device_id, seconds):
         start = self.world.second - seconds

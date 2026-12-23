@@ -158,7 +158,7 @@ def arrange(dashboard, text):
                 new["hidden"] = True
             if row.get("removed") is not True:
                 ready.append(new)
-    except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
+    except (AttributeError, KeyError, OverflowError, RecursionError, TypeError, ValueError):
         return False
     if rows:
         return False

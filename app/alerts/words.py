@@ -67,6 +67,8 @@ def _one(message, incident, now):
     lines.append(f"{start}: {timezone.localtime(incident.started_at):%H:%M, %d/%m/%Y}")
     if incident.kind == Kind.SITE and incident.behind:
         lines.append(behind(incident))
+    if incident.kind == Kind.UNREAD:
+        lines.append("Cảnh báo ổ đĩa, CPU, RAM, phần cứng của thiết bị này đang tạm ngừng")
     if incident.kind == Kind.ALL:
         lines.append("Kiểm tra đường mạng của máy chủ EveSystem trước")
     if incident.parts:

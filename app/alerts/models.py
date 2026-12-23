@@ -28,6 +28,7 @@ class Kind(models.TextChoices):
     STORAGE = "storage", "Ổ cứng, RAID"
     PART = "part", "Phần cứng"
     REBOOT = "reboot", "Khởi động lại"
+    UNREAD = "unread", "Không đọc được số liệu"
     NO_DATA = "no-data", "Không thu được số liệu"
     BACKUP = "backup", "Backup"
 

@@ -58,6 +58,12 @@ class InboxTests(TestCase):
         self.source.refresh_from_db()
         self.assertEqual(self.source.refused_ip, "10.0.0.99")
 
+    def test_secret_stays_out_of_the_log_when_saving_fails(self):
+        fail = mock.patch("backups.views.receive", side_effect=RuntimeError("hỏng"))
+        with fail, self.assertLogs(level="ERROR") as logs:
+            self.assertEqual(self.send().status_code, 500)
+        self.assertNotIn(self.token, "\n".join(logs.output))
+
     def test_limits(self):
         self.assertEqual(self.send(b"a" * 70_000).status_code, 413)
         with mock.patch.object(inbox, "MAX_IN_WINDOW", 2):
