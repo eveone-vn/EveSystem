@@ -2,7 +2,7 @@
 
 Cập nhật: 23/12/2026
 
-- Phiên bản đã nghiệm thu: v0.1.0, nằm trên nhánh `main`
+- Phiên bản đã nghiệm thu: v0.1.0, nằm trên nhánh `main`, [tag v0.1.0](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.0)
 - Giai đoạn hiện tại: anh Trung đã dùng thử, nghiệm thu v0.1.0 ngày 23/12/2026, đã gộp vào `main`
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
@@ -29,11 +29,11 @@ Cập nhật: 23/12/2026
 - VM đã cập nhật lên bản 950f303, kho backup nằm ở ổ đĩa khác, tự gắn lại sau khi khởi động VM.
 - Anh Trung đã đăng nhập lại bằng MFA ở bản mới, thử khôi phục ở bản mới đạt. Phần đối chiếu ảnh chưa thử được vì VM chưa có dữ liệu.
 - Bảng tiến độ có biểu đồ phần trăm, mỗi phiên bản là một tab, có mục tạm hoãn, không làm.
+- Anh Trung đã gắn tag `v0.1.0`, trỏ vào bản đã nghiệm thu (5e39ca9).
 
 ## Đang chờ anh Trung
 
-- Gắn tag `v0.1.0` trên GitHub, quyền của Claude không gắn được tag.
-- v0.1.1: trả lời trang câu hỏi làm rõ.
+- v0.1.1: chốt bản yêu cầu.
 
 ## Bước tiếp theo
 
