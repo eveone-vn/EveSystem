@@ -1,0 +1,7 @@
+{% load eve %}{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Không đọc được số liệu. Kiểm tra container prometheus.</span></div>
+{% elif not total %}<div class="note">{% icon "link" %}<span>Chưa giám sát thiết bị nào. <a href="{% url 'thiet-bi' %}">Mở một thiết bị</a> rồi bấm Bật giám sát.</span></div>
+{% else %}<div class="tiles">
+  <div class="tile tile-ok"><strong>{{ online }}/{{ total }}</strong><span>thiết bị đang kết nối</span></div>
+  <div class="tile{% if lost %} tile-danger{% endif %}"><strong>{{ lost }}</strong><span>thiết bị mất kết nối</span></div>
+  {% if unknown %}<div class="tile"><strong>{{ unknown }}</strong><span>thiết bị chưa có số liệu</span></div>{% endif %}
+</div>{% endif %}

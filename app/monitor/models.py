@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.db.models.functions import Lower
 from django.urls import reverse
@@ -182,3 +183,32 @@ class AgentCertificate(models.Model):
 
     def __str__(self):
         return self.device.name
+
+
+@audited(ignore=("widgets", "position"))
+class Dashboard(models.Model):
+    """Một trang biểu đồ của một tài khoản. Nội dung widgets do dashboards.py quản lý."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="tài khoản",
+        on_delete=models.CASCADE,
+        related_name="dashboards",
+    )
+    name = models.CharField("tên trang", max_length=60)
+    position = models.PositiveSmallIntegerField(default=0)
+    widgets = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        verbose_name = "trang tổng quan"
+        verbose_name_plural = "trang tổng quan"
+        ordering = ["position", "id"]
+        constraints = [
+            models.UniqueConstraint("owner", Lower("name"), name="dashboard_name_unique")
+        ]
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("tong-quan-xem", args=[self.pk])

@@ -1,0 +1,23 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Thêm biểu đồ{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'tong-quan-sua' page.pk %}">Sửa bố cục {{ page.name }}</a>{% endblock %}
+{% block heading %}Thêm biểu đồ{% endblock %}
+{% block content %}
+<form class="card wide-form widget-form" method="post" novalidate>{% csrf_token %}
+  <fieldset class="choices">
+    <legend>Nội dung</legend>
+    <div class="choice-grid">{% for kind, is_chosen in form.kinds %}<label class="choice option"><input type="radio" name="kind" value="{{ kind.key }}"{% if is_chosen %} checked{% endif %}><span><strong>{{ kind.title }}</strong><span class="muted block">{{ kind.help }}</span></span></label>{% endfor %}</div>
+    {% for error in form.kind.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
+  </fieldset>
+  <div class="only-device stack">
+    <div class="field"><label for="id_device">Thiết bị</label>
+      <select id="id_device" name="device" hx-get="{% url 'tong-quan-bieu-do' %}" hx-target="#chon-bieu-do"{% if form.device.value %} hx-trigger="load, change"{% endif %}{% if form.device.errors %} aria-invalid="true" aria-describedby="id_device_error"{% endif %}>{% for value, label in form.fields.device.choices %}<option value="{{ value }}"{% if form.device.value|stringformat:"s" == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <span class="muted">{{ form.device.help_text }}</span>
+      {% for error in form.device.errors %}<span class="field-error" id="id_device_error">{% icon "warning" %}{{ error }}</span>{% endfor %}
+    </div>
+    <div id="chon-bieu-do">{% include "monitor/widget_charts.html" with device=None %}</div>
+    {% for error in form.chart.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
+  </div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "plus" %}Thêm vào trang</button><a class="btn" href="{% url 'tong-quan-sua' page.pk %}">Huỷ</a></div>
+</form>
+{% endblock %}

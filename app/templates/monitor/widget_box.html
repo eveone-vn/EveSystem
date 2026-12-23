@@ -1,0 +1,5 @@
+{% load eve so_lieu %}{% if item.chart %}{% if item.device %}<div class="chart" data-chart="{% bieu_do item.device item.chart item.item %}">
+  <div class="card-head"><h2>{% if edit %}{{ item.title }}{% else %}<a href="{{ item.device.get_absolute_url }}">{{ item.title }}</a>{% endif %}</h2><span data-now></span></div>
+  {% include "monitor/chart_body.html" with title=item.title %}
+</div>{% else %}<h2>{{ item.title }}</h2><p class="muted">{% if item.kind == "gateway" %}Chưa có thiết bị cửa ngõ. Mở tường lửa hoặc router, bấm Bật giám sát rồi chọn “Đây là thiết bị cửa ngõ”.{% else %}Thiết bị này đã bị xoá. Bấm Sửa bố cục để bỏ ô này.{% endif %}</p>{% endif %}
+{% else %}<h2>{{ item.title }}</h2><div data-live="{% url 'tong-quan-o' page.pk item.id %}"><p class="muted">Đang tải số liệu…</p></div>{% endif %}

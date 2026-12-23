@@ -1,0 +1,11 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Thêm trang tổng quan{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'tong-quan' %}">Tổng quan</a>{% endblock %}
+{% block heading %}Thêm trang tổng quan{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <p>Mỗi trang có bộ biểu đồ riêng, ví dụ “Máy chủ”, “Chi nhánh 1”.</p>
+  {% include "parts/form.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "plus" %}Tạo trang</button><a class="btn" href="{% url 'tong-quan' %}">Huỷ</a></div>
+</form>
+{% endblock %}

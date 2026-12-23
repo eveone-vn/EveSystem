@@ -1,0 +1,67 @@
+from urllib.parse import urlencode
+
+from django import template
+from django.urls import reverse
+from django.utils.formats import number_format
+
+from monitor.charts import DAY, SCALES, readable
+
+register = template.Library()
+
+
+def _number(value, digits=1):
+    """2,0 viết thành 2, 2,5 giữ nguyên."""
+    text = number_format(value, digits, force_grouping=True)
+    return text.rstrip("0").rstrip(",") if "," in text else text
+
+
+@register.filter
+def bps(value):
+    if value is None:
+        return ""
+    divide, unit = next((s for s in SCALES if value >= s[0]), SCALES[-1])
+    return f"{_number(value / divide)} {unit}"
+
+
+@register.filter
+def dung_luong(value):
+    """Dung lượng theo cách Windows, NAS hiển thị: 1 GB là 1024 MB."""
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if value < 1024 or unit == "TB":
+            return f"{_number(value)} {unit}"
+        value /= 1024
+
+
+@register.filter
+def khoang(seconds):
+    """11 ngày 9 giờ, 3 giờ 5 phút, 40 giây."""
+    seconds = int(seconds)
+    names = ((86400, "ngày"), (3600, "giờ"), (60, "phút"), (1, "giây"))
+    for index, (size, name) in enumerate(names):
+        if seconds >= size:
+            text = f"{seconds // size} {name}"
+            if index < 2 and (rest := seconds % size // names[index + 1][0]):
+                text += f" {rest} {names[index + 1][1]}"
+            return text
+    return "0 giây"
+
+
+@register.filter
+def so(value, digits=1):
+    return _number(value, digits)
+
+
+@register.filter
+def phan_tram(value):
+    """Làm tròn xuống để 99,96% không thành 100%."""
+    return _number(int(value * 10) / 10)
+
+
+register.filter("ten_muc", readable)
+
+
+@register.simple_tag
+def bieu_do(device, chart, item="", period=DAY):
+    """Địa chỉ lấy số liệu của một biểu đồ."""
+    query = {"khoang": period.key} | ({"muc": item} if item else {})
+    return f"{reverse('bieu-do', args=[device.pk, chart.key])}?{urlencode(query)}"

@@ -1,5 +1,6 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}{{ device.name }}{% endblock %}
+{% block head %}{% if periods %}{% include "monitor/chart_script.html" %}{% endif %}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
 {% block heading %}{{ device.name }}{% endblock %}
 {% block actions %}
@@ -12,6 +13,7 @@
 {% endblock %}
 {% block content %}
 {% if not device.is_active %}<div class="note">{% icon "warning" %}<span>Thiết bị này đã ngừng dùng.</span></div>{% endif %}
+{% if periods %}{% include "monitor/device_charts.html" %}{% endif %}
 <div class="columns columns-side">
 <section class="card">
   <h2>Thông tin</h2>

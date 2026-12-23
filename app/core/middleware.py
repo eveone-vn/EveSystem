@@ -1,3 +1,7 @@
+from functools import wraps
+
+from django.contrib.sessions.middleware import SessionMiddleware
+
 CONTENT_SECURITY_POLICY = "; ".join(
     [
         "default-src 'none'",
@@ -44,3 +48,26 @@ class BrowserPolicyMiddleware:
         response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
         response.headers.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
         return response
+
+
+def quiet(view):
+    """Trang tự làm mới gọi địa chỉ này, không tính là người dùng đang thao tác."""
+
+    @wraps(view)
+    def inner(request, *args, **kwargs):
+        request.is_quiet = True
+        return view(request, *args, **kwargs)
+
+    return inner
+
+
+class EveSessionMiddleware(SessionMiddleware):
+    """Mỗi lần mở trang thì phiên kéo dài thêm 30 phút, trừ các địa chỉ gắn @quiet.
+
+    Nhờ vậy màn hình Tổng quan để mở cả ngày vẫn tự đăng xuất đúng giờ.
+    """
+
+    def process_response(self, request, response):
+        if getattr(request, "is_quiet", False) and not request.session.modified:
+            return response
+        return super().process_response(request, response)

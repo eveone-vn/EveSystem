@@ -58,6 +58,28 @@ ICONS = {
     ),
     "pin": ('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>'),
     "logout": ('<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>'),
+    "dash": (
+        '<rect x="3" y="3" width="8" height="10" rx="1.500"/><rect x="13" y="3" width="8" height="6" rx="1.500"/><rect x="13" y="11" width="8" height="10" rx="1.500"/><rect x="3" y="15" width="8" height="6" rx="1.500"/>'
+    ),
+    "bell": ('<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>'),
+    "wait": ('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    "hide": (
+        '<path d="M3 3l18 18M10 5.200A10 10 0 0 1 12 5c6 0 10 7 10 7a18 18 0 0 1-3 3.700M6 7.500A17 17 0 0 0 2 12s4 7 10 7c1.500 0 2.800-.4 4-1"/>'
+    ),
+    "right": ('<path d="M9 5l7 7-7 7"/>'),
+    "wide": ('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>'),
+    "thin": ('<path d="M3 12h6M15 12h6M6 8l4 4-4 4M18 8l-4 4 4 4"/>'),
+    "edit": ('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
+    "send": ('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
+    "pause": ('<path d="M8 5v14M16 5v14"/>'),
+    "backup": (
+        '<path d="M4 7c0-2 16-2 16 0v10c0 2-16 2-16 0zM4 7c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/>'
+    ),
+    "up": ('<path d="M5 15l7-7 7 7"/>'),
+    "down": ('<path d="M5 9l7 7 7-7"/>'),
+    "tall": ('<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>'),
+    "short": ('<path d="M12 3v6M12 15v6M8 6l4 4 4-4M8 18l4-4 4 4"/>'),
+    "close": ('<path d="M6 6l12 12M18 6L6 18"/>'),
 }
 
 
