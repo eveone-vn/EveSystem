@@ -1,3 +1,4 @@
+import unicodedata
 import zipfile
 from datetime import date, timedelta
 from io import BytesIO
@@ -52,6 +53,16 @@ class ImportTests(InventoryTestCase):
         self.assertEqual(Device.objects.count(), 100)
         self.assertEqual(Device.objects.get(name="SW-007").serial, "007")
         self.assertIn("100 dòng", AuditEvent.objects.get(action="import").summary)
+
+    def test_combining_marks_in_file_are_understood(self):
+        def loose(text):
+            return unicodedata.normalize("NFD", text)
+
+        row = {loose(k): loose(v) for k, v in line("Máy chủ tệp").items()}
+        url = self.preview([row], headers=[loose(h) for h in HEADERS])
+        self.assertContains(self.client.get(url), "1 dòng đúng")
+        self.client.post(f"{url}/luu")
+        self.assertTrue(Device.objects.filter(name="Máy chủ tệp", site=self.hq).exists())
 
     def test_1000_rows_do_not_take_long(self):
         url = self.preview([line(f"SW-{i}") for i in range(1000)])

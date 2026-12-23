@@ -2,6 +2,7 @@ from django import forms
 from django.db.models import Q
 from django.utils import timezone
 
+from core.forms import NfcMixin
 from inventory.models import Device
 
 from .models import Task, TaskNote
@@ -68,7 +69,7 @@ class PlaceMixin:
         return data
 
 
-class TaskForm(PlaceMixin, forms.ModelForm):
+class TaskForm(NfcMixin, PlaceMixin, forms.ModelForm):
     """Phần chung của ghi nhanh, sửa việc: loại, thiết bị, nội dung, thời gian, kết quả."""
 
     kind = forms.ChoiceField(
@@ -200,7 +201,7 @@ class EditForm(TaskForm):
         return task
 
 
-class CancelForm(forms.Form):
+class CancelForm(NfcMixin, forms.Form):
     reason = forms.CharField(
         label="Lý do",
         max_length=300,
@@ -212,7 +213,7 @@ class CancelForm(forms.Form):
         return " ".join(self.cleaned_data["reason"].split())
 
 
-class NoteForm(forms.ModelForm):
+class NoteForm(NfcMixin, forms.ModelForm):
     class Meta:
         model = TaskNote
         fields = ["text"]

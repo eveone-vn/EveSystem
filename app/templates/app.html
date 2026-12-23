@@ -16,7 +16,7 @@
     <a class="desktop" href="{{ report_url }}"{% if request.path == report_url %} aria-current="page"{% endif %}>{% icon "report" %}<span>Báo cáo</span></a>
     <a class="desktop" href="{{ settings_url }}"{% if settings_url in request.path %} aria-current="page"{% endif %}>{% icon "settings" %}<span>Cài đặt</span></a>
     <a class="phone" href="{{ more_url }}"{% if request.path == more_url or devices_url in request.path or sites_url in request.path or settings_url in request.path or plans_url in request.path or procedures_url in request.path or expiry_url in request.path or request.path == report_url %} aria-current="page"{% endif %}>{% icon "more" %}<span>Thêm</span></a>
-    <form class="menu-end desktop" method="post" action="{% url 'dang-xuat' %}">{% csrf_token %}
+    <form class="menu-end desktop" method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}
       <button type="submit">{% icon "logout" %}<span>Đăng xuất</span></button>
     </form>
   </nav>

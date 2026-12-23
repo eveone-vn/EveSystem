@@ -63,27 +63,78 @@ document.addEventListener("click", (event) => {
   focus.focus();
 });
 
-// Lỗi khi gửi bằng HTMX: giữ nguyên nội dung đã nhập, báo lý do.
+// Lỗi khi gửi: giữ nguyên nội dung đã nhập, báo lý do.
+const NO_CONNECTION = "Chưa lưu được vì mất kết nối tới EveSystem. Nội dung vẫn còn trên trang, thử gửi lại sau.";
 function showSendError(text) {
   const box = document.getElementById("loi-gui");
   box.textContent = text;
   box.hidden = false;
   box.scrollIntoView({ block: "center" });
 }
+
+// Trang mở lâu: hỏi máy chủ phiên còn không trước khi gửi, hết phiên thì giữ lại nội dung đang gõ.
+const ASK_AFTER = 60 * 1000;
+let lastContact = Date.now();
+function showSignedOut() {
+  lastContact = 0;
+  showSendError("Chưa lưu được vì phiên đăng nhập đã hết. Nội dung vẫn còn trên trang này. ");
+  const link = document.createElement("a");
+  link.href = "/dang-nhap";
+  link.target = "_blank";
+  link.textContent = "Đăng nhập ở tab mới";
+  document.getElementById("loi-gui").append(link, " rồi quay lại đây bấm lưu lần nữa.");
+}
+document.addEventListener(
+  "submit",
+  async (event) => {
+    const form = event.target;
+    const { submitter } = event;
+    if (form.method !== "post" || !document.getElementById("loi-gui")) return;
+    const stop = () => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    for (const input of form.querySelectorAll("[data-max-mb]")) {
+      const limit = Number(input.dataset.maxMb);
+      if (![...input.files].some((file) => file.size > limit * 1024 * 1024)) continue;
+      stop();
+      showSendError(`File lớn hơn ${limit} MB. Chia thành nhiều file nhỏ rồi chọn lại.`);
+      return;
+    }
+    document.getElementById("loi-gui").hidden = true;
+    if (Date.now() - lastContact < ASK_AFTER || form.matches("[data-sign-out]")) return;
+    stop();
+    if (form.dataset.asking) return;
+    form.dataset.asking = "1";
+    try {
+      const answer = await fetch("/phien", { redirect: "manual" });
+      if (!answer.ok) return showSignedOut();
+      const { csrf } = await answer.json();
+      document.querySelectorAll("[name=csrfmiddlewaretoken]").forEach((item) => (item.value = csrf));
+      lastContact = Date.now();
+    } catch {
+      return showSendError(NO_CONNECTION);
+    } finally {
+      delete form.dataset.asking;
+    }
+    form.requestSubmit(submitter);
+  },
+  true,
+);
 document.addEventListener("htmx:beforeRequest", () => {
   document.getElementById("loi-gui").hidden = true;
 });
-const SIGNED_OUT = "Chưa lưu được vì phiên đăng nhập đã hết. Chép lại nội dung vừa nhập, tải lại trang rồi đăng nhập.";
 document.addEventListener("htmx:beforeSwap", (event) => {
   if (!event.detail.xhr.responseURL.includes("/dang-nhap")) return;
   event.detail.shouldSwap = false;
-  showSendError(SIGNED_OUT);
+  showSignedOut();
 });
 document.addEventListener("htmx:sendError", () => {
-  showSendError("Chưa lưu được vì mất kết nối tới EveSystem. Nội dung vẫn còn trên trang, thử gửi lại sau.");
+  showSendError(NO_CONNECTION);
 });
 document.addEventListener("htmx:responseError", (event) => {
-  const reasons = { 403: SIGNED_OUT, 413: "Chưa lưu được vì ảnh quá nặng. Bớt ảnh rồi gửi lại." };
+  if (event.detail.xhr.status === 403) return showSignedOut();
+  const reasons = { 413: "Chưa lưu được vì ảnh quá nặng. Bớt ảnh rồi gửi lại." };
   showSendError(
     reasons[event.detail.xhr.status] ||
       "Chưa lưu được vì máy chủ báo lỗi. Nội dung vẫn còn trên trang, thử gửi lại sau.",

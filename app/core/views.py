@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, connection
 from django.db.models import Count, Q
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -92,6 +93,17 @@ def backup_now(request):
 def look_save(request):
     messages.success(request, "Đã đổi giao diện trên máy này")
     return look.save(redirect("cai-dat"), request.POST)
+
+
+@never_cache
+@require_safe
+def session_check(request):
+    """Trang mở lâu gọi địa chỉ này trước khi gửi biểu mẫu.
+
+    Phiên còn thì trả về mã chống giả mạo mới, hết phiên thì bị chuyển sang trang đăng nhập.
+    Nhờ vậy nội dung đang gõ không mất theo phiên.
+    """
+    return JsonResponse({"csrf": get_token(request)})
 
 
 @login_not_required

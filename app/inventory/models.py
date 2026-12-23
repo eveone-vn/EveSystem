@@ -1,7 +1,9 @@
+import re
 import uuid
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import models
 from django.db.models.functions import Lower
@@ -11,6 +13,22 @@ from django.utils import timezone
 from audit.tracking import audited
 
 WARRANTY_SOON = timedelta(days=60)
+# Tên máy trong mạng nội bộ, ví dụ https://nas:5001. Django chỉ nhận tên có dấu chấm.
+SHORT_HOST = re.compile(
+    r"(https?://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?=[:/?#]|\Z)", re.IGNORECASE
+)
+
+
+def check_web_url(value):
+    if not value.lower().startswith(("http://", "https://")):
+        raise ValidationError("Địa chỉ phải bắt đầu bằng http:// hoặc https://")
+    host = re.split(r"[/?#]", value.split("://", 1)[1])[0]
+    if "@" in host:
+        raise ValidationError("Không ghi tài khoản, mật khẩu vào địa chỉ")
+    message = "Địa chỉ chưa đúng. Ví dụ: https://10.10.0.1:8443 hoặc https://nas:5001"
+    URLValidator(schemes=["http", "https"], message=message)(
+        SHORT_HOST.sub(r"\1.lan", value, count=1)
+    )
 
 
 @audited()
@@ -78,11 +96,7 @@ class Device(models.Model):
         "trang quản trị",
         max_length=255,
         blank=True,
-        validators=[
-            URLValidator(
-                schemes=["http", "https"], message="Địa chỉ phải bắt đầu bằng http:// hoặc https://"
-            )
-        ],
+        validators=[check_web_url],
     )
     warranty_until = models.DateField("bảo hành tới", null=True, blank=True)
     note = models.TextField("ghi chú", max_length=2000, blank=True)

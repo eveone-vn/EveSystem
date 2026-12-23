@@ -1,8 +1,10 @@
 """Mã MFA từ ứng dụng xác thực, mã dự phòng dùng một lần."""
 
 import secrets
+from math import ceil
 
 from django.db import transaction
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django_otp import verify_token
 from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
@@ -49,9 +51,23 @@ def new_backup_codes(user):
     return [f"{c[:5]}-{c[5:]}" for c in codes]
 
 
-def must_wait(device):
-    """Sau mỗi lần sai, thư viện bắt chờ lâu hơn. Đúng cả khi đang chờ thì mã cũng bị từ chối."""
-    return device is not None and not device.verify_is_allowed()[0]
+def wait_text(device):
+    """Sau mỗi lần sai, thư viện bắt chờ lâu gấp đôi. Đang chờ thì mã đúng cũng bị từ chối.
+
+    Trả về lời nhắc kèm thời gian còn lại, rỗng là không phải chờ.
+    """
+    allowed, detail = device.verify_is_allowed() if device else (True, None)
+    if allowed:
+        return ""
+    left = ceil((detail["locked_until"] - timezone.now()).total_seconds())
+    amount = f"{max(left, 1)} giây" if left < 60 else f"{ceil(left / 60)} phút"
+    return f"Vừa nhập sai. Chờ {amount} rồi thử lại."
+
+
+def clear_wait(user):
+    for model in (TOTPDevice, StaticDevice):
+        for device in model.objects.filter(user=user):
+            device.throttle_reset()
 
 
 def check(user, device, code):

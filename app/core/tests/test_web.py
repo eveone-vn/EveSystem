@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import DatabaseError
 from django.test import TestCase
 
-from accounts.tests.helpers import AccountTestCase
+from accounts.tests.helpers import AccountTestCase, HttpsClient
 from core import jobs
 
 HTTPS = {"HTTP_X_FORWARDED_PROTO": "https", "HTTP_HOST": settings.EVE_HOST}
@@ -48,3 +48,23 @@ class WebTests(TestCase):
             self.assertLogs("eve", "ERROR"),
         ):
             self.assertEqual(self.client.get("/healthz", **HTTPS).status_code, 503)
+
+
+class SessionCheckTests(AccountTestCase):
+    def test_answers_only_when_signed_in(self):
+        page = self.client.get("/phien")
+        self.assertEqual(page.status_code, 302)
+        self.sign_in()
+        page = self.client.get("/phien")
+        self.assertIn("no-store", page.headers["Cache-Control"])
+        strict = HttpsClient(enforce_csrf_checks=True)
+        strict.cookies = self.client.cookies
+        form = {"nen": "toi", "chu": "", "csrfmiddlewaretoken": page.json()["csrf"]}
+        headers = {"Referer": f"https://{settings.EVE_HOST}/cai-dat"}
+        page = strict.post("/cai-dat/giao-dien", form, headers=headers)
+        self.assertEqual(page.status_code, 302)
+
+    def test_old_form_gets_a_vietnamese_page(self):
+        strict = HttpsClient(enforce_csrf_checks=True)
+        page = strict.post("/dang-nhap", {"username": "a", "password": "b"})
+        self.assertContains(page, "Chưa lưu được", status_code=403)

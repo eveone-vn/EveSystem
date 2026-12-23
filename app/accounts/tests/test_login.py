@@ -4,6 +4,8 @@ from unittest import mock
 from axes.models import AccessAttempt
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
+from django.core.management import call_command
+from django.utils import timezone
 from django_otp.plugins.otp_static.models import StaticToken
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
@@ -165,7 +167,19 @@ class LockoutTests(AccountTestCase):
         self.password_step()
         self.client.post("/dang-nhap/ma", {"code": "000000"})
         page = self.client.post("/dang-nhap/ma", {"code": code_for(self.device)})
-        self.assertContains(page, "Chờ vài giây")
+        self.assertContains(page, "Chờ 1 giây")
+
+    def test_waiting_time_is_exact_and_unlock_clears_it(self):
+        self.add_mfa()
+        TOTPDevice.objects.update(
+            throttling_failure_timestamp=timezone.now(), throttling_failure_count=9
+        )
+        self.password_step()
+        page = self.client.post("/dang-nhap/ma", {"code": code_for(self.device)})
+        self.assertContains(page, "Chờ 5 phút")
+        call_command("dat_lai_mfa", "trung", "--chi-mo-khoa", stdout=mock.Mock())
+        page = self.client.post("/dang-nhap/ma", {"code": code_for(self.device)})
+        self.assertRedirects(page, "/")
 
 
 class SetupTests(AccountTestCase):

@@ -3,13 +3,14 @@ from datetime import date
 from django import forms
 from django.utils import timezone
 
+from core.forms import NfcMixin
 from work.forms import SAFE_HINT, PlaceMixin, date_field
 from work.models import one_year_later
 
 from .models import Expiry
 
 
-class ExpiryForm(PlaceMixin, forms.ModelForm):
+class ExpiryForm(NfcMixin, PlaceMixin, forms.ModelForm):
     expires_on = date_field("Ngày hết hạn")
 
     class Meta:

@@ -1,3 +1,4 @@
+import unicodedata
 from datetime import timedelta
 
 from django.utils import timezone
@@ -98,10 +99,27 @@ class DeviceTests(InventoryTestCase):
         for url in ("javascript:alert(1)", "ftp://10.0.0.1", "10.0.0.1"):
             page = self.client.post("/thiet-bi/them", self.form(mgmt_url=url))
             self.assertContains(page, "bắt đầu bằng http")
-        for url in ("https://10.0.0.1:8443/login", "http://nas.local:5000"):
+        for url in (
+            "https://10.0.0.1:8443/login",
+            "http://nas.local:5000",
+            "https://nas:5001",
+            "https://Synology-01/webman",
+            "https://[fe80::1]:8443",
+        ):
             Device.objects.all().delete()
             self.client.post("/thiet-bi/them", self.form(mgmt_url=url))
             self.assertEqual(Device.objects.get().web_url, url)
+
+    def test_wrong_web_links_say_what_is_wrong(self):
+        for url, text in (
+            ("https://", "Địa chỉ chưa đúng"),
+            ("https://nas nas", "Địa chỉ chưa đúng"),
+            ("https://-nas-", "Địa chỉ chưa đúng"),
+            ("https://admin:mat-khau@10.0.0.1", "Không ghi tài khoản, mật khẩu"),
+        ):
+            page = self.client.post("/thiet-bi/them", self.form(mgmt_url=url))
+            self.assertContains(page, text)
+        self.assertFalse(Device.objects.exists())
 
     def test_web_link_defaults_to_management_ip(self):
         self.assertEqual(self.add_device("a", mgmt_ip="10.0.0.1").web_url, "https://10.0.0.1")
@@ -149,3 +167,18 @@ class DeviceTests(InventoryTestCase):
             page = self.client.get(path)
             self.assertNotContains(page, "<b>x</b>")
             self.assertNotContains(page, "<script>1")
+
+
+class UnicodeTests(InventoryTestCase):
+    """Cùng một chữ có dấu, gõ kiểu dựng sẵn hay tổ hợp đều phải coi là một."""
+
+    def test_combining_marks_are_the_same_letters(self):
+        loose = unicodedata.normalize("NFD", "Chi nhánh Thủ Đức")
+        self.client.post("/dia-diem/them", {"name": loose})
+        self.assertTrue(Site.objects.filter(name="Chi nhánh Thủ Đức").exists())
+        page = self.client.post("/dia-diem/them", {"name": "Chi nhánh Thủ Đức"})
+        self.assertContains(page, "Đã có địa điểm này")
+        self.add_device("Tường lửa tầng 3")
+        for form in ("NFC", "NFD"):
+            text = unicodedata.normalize(form, "lửa tầng")
+            self.assertContains(self.client.get("/thiet-bi", {"tim": text}), "Tường lửa tầng 3")

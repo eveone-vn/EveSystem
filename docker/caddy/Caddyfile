@@ -40,6 +40,11 @@
 		}
 	}
 
+	handle_errors 413 {
+		header Content-Type "text/html; charset=utf-8"
+		respond "<!doctype html><html lang=vi><meta name=viewport content='width=device-width'><title>EveSystem</title><h1>File quá lớn</h1><p>Mỗi lần gửi tối đa 10 MB, dữ liệu chưa thay đổi. Bấm nút quay lại của trình duyệt rồi chọn file nhỏ hơn.</p></html>"
+	}
+
 	handle_errors 502 503 504 {
 		header Content-Type "text/html; charset=utf-8"
 		header Refresh 5

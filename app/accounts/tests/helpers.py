@@ -15,12 +15,12 @@ def code_for(device, shift=0):
 
 
 class HttpsClient(Client):
-    def __init__(self, **defaults):
+    def __init__(self, **kwargs):
         super().__init__(
             HTTP_HOST=settings.EVE_HOST,
             HTTP_X_FORWARDED_PROTO="https",
             HTTP_X_FORWARDED_FOR="10.0.0.5",
-            **defaults,
+            **kwargs,
         )
 
 
