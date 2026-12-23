@@ -34,22 +34,25 @@ Cập nhật: 23/12/2026
 
 ## Đang chờ anh Trung
 
-- Chưa có việc nào. Việc tiếp theo là duyệt kế hoạch kỹ thuật v0.1.1 khi Claude gửi.
+- Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), 5 điểm ở đầu tài liệu.
+- Xem [13 màn hình mẫu v0.1.1](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB).
+- Đồng ý đưa bản có đồng hồ giờ Việt Nam (`dev/v0.1.1`, 07ed42f) lên VM.
 
 ## v0.1.1 Giám sát, cảnh báo
 
-- Giai đoạn: lập kế hoạch kỹ thuật. Chưa viết code các chức năng F14 tới F32.
+- Giai đoạn: chờ anh Trung duyệt kế hoạch kỹ thuật, màn hình. Chưa viết code các chức năng F14 tới F32.
 - Đã có [trang 17 câu hỏi làm rõ v0.1.1](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
 - Anh Trung đã trả lời đủ ngày 23/12/2026. BA đã viết [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), 19 chức năng F14 tới F32. Anh Trung chốt ngày 23/12/2026.
 - Đã làm ngay theo yêu cầu của anh Trung: VM chuyển sang múi giờ Việt Nam, trang quản trị có đồng hồ giờ Việt Nam (nhánh `feature/13-dong-ho`, gộp vào `dev/v0.1.1`).
-- Bước tiếp theo: Developer lập kế hoạch kỹ thuật, thiết kế màn hình, anh duyệt rồi mới viết code.
+- Đã thử trong môi trường giả lập: đọc SNMPv3, agent chỉ nhận đúng chứng chỉ, báo mất kết nối sau 77 tới 89 giây, dashboard kéo thả với chính sách bảo mật hiện tại, tìm không dấu.
+- Bước tiếp theo: anh duyệt rồi viết code theo 10 phần trong kế hoạch kỹ thuật.
 - Phải thử trước khi viết code: webhook của Synology có sự kiện của Active Backup for Business hay không, có nhận chứng chỉ nội bộ của EveSystem hay không.
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
 - Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.
 
 ## Bước tiếp theo
 
-1. Làm v0.1.1 theo thứ tự trong [BACKLOG.md](BACKLOG.md), đang ở bước lập kế hoạch kỹ thuật.
+1. Làm v0.1.1 theo thứ tự trong [BACKLOG.md](BACKLOG.md), đang chờ duyệt kế hoạch kỹ thuật.
 
 ## Cần theo dõi
 
