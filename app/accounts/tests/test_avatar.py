@@ -39,7 +39,8 @@ class AvatarTests(AccountTestCase):
         self.assertContains(self.client.get("/"), "/anh-dai-dien?v=")
         answer = self.client.get("/anh-dai-dien")
         self.assertEqual(answer.headers["Content-Type"], "image/jpeg")
-        self.assertIn("private", answer.headers["Cache-Control"])
+        # Đăng xuất rồi thì máy không còn giữ ảnh.
+        self.assertIn("no-store", answer.headers["Cache-Control"])
         self.assertNotIn(b"MayAnhThu", answer.content)
         with Image.open(BytesIO(answer.content)) as image:
             self.assertEqual(image.size, (256, 256))

@@ -196,14 +196,12 @@ def backup_codes_view(request):
     return render(request, "accounts/backup_codes.html", {"form": form})
 
 
+@never_cache
 @require_safe
 def avatar_file(request):
     """Ảnh của chính người đang đăng nhập, vì vậy địa chỉ không cần mã tài khoản."""
     avatar = get_object_or_404(Avatar, user=request.user)
-    response = HttpResponse(bytes(avatar.content), content_type="image/jpeg")
-    # Địa chỉ có kèm mốc thời gian, đổi ảnh là đổi địa chỉ nên trình duyệt giữ lại được.
-    response.headers["Cache-Control"] = "private, max-age=86400"
-    return response
+    return HttpResponse(bytes(avatar.content), content_type="image/jpeg")
 
 
 @require_POST
