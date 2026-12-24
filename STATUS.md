@@ -2,9 +2,9 @@
 
 Cập nhật: 25/12/2026
 
-- Phiên bản mới nhất trên `main`: v0.1.3 ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
-- Phiên bản trước: v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã viết xong, QA, Security kiểm tra đạt, thêm hai vòng kiểm thử độc lập đạt, chờ anh Trung đồng ý cập nhật VM. VM đang chạy v0.1.3. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
+- Phiên bản mới nhất trên `main`: v0.1.4 ngày 25/12/2026, [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4)
+- Phiên bản trước: v0.1.3, v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã qua QA, Security, hai vòng kiểm thử độc lập, đang chạy trên VM, đã gộp vào `main` theo đồng ý của anh Trung. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -38,7 +38,7 @@ Cập nhật: 25/12/2026
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
 - v0.1.3: dùng thử khi tiện, đăng nhập ChatGPT để chấm model thật.
-- v0.1.4: đồng ý cho đưa lên VM, gộp vào `main`.
+- v0.1.4: dùng thử khi tiện, khai tài khoản Backup khi thêm thiết bị mạng, đặt mật khẩu cứu hộ, nối Synology, Google Drive.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -108,11 +108,11 @@ Cập nhật: 25/12/2026
 - QA, Security xong ngày 25/12/2026 trên hệ thống giả lập: 15 trên 15 chức năng đạt, 5 lỗi mới, 2 lỗi tồn từ v0.1.1, đã sửa hết, xem [Báo cáo kiểm thử EveSystem v0.1.4](https://claude.ai/artifact/Wm6MBtVF9g71xHsLS5YQyA).
 - Kiểm thử độc lập hai vòng theo yêu cầu của anh Trung: 8 lỗi (1 Medium, 7 Low), đã sửa, kiểm tra lại đạt, xem [Báo cáo kiểm thử độc lập](https://claude.ai/artifact/HXuhCKYBHFFBJvRLWMdZzj).
 - Đã thử trên máy thử: từ v0.1.3 có sẵn thiết bị, mật khẩu trong kho lên v0.1.4 rồi quay về v0.1.3, dữ liệu còn nguyên cả hai chiều.
+- Lên VM ngày 25/12/2026: đủ 22 container, dữ liệu giữ nguyên, trang web ngừng khoảng 26 giây. Gộp vào `main` cùng ngày.
 
 ## Bước tiếp theo
 
-1. Anh Trung đồng ý thì cập nhật VM lên v0.1.4, gộp vào `main`.
-2. Anh Trung báo bắt đầu thì làm v0.1.5. Việc thử trên hệ thống thật nằm ở các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. Anh Trung báo bắt đầu thì làm v0.1.5. Việc thử trên hệ thống thật nằm ở các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
