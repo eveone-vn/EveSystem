@@ -5,7 +5,9 @@ RULES dùng thêm cho nội dung gửi AI, thà che thừa còn hơn sót.
 """
 
 import re
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
+from itertools import chain, pairwise
 
 HIDDEN = "[đã ẩn]"
 
@@ -14,7 +16,8 @@ KEY = (
     r"(?:pass(?:word|wd|phrase|code)?|pwd|pw|psk(?:secret)?|secret|community"
     r"|(?:wpa[23]?-)?pre-?shared-key|private-key|auth-pwd|priv-pwd|api[ _-]?key|token"
     r"|key-string|passphrase|mật khẩu|mat khau|matkhau|mật mã|mat ma|mk"
-    r"|(?:mã|ma) (?:khôi phục|khoi phuc|dự phòng|du phong)|(?:recovery|backup)[ _-]codes?"
+    r"|(?:mã|ma) (?:(?:otp|mfa|2fa) )?(?:khôi phục|khoi phuc|dự phòng|du phong)"
+    r"|(?:recovery|backup)[ _-](?:code|key)s?"
     # "pin" viết thường thường là cục pin.
     r"|(?-i:PIN))"
 )
@@ -55,12 +58,13 @@ CONFIG = [
         r"\bauthorization:\s*\w+\s+(?P<value>\S+)",
         # FortiGate
         r"^[ \t]*set [\w-]{0,40}?(?:passw(?:or)?d|psksecret|passphrase|secret|-pwd|private-key"
-        r"|api-key|(?<=set )key)\d?[ \t]+(?:ENC[ \t]+)?(?P<value>\"[^\"\n]*\"|\S+)",
+        r"|(?:api|ddns|auth(?:entication)?|md5|enc(?:ryption)?|shared)-key|(?<=set )key)\d?"
+        r"[ \t]+(?:ENC[ \t]+)?(?P<value>\"[^\"\n]*\"|\S+)",
         r"config system snmp community\s+edit \S+\s+set name (?P<value>\"[^\"\n]*\"|\S+)",
         # MikroTik
         r"\b(?:password|secret|private-key|preshared-key|wpa[23]?-pre-shared-key|passphrase"
-        r"|auth(?:entication)?-password|encryption-password)=(?P<value>\"[^\"\n]*\"|[^\s\"]+)",
-        r"/?snmp community\b[^\n]{0,300}?\bname=(?P<value>\"[^\"\n]*\"|\S+)",
+        r"|(?:tcp-md5|auth(?:entication)?)-key|auth(?:entication)?-password|encryption-password)=(?P<value>\"[^\"\n]*\"|[^\s\"]+)",
+        r"/?snmp[ /]community\b[^\n]{0,300}?\bname=(?P<value>\"[^\"\n]*\"|\S+)",
         # Cisco, Ruijie, Aruba
         r"^[ \t]*enable (?:algorithm-type \S+ )?"
         r"(?:password|secret)\s+(?:\d{1,2}\s+)?(?P<value>\S+)",
@@ -71,6 +75,13 @@ CONFIG = [
         r"\bsnmp-server host\s+\S+\s+(?:(?:traps|informs)\s+)?version\s+(?:1|2c)\s+(?P<value>\S+)",
         r"\bsnmp-server user\b[^\n]{0,300}?\bauth\s+(?:md5|sha\S*)\s+(?P<value>\S+)",
         r"\bsnmp-server user\b[^\n]{0,300}?\bpriv\s+(?:3?des|aes)(?:\s+\d+)?\s+(?P<value>\S+)",
+        r"\bsnmpv3 user\b[^\n]{0,300}?\bauth\s+(?:md5|sha\S*)\s+(?:(?:plain|cipher)text\s+)?"
+        r"(?P<value>\"[^\"\n]*\"|\S+)",
+        r"\bsnmpv3 user\b[^\n]{0,300}?\bpriv\s+(?:3?des|aes\S*)\s+(?:(?:plain|cipher)text\s+)?"
+        r"(?P<value>\"[^\"\n]*\"|\S+)",
+        r"\bneighbor\s+\S+\s+password\s+(?:(?:\d|plaintext|ciphertext)\s+)?(?P<value>\S+)",
+        r"\bpassword\s+(?:manager|operator)\b[^\n]{0,100}?\b(?:plaintext|sha1|sha256|sha-256)\s+"
+        r"(?P<value>\"[^\"\n]*\"|\S+)",
         r"\bisakmp key\s+(?:\d\s+)?(?P<value>\S+)",
         r"\bpre-shared-key\s+(?:(?:local|remote)\s+)?"
         r"(?:(?:\d|ascii-text|hexadecimal|plaintext|ciphertext)\s+)?(?P<value>\"[^\"\n]*\"|[^\s=\"]\S*)",
@@ -83,6 +94,15 @@ CONFIG = [
         r"(?P<value>\"[^\"\n]*\"|[!-~]{4,}(?!\S))",
         r"\b(?:message-digest|authentication)-key\s+\d+\s+\w+\s+(?:\d\s+)?(?P<value>\S+)",
         r"\bcommunity\s+(?:read|write)\s+(?:(?:cipher|simple)\s+)?(?P<value>\S+)",
+        r"\bpre-shared-key\s+address\b[^\n]{0,100}?\bkey\s+(?:\d\s+)?(?P<value>\S+)",
+        # Khối "radius server NPS", khoá nằm một mình một dòng.
+        r"^[ \t]+key\s+(?:\d\s+)?(?P<value>(?=\S*[A-Za-z])\S{4,})[ \t]*$",
+        r"\bpassword\s+(?:\d\s+)?(?P<value>(?=\S*\d)(?=\S*[A-Za-z])[!-~]{5,})[ \t]*$",
+        r"\bnhrp authentication\s+(?P<value>\S+)",
+        r"\b(?:standby|vrrp)\s+\d+\s+authentication\s+(?:text\s+)?(?!md5\b|text\b|mode\b)"
+        r"(?P<value>\S+)",
+        r"\bmgmt-user\s+\S+\s+(?:\S+\s+){0,2}(?P<value>[0-9a-f]{16,})",
+        r"\bsecret-encrypt\s+(?P<value>\S+)",
         r"\bset-key\s+(?:ascii|hex)\s+(?:\d\s+)?(?P<value>\S+)",
         r"\bbearer\s+(?P<value>[\w.~+/=-]{8,})",
         r"\bENC\s+(?P<value>[A-Za-z0-9+/=]{12,})",
@@ -93,6 +113,13 @@ CONFIG = [
         r"\bsnmp\w+[ ][^\n]{0,300}?-c[ ]*(?P<value>[^\s-]\S*)",
         r"\bsnmp\w+[ ][^\n]{0,300}?-A[ ]*(?P<value>[^\s-]\S*)",
         r"\bsnmp\w+[ ][^\n]{0,300}?-X[ ]*(?P<value>[^\s-]\S*)",
+        r"\b(?:requirepass|masterauth)\s+(?P<value>\S+)",
+        r"\s-U\s+[^\s%]+%(?P<value>\S+)",
+        r"(?<![\w.-])[\w.-]{1,40}:(?P<value>[^\s:\"']{1,60})[\"']?[ ]{0,5}"
+        r"\|\s*(?:sudo\s+)?chpasswd\b",
+        r"\b(?:plink|pscp|psftp|putty)\b[^\n]{0,300}?\s-pw\s+(?P<value>\S+)",
+        r"\b(?:docker|podman|registry) login\b[^\n]{0,300}?\s(?:-p|--password)[ =](?P<value>\S+)",
+        r"\s--communities[ =](?P<value>\S+)",
         r"\bsshpass\s+-p\s*(?P<value>\"[^\"\n]*\"|'[^'\n]*'|\S+)",
         r"\bConvertTo-SecureString\s+(?:-String\s+)?(?P<value>\"[^\"\n]*\"|'[^'\n]*'|[^\s-]\S*)",
     )
@@ -106,9 +133,15 @@ KNOWN = re.compile(
     r"|\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*"
     r"|(?<!\d)\d{8,10}:AA[\w-]{30,}"
     r"|\b(?:[A-Z0-9]{5}-){4}[A-Z0-9]{5}\b"
+    # Khoá khôi phục BitLocker.
+    r"|\b(?:\d{6}-){7}\d{6}\b"
     r"|\$(?:1|5|6|8|9|14|1a|2[aby]|y)\$[^\s\"']{8,}"
     r")"
 )
+# File export của RouterOS: tên của từng community nằm ở các dòng dưới dòng mở mục.
+_COMMUNITIES = re.compile(r"^/snmp[ /]community\b.*(?:\n(?!/).*)*", re.MULTILINE)
+_NAME = re.compile(r"\bname=(?P<value>\"[^\"\n]*\"|[^\s\"]+)")
+WRAP = re.compile(r"\\\r?\n[ \t]*")
 _DATE = re.compile(r"\d{1,4}([/.-])\d{1,2}\1\d{1,4}\Z")
 _KEEPER = re.compile(r"người[^\n]{0,20}\Z", re.IGNORECASE)
 _APP_PASSWORD = re.compile(r"[a-z]{4}(?: [a-z]{4}){3}")
@@ -147,7 +180,8 @@ def _looks_secret(value, alone, quoted):
     if not value.isascii():
         return False
     # Chữ hoa nằm giữa từ, ví dụ matKhauMoi, HoaSen. Viết tắt toàn chữ hoa thì không tính.
-    if re.search(r"[a-z][A-Z]", value):
+    # congty_ro cũng vậy, chữ viết thường ngày không có dấu gạch dưới.
+    if re.search(r"[a-z][A-Z]|\w_\w", value):
         return True
     return alone
 
@@ -224,15 +258,16 @@ def _table_cells(text):
 
 
 def _config(text):
-    for rule in (*CONFIG, KNOWN):
-        for match in rule.finditer(text):
+    names = (_NAME.finditer(text, part.start(), part.end()) for part in _COMMUNITIES.finditer(text))
+    for found in chain((rule.finditer(text) for rule in (*CONFIG, KNOWN)), names):
+        for match in found:
             start, end = match.span("value")
             if text[start:end].startswith('"') and end - start > 1:
                 start, end = start + 1, end - (text[end - 1] == '"')
             value = text[start:end]
             # "password policy", "set password-policy enable" không phải bí mật.
             if (
-                value
+                value.strip("\\")
                 and not (_MASKED.match(value) or _WORDS.match(value))
                 and not _KEY_ONLY.fullmatch(value)
             ):
@@ -250,8 +285,38 @@ def merge(spans):
     return [tuple(span) for span in merged]
 
 
+def _spans(text):
+    yield from _config(text)
+    yield from _labelled(text)
+    yield from _loose(text)
+    yield from _table_cells(text)
+
+
+def _wrapped(text):
+    """RouterOS, shell ngắt dòng dài bằng dấu \\, có khi ngay sau password= hoặc giữa mật khẩu.
+
+    Tìm trên bản đã nối dòng rồi đổi về vị trí cũ. Chỗ ngắt nằm giữa bí mật thì tách làm hai đoạn
+    để số dòng không đổi.
+    """
+    breaks = list(WRAP.finditer(text))
+    if not breaks:
+        return
+    places, ends, removed = [], [], 0
+    for found in breaks:
+        places.append(found.start() - removed)
+        ends.append(found.end())
+        removed += found.end() - found.start()
+    for start, end in _spans(WRAP.sub("", text)):
+        inside = places[bisect_right(places, start) : bisect_left(places, end)]
+        cuts = [start, *dict.fromkeys(inside), end]
+        for left, right in pairwise(cuts):
+            before = bisect_right(places, left)
+            at = left + (ends[before - 1] - places[before - 1] if before else 0)
+            yield at, at + right - left
+
+
 def find(text):
-    spans = merge([*_config(text), *_labelled(text), *_loose(text), *_table_cells(text)])
+    spans = merge([*_spans(text), *_wrapped(text)])
     found, line, last = [], 1, 0
     for start, end in spans:
         line += text.count("\n", last, start)

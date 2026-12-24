@@ -1,0 +1,49 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Khai báo Domain Controller {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% endblock %}
+{% block heading %}Kết nối Domain Controller{% endblock %}
+{% block content %}
+<div class="columns columns-wide">
+<form class="stack" method="post" novalidate autocomplete="off">{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <section class="card">
+    <h2>Kết nối tới {{ device.name }}</h2>
+    {% include "parts/field.html" with field=form.port %}
+    {% include "parts/field.html" with field=form.mark %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Kiểm tra Active Directory</h2><span class="chip chip-ok">Chỉ đọc</span></div>
+    {% include "parts/field.html" with field=form.read_point %}
+    {% include "parts/field.html" with field=form.read_user %}
+    {% include "parts/field.html" with field=form.read_password %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Mở khoá tài khoản người dùng</h2><span class="chip chip-warning">Có thay đổi</span></div>
+    <p>Không bắt buộc. Để trống tài khoản thì EveSystem chỉ kiểm tra, không mở khoá được ai.</p>
+    {% include "parts/field.html" with field=form.unlock_point %}
+    {% include "parts/field.html" with field=form.unlock_user %}
+    {% include "parts/field.html" with field=form.unlock_password %}
+  </section>
+  <div class="note">{% icon "shield" %}<span><strong>Mật khẩu không được lưu.</strong> EveSystem dùng để thử ngay rồi xoá, lần sau hỏi lại. Không gửi cho AI.</span></div>
+  <p class="muted">Thử đạt thì khai báo mới được lưu. Tài khoản có quyền quản trị thì không lưu được.</p>
+  <div class="buttons"><button class="btn btn-primary btn-big" type="submit">{% icon "check" %}Thử kết nối rồi lưu</button><a class="btn" href="{% url 'ad-danh-sach' %}">Huỷ</a></div>
+</form>
+<div class="stack">
+  <section class="card">
+    <h2>Gợi ý tài khoản trên DC</h2>
+    <p>Tạo hai tài khoản riêng, quyền vừa đủ. Lộ mật khẩu thì cũng không quản trị được DC.</p>
+    <h3>Để kiểm tra: <code>svc-eve-adread</code></h3>
+    <ul><li>Thuộc Domain Users, nhóm EVE-AD-Read, không nhóm nào khác.</li><li>Chỉ chạy 5 lệnh đọc trong danh sách.</li></ul>
+    <h3>Để mở khoá người dùng: <code>svc-eve-adunlock</code></h3>
+    <ul><li>Thuộc Domain Users, nhóm EVE-AD-Unlock, không nhóm nào khác.</li><li>Chỉ mở khoá người dùng trong OU đã chọn, không mở được tài khoản quản trị.</li></ul>
+    <div class="note note-warning">{% icon "warning" %}<span><strong>Không dùng tài khoản Domain Admins.</strong> EveSystem thấy quyền quản trị thì từ chối.</span></div>
+  </section>
+  <section class="card">
+    <h2>Các bước trên DC</h2>
+    <ol class="plain-steps"><li>Tạo 4 nhóm, 2 tài khoản trong Active Directory Users and Computers.</li><li>Cấp quyền mở khoá trên OU người dùng.</li><li>Tải script, chạy trên DC để tạo điểm kết nối JEA.</li><li>Bật WinRM có HTTPS, chỉ nhận từ IP của EveSystem.</li></ol>
+    <p class="buttons"><a class="btn" href="{% url 'ad-script' %}">{% icon "download" %}Tải EveJEA.ps1</a></p>
+    <p class="muted">Lệnh từng bước, cách gỡ nằm trong tài liệu docs/tai-khoan-dc.md của bản cài.</p>
+  </section>
+</div>
+</div>
+{% endblock %}

@@ -14,13 +14,18 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | postgres | Cơ sở dữ liệu |
 | backup | Backup có mã hoá lúc 02:00 hằng ngày, lỡ giờ thì chạy bù |
 | prometheus | Thu, lưu số liệu của thiết bị trong 90 ngày, tối đa 20 GB |
+| nhat-ky | Nhận syslog của thiết bị qua cổng 514 (TCP, UDP), giữ 365 ngày, tối đa 20 GB. Chỉ web tra cứu được |
 | snmp_exporter | Đọc SNMP từ thiết bị |
 | blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
 | openbao | Kho mật khẩu thiết bị, tự mở khoá khi khởi động |
 | cong | Cổng kết nối: phiên SSH, Remote Desktop trong trình duyệt, nơi duy nhất đọc được mật khẩu quản trị trong kho |
-| doc-cau-hinh | Đọc cấu hình, bảng ARP của thiết bị bằng tài khoản chỉ đọc |
+| doc-cau-hinh | Đọc cấu hình, bảng ARP của thiết bị bằng tài khoản chỉ đọc, kiểm tra cấu hình bảo mật |
+| chay-lenh | Nơi duy nhất gửi lệnh theo kịch bản tới thiết bị. Tự kiểm tra lại chữ ký, quyền, từng dòng lệnh trước khi chạy |
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
+| tro-ly | Lấy câu hỏi AI đã bấm Gửi, chuyển cho cong-ai, ghi câu trả lời |
+| bo-quet | Quét lỗ hổng bằng nmap trong dải mạng đã khai báo, giao việc cho Greenbone trên VM riêng khi quét sâu, chỉ gửi được tới IP nội bộ, không tới được cơ sở dữ liệu |
+| cong-ai | Nơi duy nhất gọi hãng AI (ChatGPT, OpenAI, Claude, DeepSeek) hoặc Ollama, giữ mã đăng nhập đã mã hoá, không tới được cơ sở dữ liệu |
 
 Container `khoi-tao`, `kho-cau-hinh` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
 
@@ -28,6 +33,7 @@ Container `khoi-tao`, `kho-cau-hinh` chỉ chạy lúc cài hoặc cập nhật 
 
 - [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md): từng chức năng, việc nên làm khi hệ thống còn trống.
 - [Cài đặt, vận hành](docs/cai-dat-van-hanh.md): cài đặt chi tiết, backup, khôi phục, cập nhật, rollback, xử lý lỗi.
+- [Tài khoản Domain Controller](docs/tai-khoan-dc.md): tạo tài khoản quyền vừa đủ để kiểm tra Active Directory, mở khoá người dùng. Chưa thử trên Windows Server thật.
 
 ## Cài đặt
 
@@ -41,7 +47,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 ```
 
 - Lệnh 1 tạo file `.env` chứa mật khẩu ngẫu nhiên. File này chỉ nằm trên VM, không đưa lên GitHub.
-- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 12 container phải là `Up`.
+- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, mọi container phải là `Up`.
 - Lệnh 3 tạo kho backup, chỉ chạy một lần.
 - Lệnh 4 tạo tài khoản quản trị, hỏi mật khẩu từ 12 ký tự. Lần đăng nhập đầu tiên sẽ hướng dẫn cài MFA rồi hiện 8 mã dự phòng.
 
@@ -69,7 +75,11 @@ GitHub tự chạy ba lệnh đầu mỗi lần đưa code lên. Mỗi chức n�
 
 Phát hành phiên bản: thêm mục mới lên đầu [CHANGELOG.md](CHANGELOG.md), ví dụ `## v0.1.1 - 31/12/2026`, rồi gộp vào `main`. Khi mọi phần kiểm tra đều đạt, GitHub tự gắn tag, tạo release bằng `scripts/gan-tag.sh`. Code trên `main` đã đổi mà chưa có mục mới thì bước này báo lỗi.
 
-## Thành phần bên thứ ba đặt sẵn
+## Bản quyền
 
-- HTMX 2.0.11, giấy phép 0BSD
-- Phông Be Vietnam Pro, giấy phép SIL OFL 1.1. Bản đầy đủ dùng cho PDF nằm ở `app/reports/fonts`
+© 2026 Ngô Thành Trung (Trung NT). Giữ toàn quyền.
+
+Repo để công khai không có nghĩa là được phép sử dụng. Muốn dùng thử hoặc dùng cho mục đích khác thì xin phép qua info@eveone.vn, xem [LICENSE](LICENSE). Riêng bộ quét ở thư mục `bo-quet` theo [Nmap Public Source License](bo-quet/LICENSE).
+
+- Thành phần của bên thứ ba: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+- Báo lỗ hổng bảo mật: [SECURITY.md](SECURITY.md)

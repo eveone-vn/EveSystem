@@ -1,0 +1,27 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if row %}Sửa dải {{ name }}{% else %}Thêm dải{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'pham-vi' %}">Phạm vi được quét</a>{% endblock %}
+{% block heading %}{% if row %}Sửa dải {{ name }}{% else %}Thêm dải được quét{% endif %}{% endblock %}
+{% block content %}
+<form class="card" method="post" novalidate>{% csrf_token %}
+  <div class="note note-warning">{% icon "warning" %}<span>Chỉ khai báo mạng anh được phép quản lý, có người có thẩm quyền đồng ý bằng văn bản.</span></div>
+  {% for error in code.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <div class="grid">
+    {% include "parts/field.html" with field=form.network mark_required=True %}
+    {% include "parts/field.html" with field=form.site %}
+  </div>
+  {% include "parts/field.html" with field=form.consent %}
+  <div class="grid">
+    {% include "parts/field.html" with field=form.signed_by %}
+    {% include "parts/field.html" with field=form.valid_until %}
+  </div>
+  <div class="grid">
+    {% include "parts/field.html" with field=form.repeat %}
+    {% include "parts/field.html" with field=form.depth %}
+  </div>
+  <label class="check" for="{{ form.is_active.id_for_label }}">{{ form.is_active }}<span>{{ form.is_active.label|capfirst }}</span></label>
+  {{ code.passkey }}{% include "parts/field.html" with field=code.code mark_required=True %}
+  {% include "parts/passkey.html" with form=code %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu dải</button><a class="btn" href="{% url 'pham-vi' %}">Huỷ</a></div>
+</form>
+{% endblock %}

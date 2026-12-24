@@ -1,0 +1,19 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if page %}Sửa {{ name }}{% else %}Viết trang mới{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% if page %}{{ page.get_absolute_url }}{% else %}{% url 'second-brain' %}{% endif %}">{% if page %}{{ name }}{% else %}Second Brain{% endif %}</a>{% endblock %}
+{% block heading %}{% if page %}Sửa: {{ name }}{% else %}Viết trang mới{% endif %}{% endblock %}
+{% block content %}
+{% if preview %}<section class="card" aria-label="Xem trước"><div class="card-head"><h2>Xem trước</h2><span class="chip chip-warning">Chưa lưu</span></div><div class="prose">{{ preview }}</div></section>{% endif %}
+<form class="card" method="post" novalidate>{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-warning" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  {{ form.base }}
+  {% include "parts/field.html" with field=form.title mark_required=True %}
+  {% include "parts/field.html" with field=form.body mark_required=True %}
+  <div class="grid">
+    {% include "parts/field.html" with field=form.device %}
+    {% include "parts/field.html" with field=form.site %}
+  </div>
+  {% if page %}{% include "parts/field.html" with field=form.summary %}{% endif %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu trang</button><button class="btn" type="submit" name="xem-truoc" value="1">Xem trước</button><a class="btn btn-link" href="{% if page %}{{ page.get_absolute_url }}{% else %}{% url 'second-brain' %}{% endif %}">Huỷ</a></div>
+</form>
+{% endblock %}

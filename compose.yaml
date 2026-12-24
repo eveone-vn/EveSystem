@@ -1,4 +1,5 @@
-# EveSystem chạy bằng 12 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# EveSystem chạy bằng 18 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
 
@@ -25,6 +26,12 @@ x-moi-truong: &moi-truong
   EVE_HOST: ${EVE_HOST:?Thiếu EVE_HOST trong .env}
   DB_USER: eve_app
   DB_PASSWORD: ${DB_APP_PASSWORD:?Thiếu DB_APP_PASSWORD trong .env}
+
+# Container chỉ được gọi ra Internet: app/fence.py chặn mọi IP nội bộ bằng quyền root, xong bỏ hết quyền rồi mới
+# chạy chương trình. Quyền này chỉ đổi được mạng của chính container đó, không đổi được mạng của VM.
+x-hang-rao: &hang-rao
+  user: "0:0"
+  cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
 
 services:
   caddy:
@@ -64,7 +71,7 @@ services:
       - media:/srv/media
       - trang-thai:/trang-thai:ro
       - yeu-cau:/srv/yeu-cau
-    networks: [web, du-lieu, giam-sat, kho]
+    networks: [web, du-lieu, giam-sat, kho, ai, tra-nhat-ky]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -124,6 +131,31 @@ services:
       start_period: 60s
       start_interval: 2s
 
+  # Bộ chạy lệnh: nơi duy nhất gửi lệnh theo kịch bản tới thiết bị. Tự nó chỉ đọc được tài khoản Đọc cấu hình,
+  # mật khẩu quản trị phải có phiếu của phiên cấp quyền. Dùng tài khoản cơ sở dữ liệu riêng, chỉ ghi được kết quả.
+  chay-lenh:
+    <<: *ung-dung
+    command: ["python", "manage.py", "bo_chay_lenh"]
+    environment:
+      <<: *moi-truong
+      DB_USER: eve_run
+      DB_PASSWORD: ${DB_RUN_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
+      VAULT_ROLE: chay
+      VAULT_SECRET: ${BAO_CHAY_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    mem_limit: 512m
+    networks: [du-lieu, kho, ra-lan]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      kho-cau-hinh: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      # Mỗi giây chạm vào file này một lần.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/bo_chay_lenh -mmin -1)\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
   # Kho mật khẩu thiết bị. Tự mở khoá bằng BAO_SEAL_KEY mỗi lần khởi động.
   openbao:
     <<: *chung
@@ -157,6 +189,7 @@ services:
       BAO_CONG_SECRET: ${BAO_CONG_SECRET}
       BAO_CANH_BAO_SECRET: ${BAO_CANH_BAO_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
       BAO_DOC_SECRET: ${BAO_DOC_SECRET}
+      BAO_CHAY_SECRET: ${BAO_CHAY_SECRET}
       BAO_BACKUP_SECRET: ${BAO_BACKUP_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     networks: [kho]
     depends_on:
@@ -178,15 +211,18 @@ services:
       timeout: 5s
       start_period: 60s
 
-  # Chạy xong thì thoát: cập nhật cấu trúc bảng, chép file giao diện cho caddy.
+  # Chạy xong thì thoát: cập nhật cấu trúc bảng, đặt quyền cơ sở dữ liệu, chép file giao diện cho caddy.
   khoi-tao:
     <<: *ung-dung
     restart: "no"
-    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput"]
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py tai_khoan_db && python manage.py kich_ban_co_san && python manage.py collectstatic --noinput"]
     environment:
       <<: *moi-truong
       DB_USER: eve_owner
       DB_PASSWORD: ${DB_OWNER_PASSWORD:?Thiếu DB_OWNER_PASSWORD trong .env}
+      # Máy cài từ bản trước chưa có tài khoản eve_run, chỉ tài khoản quản trị mới tạo được.
+      DB_SUPERUSER_PASSWORD: ${DB_SUPERUSER_PASSWORD}
+      DB_RUN_PASSWORD: ${DB_RUN_PASSWORD}
     volumes:
       - static:/srv/static
     depends_on:
@@ -206,6 +242,7 @@ services:
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?Thiếu DB_BACKUP_PASSWORD trong .env}
+      DB_RUN_PASSWORD: ${DB_RUN_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql
     networks: [du-lieu]
@@ -247,7 +284,7 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
-  # Đưa danh sách thiết bị cho Prometheus, so số liệu với ngưỡng. Không ra được LAN, Internet.
+  # Đưa danh sách thiết bị cho Prometheus, so số liệu với ngưỡng, giao việc cho bộ quét. Không ra được LAN, Internet.
   canh-bao:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_canh_bao"]
@@ -259,7 +296,7 @@ services:
       - muc-tieu:/srv/muc-tieu
       - mat-khau-snmp:/srv/mat-khau-snmp
       - chung-chi:/srv/chung-chi
-    networks: [du-lieu, giam-sat, kho]
+    networks: [du-lieu, giam-sat, kho, quet]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       kho-cau-hinh: {condition: service_completed_successfully}
@@ -272,11 +309,15 @@ services:
       start_period: 60s
       start_interval: 2s
 
-  # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io. Phần duy nhất của ứng dụng ra được Internet.
+  # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io, tải danh sách lỗ hổng, vòng đời sản phẩm.
   gui-tin:
-    <<: *ung-dung
-    command: ["python", "manage.py", "chay_gui_tin"]
-    environment: *moi-truong
+    <<: [*hang-rao, *ung-dung]
+    command: ["python", "fence.py", "python", "manage.py", "chay_gui_tin"]
+    environment:
+      <<: *moi-truong
+      # HTTPS, gửi email qua Gmail.
+      FENCE_PORTS: 443 465 587
+      FENCE_ALLOW: postgres:5432
     networks: [du-lieu, ra-internet]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -286,6 +327,61 @@ services:
       interval: 60s
       timeout: 5s
       start_period: 60s
+      start_interval: 2s
+
+  # Lấy câu hỏi AI anh đã bấm Gửi, chuyển cho cong-ai, ghi câu trả lời. Không ra được Internet.
+  tro-ly:
+    <<: *ung-dung
+    command: ["python", "manage.py", "chay_tro_ly"]
+    environment: *moi-truong
+    networks: [du-lieu, ai]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      # Một câu trả lời dài nhất 8 phút, trong lúc đó file này chưa được chạm vào.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/tro_ly -mmin -12)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  # Cổng AI: nơi duy nhất gọi các hãng AI. Không có đường tới cơ sở dữ liệu, thiết bị, không có khoá nào trong biến môi trường.
+  cong-ai:
+    <<: [*hang-rao, *chung]
+    image: evesystem-app:${EVE_TAG:-dev}
+    command: ["python", "fence.py", "python", "-m", "gateway.server"]
+    environment:
+      FENCE_PORTS: "443"
+      # Chỉ dùng Ollama mới cần, dạng 10.10.0.50:11434.
+      FENCE_ALLOW: ${EVE_OLLAMA:-}
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    volumes:
+      - ket-noi-ai:/ket-noi
+    networks: [ai, ra-ai]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  # Bộ quét lỗ hổng, phần riêng có giấy phép riêng ở bo-quet/LICENSE. Nơi duy nhất gửi gói tin dò cổng. Không có đường tới cơ sở dữ liệu, không giữ bí mật nào.
+  # Lúc khởi động đặt tường lửa chỉ cho ra IP nội bộ, xong bỏ hết quyền rồi mới chạy.
+  bo-quet:
+    <<: *chung
+    build: bo-quet
+    image: evesystem-bo-quet:${EVE_TAG:-dev}
+    cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    networks: [quet, ra-quet]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8091/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
       start_interval: 2s
 
   # Lưu số liệu 90 ngày. Vượt 20 GB thì bỏ bớt phần cũ nhất, không để đầy ổ đĩa của VM.
@@ -311,6 +407,43 @@ services:
       timeout: 5s
       # Sau khi tắt máy đột ngột, Prometheus cần thêm thời gian đọc lại số liệu.
       start_period: 120s
+      start_interval: 2s
+
+  # Nhận syslog của thiết bị, giữ 365 ngày hoặc 20 GB. Chỉ web tra cứu được, không ai ghi, xoá qua HTTP được.
+  # Tự chặn mọi kết nối đi ra, vì đây là nơi nhận gói tin từ bất kỳ máy nào trong mạng nội bộ.
+  nhat-ky:
+    <<: [*hang-rao, *chung]
+    build: docker/nhat-ky
+    image: evesystem-nhat-ky:${EVE_TAG:-dev}
+    command:
+      - -storageDataPath=/nhat-ky
+      - -retentionPeriod=365d
+      - -retention.maxDiskSpaceUsageBytes=20GB
+      - -storage.minFreeDiskSpaceBytes=5GB
+      - -insert.disable
+      - -syslog.listenAddr.tcp=:5514
+      - -syslog.listenAddr.udp=:5514
+      - -syslog.useRemoteIP.tcp
+      - -syslog.useRemoteIP.udp
+      # Lấy giờ nhận được, vì đồng hồ của thiết bị có thể sai.
+      - -syslog.useLocalTimestamp.tcp
+      - -syslog.useLocalTimestamp.udp
+      - -syslog.streamFields.tcp=["remote_ip"]
+      - -syslog.streamFields.udp=["remote_ip"]
+      - -syslog.timezone=Asia/Ho_Chi_Minh
+    mem_limit: 1g
+    stop_grace_period: 30s
+    ports:
+      - "${EVE_BIND_IP:-0.0.0.0}:514:5514/tcp"
+      - "${EVE_BIND_IP:-0.0.0.0}:514:5514/udp"
+    volumes:
+      - nhat-ky-data:/nhat-ky
+    networks: [tra-nhat-ky, nhan-nhat-ky]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9428/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
       start_interval: 2s
 
   snmp_exporter:
@@ -348,9 +481,18 @@ networks:
   du-lieu: {internal: true}
   giam-sat: {internal: true}
   kho: {internal: true}
-  # Để cổng kết nối, bộ đọc cấu hình, ba container thu số liệu tới được thiết bị trong LAN, qua VPN.
+  # Để cổng kết nối, bộ đọc cấu hình, bộ chạy lệnh, ba container thu số liệu tới được thiết bị trong LAN, qua VPN.
   ra-lan: {}
   ra-internet: {}
+  # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
+  ai: {internal: true}
+  ra-ai: {}
+  # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.
+  quet: {internal: true}
+  ra-quet: {}
+  # Web hỏi kho nhật ký qua mạng đầu, thiết bị gửi syslog vào qua mạng sau.
+  tra-nhat-ky: {internal: true}
+  nhan-nhat-ky: {}
 
 volumes:
   caddy-data:
@@ -361,6 +503,9 @@ volumes:
   trang-thai:
   yeu-cau:
   prometheus-data:
+  nhat-ky-data:
+  # Mã đăng nhập ChatGPT, API key, đã mã hoá. Không nằm trong backup, khôi phục xong thì kết nối lại.
+  ket-noi-ai:
   kho-data:
   # Bản ghi phiên SSH, cấu hình thiết bị, đã mã hoá bằng khoá nằm trong kho mật khẩu.
   tep-cong:

@@ -29,7 +29,14 @@ class AccountTestCase(TestCase):
     client_class = HttpsClient
 
     def setUp(self):
-        self.user = get_user_model().objects.create_user("trung", password=PASSWORD)
+        # Tài khoản của EveSystem luôn là Super Admin (lệnh tao_tai_khoan).
+        self.user = get_user_model().objects.create_user(
+            "trung", password=PASSWORD, is_superuser=True
+        )
+
+    def set_admin(self, value):
+        self.user.is_superuser = value
+        self.user.save()
 
     def add_mfa(self):
         self.device = AppDevice.new(self.user, confirmed=True)

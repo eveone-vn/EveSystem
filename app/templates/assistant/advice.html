@@ -1,0 +1,19 @@
+{% load eve %}{% if graph %}<section class="card">
+  <div class="card-head"><h2>{{ graph.title }}</h2><a class="btn" href="{% url 'so-do' %}?dia-diem={{ site.pk }}">Mở Sơ đồ</a></div>
+  <p class="muted">Nét đứt màu xanh là gợi ý, chưa áp dụng.</p>
+  {% include "diagram/data.html" %}
+  {% include "diagram/stage.html" %}
+  <div class="field"><label for="chon-o">Tìm trên sơ đồ</label><select id="chon-o">{% for item in graph.nodes %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}</select></div>
+</section>{% endif %}
+<section class="card">
+  <div class="card-head"><h2>Gợi ý: {{ ask.result.items|length }}</h2><span class="chip">Do AI viết, có thể sai</span></div>
+  {% if ask.result.note %}<p class="document-text">{{ ask.result.note }}</p>{% endif %}
+  {% if ask.result.items %}<ol class="advice">{% for item in ask.result.items %}<li id="goi-y-{{ forloop.counter }}">
+    <h3>{{ forloop.counter }}. {{ item.title }}</h3>
+    <p>{{ item.why }}</p>
+    {% if item.names %}<ol class="muted">{% for row in item.names %}<li>{{ row }}</li>{% endfor %}</ol>{% endif %}
+    {% if graph %}<form class="buttons" method="post" action="{% url 'hoi-ai-goi-y' ask.pk forloop.counter %}">{% csrf_token %}{% if item.state == "taken" %}<span class="chip chip-ok">Đã nhận</span><button class="btn btn-link" type="submit" name="viec" value="hoan-tac" aria-label="Hoàn tác gợi ý {{ forloop.counter }}">{% icon "back" %}Hoàn tác</button>{% elif item.state == "skipped" %}<span class="chip">Đã bỏ qua</span><button class="btn btn-link" type="submit" name="viec" value="xem-lai" aria-label="Xem lại gợi ý {{ forloop.counter }}">Xem lại</button>{% else %}<button class="btn btn-primary" type="submit" name="viec" value="nhan" aria-label="Nhận gợi ý {{ forloop.counter }}">{% icon "check" %}Nhận</button><button class="btn" type="submit" name="viec" value="bo-qua" aria-label="Bỏ qua gợi ý {{ forloop.counter }}">Bỏ qua</button>{% endif %}</form>{% endif %}
+  </li>{% endfor %}</ol>{% endif %}
+  {% if ask.result.dropped %}<p class="muted">Đã bỏ {{ ask.result.dropped }} gợi ý nhắc tới thiết bị, đường nối không có trên sơ đồ hoặc đã có sẵn.</p>{% endif %}
+</section>
+<div class="note">{% icon "shield" %}<span>Nhận gợi ý chỉ sửa sơ đồ trong EveSystem, không đổi gì trên thiết bị. Dây mới hiện Cần xác nhận lại tới khi anh nối thật rồi xác nhận.</span></div>

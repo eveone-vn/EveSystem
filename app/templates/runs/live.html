@@ -1,0 +1,23 @@
+{% load eve %}<div class="stack"{% if run.is_live %} hx-get="{% url 'lan-chay-song' run.pk %}" hx-trigger="load delay:2s" hx-swap="outerHTML"{% endif %}>
+{% if run.is_live %}<section class="card run-now" role="status">
+  <div><h2>{% if run.stop_asked %}Đang dừng{% elif run.state == "waiting" %}Đang chờ bộ chạy lệnh{% else %}Đang chạy, thiết bị {{ position }} trên {{ targets|length }}{% endif %}</h2>
+  <p class="muted">{% if is_slow %}Bộ chạy lệnh chưa nhận. Có thể một lần chạy khác đang làm, hoặc container chay-lenh đang dừng. Quá 5 phút thì phải duyệt lại.{% else %}Bấm dừng thì không gửi thêm lệnh, thu hồi quyền ngay.{% endif %}</p></div>
+  <form method="post" action="{% url 'dung-khan-cap' %}">{% csrf_token %}<button class="btn btn-danger btn-big" type="submit">{% icon "stop" %}Dừng khẩn cấp</button></form>
+</section>
+{% else %}<div class="note {% if run.state == 'done' %}note-success{% elif run.state == 'stopped' %}note-warning{% else %}note-error{% endif %}" role="status">{% if run.state == "done" %}{% icon "check" %}{% else %}{% icon "warning" %}{% endif %}<span><strong>{{ run.get_state_display }}.</strong> {{ run.note }}{% if run.ended_at %}, lúc {{ run.ended_at|date:"H:i:s d/m/Y" }}{% endif %}</span></div>{% endif %}
+{% for target in targets %}<section class="card">
+  <div class="card-head"><h2><a href="{{ target.device.get_absolute_url }}">{{ target.device.name }}</a></h2>{% include "runs/state.html" with state=target.state label=target.get_state_display %}</div>
+  {% if target.note %}<p>{{ target.note }}</p>{% endif %}
+  {% if target.is_back %}<div class="note note-success">{% icon "check" %}<span>Sau đó thiết bị đã tự về như cũ, cấu hình đọc lại trùng bản trước khi chạy. Không phải làm gì thêm.</span></div>{% endif %}
+  {% if target.notes %}<ul class="rows">{% for event in target.notes %}<li><span>{{ event.text }}</span><span class="muted">{{ event.at|date:"H:i:s" }}</span></li>{% endfor %}</ul>{% endif %}
+  <ol class="command-list">{% for step in target.steps %}<li>
+    <div class="card-head"><h3>{{ forloop.counter }}. {{ step.title }}</h3><span class="chips">{% if step.at %}<span class="muted">{{ step.at|date:"H:i:s" }}</span>{% endif %}{% if step.state == "ok" %}<span class="chip chip-ok">Đạt</span>{% elif step.state == "bad" %}<span class="chip chip-danger">Không đạt</span>{% elif step.state == "sent" and target.ended_at or step.state == "note" %}<span class="chip chip-warning">Đã gửi, chưa rõ kết quả</span>{% elif step.state == "sent" %}<span class="chip chip-primary">Đang chờ trả lời</span>{% elif target.ended_at %}<span class="chip">Không chạy</span>{% else %}<span class="chip">Chưa tới</span>{% endif %}</span></div>
+    <pre class="command" tabindex="0" aria-label="Lệnh của bước {{ forloop.counter }}">{{ step.command }}</pre>
+    {% if step.text %}<details class="more"{% if step.state != "ok" or target.lines|length < 4 %} open{% endif %}><summary>Thiết bị trả lời</summary><pre class="command answer" tabindex="0">{{ step.text }}</pre></details>{% endif %}
+  </li>{% endfor %}</ol>
+  {% if target.undone %}<h3>Đã chạy lệnh hoàn tác</h3>{% for item in target.undone %}<pre class="command" tabindex="0">{{ item.command }}</pre><p class="muted">{{ item.at|date:"H:i:s" }}, {% if item.state == "ok" %}đạt{% else %}không đạt. {{ item.text }}{% endif %}</p>{% endfor %}{% endif %}
+  {% if target.left_lines %}<div class="note note-warning">{% icon "warning" %}<span>Thiết bị có thể còn thay đổi dở. Lệnh hoàn tác soạn sẵn ở dưới, chép tay được khi EveSystem không vào được thiết bị.</span></div>{% for line in target.left_lines %}<pre class="command" tabindex="0">{{ line.command }}</pre>{% endfor %}{% endif %}
+  {% if target.before %}<p><a class="row-link" href="{% url 'cau-hinh' target.device_id %}">Xem khác biệt cấu hình trước, sau</a></p>{% endif %}
+  {% if target.can_undo %}<div class="buttons"><a class="btn" href="{% url 'chay-hoan-tac' target.pk %}">{% icon "back" %}Hoàn tác {{ target.device.name }}</a></div><p class="muted">Giữ nguyên thì không cần làm gì.</p>{% endif %}
+</section>{% endfor %}
+</div>

@@ -1,0 +1,8 @@
+{% load eve %}{% if brake.pulled_at %}<div class="note note-warning">{% icon "stop" %}<div class="stack-small"><span><strong>Đã dừng khẩn cấp lúc {{ brake.pulled_at|date:"H:i d/m/Y" }}</strong>, {{ brake.pulled_by }} bấm. Lịch chạy đang tạm ngưng. Muốn chạy tay thì cấp quyền lại.</span>
+  <form method="post" action="{% url 'chay-mo-lai' %}">{% csrf_token %}<button class="btn" type="submit">Bật lại lịch chạy</button></form></div></div>{% endif %}
+{% if grants %}<section class="card">
+  <div class="card-head"><h2>Quyền đang mở</h2><a class="btn" href="{% url 'cap-quyen' %}">{% icon "shield" %}Cấp thêm quyền</a></div>
+  <ul class="rows">{% for grant in grants %}<li><span><strong>{% for device in grant.devices.all %}{{ device.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong><span class="muted block">{{ grant.user }}, tới {{ grant.expires_at|date:"H:i d/m" }}, còn {{ grant.expires_at|timeuntil }}</span></span>
+    <span class="buttons">{% include "playbooks/level.html" with level=grant.level %}<form method="post" action="{% url 'quyen-ket-thuc' grant.pk %}">{% csrf_token %}<button class="btn" type="submit">Thu hồi</button></form></span></li>{% endfor %}</ul>
+</section>
+{% else %}<div class="note">{% icon "shield" %}<div class="stack-small"><span><strong>Chưa cấp quyền cho phiên nào.</strong> Khi duyệt chạy, EveSystem hỏi mã MFA rồi đăng nhập thay anh. Lịch chạy chỉ đọc không cần cấp quyền.</span><a class="row-link" href="{% url 'cap-quyen' %}">Cấp quyền trước cho nhiều lần chạy</a></div></div>{% endif %}

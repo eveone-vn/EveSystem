@@ -17,14 +17,16 @@ current() { sed -n 's/^BAO_SEAL_KEY=//p' "$ENV_FILE"; }
 derive() { printf '%s:%s' "$1" "$2" | sha256sum | cut -c1-"$3"; }
 write() { # $1: khoá
   local draft="$ENV_FILE.tam" part name
-  grep -v '^BAO_' "$ENV_FILE" > "$draft"
+  grep -vE '^(BAO_|DB_RUN_PASSWORD=)' "$ENV_FILE" > "$draft"
   {
     echo "BAO_SEAL_KEY=$1"
     echo "BAO_KEY_ID=$(derive "$1" ma-khoa 16)"
-    for part in cau-hinh:SETUP web:WEB cong:CONG canh-bao:CANH_BAO doc:DOC backup:BACKUP; do
+    for part in cau-hinh:SETUP web:WEB cong:CONG canh-bao:CANH_BAO doc:DOC chay:CHAY backup:BACKUP; do
       name="${part#*:}"
       echo "BAO_${name}_SECRET=$(derive "$1" "${part%:*}" 64)"
     done
+    # Mật khẩu cơ sở dữ liệu của bộ chạy lệnh, sinh từ khoá để .env của bản cũ không phải thêm gì bằng tay.
+    echo "DB_RUN_PASSWORD=$(derive "$1" chay-db 64)"
   } >> "$draft"
   # Chép đè nội dung, giữ nguyên chủ sở hữu, quyền của file.
   cat "$draft" > "$ENV_FILE"

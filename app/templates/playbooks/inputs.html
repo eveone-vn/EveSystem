@@ -1,0 +1,1 @@
+{% if inputs %}<dl class="facts">{% for field in inputs %}<div><dt>{% templatetag openbrace %}{{ field.key }}{% templatetag closebrace %}</dt><dd class="plain">{{ field.label }}. {{ field.type_name }}{% if field.choices %}: {{ field.choices|join:", " }}{% endif %}</dd></div>{% endfor %}</dl>{% else %}<p>Kịch bản này không hỏi gì trước khi chạy.</p>{% endif %}

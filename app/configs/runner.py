@@ -13,12 +13,13 @@ from django.utils import timezone
 
 from connect.models import PROOF_NAMES, DeviceAccount, HostKey
 from connect.ssh import HostKeyChanged, SshProblem
+from hardening.check import check
 from ipam import arp
 from vault.client import SecretLost, VaultProblem
 from vault.signals import host_key_changed
 
 from . import compare, devices, files
-from .models import ConfigCopy, ConfigRun
+from .models import ConfigCopy, ConfigRun, ConfigText
 from .signals import config_failed
 
 log = logging.getLogger("eve.configs")
@@ -68,29 +69,32 @@ def plan_night(now=None):
                 )
 
 
-def _target(account):
-    device = account.device
+def target_of(account, *, platform="", secret=None):
+    """secret: hàm lấy từng phần bí mật, mặc định đọc thẳng trong kho."""
+    device, secret = account.device, secret or account.secret
+    by_ssh = account.protocol == DeviceAccount.Protocol.SSH
     key = HostKey.objects.filter(device=device, port=account.port).first()
-    if key is None:
+    if by_ssh and key is None:
         raise SshProblem(
             "Chưa xác nhận khoá máy chủ SSH. Bấm Mở SSH một lần rồi xác nhận dấu vân tay"
         )
     Kind = DeviceAccount.Kind
     if account.kind == Kind.ASK:
-        raise SshProblem("Tài khoản đọc cấu hình phải lưu mật khẩu thì mới tự chạy được")
+        raise SshProblem("Tài khoản này phải lưu mật khẩu thì EveSystem mới tự đăng nhập được")
     try:
         return devices.Target(
             name=device.name,
-            platform=account.platform,
+            platform=platform or account.platform,
             address=device.mgmt_ip,
             port=account.port,
             username=account.username,
-            known=(key.kind, key.fingerprint),
+            known=(key.kind, key.fingerprint) if by_ssh else None,
+            mark=account.mark,
             old_crypto=account.old_crypto,
             files=account.files.split(),
-            password=account.secret("password") if account.kind == Kind.PASSWORD else None,
-            key=account.secret("key") if account.kind == Kind.KEY else None,
-            enable=account.secret("enable") if account.has_enable else "",
+            password=secret("password") if account.kind == Kind.PASSWORD else None,
+            key=secret("key") if account.kind == Kind.KEY else None,
+            enable=secret("enable") if account.has_enable else "",
         )
     except SecretLost:
         DeviceAccount.objects.filter(pk=account.pk).update(is_lost=True)
@@ -119,6 +123,7 @@ def keep(device, data, *, platform="", is_text=True, file_name="", note="", chan
         if change and last.needs_look and last.taken_at >= change.started_at:
             last.change = change
         last.save(update_fields=["last_seen", "change"])
+        _share(last, text)
         return last, False
     copy = ConfigCopy(
         device=device,
@@ -143,7 +148,27 @@ def keep(device, data, *, platform="", is_text=True, file_name="", note="", chan
                 copy.added, copy.removed, copy.secrets = compare.count(before, text)
     files.write(copy, data)
     copy.save()
+    _share(copy, text)
     return copy, True
+
+
+def _share(copy, text):
+    """Cập nhật bản đã ẩn bí mật cho Second Brain. File nhị phân thì không có gì để tìm."""
+    if not copy.is_text:
+        ConfigText.objects.filter(device=copy.device).delete()
+        return
+    if ConfigText.objects.filter(device=copy.device, copy=copy).exists():
+        return
+    # Cắt ở cuối dòng: cắt giữa một bí mật thì nửa đầu có thể không còn nhận ra được.
+    kept = text if len(text) <= ConfigText.MOST else text[: ConfigText.MOST].rpartition("\n")[0]
+    ConfigText.objects.update_or_create(
+        device=copy.device,
+        defaults={
+            "copy": copy,
+            "text": "\n".join(compare.masked_lines(kept)),
+            "is_cut": len(kept) < len(text),
+        },
+    )
 
 
 def _read(run_what, target):
@@ -164,6 +189,7 @@ def _finish(run, account, found, now=None):
         run.device, found.encode(), platform=account.platform, change=change, now=now
     )
     run.copy, run.result = copy, Result.NEW if is_new else Result.SAME
+    check(run.device, account.platform, found, now)
 
 
 def _fail(run, problem):
@@ -196,7 +222,7 @@ def work(pool):
         try:
             if (account := ready.get(run.device_id)) is None:
                 raise SshProblem("Thiết bị chưa có tài khoản đọc cấu hình, hoặc thiếu IP quản trị")
-            going[pool.submit(_read, run.what, _target(account))] = run, account
+            going[pool.submit(_read, run.what, target_of(account))] = run, account
         except SshProblem as problem:
             _fail(run, problem)
             _close(run)

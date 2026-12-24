@@ -27,16 +27,49 @@ path "{MOUNT}/data/snmp/*" {{ capabilities = ["create", "update", "read"] }}
     # Nơi duy nhất đọc được mọi mật khẩu thiết bị. Không ghi, không xoá được.
     "cong": f"""
 path "{MOUNT}/data/*" {{ capabilities = ["read"] }}
+path "auth/token/create/quyen" {{ capabilities = ["create", "update"] }}
 """,
     # Đọc cấu hình mỗi đêm. Dấu + là mã thiết bị, chỉ mở nhánh read, không thấy tài khoản quản trị.
     "doc": f"""
 path "{MOUNT}/data/thiet-bi/+/read/*" {{ capabilities = ["read"] }}
 path "{MOUNT}/data/he-thong/khoa-file" {{ capabilities = ["read"] }}
 """,
+    # Bộ chạy lệnh tự nó chỉ đọc được tài khoản Đọc cấu hình. Mật khẩu quản trị nằm trong ngăn
+    # riêng của từng phiên cấp quyền, phải có phiếu do cong tạo mới mở được.
+    "chay": f"""
+path "{MOUNT}/data/thiet-bi/+/read/*" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/he-thong/khoa-quyen" {{ capabilities = ["read"] }}
+""",
     # Chỉ lấy bản chụp đã mã hoá, không đọc được mục nào.
     "backup": """
 path "sys/storage/raft/snapshot" { capabilities = ["read"] }
 """,
+}
+# Quyền của chính bước đặt quyền này. bao.hcl chỉ chạy lúc kho còn trống nên kho cũ thiếu quyền
+# mới thêm, ghi lại ở đây để kho cũ, kho mới như nhau.
+SETUP = f"""
+path "sys/mounts" {{ capabilities = ["read"] }}
+path "sys/mounts/{MOUNT}" {{ capabilities = ["create", "update"] }}
+path "{MOUNT}/config" {{ capabilities = ["create", "update"] }}
+path "{MOUNT}/data/he-thong/khoa-file" {{ capabilities = ["create", "update"] }}
+path "{MOUNT}/data/he-thong/khoa-quyen" {{ capabilities = ["create", "update"] }}
+path "sys/policies/acl/*" {{ capabilities = ["create", "read", "update", "delete", "list"] }}
+path "auth/approle/role/*" {{ capabilities = ["create", "read", "update", "delete", "list"] }}
+path "auth/token/roles/quyen" {{ capabilities = ["create", "update"] }}
+path "sys/storage/raft/snapshot-force" {{ capabilities = ["create", "update", "sudo"] }}
+"""
+# Phiếu lấy mật khẩu, không phải tài khoản của container nào. Không đọc được mục nào của kho.
+TICKET = """
+path "cubbyhole/*" { capabilities = ["create", "update", "read"] }
+path "auth/token/revoke-self" { capabilities = ["update"] }
+"""
+TICKET_ROLE = {
+    "allowed_policies": ["quyen"],
+    # Không gắn với mã của cong, mã đó chỉ sống 10 phút.
+    "orphan": True,
+    "renewable": False,
+    "token_no_default_policy": True,
+    "token_explicit_max_ttl": "8h",
 }
 
 
@@ -69,6 +102,7 @@ def set_secret(client, role, secret):
 
 
 def apply(client, secrets):
+    client.call("POST", "sys/policies/acl/cau-hinh", {"policy": SETUP})
     status, answer = client.call("GET", "sys/mounts")
     if f"{MOUNT}/" not in answer["data"]:
         client.call("POST", f"sys/mounts/{MOUNT}", {"type": "kv", "options": {"version": "2"}})
@@ -80,6 +114,8 @@ def apply(client, secrets):
         if status != 400:
             break
         time.sleep(0.5)
+    client.call("POST", "sys/policies/acl/quyen", {"policy": TICKET})
+    client.call("POST", "auth/token/roles/quyen", TICKET_ROLE)
     for role, policy in POLICIES.items():
         client.call("POST", f"sys/policies/acl/{role}", {"policy": policy})
         settings = {
@@ -93,10 +129,10 @@ def apply(client, secrets):
         set_secret(client, role, secrets[role])
 
 
-def make_file_key(client):
-    """Khoá mã hoá bản ghi phiên. Đã có thì giữ nguyên, không đọc ra."""
-    key = b64encode(os.urandom(32)).decode()
-    client.put("he-thong/khoa-file", key, only_new=True)
+def make_keys(client):
+    """Khoá mã hoá bản ghi phiên, khoá ký phiên cấp quyền. Đã có thì giữ nguyên, không đọc ra."""
+    for name in ("khoa-file", "khoa-quyen"):
+        client.put(f"he-thong/{name}", b64encode(os.urandom(32)).decode(), only_new=True)
 
 
 def main(arguments):
@@ -111,7 +147,7 @@ def main(arguments):
         time.sleep(1)
         wait_until_open(client)
     apply(client, secrets)
-    make_file_key(client)
+    make_keys(client)
     print("Đã đặt quyền cho kho mật khẩu")
 
 

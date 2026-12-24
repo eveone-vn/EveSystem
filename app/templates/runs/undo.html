@@ -1,0 +1,19 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Hoàn tác {{ target.device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ target.run.get_absolute_url }}">{{ target.run }}</a>{% endblock %}
+{% block heading %}Hoàn tác trên {{ target.device.name }}{% endblock %}
+{% block content %}
+<div class="columns columns-wide">
+<section class="card">
+  <h2>Lệnh sẽ chạy</h2>
+  <p>Đưa {{ target.device.name }} về như trước lần chạy {{ target.run.asked_at|date:"H:i d/m/Y" }}. Bước làm sau thì hoàn tác trước.</p>
+  {% include "runs/lines.html" %}
+</section>
+<form class="card" method="post" novalidate>{% csrf_token %}
+  <h2>Xác minh rồi chạy</h2>
+  <p>Quyền chỉ dùng cho thiết bị này, trong 15 phút. EveSystem sao lưu cấu hình trước khi chạy.</p>
+  {% include "runs/proof_fields.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "back" %}Duyệt, hoàn tác</button><a class="btn" href="{{ target.run.get_absolute_url }}">Quay lại</a></div>
+</form>
+</div>
+{% endblock %}

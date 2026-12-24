@@ -21,10 +21,10 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Chạy lệnh có 2 chế độ: theo đề xuất, tự động theo kịch bản đã phê duyệt | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Dùng AI đám mây, che thông tin nhạy cảm trước khi gửi | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Kiểm tra bảo mật chỉ quét lỗ hổng, kiểm tra cấu hình, không khai thác | Anh Trung chọn trên trang câu hỏi |
-| 23/12/2026 | Máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Chỉ bật khi làm ứng dụng, bật 24/24 khi chạy thử trên hệ thống thật | Anh Trung cung cấp trong thread lập kế hoạch |
+| 23/12/2026 | Đã chốt máy chạy thử, thông tin máy lưu riêng ngoài repo | Anh Trung cung cấp trong thread lập kế hoạch |
 | 23/12/2026 | Màn hình v0.1.0 theo [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv) | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | Công nghệ: Django 5.2 LTS, HTMX, PostgreSQL 18, Docker Compose theo [Kế hoạch kỹ thuật v0.1.0](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP) | Anh Trung duyệt trên thẻ quyết định. Ít thành phần phải cập nhật, còn vá bảo mật tới 30/04/2028 |
-| 23/12/2026 | Backup lưu ở ổ đĩa khác của máy cá nhân, chuyển sang Synology khi chạy thử trên hệ thống thật | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | Backup lưu ở nơi khác với máy chạy EveSystem | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | GitHub có nhánh main, `v0.1`, nhánh riêng cho từng chức năng | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | Tạm chấp nhận CVE-2026-137940 của Pillow 13.0.0 cho tới khi có bản 13.1.0 | Nằm trong kế hoạch kỹ thuật anh Trung đã duyệt. EveSystem không dùng ImageMath, chỉ mở ảnh JPEG |
 | 23/12/2026 | Sửa 25 trên 26 mục trong [báo cáo kiểm thử](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp) ngay ở v0.1.0. Mục SEC-03 (khoá nhánh GitHub) cần gói GitHub trả phí nên chưa làm | Anh Trung duyệt trên thẻ quyết định |
@@ -40,8 +40,76 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | v0.1.1 chỉ theo dõi Active Backup for Business, Veeam chuyển vào backlog | Anh Trung xác nhận khi chốt yêu cầu |
 | 23/12/2026 | Toàn hệ thống dùng múi giờ Việt Nam: VM, EveSystem, tài liệu cài đặt. Trang quản trị có đồng hồ giờ Việt Nam | Anh Trung yêu cầu trong luồng v0.1.1 |
 | 23/12/2026 | GitHub tự gắn tag, tạo release khi gộp phiên bản mới vào `main`, số phiên bản lấy từ CHANGELOG.md | Anh Trung yêu cầu trong thread lập kế hoạch |
+| 24/12/2026 | v0.1.3: EveSystem đăng nhập ChatGPT giống EveBrain, bằng mã ứng dụng của Codex. Phần này tách riêng, có chỗ nhập API key để dự phòng | Anh Trung chọn trên thẻ quyết định, muốn dùng gói đang có. Đã biết đây không phải cách chính thức, OpenAI có thể chặn bất cứ lúc nào |
+| 24/12/2026 | v0.1.3: mục Kết nối thiết bị có gợi ý [tài khoản DC quyền vừa đủ](docs/tai-khoan-dc.md), không dùng Domain Admins | Anh Trung yêu cầu ghi lại khuyến nghị vào ứng dụng, tài liệu hướng dẫn |
+| 24/12/2026 | Chốt [yêu cầu v0.1.3](https://claude.ai/artifact/XBGUf19i2kaavWKhUXYXSS) gồm 25 chức năng, F401 tới F425. Anh sẽ thêm 2 tính năng nữa vào v0.1.3, chưa nêu nội dung | Anh Trung nhắn "Ok, Chốt". Chưa viết code nên thêm lúc này chỉ phải sửa yêu cầu, kế hoạch, màn hình |
+| 24/12/2026 | v0.1.3 thêm Second Brain (F426), Trò chuyện (F427, thay F422), tổng 26 chức năng. Viết mới trong EveSystem, chỉ tham khảo mã nguồn EveBrain, không kết nối hai hệ thống | Anh Trung chọn trên [trang 7 câu hỏi](https://claude.ai/artifact/5voK2UHKeViiQzi1ihJ2Cg), ghi rõ đây là hai dự án độc lập |
+| 24/12/2026 | Trợ lý làm ngay việc nhỏ có Hoàn tác, tự chạy lệnh chỉ xem khi phiên cấp quyền đang mở. Lệnh thay đổi luôn chờ anh duyệt | Anh Trung chọn. Thay nguyên tắc cũ "AI không tự chạy lệnh" |
+| 24/12/2026 | Dữ liệu gốc xoá định kỳ thì trang trong Second Brain mất theo. Trò chuyện xoá sau 12 tháng, trừ cuộc đã ghim | Anh Trung chọn |
+| 24/12/2026 | Làm trước các phần v0.1.3 không cần v0.1.2, để trên nhánh riêng, chưa gộp | Anh Trung nhắn "Công việc còn lại tự chủ động làm, sang mai anh kiểm tra sau". Kế hoạch v0.1.3 vẫn chờ anh duyệt, anh đổi ý thì chỉ sửa trên nhánh này |
+| 24/12/2026 | v0.1.3 thêm thư viện pypdf 7.4.2, markdown-it-py 4.4.0, nh3 0.3.8 | Đọc PDF, đổi Markdown thành HTML, lọc thẻ nguy hiểm. Giấy phép BSD, MIT, còn được bảo trì, không có lỗ hổng đã công bố ngày 24/12/2026. Word đọc bằng thư viện có sẵn của Python, Excel dùng lại python-calamine |
+| 24/12/2026 | Tài liệu tải lên được đọc ở tiến trình riêng, giới hạn 512 MB bộ nhớ, 20 giây CPU, không nhận biến môi trường chứa mật khẩu | File lạ có thể cố ý làm treo máy, hỏng thì chỉ hỏng lần đọc đó |
+| 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.3](https://claude.ai/artifact/KRwDTteGqZaYffTKJuz2eh) cả 7 điểm, [17 màn hình](https://claude.ai/artifact/Co7nsrmEnmjN2BrRwkTvgq), xác nhận F426, F427. Bốn phần đầu làm trước, không chờ v0.1.2 | Anh Trung nhắn "ok rồi, duyệt". Chấp nhận rủi ro R03 khi chạy thử, lúc phát hành chỉ MikroTik, Linux được mở phần thay đổi |
+| 24/12/2026 | Lệnh trong kịch bản xét theo danh sách cho phép của từng hãng, lệnh lạ bị từ chối, không đoán mức | Danh sách cấm luôn sót kiểu viết mới, danh sách cho phép thì sót cũng chỉ là không chạy được |
+| 24/12/2026 | Bản kịch bản đã duyệt bị khoá trong PostgreSQL bằng trigger, kèm mã băm | Lỗi trong ứng dụng cũng không đổi được nội dung anh đã duyệt |
+| 24/12/2026 | Theo dõi bản vá dùng endoflife.date, KEV của CISA, `gui-tin` tải về, so sánh trong VM | Khác kế hoạch đã duyệt: kế hoạch ghi một proxy riêng, viết trước khi v0.1.1 có `gui-tin`. Dùng lại `gui-tin` thì bớt một container, nhưng nó không bị giới hạn tên miền. Miễn phí, không cần tài khoản, không lộ công ty dùng thiết bị gì. KEV không ghi phiên bản nên chỉ báo "cần đối chiếu", không kết luận thiết bị dính lỗi |
+| 24/12/2026 | Dải được quét chỉ nhận IP nội bộ, lớn nhất /20, bỏ địa chỉ mạng, broadcast. Thêm dải, bỏ loại trừ phải nhập mã MFA | Gõ nhầm không quét ra ngoài công ty, người dùng nhờ phiên đang mở không tự nới phạm vi được |
+| 24/12/2026 | Quét thường dùng nmap 7.95 của Debian, đặt trong container `bo-quet` riêng, gọi như một chương trình bên ngoài | nmap còn được bảo trì, có sẵn phép kiểm tra an toàn. Giấy phép NPSL: image dựng tại máy anh, dự án không phát hành lại nmap |
+| 24/12/2026 | Chỉ dùng 18 script nmap thuộc nhóm safe hoặc version, tối đa 100 gói mỗi giây, quét bằng kết nối TCP thường | Không khai thác, không dò mật khẩu, thiết bị yếu không treo. Đổi lại máy chặn hết các cổng thường dùng thì không thấy |
+| 24/12/2026 | Phép thử TLS 1.0, TLS 1.1 tự viết, không dùng `ssl-enum-ciphers` | Script đó thuộc nhóm intrusive, mở hàng chục kết nối. Bản tự viết mở hai kết nối |
+| 24/12/2026 | `bo-quet` tự đặt tường lửa `nft` chỉ cho ra IP nội bộ, sau đó bỏ hết quyền. Không giữ bí mật, không tới được cơ sở dữ liệu | Bộ quét có lỗi hoặc bị chiếm cũng không quét được ra Internet |
+| 24/12/2026 | `canh-bao` điều khiển bộ quét, hỏi lại phạm vi trước mỗi lượt và mỗi 15 giây trong lúc quét | Rút đồng ý, thêm IP loại trừ có tác dụng ngay. Bộ quét 3 phút không được hỏi thì tự dừng |
+| 24/12/2026 | Không so phiên bản dịch vụ với danh sách CVE trong quét thường | Linux vá lỗi mà không đổi số phiên bản, so sẽ báo nhầm hàng loạt. Quét sâu bằng Greenbone lo phần này |
+| 24/12/2026 | Tự quét chạy ở lần mở khung giờ đầu tiên của tuần, của tháng. Quá 8 ngày chưa xong thì dừng. Kết quả giữ 12 tháng | Đúng lịch anh chọn: tối thứ Bảy hằng tháng. Giữ 12 tháng là Claude tự đặt, đổi được |
+| 24/12/2026 | Quét sâu chỉ chạy phép kiểm tra Greenbone xếp loại chuẩn bị, thu thập thông tin, tổng hợp. Bỏ thêm sáu nhóm dò mật khẩu, tài khoản mặc định, gây hỏng dịch vụ, chiếm quyền, Nmap NSE | Bộ Full and fast gốc có khoảng 3.200 phép thử tấn công, trái với yêu cầu không khai thác. Đổi lại lỗi chỉ dò được bằng cách thử tấn công thì không báo |
+| 24/12/2026 | Bỏ nhóm Local Security Checks của Greenbone, không giao tài khoản đăng nhập máy cho nó | Nhóm này phải đăng nhập mới chạy. Giữ mật khẩu thiết bị ở một chỗ |
+| 24/12/2026 | Tự viết phần gọi GMP bằng thư viện chuẩn Python, không dùng python-gvm như kế hoạch | Chỉ cần khoảng mười lệnh. Bớt lxml, paramiko, giấy phép GPL-3.0 trong container quét |
+| 24/12/2026 | Nối tới Greenbone qua container `cong-gmp` (socat, TLS 1.3), ghim vân tay chứng chỉ, chỉ nhận IP của EveSystem | Greenbone ghi chế độ TLS có sẵn của gvmd không được thử, không được phát triển tiếp. Vân tay sai thì ngắt trước khi gửi mật khẩu |
+| 24/12/2026 | Bộ kiểm tra dựng mới mỗi lượt, xong thì xoá cả bộ kiểm tra, danh sách máy, kết quả trên Greenbone | Không ai sửa được bộ kiểm tra giữa hai lượt, dữ liệu điểm yếu chỉ nằm ở EveSystem |
+| 24/12/2026 | Quy tắc kiểm tra cấu hình viết bằng Python, mỗi quy tắc có mức, vì sao, cách sửa, link tài liệu của hãng, mẫu đạt, mẫu không đạt. Thiếu căn cứ thì ghi Chưa rõ, không ghi Đạt | Báo nhầm là an toàn nguy hiểm hơn báo thiếu |
+| 24/12/2026 | Kiểm tra cấu hình chạy trong `doc-cau-hinh`, `cong` ngay sau khi đọc. Trang web chỉ thấy kết quả đã che bí mật | Web không có khoá mở file cấu hình, giữ nguyên ranh giới của v0.1.2 |
+| 24/12/2026 | Thêm pypsrp 0.10.0 (MIT) để đọc Windows qua WinRM, pyvmomi 9.1.2.0 (Apache 2.0, của Broadcom) để đọc ESXi, kèm requests, urllib3 mà pypsrp cần | Có trong kế hoạch đã duyệt. Hai giao thức này quá lớn để tự viết |
+| 24/12/2026 | WinRM, vSphere API bắt buộc HTTPS, ghim vân tay SHA-256 do người dùng dán. Chưa có hoặc sai vân tay thì không gửi mật khẩu | Chứng chỉ thường là tự ký. Máy giả mạo IP không lấy được mật khẩu |
+| 24/12/2026 | Synology, QNAP dùng bảng tự kiểm tra bằng tay, không đọc tự động như bản yêu cầu | Hai hãng không có vai quản trị chỉ đọc. Muốn đọc tự động phải giao tài khoản toàn quyền trên nơi chứa backup |
 | 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB): thêm 5 container, EveSystem tự xét cảnh báo thay cho Alertmanager, thêm Chart.js 4.6.3, GridStack 14.1.1, không backup số liệu Prometheus, dung lượng ổ đĩa lấy 5 phút một lần | Anh Trung duyệt trong luồng v0.1.1 |
 | 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
+| 24/12/2026 | v0.1.3 thêm container `tro-ly` ngoài `cong-ai` đã nêu trong kế hoạch | `tro-ly` đọc cơ sở dữ liệu nhưng không ra Internet, `cong-ai` ra Internet nhưng không tới được cơ sở dữ liệu. Gộp chung thì một phần có cả hai đường |
+| 24/12/2026 | Gọi OpenAI bằng thư viện có sẵn của Python, chưa thêm SDK. API key hỗ trợ OpenAI trước, hãng khác thêm khi anh có key | Ít thư viện thì ít lỗ hổng phải theo dõi, chưa có key thì không thử được |
+| 24/12/2026 | Thêm kết nối Claude, DeepSeek, Ollama, lấy cách gọi từ mã nguồn EveBrain. Dòng trên về việc chỉ hỗ trợ OpenAI không còn áp dụng | Anh Trung yêu cầu. Cổng AI của EveSystem chỉ dùng thư viện có sẵn của Python nên phải chuyển từ SDK, httpx sang, không thêm thư viện |
+| 24/12/2026 | Claude chỉ dùng được API key, không có đăng nhập gói Pro, Max | Anthropic không cho phần mềm khác đăng nhập bằng gói |
+| 24/12/2026 | Claude từ chối trả lời thì báo lỗi, không tự hỏi lại bằng model khác như EveBrain | Model khác có giá khác, trần tiền sẽ tính sai. Anh tự đổi model khi cần |
+| 24/12/2026 | Lưu key DeepSeek phải đánh dấu xác nhận | Hãng xử lý nội dung tại Trung Quốc, có thể trái quy định của công ty |
+| 24/12/2026 | OpenAI, Claude, DeepSeek chung một trần tiền mỗi tháng. DeepSeek tính theo giá giờ cao điểm | Đổi hãng không làm vượt mức đã đặt. Số ước tính cao hơn thật thì an toàn hơn thấp hơn |
+| 24/12/2026 | Ollama chỉ nhận IP nội bộ, chỉ lưu khi nối thử được, vẫn gửi bản đã che | Cổng AI không bị lợi dụng để gọi đi nơi khác. Đổi hãng lúc nào cũng không lộ tên thật |
+| 24/12/2026 | Khoá mở mã đăng nhập ChatGPT sinh từ `DJANGO_SECRET_KEY`, gửi kèm từng yêu cầu, `cong-ai` không lưu | Lấy được ổ đĩa của `cong-ai` cũng không đọc được mã. Không thêm biến vào `.env` |
+| 24/12/2026 | Mã đăng nhập ChatGPT không nằm trong backup | Lộ kho backup không lộ tài khoản ChatGPT. Đổi lại khôi phục xong phải đăng nhập lại |
+| 24/12/2026 | Dùng API key thì ghi trước mức tốn nhất của câu hỏi rồi mới gọi | Không câu nào làm vượt trần tháng, kể cả khi mất điện giữa chừng |
+| 24/12/2026 | Bản AI trả về sai khuôn thì bỏ hẳn, không cố đọc. Kịch bản AI chọn phải có thật, đã duyệt | Nội dung cài bẫy trong nhật ký không tạo ra được nút bấm nào |
+| 24/12/2026 | Hỏi đáp chỉ gửi trang khớp ít nhất bằng nửa trang khớp nhất, bỏ trang mẫu chưa ai sửa | Gửi ra ngoài càng ít càng tốt, AI cũng đỡ nhiễu |
+| 24/12/2026 | Bộ chấm AI dùng quy tắc cố định, không nhờ AI chấm AI | Kết quả lặp lại được, so hai model công bằng |
+| 24/12/2026 | Mức quyền của trợ lý trò chuyện ghi cứng trong code, AI chỉ nói tên công cụ kèm tham số, EveSystem kiểm tra rồi tự làm | Câu cài bẫy trong nhật ký, tài liệu không đổi được bảng này, không có trang nào để nới nhầm |
+| 24/12/2026 | Cuộc đã đọc sự cố, tài liệu, phát hiện, kết quả backup, đoạn dán dài hoặc ảnh thì việc nhỏ cũng phải hỏi trước, tính tới hết cuộc | Những nội dung này do bên ngoài viết ra. Tính tới hết cuộc vì AI vẫn nhớ phần đã đọc |
+| 24/12/2026 | Danh sách thiết bị tự gửi gồm loại, hãng, model, firmware, tên với IP đã che. Danh sách việc chỉ gửi loại, hạn, trạng thái, muốn biết nội dung thì phải đọc trang | Trường có khuôn sẵn thì che chắc chắn. Tiêu đề việc là chữ tự do nên phải qua bước xem bản đã che |
+| 24/12/2026 | AI ghi mã trang như `device:12`, EveSystem đổi thành tên có link. Mã không có thật thì để nguyên chữ, không thành link | AI không tự đặt được địa chỉ link |
+| 24/12/2026 | Hoàn tác chỉ chạy khi từ lúc trợ lý làm chưa ai sửa thêm. Chốt việc không có Hoàn tác | Không ghi đè phần người khác vừa sửa. Việc đã chốt là dữ liệu báo cáo, cơ sở dữ liệu chặn sửa |
+| 24/12/2026 | Rút bài học là nút ở trang việc đã chốt, không tự chạy khi chốt | Tự chạy thì mỗi lần chốt việc đều gửi dữ liệu, tốn tiền mà anh chưa xem bản đã che |
+| 24/12/2026 | Không có nút xoá cuộc trò chuyện, quá 12 tháng tự xoá, trừ cuộc đã ghim | Số tiền từng câu phải còn để tính trần tháng, việc trợ lý đã làm còn đối chiếu được với nhật ký |
+| 24/12/2026 | Bộ chấm Trò chuyện chạy trên hệ thống bịa trong một transaction rồi bỏ hết, chỉ giữ câu trả lời, số tiền | Chấm ngay trên máy thật mà không gửi dữ liệu công ty, không để lại rác |
+| 24/12/2026 | Bộ chạy lệnh nằm ở container riêng `chay-lenh`, có tài khoản cơ sở dữ liệu riêng: đọc kịch bản, thêm kết quả, không sửa được kịch bản, quyền | Trang web bị chiếm quyền cũng không tự gửi lệnh được. Đúng kế hoạch đã duyệt |
+| 24/12/2026 | Quyền, lần chạy, hồ sơ hãng đều có chữ ký HMAC do container `cong` tạo sau khi nhận mã MFA. Bộ chạy lệnh kiểm chữ ký, thời hạn, mã băm, soạn lại từng lệnh rồi so | Ghi thẳng một yêu cầu giả vào cơ sở dữ liệu thì bị từ chối |
+| 24/12/2026 | Mật khẩu quản trị đi qua phiếu dùng tạm của OpenBao: `cong` chép mật khẩu của đúng thiết bị đã chọn vào ngăn riêng, bộ chạy lệnh chỉ mở được ngăn đó | Bộ chạy lệnh không có quyền đọc kho chung. Thu hồi phiếu là mất ngay |
+| 24/12/2026 | MikroTik chạy trong Safe Mode. Hãng khác chạy lệnh hoàn tác theo thứ tự ngược, không dùng cơ chế tự quay về của hãng như kế hoạch nêu | FortiGate, Cisco, Aruba CX chưa có thiết bị để thử cơ chế này, làm mà không thử thì nguy hiểm hơn không có. Phần thay đổi của các hãng đó đang khoá |
+| 24/12/2026 | Chỉ ghi "Đã về như cũ" khi cấu hình đọc lại trùng bản sao lưu trước khi chạy | Lệnh hoàn tác chạy không báo lỗi chưa chắc thiết bị đã về đúng |
+| 24/12/2026 | MikroTik mất đường vào thì tự về sau khoảng 16 phút (đo trên RouterOS 7.24.8 ảo). EveSystem đọc lại mỗi 3 phút, tối đa 40 phút | Router chỉ biết mất kết nối khi TCP hết hạn, không rút ngắn được từ phía EveSystem |
+| 24/12/2026 | Mỗi lúc chỉ một lần chạy có thay đổi. Thiết bị trước không đạt thì không chạy sang thiết bị sau | Biết chắc lệnh nào gây lỗi, lỗi không lan ra nhiều thiết bị |
+| 24/12/2026 | Bảy kịch bản của F419 thành chín mục trong thư viện: tách Tắt cổng, Bật cổng, Đổi mô tả, Đặt mô tả | Mỗi kịch bản kiểm tra trạng thái đầu rồi mới làm, nên lệnh hoàn tác luôn về đúng như cũ. Gộp chung thì tắt một cổng vốn đang tắt, hoàn tác lại thành bật |
+| 24/12/2026 | Kịch bản có sẵn không tự duyệt, có bản mới cũng phải duyệt lại. Kịch bản anh đã sửa thì không ghi đè | Super Admin phải đọc lệnh trước khi cho chạy |
+| 24/12/2026 | Từ chối tắt cổng, đổi VLAN trên cổng nối tới switch, router, tường lửa, Wi-Fi, dựa vào sơ đồ, gợi ý LLDP. Bộ chạy lệnh kiểm lại lần nữa | Một lệnh nhầm cổng uplink làm mất mạng cả tầng |
+| 24/12/2026 | MikroTik chưa gán VLAN bằng kịch bản | Bridge VLAN trên MikroTik sai một dòng là mất đường quản trị, cần thử trên thiết bị thật trước |
+| 24/12/2026 | EveSystem giữ toàn quyền, chủ sở hữu là Ngô Thành Trung (Trung NT), muốn dùng phải xin phép qua info@eveone.vn | Anh Trung chọn trên [trang câu hỏi bản quyền](https://claude.ai/artifact/TPkHPrjxYSs8S3n28cTQBB). Dùng riêng là chính, có thể cho một số ít người dùng thử |
+| 24/12/2026 | Repo tạm để public, chuyển về private sau v0.1.4. Lỗi bảo mật chưa sửa, thông tin máy chạy thử không ghi trong repo | Anh Trung chọn trên trang câu hỏi bản quyền |
+| 24/12/2026 | Tách bộ quét nmap thành phần riêng, có giấy phép riêng theo Nmap | Anh Trung chọn trên trang câu hỏi bản quyền. Nmap coi phần mềm viết riêng để chạy nmap là sản phẩm phái sinh |
+| 24/12/2026 | Đăng ký quyền tác giả sau khi nghiệm thu v0.1.4, lưu sẵn bằng chứng từ bây giờ | Anh Trung chọn trên trang câu hỏi bản quyền |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
@@ -163,3 +231,24 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Bộ nhớ tạm của Remote Desktop chỉ chuyển chữ khi bấm nút. Không chuyển file, không nối ổ đĩa | Máy chủ không tự đọc được thứ vừa chép ở máy quản trị, ví dụ mật khẩu |
 | 24/12/2026 | Remote Desktop không quay màn hình, chỉ lưu người mở, giờ, lý do, ghi chú | Video chiếm nhiều dung lượng, có thể chứa dữ liệu nghiệp vụ. Windows đã có Event Viewer |
 | 24/12/2026 | Gộp v0.1.2 vào `main` trước khi anh Trung dùng thử. Lỗi gặp khi dùng thử tổng hợp, sửa ở v0.1.4 | Anh Trung yêu cầu. QA, Security đã đạt, v0.1.3 cần nền này để làm tiếp |
+| 24/12/2026 | EveSystem vào DC bằng NTLM bên trong HTTPS cổng 5986, so vân tay chứng chỉ trước khi đăng nhập. Không dùng Kerberos nên không có ô Tên máy chủ như màn mẫu | Dùng chung phần đã có của Windows Server, container không phải gia nhập domain. Domain đã tắt NTLM thì phải làm thêm Kerberos |
+| 24/12/2026 | Khai báo DC chỉ có một nút Thử kết nối rồi lưu. Bộ chạy lệnh ghi khai báo sau khi thử đạt, trang web không có quyền ghi bảng này | Không thể lưu một khai báo chưa thử, kể cả khi trang web bị chiếm quyền |
+| 24/12/2026 | Mật khẩu AD nằm trong ngăn riêng của OpenBao, tối đa 5 phút, lấy một lần là kho tự huỷ. Mỗi lần kiểm tra là một tiến trình riêng, xong thì kết thúc | Kiểm tra xong thì mật khẩu không còn ở đâu trong EveSystem |
+| 24/12/2026 | Trên DC mở khoá bằng lệnh riêng `Unlock-EveADUser`, không cho dùng thẳng `Unlock-ADAccount` | DC tự từ chối tài khoản quản trị, không phụ thuộc vào EveSystem kiểm tra đúng hay sai |
+| 24/12/2026 | Active Directory là một hãng riêng trong bộ chạy lệnh, tách khỏi Windows Server, chưa mở phần thay đổi | Windows Server chỉ có lệnh đọc. Mở khoá AD phải thử trên DC ảo rồi ghi hồ sơ thử |
+| 24/12/2026 | Danh sách phát hiện chỉ ghi số lượng tài khoản AD, tên người chỉ giữ ở kết quả kiểm tra mới nhất | Danh sách phát hiện đi vào Second Brain, trợ lý AI, tin cảnh báo |
+| 24/12/2026 | Thêm VictoriaLogs 1.56.0 (Apache 2.0) làm kho nhật ký thiết bị, giữ 365 ngày, tối đa 20 GB, bộ nhớ tối đa 1 GB | Một container, đo được 1 triệu dòng tốn 27 MB đĩa, 235 MB RAM, tìm chậm nhất 0,32 giây. Graylog cần thêm OpenSearch, MongoDB, từ 8 GB RAM |
+| 24/12/2026 | Container `nhat-ky` mở cổng 514 ra LAN, là container thứ hai mở cổng sau caddy. Cổng tra cứu không mở, tắt ghi, xoá qua HTTP | Thiết bị phải gửi thẳng vào được. Trang web bị chiếm quyền cũng không xoá được nhật ký |
+| 24/12/2026 | Lấy giờ EveSystem nhận được, nhận ra thiết bị theo địa chỉ gửi | Đồng hồ, tên máy trong dòng syslog do thiết bị tự ghi, có thể sai |
+| 24/12/2026 | Nhật ký thiết bị không nằm trong backup, không vào Second Brain | Quá nhiều dòng. Cần giữ lâu thì gửi song song sang NAS |
+| 24/12/2026 | Cấu hình thiết bị vào Second Brain là bản đã ẩn mật khẩu, khoá, lưu ở bảng riêng trong cơ sở dữ liệu, chỉ giữ bản mới nhất, tối đa 300.000 chữ | Trang web không mở được file cấu hình có mã hoá, nên container đọc cấu hình phải ghi sẵn bản đã ẩn thì mới tìm được |
+| 24/12/2026 | Đánh dấu Không gửi cho AI ở thiết bị, địa điểm thì trang cấu hình, sơ đồ đi kèm cũng bị chặn | Đánh dấu một lần là đủ, không sót trang |
+| 24/12/2026 | AI chỉ nhắc tới nút, đường nối bằng mã, EveSystem đối chiếu từng mã với sơ đồ thật rồi mới hiện nút Nhận | Model có thể bịa thiết bị không có thật |
+| 24/12/2026 | Đường nối nhận từ gợi ý AI ở trạng thái Cần xác nhận lại, chưa được tính là đường dự phòng | Sơ đồ phải đúng với dây thật. Tính sớm thì điểm yếu bị che mất trong khi chưa ai nối dây |
+| 24/12/2026 | Nhập Excel dựng chỉ mục Second Brain một lần ở cuối | 1.000 dòng từ 33 giây còn khoảng 20 giây trên máy thử, trang web tự ngắt sau 60 giây |
+| 24/12/2026 | Trợ lý chỉ ghi yêu cầu chạy kịch bản chỉ đọc, bộ chạy lệnh kiểm tra lại quyền, chữ ký, từng dòng lệnh. Xin chạy kịch bản có thay đổi thì bị từ chối, ghi nhật ký | Yêu cầu thay đổi cần chữ ký của container `cong` sau khi nhập MFA, trợ lý không có khoá ký nên có bị cài bẫy cũng không chạy được |
+| 24/12/2026 | Kết quả thiết bị trả về lần nào cũng phải xem bản đã che trước khi gửi AI | Đây là chữ tự do, có thể chứa tên, mật khẩu kiểu lạ mà lớp che bỏ sót. Mỗi lần chạy ra một kết quả khác nhau nên không nhớ lần xem trước được |
+| 24/12/2026 | `cong-ai`, `gui-tin`, `nhat-ky` tự đặt luật nftables lúc khởi động rồi bỏ hết quyền, giống `bo-quet`. Thêm gói `nftables` (GPLv2) của Debian vào hai image | Docker Compose không chặn được đường tới mạng nội bộ. Đặt trong container thì không đụng tường lửa của VM, không phải nhớ làm thêm bước khi cài lại |
+| 24/12/2026 | Địa chỉ Ollama khai hai nơi: trang Kết nối AI, dòng `EVE_OLLAMA` trong `.env` | Trang web bị chiếm quyền cũng không hướng được cổng AI sang máy khác trong mạng nội bộ |
+| 24/12/2026 | Bộ quét nằm ở thư mục `bo-quet`, giấy phép NPSL 0.95, có bài thử riêng. `scripts/kiem-tra.sh` báo lỗi khi hai bên import code của nhau | Làm theo lựa chọn tách bộ quét ở trên, giữ ranh giới giấy phép rõ ràng |
+| 24/12/2026 | Chạy lệnh, Trò chuyện, Trợ lý AI, Second Brain, Nhật ký, Bảo mật chỉ dành cho Super Admin, kiểm tra theo đầu địa chỉ trang. Riêng Dừng khẩn cấp thì ai đăng nhập cũng bấm được | Các phần này quyết định chạy lệnh gì, quét ở đâu, gửi gì cho AI. Kiểm tra một chỗ thì trang thêm sau này không bị quên |

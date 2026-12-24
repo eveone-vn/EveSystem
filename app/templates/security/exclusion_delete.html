@@ -1,0 +1,13 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Bỏ loại trừ {{ row.network }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'pham-vi' %}">Phạm vi được quét</a>{% endblock %}
+{% block heading %}Bỏ loại trừ {{ row.network }}{% endblock %}
+{% block content %}
+<form class="card" method="post" novalidate>{% csrf_token %}
+  <p>Từ lần quét sau, {% if is_one %}IP{% else %}dải{% endif %} này sẽ được quét nếu nằm trong một dải được phép. Lý do đã ghi: {{ row.reason }}.</p>
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  {{ form.passkey }}{% include "parts/field.html" with field=form.code mark_required=True %}
+  {% include "parts/passkey.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Bỏ loại trừ</button><a class="btn" href="{% url 'pham-vi' %}">Huỷ</a></div>
+</form>
+{% endblock %}

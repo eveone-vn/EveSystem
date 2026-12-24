@@ -81,6 +81,14 @@ ICONS = {
     "back": ('<path d="M15 5l-7 7 7 7"/>'),
     "download": ('<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>'),
     "shield": ('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>'),
+    "brain": (
+        '<path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19a2 2 0 0 1 2-2h13M8 7h7M8 11h5"/>'
+    ),
+    "ai": (
+        '<path d="M4 5h16v11H9l-5 4zM12 7.500l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z"/>'
+    ),
+    "run": ('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>'),
+    "pin": ('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>'),
     "logout": ('<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>'),
     "dash": (
         '<rect x="3" y="3" width="8" height="10" rx="1.500"/><rect x="13" y="3" width="8" height="6" rx="1.500"/><rect x="13" y="11" width="8" height="10" rx="1.500"/><rect x="3" y="15" width="8" height="6" rx="1.500"/>'
@@ -95,6 +103,7 @@ ICONS = {
     "thin": ('<path d="M3 12h6M15 12h6M6 8l4 4-4 4M18 8l-4 4 4 4"/>'),
     "edit": ('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
     "send": ('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
+    "stop": ('<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 9h6v6H9z"/>'),
     "pause": ('<path d="M8 5v14M16 5v14"/>'),
     "backup": (
         '<path d="M4 7c0-2 16-2 16 0v10c0 2-16 2-16 0zM4 7c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/>'

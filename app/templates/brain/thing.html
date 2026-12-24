@@ -1,0 +1,50 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ thing.name }} trong Second Brain{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'second-brain' %}">Second Brain</a>{% endblock %}
+{% block heading %}{{ thing.name }}{% endblock %}
+{% block content %}
+<div class="columns">
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>Thông tin</h2><span class="chip chip-ok">Tự sinh, không sửa ở đây</span></div>
+    <dl class="facts">{% for name, value in facts %}{% if value %}<div><dt>{{ name }}</dt><dd{% if name == "Ghi chú" %} class="plain"{% endif %}>{{ value|linebreaksbr }}</dd></div>{% endif %}{% empty %}{% endfor %}</dl>
+    {% if source_url %}<div><a class="btn" href="{{ source_url }}">Mở trong danh mục thiết bị</a></div>{% endif %}
+  </section>
+  {% if devices %}<section class="card">
+    <h2>Thiết bị ở đây: {{ devices|length }}</h2>
+    <ul class="rows">{% for item in devices %}<li><a class="row-link" href="{% url 'sb-thiet-bi' item.pk %}">{{ item.name }}</a><span class="muted">{{ item.get_kind_display }}</span></li>{% endfor %}</ul>
+  </section>{% endif %}
+  <section class="card">
+    <h2>Việc gần đây</h2>
+    {% if tasks %}<ul class="history">{% for task in tasks %}
+      <li><span class="muted">{{ task.day|date:"d/m/Y" }}</span><div><a class="row-link" href="{{ task.get_absolute_url }}"><strong>{{ task.safe_title }}</strong></a>{% if task.safe_result %}<span class="block">{{ task.safe_result|truncatechars:160 }}</span>{% endif %}</div><span class="chip">{{ task.get_kind_display }}</span></li>
+    {% endfor %}</ul>{% else %}<p>Chưa ghi việc nào.</p>{% endif %}
+  </section>
+  {% if incidents %}<section class="card">
+    <h2>Sự cố gần đây</h2>
+    <ul class="history">{% for incident in incidents %}
+      <li><span class="muted">{{ incident.started_at|date:"d/m/Y" }}</span><div><a class="row-link" href="{{ incident.get_absolute_url }}"><strong>{{ incident.safe_title }}</strong></a></div>{% if incident.is_open %}<span class="chip {{ incident.chip }}">Đang mở</span>{% else %}<span class="chip">Đã hết</span>{% endif %}</li>
+    {% endfor %}</ul>
+  </section>{% endif %}
+</div>
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>Ghi chú của anh</h2><a class="btn" href="{% url 'sb-trang-them' %}?{{ note_query }}">{% icon "plus" %}Viết ghi chú</a></div>
+    {% for note in notes %}<article class="stack-small"><h3><a class="row-link" href="{{ note.get_absolute_url }}">{{ note.title }}</a></h3><div class="prose prose-short">{{ note.html }}</div><span class="muted">Sửa {{ note.updated_at|date:"d/m/Y" }}</span></article>
+    {% empty %}<p>Chưa có ghi chú nào. Ghi ở đây những điều không nằm trong danh mục, ví dụ cách xử lý lần trước.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>Trang liên quan</h2>
+    {% if linking or auto or neighbours or plans or expiries or thing.site %}<ul class="link-list">
+      {% if thing.site %}<li>{% icon "place" %}<a class="row-link" href="{% url 'sb-dia-diem' thing.site.pk %}">{{ thing.site.name }}</a></li>{% endif %}
+      {% for item in auto %}<li>{% icon "map" %}<a class="row-link" href="{{ item.url }}">{{ item.title }}</a></li>{% endfor %}
+      {% for item in linking %}<li>{% icon "brain" %}<a class="row-link" href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>{% endfor %}
+      {% for item in plans %}<li>{% icon "maintenance" %}<a class="row-link" href="{% url 'ke-hoach-sua' item.pk %}">{{ item.name }}</a></li>{% endfor %}
+      {% for item in expiries %}<li>{% icon "expiry" %}<a class="row-link" href="{% url 'het-han-sua' item.pk %}">{{ item.name }}</a></li>{% endfor %}
+      {% for item in neighbours %}<li>{% icon "device" %}<a class="row-link" href="{% url 'sb-thiet-bi' item.pk %}">{{ item.name }}</a><span class="muted">cùng địa điểm</span></li>{% endfor %}
+    </ul>{% else %}<p>Chưa có. Gõ [[{{ thing.name }}]] trong một trang để nối tới đây.</p>{% endif %}
+  </section>
+  <section class="card"><h2>Dùng với trợ lý</h2>{% include "brain/ai.html" with pk=thing.pk %}</section>
+</div>
+</div>
+{% endblock %}

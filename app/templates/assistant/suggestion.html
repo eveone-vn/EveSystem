@@ -1,0 +1,12 @@
+{% load eve %}<section class="card">
+  <div class="card-head"><h2>Gợi ý</h2><span class="chip">Do AI viết, có thể sai</span></div>
+  <p class="document-text">{{ ask.result.why }}</p>
+  {% if ask.result.playbook %}
+  <h3>{{ ask.result.name }}</h3>
+  <div class="buttons">{% include "playbooks/level.html" with level=ask.result.level %}</div>
+  {% if ask.result.filled %}<dl class="facts">{% for label, value in ask.result.filled %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
+  {% if ask.result.empty %}<p class="muted">Anh tự nhập: {{ ask.result.empty|join:", " }}.</p>{% endif %}
+  <div class="buttons"><a class="btn btn-primary" href="{% url 'kich-ban' ask.result.playbook %}?tu-ai={{ ask.pk }}">{% icon "eye" %}Mở kịch bản, xem trước lệnh</a></div>
+  <p class="muted">Đây là kịch bản anh đã duyệt. AI chỉ chọn giúp, không chạy được lệnh nào.</p>
+  {% else %}<p class="muted">Không có kịch bản nào hợp. Có thể nhờ AI <a class="row-link" href="{% url 'hoi-ai' %}?viec=soan-nhap">soạn nháp kịch bản</a>.</p>{% endif %}
+</section>

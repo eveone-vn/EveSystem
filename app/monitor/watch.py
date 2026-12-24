@@ -8,7 +8,9 @@ from django.utils import timezone
 from alerts.engine import Engine
 from core.models import JobRun
 from diagram import lldp
+from directory.findings import tell_new
 from expiry import ssl_dates
+from scans import runner as scans
 
 from . import moving, targets
 from .agent import CertificateFiles
@@ -23,6 +25,14 @@ certificate_files = CertificateFiles()
 engine = Engine()
 
 
+def _apart(name, work, *arguments):
+    """Việc phụ hỏng thì chỉ ghi nhật ký, không làm dừng việc xét cảnh báo."""
+    try:
+        work(*arguments)
+    except Exception:
+        log.exception("Bước %s bị lỗi", name)
+
+
 def tick(now=None):
     now = now or timezone.now()
     moving.run(now)
@@ -35,6 +45,8 @@ def tick(now=None):
         log.info("Đã đổi danh sách thiết bị %s", name)
     engine.run(now)
     ssl_dates.refresh_next(now)
+    _apart("quét lỗ hổng", scans.tick, now)
+    _apart("ghi phát hiện AD", tell_new)
     lldp.refresh_next(now)
     JobRun.objects.update_or_create(
         name=WATCHER, defaults={"last_run_at": now, "last_success_at": now}

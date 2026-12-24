@@ -22,6 +22,10 @@ class ChannelPageTests(AccountTestCase):
     def setUp(self):
         super().setUp()
         self.sign_in()
+        # Vòng gửi tin còn tải danh sách bản vá, ở đây không ra Internet.
+        no_feeds = mock.patch("delivery.loop.feeds.fetch_next")
+        no_feeds.start()
+        self.addCleanup(no_feeds.stop)
 
     def test_keys_are_sealed_never_shown_and_not_in_the_log(self):
         self.client.post(URL, {"phan": "chat", "chat_kind": "zalo", "zalo_key": "123:khoa-bi-mat"})

@@ -1,0 +1,14 @@
+<li class="step-row script-row">
+  <div class="script-fields">
+    <label>Bước này làm gì<input name="b-ten" value="{{ step.title }}" maxlength="150"></label>
+    <label>Hãng<select name="b-hang"><option value="">Chọn hãng</option>{% for value, label in platforms %}<option value="{{ value }}"{% if value == step.platform %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="whole">Lệnh, mỗi dòng một lệnh<textarea class="mono" name="b-lenh" rows="2" maxlength="6000" autocapitalize="none" spellcheck="false"{% if wrong %} aria-invalid="true"{% endif %}>{{ step.command }}</textarea></label>
+    <label>Đạt khi<select name="b-dat">{% for value, label in expects %}<option value="{{ value }}"{% if value == step.expect %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="only-text">Chữ cần tìm<input name="b-chu" value="{{ step.value }}" maxlength="150" autocapitalize="none" spellcheck="false"></label>
+    <details class="whole"{% if step.undo or step.no_undo or wrong %} open{% endif %}><summary>Hoàn tác, chỉ cần cho bước có thay đổi</summary>
+      <label>Lệnh hoàn tác<textarea class="mono" name="b-hoan-tac" rows="2" maxlength="6000" autocapitalize="none" spellcheck="false">{{ step.undo }}</textarea></label>
+      <label>Hoặc vì sao không hoàn tác được<input name="b-khong" value="{{ step.no_undo }}" maxlength="200"></label>
+    </details>
+    <span class="buttons whole"><button class="btn" type="button" data-step="len" aria-label="Đưa bước lên">Lên</button><button class="btn" type="button" data-step="xuong" aria-label="Đưa bước xuống">Xuống</button><button class="btn" type="button" data-step="xoa" aria-label="Xoá bước">Xoá</button></span>
+  </div>
+</li>

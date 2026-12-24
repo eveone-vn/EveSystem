@@ -1,0 +1,3 @@
+{% load eve %}{% include "parts/field.html" with field=form.minutes %}
+<label class="check">{{ form.is_long_ok }}<span>{{ form.is_long_ok.label }}. Chỉ cần đánh dấu khi chọn hơn 2 giờ</span></label>
+{% for error in form.is_long_ok.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}

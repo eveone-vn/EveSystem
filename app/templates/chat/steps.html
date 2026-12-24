@@ -1,0 +1,1 @@
+{% load eve tro_chuyen %}{% for step in turn.steps.all %}{% if step.said %}<p class="document-text">{% answer_text chat step.said %}</p>{% endif %}{% if step|is_shown %}<div id="buoc-{{ step.pk }}">{% include "chat/step.html" %}</div>{% endif %}{% endfor %}

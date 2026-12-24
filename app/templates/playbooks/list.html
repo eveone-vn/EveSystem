@@ -1,0 +1,30 @@
+{% extends "app.html" %}{% load eve tro_ly chay_lenh %}
+{% block heading_title %}Chạy lệnh{% endblock %}
+{% block heading %}Chạy lệnh{% endblock %}
+{% block actions %}{% ai_is_on as with_ai %}<div class="buttons"><a class="btn" href="{% url 'lich-chay' %}">{% icon "today" %}Lịch chạy</a>{% if with_ai %}<a class="btn" href="{% url 'hoi-ai' %}?viec=soan-nhap">{% icon "ai" %}Nhờ AI soạn nháp</a>{% endif %}<a class="btn" href="{% url 'kich-ban-them' %}">{% icon "plus" %}Soạn kịch bản</a></div>{% endblock %}
+{% block content %}
+{% run_status %}
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field"><label for="loai">Loại</label>
+      <select id="loai" name="loai" data-autosubmit><option value="">Đang dùng</option>{% for value, label in filters %}<option value="{{ value }}"{% if value == picked %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <noscript><button class="btn" type="submit">Lọc</button></noscript>
+    {% if picked %}<a class="btn btn-link" href="{% url 'chay-lenh' %}">Bỏ lọc</a>{% endif %}
+  </form>
+  {% if playbooks %}
+  <table class="table">
+    <thead><tr><th scope="col">Kịch bản</th><th scope="col">Loại</th><th scope="col">Dùng cho</th><th scope="col">Trạng thái</th></tr></thead>
+    <tbody>{% for playbook in playbooks %}
+      <tr>
+        <td class="first"><a href="{{ playbook.get_absolute_url }}"><strong>{{ playbook.name }}</strong></a>{% if playbook.summary %}<span class="block muted">{{ playbook.summary }}</span>{% endif %}</td>
+        <td>{% include "playbooks/level.html" with level=playbook.shown.level %}</td>
+        <td data-label="Dùng cho">{{ playbook.used_for }}</td>
+        <td>{% if not playbook.is_active %}<span class="chip">Đã ngừng dùng</span>{% elif playbook.shown.approved_at %}<span class="chip chip-ok">Đã duyệt bản {{ playbook.number }}</span>{% else %}<span class="chip chip-primary">Bản {{ playbook.number }} chờ duyệt</span>{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% elif picked or total %}<p>Không có kịch bản nào khớp.</p>
+  {% else %}<p>Chưa có kịch bản nào. Kịch bản là danh sách lệnh soạn sẵn, anh duyệt một lần rồi dùng lại nhiều lần.</p>{% endif %}
+</section>
+{% run_recent %}
+{% endblock %}

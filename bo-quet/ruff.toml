@@ -1,0 +1,9 @@
+# Giống app/pyproject.toml. Bộ quét là phần riêng nên không dùng chung file.
+line-length = 100
+target-version = "py313"
+
+[lint]
+select = ["F", "E", "W", "I", "B", "S", "UP"]
+
+[lint.per-file-ignores]
+"**/tests/*" = ["S105", "S106", "S107"]

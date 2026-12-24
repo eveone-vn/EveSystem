@@ -1,0 +1,14 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Đặt lịch {{ playbook.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'lich-chay' %}">Lịch chạy</a>{% endblock %}
+{% block heading %}{% if schedule.pk %}Sửa lịch{% else %}Đặt lịch{% endif %}: {{ playbook.name }}{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  {% include "runs/devices.html" %}
+  {% for field in form.input_fields %}{% include "parts/field.html" %}{% endfor %}
+  <div class="grid">{% include "parts/field.html" with field=form.cycle %}{% include "parts/field.html" with field=form.at %}{% include "parts/field.html" with field=form.weekday %}</div>
+  <p class="muted">Kịch bản có bản mới thì lịch dùng bản mới sau khi anh duyệt.</p>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu lịch</button><a class="btn" href="{% url 'lich-chay' %}">Huỷ</a></div>
+</form>
+{% endblock %}

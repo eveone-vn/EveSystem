@@ -1,0 +1,23 @@
+{% load eve tro_ly %}<div class="stack">
+  {% if sources %}<section class="card">
+    <h2>Đã đọc</h2>
+    <ul class="link-list">{% for item in sources %}<li>{% icon "brain" %}<a class="row-link" href="{% url item.url item.id %}">{{ item.title }}</a></li>{% endfor %}</ul>
+  </section>{% endif %}
+  <section class="card">
+    <h2>Lần hỏi này</h2>
+    <dl class="facts">
+      <div><dt>Việc</dt><dd>{{ ask.get_job_display }}</dd></div>
+      <div><dt>Đã che</dt><dd>{{ ask.hidden }} chỗ</dd></div>
+      {% if ask.way %}<div><dt>Gửi qua</dt><dd>{{ ask.get_way_display }}</dd></div><div><dt>Model</dt><dd>{{ ask.model }}</dd></div>{% endif %}
+      {% if ask.sent_at %}<div><dt>Gửi lúc</dt><dd>{{ ask.sent_at|date:"H:i d/m/Y" }}</dd></div>{% endif %}
+      {% if ask.tokens_out %}<div><dt>Token</dt><dd>{{ ask.tokens_in }} vào, {{ ask.tokens_out }} ra</dd></div>{% endif %}
+      {% if ask.is_paid %}<div><dt>Chi phí</dt><dd>{{ ask.cost|usd }} USD</dd></div>{% endif %}
+    </dl>
+    {% if origin %}<a class="btn" href="{% url origin.url origin.pk %}">{% icon "back" %}Về trang gốc</a>{% endif %}
+    {% if not ask.is_busy and setup.is_on and ask.job != "test" %}<form method="post" action="{% url 'hoi-ai-lai' ask.pk %}">{% csrf_token %}<button class="btn" type="submit">Hỏi lại</button></form>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Kiểm tra trước khi làm theo</h2>
+    <p>AI có thể nói sai mà vẫn chắc chắn. Đối chiếu lệnh, menu với tài liệu của hãng. Sao lưu cấu hình trước khi thay đổi.</p>
+  </section>
+</div>

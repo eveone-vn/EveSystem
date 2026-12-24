@@ -31,7 +31,17 @@ GROUPS = [
             ("thay-doi", "change", "Thay đổi", ()),
             ("kho", "box", "Kho vật tư", ("ban-giao",)),
             ("backup", "backup", "Backup", ()),
+            ("nhat-ky", "sop", "Nhật ký thiết bị", ()),
             ("het-han", "expiry", "Ngày hết hạn", ()),
+        ],
+    ),
+    (
+        "Trợ lý, an toàn",
+        [
+            ("tro-chuyen", "ai", "Trò chuyện", ("hoi-ai",)),
+            ("second-brain", "brain", "Second Brain", ()),
+            ("chay-lenh", "run", "Chạy lệnh", ()),
+            ("bao-mat", "shield", "Bảo mật", ()),
         ],
     ),
 ]

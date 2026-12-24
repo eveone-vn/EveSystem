@@ -1,0 +1,11 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Tải tài liệu lên{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'second-brain' %}">Second Brain</a>{% endblock %}
+{% block heading %}Tải tài liệu lên{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  {% include "parts/form.html" with mark_required=True %}
+  <p class="muted">EveSystem đọc chữ trong file để tìm được, mật khẩu thấy trong đó thì ẩn đi. File gốc giữ nguyên.</p>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "upload" %}Tải lên</button><a class="btn" href="{% url 'second-brain' %}">Huỷ</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ page.title }}, bản {{ version.number }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ page.get_absolute_url }}">{{ page.title }}</a>{% endblock %}
+{% block heading %}Bản {{ version.number }}{% endblock %}
+{% block actions %}{% if version.number != page.number %}<form method="post" action="{% url 'sb-khoi-phuc' page.pk version.number %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Khôi phục bản này</button></form>{% endif %}{% endblock %}
+{% block content %}
+<section class="card">
+  <span class="muted">{{ version.created_at|date:"d/m/Y H:i" }}{% if version.author %}, {{ version.author.get_username }}{% endif %}{% if version.summary %}. {{ version.summary }}{% endif %}{% if version.title != page.title %}. Khi đó tên là {{ version.title }}{% endif %}</span>
+  <div class="prose">{{ html }}</div>
+</section>
+{% endblock %}

@@ -1,13 +1,15 @@
-{% extends "base.html" %}{% load eve %}
+{% extends "base.html" %}{% load eve tro_ly chay_lenh %}
 {% block title %}{% block heading_title %}{% endblock %} | EveSystem{% endblock %}
 {% block body %}
 <a class="skip" href="#noi-dung">Tới nội dung chính</a>
 <div class="shell">
   {% include "parts/menu.html" %}
   <div class="column">
-  {% url 'ghi-nhanh' as quick_url %}<header class="top">
+  {% url 'ghi-nhanh' as quick_url %}{% url 'tro-chuyen' as chat_url %}{% ai_is_on as with_ai %}<header class="top">
     <form class="find" method="get" action="{% url 'tim' %}" role="search">{% icon "search" %}<input name="tim" type="search" aria-label="Tìm thiết bị, việc đã làm, IP" placeholder="Tìm thiết bị, việc đã làm, IP"></form>
     {% clock %}
+    {% emergency_stop %}
+    {% if with_ai and chat_url not in request.path %}<a class="btn ask-top" href="{{ chat_url }}?tu={{ request.path|urlencode }}">{% icon "ai" %}<span>Hỏi trợ lý</span></a>{% endif %}
     {% if request.path != quick_url %}<a class="btn btn-primary desktop" href="{{ quick_url }}">{% icon "plus" %}Ghi nhanh việc</a>{% endif %}
   </header>
   <main id="noi-dung" class="page" tabindex="-1">

@@ -2,22 +2,35 @@ from django.urls import path
 
 from accounts import views as accounts
 from alerts import views as alerts
+from assistant import views as assistant
 from audit import views as audit
 from backups import views as backups
+from brain import views as brain
 from changes import views as changes
+from chat import views as chat
 from configs import views as configs
 from connect import sessions
 from connect import views as connect
+from connect.sessions import super_admin_only
 from core import views as core
 from delivery import views as delivery
 from diagram import views as diagram
+from directory import pages as directory_pages
+from directory import views as directory
 from expiry import views as expiry
+from hardening import views as hardening
 from inventory import views as inventory
 from ipam import views as ipam
+from logs import views as logs
 from monitor import pages
 from monitor import views as monitor
 from plans import views as plans
+from playbooks import views as playbooks
 from reports import views as reports
+from runs import pages as run_pages
+from runs import views as runs
+from scans import views as scans
+from security import views as security
 from stock import views as stock
 from work import views as work
 
@@ -144,6 +157,12 @@ urlpatterns = [
     path("cong/phien/<uuid:pk>/giu", sessions.session_keep, name="phien-giu"),
     path("cong/phien/<uuid:pk>/ban-ghi", sessions.recording_page, name="phien-xem"),
     path("cong/phien/<uuid:pk>/ban-ghi/du-lieu", sessions.recording_data, name="phien-du-lieu"),
+    path("cong/ad/<int:device_pk>", directory_pages.controller_edit, name="ad-khai-bao"),
+    path("cong/ad/<int:device_pk>/kiem-tra", directory_pages.check_new, name="ad-kiem-tra"),
+    path("cong/chay/<int:pk>", run_pages.run_new, name="chay-moi"),
+    path("cong/cap-quyen", run_pages.grant_new, name="cap-quyen"),
+    path("cong/hoan-tac/<int:pk>", run_pages.run_undo, name="chay-hoan-tac"),
+    path("cong/ho-so-hang", run_pages.proof_new, name="hang-ho-so"),
     path("cong/cau-hinh/<int:device_pk>", configs.compare_page, name="cau-hinh"),
     path("cong/cau-hinh/<int:device_pk>/nap", configs.upload, name="cau-hinh-nap"),
     path("cong/cau-hinh/ban/<uuid:pk>/tai", configs.download, name="cau-hinh-tai"),
@@ -214,6 +233,127 @@ urlpatterns = [
     path("het-han/<int:pk>/trang-thai", expiry.expiry_toggle, name="het-han-trang-thai"),
     path("het-han/<int:pk>/gia-han", expiry.renew, name="het-han-gia-han"),
     path("thiet-bi/<int:pk>/gia-han", expiry.renew, {"warranty": True}, name="bao-hanh-gia-han"),
+    path("second-brain", brain.home, name="second-brain"),
+    path("second-brain/them", brain.page_edit, name="sb-trang-them"),
+    path("second-brain/trang/<int:pk>", brain.page_view, name="sb-trang"),
+    path("second-brain/trang/<int:pk>/sua", brain.page_edit, name="sb-trang-sua"),
+    path("second-brain/trang/<int:pk>/ghim", brain.page_pin, name="sb-ghim"),
+    path("second-brain/trang/<int:pk>/ban/<int:number>", brain.version_view, name="sb-ban"),
+    path(
+        "second-brain/trang/<int:pk>/ban/<int:number>/khoi-phuc",
+        brain.version_restore,
+        name="sb-khoi-phuc",
+    ),
+    path("second-brain/thiet-bi/<int:pk>", brain.device_view, name="sb-thiet-bi"),
+    path("second-brain/dia-diem/<int:pk>", brain.site_view, name="sb-dia-diem"),
+    path("second-brain/so-do/<int:pk>", brain.auto_view, {"kind": "diagram"}, name="sb-so-do"),
+    path("second-brain/dai-ip/<int:pk>", brain.auto_view, {"kind": "subnet"}, name="sb-dai-ip"),
+    path("second-brain/cau-hinh/<int:pk>", brain.auto_view, {"kind": "config"}, name="sb-cau-hinh"),
+    # Đường dẫn này được Caddy cho phép file tới 21 MB, đổi thì sửa cả docker/caddy/Caddyfile.
+    path("second-brain/tai-len", brain.document_add, name="sb-tai-len"),
+    path("second-brain/tai-lieu/<uuid:pk>", brain.document_view, name="sb-tai-lieu"),
+    path("second-brain/tai-lieu/<uuid:pk>/file", brain.document_file, name="sb-file"),
+    path("second-brain/ai/<slug:kind>/<slug:pk>", brain.not_for_ai, name="sb-ai"),
+    path("second-brain/xoa/<slug:kind>/<slug:pk>", brain.remove, name="sb-xoa"),
+    path("second-brain/lay-lai/<slug:kind>/<slug:pk>", brain.bring_back, name="sb-lay-lai"),
+    path("second-brain/da-xoa", brain.trash, name="sb-da-xoa"),
+    path("second-brain/xuat", brain.export_view, name="sb-xuat"),
+    path("chay-lenh", playbooks.playbook_list, name="chay-lenh"),
+    path("chay-lenh/kich-ban/them", playbooks.playbook_edit, name="kich-ban-them"),
+    path("chay-lenh/kich-ban/<int:pk>", playbooks.playbook_view, name="kich-ban"),
+    path("chay-lenh/kich-ban/<int:pk>/sua", playbooks.playbook_edit, name="kich-ban-sua"),
+    path(
+        "chay-lenh/kich-ban/<int:pk>/trang-thai",
+        playbooks.playbook_toggle,
+        name="kich-ban-trang-thai",
+    ),
+    path("chay-lenh/kich-ban/<int:pk>/ban/<int:number>", playbooks.playbook_view, name="kb-ban"),
+    path("chay-lenh/kich-ban/<int:pk>/ban/<int:number>/thu", playbooks.playbook_try, name="kb-thu"),
+    path(
+        "chay-lenh/kich-ban/<int:pk>/ban/<int:number>/duyet",
+        playbooks.playbook_approve,
+        name="kb-duyet",
+    ),
+    path("chay-lenh/lan/<uuid:pk>", runs.run_view, name="lan-chay"),
+    path("chay-lenh/lan/<uuid:pk>/song", runs.run_live, name="lan-chay-song"),
+    path("chay-lenh/lich-su", runs.history, name="lich-su-chay"),
+    path("chay-lenh/hang", runs.platforms, name="hang"),
+    path("chay-lenh/dung-khan-cap", runs.emergency_stop, name="dung-khan-cap"),
+    path("chay-lenh/mo-lai", runs.release, name="chay-mo-lai"),
+    path("chay-lenh/quyen/<uuid:pk>/ket-thuc", runs.grant_end, name="quyen-ket-thuc"),
+    path("chay-lenh/lich", runs.schedules, name="lich-chay"),
+    path("chay-lenh/lich/them/<int:playbook_pk>", runs.schedule_edit, name="lich-them"),
+    path("chay-lenh/lich/<int:pk>", runs.schedule_edit, name="lich-sua"),
+    path("chay-lenh/lich/<int:pk>/bat", runs.schedule_toggle, name="lich-bat"),
+    path("chay-lenh/lich/<int:pk>/xoa", runs.schedule_remove, name="lich-xoa"),
+    path("tro-chuyen", chat.home, name="tro-chuyen"),
+    path("tro-chuyen/anh", chat.photo, name="tro-chuyen-anh"),
+    path("tro-chuyen/<int:pk>", chat.home, name="tro-chuyen-xem"),
+    path("tro-chuyen/<int:pk>/song", chat.live, name="tro-chuyen-song"),
+    path("tro-chuyen/<int:pk>/dung", chat.stop, name="tro-chuyen-dung"),
+    path("tro-chuyen/<int:pk>/ghim", chat.pin, name="tro-chuyen-ghim"),
+    path("tro-chuyen/buoc/<int:pk>/song", chat.run_live, name="tro-chuyen-dang-chay"),
+    path("tro-chuyen/buoc/<int:pk>/xem", chat.look, name="tro-chuyen-xem-trang"),
+    path("tro-chuyen/buoc/<int:pk>/<slug:choice>", chat.answer, name="tro-chuyen-buoc"),
+    path("tro-chuyen/cau/<int:pk>/anh", chat.photo_view, name="tro-chuyen-anh-xem"),
+    path("tro-chuyen/cau/<int:pk>/luu", chat.keep, name="tro-chuyen-luu"),
+    path("tro-chuyen/bai-hoc/<int:pk>", chat.lesson, name="tro-chuyen-bai-hoc"),
+    path("hoi-ai", assistant.home, name="hoi-ai"),
+    path("hoi-ai/ket-noi", assistant.connection, name="hoi-ai-ket-noi"),
+    path("hoi-ai/ket-noi/cho", assistant.connection_live, name="hoi-ai-cho"),
+    path("hoi-ai/ket-noi/dang-nhap", assistant.sign_in, name="hoi-ai-dang-nhap"),
+    path("hoi-ai/ket-noi/huy", assistant.sign_in_cancel, name="hoi-ai-huy"),
+    path("hoi-ai/ket-noi/ngat", assistant.disconnect, name="hoi-ai-ngat"),
+    path("hoi-ai/ket-noi/model", assistant.refresh_models, name="hoi-ai-model"),
+    path("hoi-ai/ket-noi/khoa", assistant.save_key, name="hoi-ai-khoa"),
+    path("hoi-ai/ket-noi/ollama", assistant.save_ollama, name="hoi-ai-ollama"),
+    path("hoi-ai/ket-noi/bat-tat", assistant.switch, name="hoi-ai-bat-tat"),
+    path("hoi-ai/ket-noi/thu", assistant.try_out, name="hoi-ai-thu"),
+    path("hoi-ai/tu/<str:job>/<str:kind>/<str:pk>", assistant.ask_from, name="hoi-ai-tu"),
+    path("hoi-ai/<int:pk>", assistant.ask_view, name="hoi-ai-xem"),
+    path("hoi-ai/<int:pk>/song", assistant.ask_live, name="hoi-ai-song"),
+    path("hoi-ai/<int:pk>/che", assistant.ask_hide, name="hoi-ai-che"),
+    path("hoi-ai/<int:pk>/sua", assistant.ask_edit, name="hoi-ai-sua"),
+    path("hoi-ai/<int:pk>/gui", assistant.ask_send, name="hoi-ai-gui"),
+    path("hoi-ai/<int:pk>/bo", assistant.ask_drop, name="hoi-ai-bo"),
+    path("hoi-ai/<int:pk>/dung", assistant.ask_stop, name="hoi-ai-dung"),
+    path("hoi-ai/<int:pk>/goi-y/<int:number>", assistant.advice_act, name="hoi-ai-goi-y"),
+    path("hoi-ai/<int:pk>/lai", assistant.ask_again, name="hoi-ai-lai"),
+    path("nhat-ky", logs.log_list, name="nhat-ky"),
+    path("nhat-ky/nguon", logs.source_list, name="nhat-ky-nguon"),
+    path("bao-mat", security.finding_list, name="bao-mat"),
+    path("bao-mat/<int:pk>", security.finding_detail, name="phat-hien"),
+    path("bao-mat/<int:pk>/viec", security.finding_task, name="phat-hien-viec"),
+    path("bao-mat/<int:pk>/han", security.finding_due, name="phat-hien-han"),
+    path("bao-mat/<int:pk>/chap-nhan", security.finding_accept, name="phat-hien-chap-nhan"),
+    path("bao-mat/<int:pk>/dong", security.finding_close, name="phat-hien-dong"),
+    path("bao-mat/<int:pk>/mo-lai", security.finding_reopen, name="phat-hien-mo-lai"),
+    path("bao-mat/cau-hinh", hardening.check_list, name="kiem-tra-cau-hinh"),
+    path("bao-mat/cau-hinh/<int:device_pk>", hardening.check_detail, name="kiem-cau-hinh"),
+    path(
+        "bao-mat/cau-hinh/<int:device_pk>/tra-loi", hardening.answer, name="kiem-cau-hinh-tra-loi"
+    ),
+    path("bao-mat/ad", directory.controller_list, name="ad-danh-sach"),
+    path("bao-mat/ad/script", directory.script, name="ad-script"),
+    path("bao-mat/ad/<int:device_pk>", directory.controller_detail, name="ad"),
+    path("bao-mat/ad/<int:device_pk>/go", directory.controller_remove, name="ad-go"),
+    path("bao-mat/quet", scans.scan_list, name="quet"),
+    path("bao-mat/quet/greenbone", scans.greenbone, name="greenbone"),
+    path("bao-mat/quet/greenbone/xem", scans.greenbone_state, name="greenbone-xem"),
+    path("bao-mat/quet/greenbone/thu", scans.greenbone_check, name="greenbone-thu"),
+    path("bao-mat/quet/greenbone/bo", scans.greenbone_delete, name="greenbone-bo"),
+    path("bao-mat/quet/cong-tac", scans.switch, name="quet-cong-tac"),
+    path("bao-mat/quet/dai/<int:pk>", scans.scan_now, name="quet-ngay"),
+    path("bao-mat/quet/<int:pk>", scans.scan_detail, name="lan-quet"),
+    path("bao-mat/quet/<int:pk>/song", scans.live, name="lan-quet-song"),
+    path("bao-mat/quet/<int:pk>/dung", scans.stop, name="lan-quet-dung"),
+    path("bao-mat/pham-vi", security.scope_view, name="pham-vi"),
+    path("bao-mat/pham-vi/dai/them", security.range_edit, name="dai-them"),
+    path("bao-mat/pham-vi/dai/<int:pk>", security.range_edit, name="dai-sua"),
+    path("bao-mat/pham-vi/dai/<int:pk>/xoa", security.range_delete, name="dai-xoa"),
+    path("bao-mat/pham-vi/loai-tru", security.exclusion_add, name="loai-tru-them"),
+    path("bao-mat/pham-vi/loai-tru/<int:pk>/xoa", security.exclusion_delete, name="loai-tru-xoa"),
+    path("bao-mat/pham-vi/khung-gio", security.window_save, name="khung-gio"),
     path("backup", backups.backup_list, name="backup"),
     path("backup/nguon/them", backups.source_edit, name="backup-nguon-them"),
     path("backup/nguon/<int:pk>", backups.source_edit, name="backup-nguon"),
@@ -257,3 +397,10 @@ urlpatterns = [
     path("phien", core.session_check, name="phien"),
     path("healthz", core.healthz, name="healthz"),
 ]
+
+# Nơi quyết định chạy lệnh gì, quét ở đâu, gửi gì cho AI, nơi gom mọi số liệu: chỉ Super Admin.
+# Lọc theo đầu địa chỉ để trang thêm sau này không bị quên. Dừng khẩn cấp thì ai cũng bấm được.
+SUPER_ADMIN = ("chay-lenh", "tro-chuyen", "hoi-ai", "second-brain", "nhat-ky", "bao-mat")
+for route in urlpatterns:
+    if str(route.pattern).startswith(SUPER_ADMIN) and route.name != "dung-khan-cap":
+        route.callback = super_admin_only(route.callback)

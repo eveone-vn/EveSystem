@@ -20,8 +20,10 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from accounts.confirm import is_confirmed
 from audit.log import record
 from audit.models import AuditEvent
+from connect.forms import guess_platform
 from connect.models import DeviceAccount
 from connect.sessions import super_admin_only
+from hardening.check import check
 from inventory.models import Device
 from vault.client import SecretLost, VaultProblem
 from vault.signals import secret_revealed
@@ -212,6 +214,9 @@ def upload(request, device_pk):
         except (VaultProblem, SecretLost):
             form.add_error(None, NOT_READY)
         else:
+            # Windows, ESXi không có file cấu hình để nạp, nạp gì cũng không phải cài đặt bảo mật.
+            if copy.is_text and guess_platform(device) not in DeviceAccount.API_PORTS:
+                check(device, guess_platform(device), data.decode())
             if is_new:
                 record(AuditEvent.Action.CREATE, f"Nạp file {file.name} làm {copy}", obj=device)
                 messages.success(request, f"Đã lưu {file.name}, file được mã hoá.")

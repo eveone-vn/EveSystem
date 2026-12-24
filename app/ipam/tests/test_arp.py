@@ -27,7 +27,6 @@ class ArpTests(IpamTestCase):
         arp.save_seen(self.router, table, self.now)
         # Gateway, dải DHCP, địa chỉ ngoài dải đã khai thì không nhắc.
         self.assertEqual(self.advice(), [("la", "10.10.0.9")])
-        self.set_admin()
         page = self.client.get("/ip")
         self.assertContains(page, "IP lạ, chưa khai báo")
         self.client.post(f"/ip/arp/{ArpSeen.objects.get(address='10.10.0.9').pk}/bo-qua")
@@ -56,19 +55,18 @@ class ArpTests(IpamTestCase):
         arp.save_seen(self.router, {"10.10.0.20": OTHER}, self.now)
         arp.save_seen(self.router, {"10.10.0.20": OTHER}, self.now)
         self.assertEqual(self.advice(), [("doi-mac", "10.10.0.20")])
-        self.set_admin()
         self.client.post(f"/ip/arp/{ArpSeen.objects.get().pk}/da-xem")
         self.assertEqual(self.advice(), [])
         self.assertEqual(IpAddress.objects.count(), 1)
 
     def test_only_super_admin_sees_it(self):
+        self.set_admin(False)
         arp.save_seen(self.router, {"10.10.0.9": MAC}, self.now)
         self.assertNotContains(self.client.get("/ip"), "So với bảng ARP")
         for url in (f"/ip/arp/{self.hq.pk}/doc", f"/ip/arp/{ArpSeen.objects.get().pk}/bo-qua"):
             self.assertEqual(self.client.post(url).status_code, 403)
 
     def test_a_table_of_another_network_is_not_a_match(self):
-        self.set_admin()
         self.router.mgmt_ip = "10.10.0.5"
         self.router.save()
         DeviceAccount.objects.create(
@@ -84,9 +82,4 @@ class ArpTests(IpamTestCase):
         self.assertContains(self.client.get("/ip"), "So với bảng ARP: khớp")
 
     def test_compare_now_without_a_reader(self):
-        self.set_admin()
         self.assertContains(self.client.post(f"/ip/arp/{self.hq.pk}/doc"), "Chưa có thiết bị nào")
-
-    def set_admin(self):
-        self.user.is_superuser = True
-        self.user.save()

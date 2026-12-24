@@ -1,0 +1,12 @@
+{% extends "app.html" %}
+{% block heading_title %}Xuất Second Brain{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'second-brain' %}">Second Brain</a>{% endblock %}
+{% block heading %}Xuất Markdown{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <p>File zip có mọi trang, danh mục thiết bị, việc đã ghi, phần chữ của tài liệu. Mật khẩu đã ẩn, tên máy và địa chỉ IP thì còn nguyên, nên cất file cẩn thận.</p>
+  {% include "parts/form.html" %}
+  {% include "parts/passkey.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Xuất file</button><a class="btn" href="{% url 'second-brain' %}">Huỷ</a></div>
+</form>
+{% endblock %}

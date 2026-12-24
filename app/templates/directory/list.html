@@ -1,0 +1,26 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Active Directory{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'bao-mat' %}">Bảo mật</a>{% endblock %}
+{% block heading %}Active Directory{% endblock %}
+{% block content %}
+<div class="note">{% icon "shield" %}<span>EveSystem chỉ đọc: tài khoản lâu không dùng, thành viên nhóm quản trị, trạng thái đồng bộ giữa các DC. Mật khẩu phải nhập mỗi lần, không lưu lại.</span></div>
+<section class="card">
+  <h2>Domain Controller đã khai báo: {{ rows|length }}</h2>
+  {% if rows %}<table class="table">
+    <thead><tr><th scope="col">DC</th><th scope="col">Lâu không dùng</th><th scope="col">Tài khoản quản trị</th><th scope="col">Lỗi đồng bộ</th><th scope="col">Kiểm tra lúc</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <td class="first"><a href="{{ row.get_absolute_url }}"><strong>{{ row.device.name }}</strong></a><span class="muted block">{{ row.device.site.name }}</span></td>
+      {% if row.last %}<td class="nowrap" data-label="Lâu không dùng">{% if row.last.counts.idle %}<span class="chip chip-warning">{{ row.last.counts.idle }}</span>{% else %}0{% endif %}</td>
+      <td class="nowrap" data-label="Tài khoản quản trị">{{ row.last.counts.admins }}</td>
+      <td class="nowrap" data-label="Lỗi đồng bộ">{% if row.last.counts.sync is None %}Chưa đọc được{% elif row.last.counts.sync %}<span class="chip chip-danger">{{ row.last.counts.sync }}</span>{% else %}0{% endif %}</td>
+      <td class="nowrap" data-label="Kiểm tra lúc">{{ row.last.ended_at|date:"H:i d/m/Y" }}</td>
+      {% else %}<td colspan="4" class="muted">Chưa kiểm tra lần nào</td>{% endif %}</tr>{% endfor %}</tbody>
+  </table>{% else %}<p>Chưa có DC nào. Chọn máy chủ bên dưới để khai báo.</p>{% endif %}
+</section>
+{% if request.user.is_superuser %}<section class="card">
+  <h2>Khai báo thêm</h2>
+  {% if servers %}<p class="muted">Chọn đúng máy đang chạy Active Directory.</p>
+  <ul class="rows">{% for device in servers %}<li><span class="grow"><strong>{{ device.name }}</strong><span class="muted block">{{ device.site.name }}</span></span><a class="btn" href="{% url 'ad-khai-bao' device.pk %}" aria-label="Khai báo {{ device.name }} là Domain Controller">Khai báo</a></li>{% endfor %}</ul>
+  {% else %}<p>Mọi máy chủ trong danh mục đã khai báo, hoặc chưa có máy chủ nào.</p>{% endif %}
+</section>{% endif %}
+{% endblock %}

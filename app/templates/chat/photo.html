@@ -1,0 +1,48 @@
+{% extends "app.html" %}{% load eve static %}
+{% block heading_title %}Gửi ảnh chụp màn hình{% endblock %}
+{% block head %}<script src="{% static 'js/boi-anh.js' %}" defer></script>{% endblock %}
+{% block crumb %}<a class="crumb" href="{% if chat %}{{ chat.get_absolute_url }}{% else %}{% url 'tro-chuyen' %}{% endif %}">{% if chat %}{{ chat.title }}{% else %}Trò chuyện{% endif %}</a>{% endblock %}
+{% block heading %}Gửi ảnh chụp màn hình{% endblock %}
+{% block content %}
+<div class="note note-warning">{% icon "warning" %}<span><strong>EveSystem không tự che được chữ trong ảnh.</strong> Bôi kín IP, tên máy, tên người, mật khẩu trước khi gửi.</span></div>
+<form class="columns columns-wide" method="post" enctype="multipart/form-data" data-cover>{% csrf_token %}
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>Ảnh sẽ gửi</h2><span class="chip" data-cover-count hidden></span></div>
+    <div class="photo-input">
+      <label class="btn">{% icon "camera" %}Chọn ảnh<input class="hidden-input" type="file" accept="image/*" data-cover-pick></label>
+      <span class="muted">Hoặc bấm Ctrl + V để dán ảnh vừa chụp.</span>
+    </div>
+    <input type="file" name="anh" accept="image/jpeg" tabindex="-1" aria-hidden="true" hidden data-cover-out>
+    <div data-cover-tools hidden class="stack">
+      <div class="buttons" role="group" aria-label="Công cụ sửa ảnh">
+        <button class="btn" type="button" data-cover-mode="boi" aria-pressed="true">Bôi kín</button>
+        <button class="btn" type="button" data-cover-mode="cat" aria-pressed="false">Cắt ảnh</button>
+        <button class="btn" type="button" data-cover-undo disabled>{% icon "back" %}Bỏ thao tác vừa làm</button>
+      </div>
+      <p class="muted"><strong>Bôi kín</strong>: kéo qua chỗ cần giấu. <strong>Cắt ảnh</strong>: kéo quanh phần giữ lại. Không kéo được thì bấm vào một góc, rồi bấm góc đối diện.</p>
+      <canvas class="cover-canvas" data-cover-canvas role="img" aria-label="Ảnh sẽ gửi, kéo để bôi kín"></canvas>
+    </div>
+    <p role="status" data-cover-status></p>
+  </section>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>Trước khi gửi</h2>
+    {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+    {% include "parts/field.html" with field=form.text %}
+    <div><label class="check">{{ form.is_covered }}<span>{{ form.is_covered.label }}</span></label>{% for error in form.is_covered.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}</div>
+    <label class="check">{{ form.planning }}<span>{{ form.planning.label }}</span></label>
+    <div class="buttons"><button class="btn btn-primary" type="submit" data-cover-send>{% icon "send" %}Gửi ảnh này</button></div>
+  </section>
+  <section class="card">
+    <h2>EveSystem làm thêm</h2>
+    <ul class="rows signs">
+      <li class="sign-ok">{% icon "check" %}<span>Vẽ lại ảnh sau khi bôi, phần dưới vết bôi không còn trong ảnh</span></li>
+      <li class="sign-ok">{% icon "check" %}<span>Bỏ vị trí GPS, thông tin máy chụp. Ảnh gốc không rời máy anh</span></li>
+      <li class="sign-ok">{% icon "check" %}<span>Lần nào cũng hỏi lại, không có lựa chọn nhớ cho lần sau</span></li>
+    </ul>
+  </section>
+</div>
+</form>
+{% endblock %}

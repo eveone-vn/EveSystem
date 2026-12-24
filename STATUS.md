@@ -2,16 +2,15 @@
 
 Cập nhật: 24/12/2026
 
-- Phiên bản mới nhất trên `main`: v0.1.2 ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
-- Phiên bản trước: v0.1.1 ngày 24/12/2026, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.2 xong, v0.1.3 đang viết code. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
+- Phiên bản mới nhất trên `main`: v0.1.3 ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
+- Phiên bản trước: v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.3 xong, đang chạy trên VM. Tiếp theo là v0.1.4 (sửa lỗi, bổ sung), v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
 
 - Nghiên cứu, đánh giá ý tưởng (BA).
 - Anh Trung đã trả lời đủ 17 câu trên [trang câu hỏi làm rõ](https://claude.ai/artifact/1dmjZZDMtuTps3QnbRx8bX).
-- Anh Trung đã cho biết máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Máy chỉ bật khi làm ứng dụng, sẽ bật 24/24 khi chạy thử trên hệ thống thật.
 - Anh Trung đã chốt [Yêu cầu EveSystem v0.1.0](https://claude.ai/artifact/8zm8EJ8zZi71Sa4cADQHEs).
 - Developer đã xong [Kế hoạch kỹ thuật v0.1.0](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP).
 - Developer đã xong [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv).
@@ -31,12 +30,14 @@ Cập nhật: 24/12/2026
 - Anh Trung đã đăng nhập lại bằng MFA ở bản mới, thử khôi phục ở bản mới đạt. Phần đối chiếu ảnh chưa thử được vì VM chưa có dữ liệu.
 - Bảng tiến độ có biểu đồ phần trăm, mỗi phiên bản là một tab, có mục tạm hoãn, không làm.
 - Anh Trung đã gắn tag `v0.1.0`, trỏ vào bản đã nghiệm thu (5e39ca9).
+- Thêm thông tin bản quyền: [LICENSE](LICENSE), [SECURITY.md](SECURITY.md), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Từ v0.1.1, GitHub tự gắn tag khi gộp vào `main`, số phiên bản lấy từ mục đầu tiên của CHANGELOG.md.
 
 ## Đang chờ anh Trung
 
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
+- v0.1.3: dùng thử khi tiện, đăng nhập ChatGPT để chấm model thật.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -63,9 +64,39 @@ Cập nhật: 24/12/2026
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
 - Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.
 
+## v0.1.3 Tự động hoá, bảo mật
+
+- Anh Trung chốt [yêu cầu v0.1.3](https://claude.ai/artifact/XBGUf19i2kaavWKhUXYXSS). Ngày 24/12/2026 anh xác nhận phần thêm (F426, F427), duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/KRwDTteGqZaYffTKJuz2eh), [17 màn hình](https://claude.ai/artifact/Co7nsrmEnmjN2BrRwkTvgq).
+- Các phần đã làm:
+  - Lớp che thông tin trước khi gửi AI (F409, `app/masking`).
+  - Phần lõi Second Brain (F426, `app/brain`): tìm, trang tự viết, trang tự sinh, tài liệu, xuất Markdown. Trang tự sinh gồm cả sơ đồ, dải IP, VLAN, cấu hình đã ẩn mật khẩu.
+  - AI gợi ý bố trí sơ đồ (F425, `app/diagram/advice.py`): gợi ý vẽ bằng nét đứt, nhận từng mục, hoàn tác được. Mới thử với câu trả lời mẫu, chưa hỏi model thật.
+  - Thư viện kịch bản, phân mức lệnh (F401, F402, F419, `app/playbooks`): soạn, duyệt bằng MFA, xem thử, mười kịch bản có sẵn.
+  - Bộ chạy lệnh (F403 tới F408, F420, `app/runs`, container `chay-lenh`): cấp quyền bằng MFA, xem lệnh rồi duyệt, sao lưu trước, đọc lại sau, hoàn tác, dừng khẩn cấp, chạy theo lịch, lịch sử không sửa được. Đã chạy qua cả hệ thống với RouterOS 7.24.8 ảo, Debian 13: từng kịch bản, hoàn tác, dừng giữa chừng, lệnh cắt mất đường quản trị.
+  - Kiểm tra Active Directory qua JEA, gợi ý tài khoản DC, mở khoá người dùng (F415, F424, `app/directory`): mật khẩu nhập mỗi lần, tài khoản quản trị bị từ chối cả hai phía. Mới thử với DC giả, giới hạn lệnh JEA đã thử bằng PowerShell 7 trên Linux. Phần mở khoá khoá tới khi có hồ sơ thử.
+  - Nhật ký tập trung (F418, `app/logs`, container `nhat-ky`): nhận syslog TCP, UDP, tìm theo thiết bị, thời gian, mức, chữ. Tìm trong 1 triệu dòng chậm nhất 0,32 giây.
+  - Phạm vi được quét, danh sách phát hiện, theo dõi bản vá (F412, F416, F417, `app/security`).
+  - Quét thường bằng nmap (F413, `app/scans`, thư mục, container `bo-quet`): 24 loại điểm yếu, tự quét theo tuần, theo tháng, dừng giữa chừng, công tắc tắt. Đã thử trên máy cố ý yếu, bắt gói tin xác nhận không gói nào ra ngoài dải.
+  - Quét sâu bằng Greenbone trên VM riêng (F413): chọn theo từng dải, chỉ chạy phép kiểm tra loại thu thập thông tin, bộ cài VM ở `docker/greenbone`. Đã quét một máy cố ý yếu bằng gvmd 26.34 thật (image của bên thứ ba, vì máy thử không tải được image chính thức).
+  - Kiểm tra cấu hình (F414, `app/hardening`): 108 quy tắc cho FortiGate, MikroTik, Cisco, Aruba, Ruijie, Linux, Windows Server, ESXi, chạy sau mỗi lần đọc cấu hình. Synology, QNAP có 19 câu tự kiểm tra. MikroTik đã thử với RouterOS 7.24.8 ảo, Linux với Ubuntu, Debian, ESXi với máy giả lập vSphere.
+  - Trợ lý AI (F410, F411, F421, F423, `app/assistant`, `app/gateway`): đăng nhập ChatGPT bằng mã ngắn, API key của OpenAI, Claude, DeepSeek, Ollama trong mạng nội bộ, xem bản đã che rồi mới gửi, bảy việc của AI, trần tiền, nút tắt. Thêm container `tro-ly`, `cong-ai`. Có bộ chấm 20 tình huống, lệnh `cham_ai`.
+  - Trò chuyện (F427, `app/chat`): 12 công cụ theo bảng mức quyền, xem bản đã che từng trang, Hoàn tác, chế độ lập kế hoạch, gửi ảnh đã bôi kín, mở từ mọi trang. Có bộ chấm 30 câu, lệnh `cham_tro_chuyen`. Lệnh chỉ xem tự chạy khi phiên cấp quyền đang mở, kết quả phải xem bản đã che trước khi gửi AI. Lệnh thay đổi luôn chờ duyệt.
+- Chưa thử: tải thật từ `www.cisa.gov`, `endoflife.date` (đã thử bằng dữ liệu thật lấy từ kho GitHub chính thức của hai nơi đó), lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba, Windows trên thiết bị thật.
+- `cong-ai`, `gui-tin` tự chặn đường tới mạng nội bộ bằng `app/fence.py`, `nhat-ky` không mở được kết nối ra. Đã thử thật trên hệ thống chạy thử. Dùng Ollama thì phải khai `EVE_OLLAMA` trong `.env`.
+- Trợ lý AI mới chạy với máy giả lập của các hãng, chưa hỏi OpenAI, Claude, DeepSeek, Ollama thật. Chờ anh Trung đăng nhập ChatGPT thật lần đầu, sau đó chạy `cham_ai`, `cham_tro_chuyen` để chấm model.
+- Chưa thử quét trên thiết bị thật: thời gian quét một dải thật, phản ứng của thiết bị mạng, của IPS. Phép kiểm tra RDP, MS17-010, Smart Install, VNC, MongoDB, Docker mới thử bằng dữ liệu mẫu.
+- Kiểm tra cấu hình chưa thử: FortiGate, Cisco, Aruba, Ruijie, Windows Server, ESXi thật. Các hãng này mới chạy với cấu hình mẫu viết theo tài liệu.
+- Quét sâu chưa thử: file Compose chính thức của Greenbone, nhiều máy cùng lúc, thiết bị thật.
+- Đã thử trên máy thử: từ v0.1.2 có sẵn thiết bị, mật khẩu trong kho lên v0.1.3 rồi quay về v0.1.2, dữ liệu còn nguyên cả hai chiều.
+- Đã lấy v0.1.2 từ `main` (bản 0a6abc1) vào nhánh này: duyệt kịch bản, sửa phạm vi quét, khai báo Greenbone, xuất Second Brain nay dùng được Face ID, vân tay.
+- Chạy lệnh chưa thử: FortiGate, Cisco, Ruijie, Aruba, Windows, MikroTik thật. Các hãng ngoài MikroTik, Linux đang khoá phần thay đổi.
+- Active Directory chưa thử: Windows Server thật (tài khoản ảo, WinRM HTTPS, quyền trên OU, đọc trạng thái đồng bộ), domain đã tắt NTLM.
+- Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
+- Viết xong toàn bộ chức năng F401 tới F427. QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, tìm được 2 lỗi, đã sửa, kiểm tra lại đạt, xem [Báo cáo kiểm thử EveSystem v0.1.3](https://claude.ai/artifact/HGvSZof5Cjgyp6Z1ytP36W). Lên VM ngày 24/12/2026: đủ 18 container, dữ liệu giữ nguyên. Gộp vào `main` cùng ngày theo yêu cầu của anh Trung, kèm phần bản quyền.
+
 ## Bước tiếp theo
 
-1. Làm tiếp v0.1.3, sau đó v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. Anh Trung dùng thử v0.1.3 trên VM, báo bắt đầu v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
@@ -94,16 +125,23 @@ Cập nhật: 24/12/2026
 
 ## Cần theo dõi
 
-- Pillow 13.0.0 có CVE-2026-137940 trong ImageMath, bản vá 13.1.0 chưa có trên PyPI (kiểm tra ngày 23/12/2026). EveSystem không dùng ImageMath, chỉ mở ảnh JPEG. Có 13.1.0 thì nâng cấp ngay, bỏ dòng bỏ qua trong `scripts/kiem-tra.sh`.
-- Caddy 2.11.9, restic 0.20.0 là bản mới nhất nhưng dựng bằng Go cũ hơn bản vá. Các lỗ hổng tạm chấp nhận nằm trong `.trivyignore.yaml`, hết hạn 31/03/2027. Có bản mới thì nâng cấp.
+- Lỗ hổng của thành phần bên thứ ba đang chờ bản vá được theo dõi riêng. Có bản mới thì nâng cấp, bỏ dòng bỏ qua tương ứng.
 - Phiên bản đã chốt thêm: Caddy 2.11.9, restic 0.20.0.
 
 ## Lỗi còn mở
 
+Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đã sửa. Cách báo lỗ hổng xem ở [SECURITY.md](SECURITY.md).
+
 | Mã | Mức | Lỗi | Kế hoạch |
 | --- | --- | --- | --- |
-| SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
+
+## Lỗi đã đóng của v0.1.3
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-32 | Medium | Lớp che sót hơn 20 kiểu ghi mật khẩu trong cấu hình, dòng lệnh, ví dụ community SNMP của MikroTik, SNMPv3 của Aruba, khoá BitLocker (`app/masking`) | Đạt 24/12/2026: 128 mẫu, phần gửi cho AI không sót mẫu nào |
+| SEC-12 | Low | Các phần mới của v0.1.3 chỉ kiểm tra đăng nhập, chưa kiểm tra vai trò. Chưa khai thác được vì EveSystem chỉ có tài khoản Super Admin (`app/eve/urls.py`) | Đạt 24/12/2026: tài khoản thường bị từ chối ở mọi trang của các phần này |
 
 ## Lỗi đã đóng của v0.1.2
 

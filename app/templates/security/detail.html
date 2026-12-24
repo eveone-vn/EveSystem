@@ -1,0 +1,53 @@
+{% extends "app.html" %}{% load eve tro_ly %}
+{% block heading_title %}{{ finding.title }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'bao-mat' %}">Bảo mật</a>{% endblock %}
+{% block heading %}{{ finding.title }}{% endblock %}
+{% block content %}
+{% if finding.state == "waiting" %}<div class="note">{% icon "wait" %}<span>Lần kiểm tra mới không còn thấy lỗi này. Anh xem lại rồi bấm Xác nhận đã sửa.</span></div>{% endif %}
+<div class="columns columns-wide">
+<div class="stack">
+  {% if shown.why %}<section class="card"><h2>Vì sao nguy hiểm</h2><p class="document-text">{{ shown.why }}</p></section>{% endif %}
+  {% if shown.evidence %}<section class="card"><div class="card-head"><h2>Bằng chứng</h2><span class="muted">Thấy lần cuối {{ finding.last_seen|date:"H:i d/m/Y" }}</span></div><p class="document-text">{{ shown.evidence }}</p></section>{% endif %}
+  {% if shown.fix %}<section class="card"><h2>Cách sửa</h2><p class="document-text">{{ shown.fix }}</p>{% if finding.link %}<p>Nguồn: <a href="{{ finding.link }}" target="_blank" rel="noopener noreferrer">{{ finding.link }}</a></p>{% endif %}<p class="muted">EveSystem không tự sửa mục này.</p></section>{% endif %}
+  {% ask_ai "finding" finding.pk "finding" %}
+  <section class="card"><h2>Diễn biến</h2><ul class="rows">{% for event in events %}<li><span>{{ event.text }}<span class="muted block">{{ event.at|date:"H:i d/m/Y" }}, {% if event.user %}{{ event.user.get_username }}{% else %}EveSystem{% endif %}</span></span></li>{% endfor %}</ul></section>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>Xử lý</h2>
+    <div class="buttons">{% include "security/level.html" with level=finding.level label=finding.get_level_display %}<span class="chip">{{ finding.get_state_display }}</span>{% if finding.is_late %}<span class="chip chip-warning">Quá hạn</span>{% endif %}</div>
+    <dl class="facts">
+      <div><dt>Ở đâu</dt><dd>{% if finding.device %}<a href="{{ finding.device.get_absolute_url }}">{{ finding.device.name }}</a>, {{ finding.device.site.name }}{% else %}{{ finding.place }}{% endif %}</dd></div>
+      <div><dt>Phát hiện</dt><dd class="plain">{{ finding.first_seen|date:"H:i d/m/Y" }}</dd></div>
+      {% if not finding.is_closed %}<div><dt>Hạn</dt><dd class="plain">{{ finding.due_on|date:"d/m/Y" }}</dd></div>{% endif %}
+      {% if finding.reason %}<div><dt>Lý do</dt><dd class="plain">{{ finding.reason }}</dd></div>{% endif %}
+      {% if finding.review_on %}<div><dt>Xem lại</dt><dd class="plain">{{ finding.review_on|date:"d/m/Y" }}</dd></div>{% endif %}
+      {% if finding.task %}<div><dt>Việc</dt><dd class="plain"><a href="{% url 'viec' finding.task_id %}">{{ finding.task.title }}</a></dd></div>{% endif %}
+    </dl>
+    {% if not finding.is_closed %}{% if not finding.task or finding.task.closed_at %}<form method="post" action="{% url 'phat-hien-viec' finding.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "plus" %}Tạo việc từ mục này</button></form>{% endif %}{% endif %}
+    {% if finding.state != "open" %}<form method="post" action="{% url 'phat-hien-mo-lai' finding.pk %}">{% csrf_token %}<button class="btn" type="submit">Đưa về Cần xử lý</button></form>{% endif %}
+  </section>
+  {% if not finding.is_closed %}
+  <section class="card">
+    <h2>Đóng mục này</h2>
+    <form class="stack-small" method="post" action="{% url 'phat-hien-dong' finding.pk %}" novalidate>{% csrf_token %}
+      {% include "parts/field.html" with field=close.reason %}
+      <div class="buttons"><button class="btn" type="submit" name="ket-qua" value="fixed">{% icon "check" %}Xác nhận đã sửa</button><button class="btn" type="submit" name="ket-qua" value="harmless">Không ảnh hưởng</button></div>
+    </form>
+  </section>{% endif %}
+  {% if finding.state == "open" %}
+  <section class="card">
+    <details class="more"{% if accept.is_bound or due.is_bound %} open{% endif %}><summary>Chấp nhận rủi ro, đổi hạn</summary>
+    <form class="stack-small" method="post" action="{% url 'phat-hien-chap-nhan' finding.pk %}" novalidate>{% csrf_token %}
+      {% include "parts/field.html" with field=accept.reason %}
+      {% include "parts/field.html" with field=accept.review_on %}
+      <div class="buttons"><button class="btn" type="submit">Chấp nhận rủi ro</button></div>
+    </form>
+    <form class="stack-small" method="post" action="{% url 'phat-hien-han' finding.pk %}" novalidate>{% csrf_token %}
+      {% include "parts/field.html" with field=due.due_on %}
+      <div class="buttons"><button class="btn" type="submit">Đổi hạn</button></div>
+    </form></details>
+  </section>{% endif %}
+</div>
+</div>
+{% endblock %}

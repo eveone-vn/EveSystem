@@ -1,0 +1,16 @@
+{% load eve %}<div class="stack"{% if scan.is_active %} hx-get="{% url 'lan-quet-song' scan.pk %}" hx-trigger="load delay:5s" hx-swap="outerHTML"{% endif %}>
+  <div class="card-head"><h2>Tiến độ</h2>{% include "scans/state.html" %}</div>
+  <div class="progress-line"><div class="card-head"><span>Dò máy đang bật</span><span class="nowrap">{{ scan.tried }} trên {{ scan.size }} địa chỉ</span></div><progress max="100" value="{{ tried_percent }}" aria-label="Dò máy đang bật">{{ tried_percent }}%</progress></div>
+  <div class="progress-line"><div class="card-head"><span>Xem cổng, dịch vụ</span><span class="nowrap">{{ looked }} trên {{ machines }} máy</span></div><progress max="{{ machines|default:1 }}" value="{{ looked }}" aria-label="Xem cổng, dịch vụ">{{ looked }} máy</progress></div>
+  {% if scan.depth == "deep" %}<div class="progress-line"><div class="card-head"><span>Quét sâu bằng Greenbone</span><span class="nowrap">{{ deep_done }} trên {{ machines }} máy</span></div><progress max="100" value="{{ deep_percent }}" aria-label="Quét sâu bằng Greenbone">{{ deep_percent }}%</progress></div>{% endif %}
+  {% if scan.state == "stopping" %}<p class="muted">{% icon "wait" %} {% if scan.job_kind == "deep" %}Đang chờ Greenbone dừng hẳn, có thể mất vài phút.{% else %}Đang dừng, chậm nhất 15 giây.{% endif %}</p>
+  {% elif is_paused %}<p class="muted">{% icon "wait" %} Ngoài khung giờ được quét. {% if next_open %}{% if scan.state == "waiting" %}Bắt đầu{% else %}Chạy tiếp{% endif %} lúc {{ next_open|date:"H:i d/m/Y" }}.{% else %}Chưa đặt khung giờ.{% endif %}</p>
+  {% elif scan.state == "waiting" %}<p class="muted">{% icon "wait" %} {% if ahead %}Đang chờ lần quét khác xong.{% else %}Sắp bắt đầu, chậm nhất 15 giây.{% endif %}</p>
+  {% elif scan.state == "running" %}<p class="muted">{% icon "wait" %} {% if scan.job_kind == "deep" %}Đang quét sâu {{ scan.job_hosts|join:", " }}, được {{ scan.job_percent }}%.{% elif scan.depth == "deep" %}Đang quét thường trước khi quét sâu.{% else %}Đang quét. Một dải /24 mất từ vài phút tới một giờ, tuỳ số máy.{% endif %} Đóng trang này thì vẫn quét tiếp.</p>{% endif %}
+  {% if scan.note %}<p class="{% if scan.state == "done" %}muted{% else %}ink-warning{% endif %}">{{ scan.note }}</p>{% endif %}
+  <dl class="facts">
+    <div><dt>Yêu cầu</dt><dd>{{ scan.created_at|date:"H:i d/m/Y" }}, {% if scan.user %}{{ scan.user }}{% else %}theo lịch{% endif %}</dd></div>
+    <div><dt>Bắt đầu</dt><dd>{{ scan.started_at|date:"H:i d/m/Y"|default:"Chưa" }}</dd></div>
+    <div><dt>Kết thúc</dt><dd>{{ scan.ended_at|date:"H:i d/m/Y"|default:"Chưa" }}</dd></div>
+  </dl>
+</div>

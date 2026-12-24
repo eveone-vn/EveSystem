@@ -1,0 +1,65 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Active Directory trên {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ad-danh-sach' %}">Active Directory</a>{% endblock %}
+{% block heading %}{{ device.name }}{% endblock %}
+{% block actions %}<div class="buttons"><a class="btn" href="{{ device.get_absolute_url }}">Xem thiết bị</a><a class="btn" href="{% url 'ad-khai-bao' device.pk %}">{% if controller %}Sửa khai báo{% else %}Khai báo lại{% endif %}</a>{% if controller %}<a class="btn btn-primary" href="{% url 'ad-kiem-tra' device.pk %}">{% icon "search" %}Kiểm tra ngay</a>{% endif %}</div>{% endblock %}
+{% block content %}
+{% include "directory/live.html" %}
+{% if result %}
+<div class="tiles">
+  <div class="tile{% if last.counts.idle_admins %} tile-danger{% endif %}"><strong>{{ last.counts.idle }}</strong><span>Tài khoản lâu không dùng</span></div>
+  <div class="tile"><strong>{{ last.counts.admins }}</strong><span>Tài khoản có quyền quản trị</span></div>
+  <div class="tile{% if last.counts.sync %} tile-danger{% endif %}"><strong>{% if last.counts.sync is None %}?{% else %}{{ last.counts.sync }}{% endif %}</strong><span>Lỗi đồng bộ</span></div>
+  <div class="tile"><strong>{{ result.users }}</strong><span>Tài khoản đang bật</span></div>
+</div>
+<p class="muted">Kết quả của {{ result.computer }} lúc {{ last.ended_at|date:"H:i d/m/Y" }}, người kiểm tra: {{ last.user }}.</p>
+{% if findings %}<section class="card"><h2>Cần xử lý: {{ findings|length }} mục</h2><ul class="rows">{% for item in findings %}<li><a class="row-link grow" href="{{ item.get_absolute_url }}">{{ item.title }}</a>{% include "security/level.html" with level=item.level label=item.get_level_display %}</li>{% endfor %}</ul></section>{% endif %}
+<section class="card">
+  <h2>Không đăng nhập quá {{ result.days }} ngày: {{ result.idle|length }} tài khoản</h2>
+  {% if result.idle %}<p class="muted">Ngày đăng nhập trong AD có thể chậm tới 14 ngày. Hỏi người phụ trách trước khi khoá.</p>
+  <table class="table">
+    <thead><tr><th scope="col">Tài khoản</th><th scope="col">Đăng nhập lần cuối</th><th scope="col">Ghi chú</th></tr></thead>
+    <tbody>{% for row in result.idle %}<tr>
+      <td class="first"><strong>{{ row.login }}</strong><span class="muted block">{{ row.name }}</span></td>
+      <td data-label="Đăng nhập lần cuối">{% if row.last %}{{ row.last|date:"d/m/Y" }}{% else %}Chưa lần nào, tạo {{ row.made|date:"d/m/Y" }}{% endif %}</td>
+      <td data-label="Ghi chú">{% if row.is_admin %}<span class="chip chip-danger">Quản trị</span>{% endif %}{% if row.keeps_password %} Mật khẩu không hết hạn{% elif not row.is_admin %}Không{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p>Không có tài khoản nào.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Thành viên nhóm quản trị</h2>
+  <p class="muted">Tính cả người vào nhóm qua nhóm khác.</p>
+  {% for group in result.admins %}<details class="more"{% if forloop.first %} open{% endif %}><summary>{{ group.group }}: {% if group.error %}chưa đọc được{% else %}{{ group.members|length }}{% endif %}</summary>
+    {% if group.error %}<p>{{ group.error }}.</p>{% elif group.members %}<ul class="rows">{% for row in group.members %}<li><span class="grow"><strong>{{ row.login }}</strong><span class="muted block">{{ row.name }}{% if row.kind != "user" %}, {{ row.kind }}{% endif %}</span></span></li>{% endfor %}</ul>{% else %}<p>Không có ai.</p>{% endif %}</details>{% endfor %}
+</section>
+<section class="card">
+  <h2>Đồng bộ với DC khác</h2>
+  {% if result.sync.error %}<p>Chưa đọc được. {{ result.sync.error }}. Cấp quyền Monitor Active Directory Replication như trong hướng dẫn rồi kiểm tra lại.</p>
+  {% elif result.sync.rows %}<table class="table">
+    <thead><tr><th scope="col">Nhận từ DC</th><th scope="col">Phần dữ liệu</th><th scope="col">Lần đạt gần nhất</th><th scope="col">Tình trạng</th></tr></thead>
+    <tbody>{% for row in result.sync.rows %}<tr>
+      <td class="first"><strong>{{ row.partner }}</strong></td><td data-label="Phần dữ liệu">{{ row.area }}</td>
+      <td class="nowrap" data-label="Lần đạt gần nhất">{% if row.good_at %}{{ row.good_at|date:"H:i d/m/Y" }}{% else %}Chưa lần nào{% endif %}</td>
+      <td data-label="Tình trạng">{% if row.is_bad %}<span class="chip chip-danger">Lỗi</span>{% if row.failures %} {{ row.failures }} lần liền, mã {{ row.code }}{% endif %}{% else %}Đạt{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p>DC này không nhận dữ liệu từ DC nào. Domain chỉ có một DC thì đúng là vậy.</p>{% endif %}
+  <p class="muted">Các DC trong domain: {% for row in result.controllers %}{{ row.name }} ({{ row.system }}){% if not forloop.last %}, {% endif %}{% endfor %}. Muốn xem đồng bộ của DC khác thì khai báo thêm DC đó.</p>
+</section>
+{% elif controller and not newest.is_live %}<section class="card"><h2>Chưa kiểm tra lần nào</h2><p>Bấm Kiểm tra ngay, nhập mật khẩu của {{ controller.read_user }}.</p></section>{% endif %}
+<div class="columns">
+{% if proof and proof.state == "done" %}<section class="card">
+  <h2>Lần thử kết nối gần nhất</h2>
+  <p class="muted">{{ proof.ended_at|date:"H:i d/m/Y" }}, {{ proof.user }}</p>
+  <ul class="tick-list">{% for text in proof.result.notes %}<li>{% icon "check" %}<span>{{ text }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+{% if controller %}<section class="card">
+  <h2>Khai báo</h2>
+  <dl class="facts">
+    <div><dt>Tên DC</dt><dd>{{ controller.computer }}</dd></div>
+    <div><dt>Kiểm tra</dt><dd>{{ controller.read_user }}, {{ controller.read_point }}</dd></div>
+    <div><dt>Mở khoá</dt><dd>{% if controller.unlock_user %}{{ controller.unlock_user }}, {{ controller.unlock_point }}{% else %}Không dùng{% endif %}</dd></div>
+    <div><dt>Mật khẩu</dt><dd>Không lưu, hỏi mỗi lần</dd></div>
+  </dl>
+  <form method="post" action="{% url 'ad-go' device.pk %}">{% csrf_token %}<button class="btn" type="submit">Gỡ khai báo</button></form>
+</section>{% endif %}
+{% if history %}<section class="card"><h2>Các lần kiểm tra</h2><ul class="rows">{% for row in history %}<li><span class="grow">{{ row.ended_at|date:"H:i d/m/Y" }}<span class="muted block">{{ row.counts.idle }} lâu không dùng, {{ row.counts.admins }} quản trị, {% if row.counts.sync is None %}chưa đọc được đồng bộ{% else %}{{ row.counts.sync }} lỗi đồng bộ{% endif %}</span></span></li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endblock %}

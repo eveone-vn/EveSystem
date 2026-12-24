@@ -1,0 +1,43 @@
+{% load eve tro_chuyen %}{% with label=step|label_of result=step.result %}
+{% if step.state == "run" %}<div class="ask-box" hx-get="{% url 'tro-chuyen-dang-chay' step.pk %}" hx-trigger="load delay:1500ms" hx-swap="outerHTML">
+  <div class="card-head"><h3>Đang chạy: <a href="{{ result.url }}">{{ result.title }}</a></h3><span class="chip">Chỉ đọc</span></div>
+  {% include "chat/facts.html" %}
+  <p class="muted" role="status">{% icon "wait" %} Bộ chạy lệnh đang hỏi thiết bị, dùng phiên cấp quyền anh đang mở.</p>
+</div>
+{% elif step.state == "look" and result.run %}<div class="ask-box">
+  <h3>Đã chạy xong: <a href="{{ result.url }}">{{ result.title }}</a></h3>
+  {% include "chat/facts.html" %}
+  <p>Xem bản đã che của kết quả trước khi gửi cho trợ lý.</p>
+  {% if turn.state == "held" %}<div class="buttons"><a class="btn btn-primary" href="{% url 'tro-chuyen-xem-trang' step.pk %}">{% icon "shield" %}Xem bản đã che</a></div>{% endif %}
+</div>
+{% elif step.state == "look" %}<div class="ask-box">
+  <h3>Trợ lý xin đọc {{ result.look|length }} trang</h3>
+  <ul class="points">{% for page in result.look %}<li>{{ page.title }}</li>{% endfor %}</ul>
+  <p>Trang này gửi lần đầu, hoặc vừa đổi nội dung. Anh xem bản đã che một lần, lần sau không hỏi lại.</p>
+  {% if turn.state == "held" %}<div class="buttons"><a class="btn btn-primary" href="{% url 'tro-chuyen-xem-trang' step.pk %}">{% icon "shield" %}Xem bản đã che</a></div>{% endif %}
+</div>
+{% elif step.state == "ask" %}<div class="ask-box">
+  <h3>{{ label }}: {% if result.url %}<a href="{{ result.url }}">{{ result.title }}</a>{% else %}{{ result.title }}{% endif %}</h3>
+  {% include "chat/facts.html" %}
+  {% if turn.state == "held" %}<div class="buttons">
+    <form method="post" action="{% url 'tro-chuyen-buoc' step.pk 'dong-y' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "check" %}Đồng ý</button></form>
+    <form method="post" action="{% url 'tro-chuyen-buoc' step.pk 'khong' %}">{% csrf_token %}<button class="btn" type="submit">Không đồng ý</button></form>
+  </div>{% endif %}
+  <p class="muted">Chưa làm gì. Anh đồng ý thì EveSystem mới làm đúng nội dung trên.</p>
+</div>
+{% elif step.state == "done" and result.playbook %}<div class="ask-box">
+  <div class="card-head"><h3>{{ result.title }}</h3>{% include "playbooks/level.html" with level=result.level %}</div>
+  {% include "chat/facts.html" %}
+  <div class="buttons"><a class="btn btn-primary" href="{{ result.url }}?tu-chat={{ step.pk }}">{% icon "run" %}Xem lệnh</a></div>
+  <p class="muted">{% if result.no_grant %}Chưa có phiên cấp quyền đang mở cho thiết bị này nên trợ lý chưa chạy. <a href="{% url 'cap-quyen' %}">Cấp quyền</a> rồi hỏi lại, hoặc tự duyệt lần này.{% else %}Trợ lý không tự chạy lệnh thay đổi. Anh xem, duyệt ở trang Chạy lệnh.{% endif %}</p>
+</div>
+{% elif step.state == "done" and result.run %}<div class="note note-success">{% icon "check" %}<span class="grow">Đã chạy: <a href="{{ result.url }}">{{ result.title }}</a>. {% if result.kept %}Anh chọn không gửi kết quả cho AI.{% else %}Đã gửi kết quả đã che cho AI.{% endif %}</span></div>
+{% elif step.state == "done" %}<div class="note note-success">{% icon "check" %}<span class="grow">{{ label }}: {% if result.url %}<a href="{{ result.url }}">{{ result.title }}</a>{% else %}{{ result.title }}{% endif %}</span>
+  {% if result.undo and not turn.is_busy %}<form method="post" action="{% url 'tro-chuyen-buoc' step.pk 'hoan-tac' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "back" %}Hoàn tác</button></form>{% endif %}
+  {% if result.task and not turn.is_open %}<form method="post" action="{% url 'tro-chuyen-bai-hoc' result.task %}">{% csrf_token %}<button class="btn" type="submit">{% icon "ai" %}Rút bài học</button></form>{% endif %}</div>
+{% elif step.state == "undone" %}<div class="note">{% icon "back" %}<span class="grow">Đã hoàn tác: {{ label }}, {{ result.title }}</span>
+  {% if not turn.is_busy %}<form method="post" action="{% url 'tro-chuyen-buoc' step.pk 'lam-lai' %}">{% csrf_token %}<button class="btn" type="submit">Làm lại</button></form>{% endif %}</div>
+{% elif step.state == "declined" %}<div class="note">{% icon "close" %}<span>Không làm: {{ label }}{% if result.title %}, {{ result.title }}{% endif %}</span></div>
+{% elif step.state == "refused" %}<div class="note note-warning">{% icon "shield" %}<span>Đã từ chối, trợ lý xin việc quá quyền. Lần xin này đã ghi vào nhật ký.</span></div>
+{% elif step.state == "wrong" %}<div class="note">{% icon "warning" %}<span>{{ label }} không được: {{ result.error }}</span></div>{% endif %}
+{% endwith %}

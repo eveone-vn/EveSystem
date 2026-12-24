@@ -94,33 +94,40 @@ document.addEventListener("input", (event) => {
 document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-step]");
   if (!button) return;
-  const list = document.getElementById("buoc-soan");
+  const box = button.closest("[data-steps]");
+  const list = box.querySelector(".step-rows");
+  const unit = box.dataset.steps;
+  const field = (item) => item.querySelector("textarea, input, select");
   const row = button.closest(".step-row");
   const place = (item) => [...list.children].indexOf(item) + 1;
   let focus = button;
   let said = "";
   if (button.dataset.step === "them") {
     if (list.children.length >= Number(list.dataset.max)) {
-      said = `Đã đủ ${list.dataset.max} bước`;
+      said = `Đã đủ ${list.dataset.max} ${unit}`;
     } else {
-      list.append(document.getElementById("buoc-mau").content.cloneNode(true));
-      focus = list.lastElementChild.querySelector("textarea");
-      said = `Đã thêm bước ${list.children.length}`;
+      list.append(box.querySelector("template").content.cloneNode(true));
+      focus = field(list.lastElementChild);
+      said = `Đã thêm ${unit} ${list.children.length}`;
     }
   } else if (button.dataset.step === "xoa") {
     const near = row.nextElementSibling || row.previousElementSibling;
-    said = `Đã xoá bước ${place(row)}`;
-    if (near) focus = near.querySelector("textarea");
-    if (near) row.remove();
-    else row.querySelector("textarea").value = "";
+    said = `Đã xoá ${unit} ${place(row)}`;
+    if (near || "canEmpty" in box.dataset) {
+      focus = near ? field(near) : box.querySelector("[data-step=them]");
+      row.remove();
+    } else {
+      row.querySelectorAll("textarea, input").forEach((item) => { item.value = ""; });
+      focus = field(row);
+    }
   } else {
     const up = button.dataset.step === "len";
     const other = up ? row.previousElementSibling : row.nextElementSibling;
     if (other && up) other.before(row);
     if (other && !up) other.after(row);
-    said = `Bước này đang ở vị trí ${place(row)}`;
+    said = `Đã chuyển ${unit} tới vị trí ${place(row)}`;
   }
-  document.getElementById("buoc-bao").textContent = said;
+  box.querySelector("[role=status]").textContent = said;
   focus.focus();
 });
 
@@ -308,4 +315,10 @@ document.addEventListener("change", (event) => {
   if (picked && !picked.closest("label").checkVisibility()) {
     form.querySelector("[name=method][value=snmp3]").checked = true;
   }
+});
+
+// Trò chuyện: Ctrl + Enter để gửi.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+  event.target.closest(".composer")?.requestSubmit();
 });

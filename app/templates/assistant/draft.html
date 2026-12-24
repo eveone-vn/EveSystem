@@ -1,0 +1,10 @@
+{% load eve %}{% if ask.result.problem %}<div class="note note-warning" role="alert">{% icon "warning" %}<span>Bản nháp chưa đạt quy tắc: {{ ask.result.problem }}. Mở ra sửa rồi mới lưu được.</span></div>{% endif %}
+<section class="card">
+  <div class="card-head"><h2>{{ ask.result.content.name }}</h2><span class="chip">Do AI viết, có thể sai</span></div>
+  {% if ask.result.content.summary %}<p>{{ ask.result.content.summary }}</p>{% endif %}
+  {% if ask.result.level %}<div class="buttons">{% include "playbooks/level.html" with level=ask.result.level %}</div>{% endif %}
+  {% if ask.result.note %}<div class="note">{% icon "warning" %}<span class="document-text">{{ ask.result.note }}</span></div>{% endif %}
+  <ol class="command-list">{% for step in ask.result.content.steps %}<li><h3>{{ forloop.counter }}. {{ step.title }}</h3><pre class="command" tabindex="0" aria-label="Lệnh của bước {{ forloop.counter }}">{{ step.command }}</pre>{% if step.undo %}<p>Lệnh hoàn tác</p><pre class="command" tabindex="0" aria-label="Lệnh hoàn tác của bước {{ forloop.counter }}">{{ step.undo }}</pre>{% elif step.no_undo %}<p>Không hoàn tác được: {{ step.no_undo }}</p>{% endif %}</li>{% endfor %}</ol>
+  <div class="buttons"><a class="btn btn-primary" href="{% url 'kich-ban-them' %}?tu-ai={{ ask.pk }}">{% icon "edit" %}Mở trong trang soạn</a></div>
+  <p class="muted">Chưa lưu gì. Lưu xong vẫn phải duyệt bằng mã MFA mới dùng được.</p>
+</section>

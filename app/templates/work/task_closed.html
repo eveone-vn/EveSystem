@@ -1,4 +1,4 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve tro_ly %}
 {% block heading_title %}{{ task.title }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'viec-danh-sach' %}">Công việc</a>{% endblock %}
 {% block heading %}{{ task.title }}{% endblock %}
@@ -31,6 +31,11 @@
         <div class="buttons"><button class="btn" type="submit">{% icon "plus" %}Lưu ghi bổ sung</button></div>
       </form>
     </section>
+    {% ai_is_on as with_ai %}{% if with_ai and not task.cancel_reason %}<section class="card">
+      <h2>Rút bài học</h2>
+      <p>Trợ lý đọc việc này rồi gợi ý bài học, anh xem lại rồi lưu thành ghi chú trong Second Brain.</p>
+      <form method="post" action="{% url 'tro-chuyen-bai-hoc' task.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "ai" %}Rút bài học từ việc này</button></form>
+    </section>{% endif %}
   </div>
   {% include "work/photos.html" %}
 </div>

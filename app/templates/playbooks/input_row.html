@@ -1,0 +1,7 @@
+<li class="step-row input-row">
+  <label>Tên ô<input name="o-ten" value="{{ item.key }}" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="ip"{% if wrong %} aria-invalid="true"{% endif %}></label>
+  <label>Câu hỏi hiện cho người chạy<input name="o-hoi" value="{{ item.label }}" maxlength="80" placeholder="IP cần chặn"></label>
+  <label>Kiểu<select name="o-kieu"><option value="">Chọn kiểu</option>{% for value, label in types %}<option value="{{ value }}"{% if value == item.type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="only-choice">Các lựa chọn, cách nhau bằng dấu phẩy<input name="o-chon" value="{{ item.choices|join:', ' }}" maxlength="800"></label>
+  <button class="btn" type="button" data-step="xoa" aria-label="Xoá ô nhập">Xoá</button>
+</li>

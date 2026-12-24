@@ -1,0 +1,11 @@
+# Lớp chặn cuối: dù chương trình bên trong hỏng hay bị chiếm, không gói nào ra được IP công khai.
+flush ruleset
+table inet eve {
+  chain ra {
+    type filter hook output priority filter; policy drop;
+    oif "lo" accept
+    ct state established,related accept
+    ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } accept
+    counter reject
+  }
+}

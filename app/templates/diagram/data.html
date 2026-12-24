@@ -1,0 +1,7 @@
+{% load eve %}{% if graph.nodes or rack %}
+<form id="form-so-do" hidden data-save="{% url 'so-do-bo-cuc' %}" data-pdf="{% url 'so-do-pdf' %}">{% csrf_token %}<input type="hidden" name="so-do" value="{% if rack %}{{ graph_key }}{% else %}{{ graph.key }}{% endif %}"></form>
+<p class="sr-only" id="so-do-bao" role="status"></p>
+{% endif %}
+{# Có sẵn phần tử này thì Cytoscape không chèn thẻ style, thứ mà CSP của EveSystem chặn. #}
+{% if graph.nodes %}<span id="__________cytoscape_stylesheet" hidden></span>{{ graph.data|json_script:"so-do-du-lieu" }}
+<div id="so-do-hinh" hidden>{% for name in icon_names %}<span data-icon="{{ name }}">{% icon name %}</span>{% endfor %}</div>{% endif %}

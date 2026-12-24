@@ -1,0 +1,11 @@
+{% extends "app.html" %}
+{% block heading_title %}Trang, tài liệu đã xoá{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'second-brain' %}">Second Brain</a>{% endblock %}
+{% block heading %}Đã xoá{% endblock %}
+{% block content %}
+<section class="card">
+  {% if rows %}<ul class="rows">{% for kind, row, last in rows %}
+    <li><span><strong>{{ row }}</strong><span class="muted block">{{ kind.label }}. Mất hẳn sau {{ last|date:"d/m/Y" }}</span></span><form method="post" action="{% url 'sb-lay-lai' kind row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Lấy lại {{ row }}">Lấy lại</button></form></li>{% endfor %}
+  </ul>{% else %}<p>Không có gì. Trang, tài liệu xoá đi nằm ở đây 30 ngày.</p>{% endif %}
+</section>
+{% endblock %}

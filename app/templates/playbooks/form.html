@@ -1,0 +1,36 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if playbook %}Sửa {{ name }}{% else %}Soạn kịch bản{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% if playbook %}{{ playbook.get_absolute_url }}{% else %}{% url 'chay-lenh' %}{% endif %}">{% if playbook %}{{ name }}{% else %}Chạy lệnh{% endif %}</a>{% endblock %}
+{% block heading %}{% if playbook %}Sửa: {{ name }}{% else %}Soạn kịch bản{% endif %}{% endblock %}
+{% block content %}
+{% if preview %}<div class="note note-success" role="status">{% icon "check" %}<span>Nội dung đạt quy tắc, mức: {{ preview.label|lower }}. Chưa lưu.</span></div>{% endif %}
+{% if from_ai %}<div class="note note-warning">{% icon "ai" %}<span>Bản nháp do AI viết, chưa lưu. Đọc từng lệnh, đối chiếu tài liệu của hãng rồi mới lưu.{% if from_ai.result.note %} AI nhắc: {{ from_ai.result.note }}{% endif %}</span></div>{% endif %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  {% if playbook %}<p class="muted">Lưu sẽ tạo bản mới ở trạng thái chờ duyệt. Bản cũ giữ nguyên để đối chiếu.</p>{% endif %}
+  {% if not form.steps_error and not form.inputs_error %}{% for error in form.non_field_errors %}<div class="note note-warning" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}{% endif %}
+  {{ form.base }}
+  {% include "parts/field.html" with field=form.name mark_required=True %}
+  {% include "parts/field.html" with field=form.summary %}
+  <div class="stack" data-steps="ô nhập" data-can-empty>
+    <h2>Ô nhập khi chạy</h2>
+    <p class="muted">Những giá trị thay đổi mỗi lần chạy, ví dụ IP cần chặn. Trong lệnh, ghi tên ô trong ngoặc nhọn, ví dụ {% templatetag openbrace %}ip{% templatetag closebrace %}. Không cần thì để trống.</p>
+    {% if form.inputs_error %}<span class="field-error" role="alert">{% icon "warning" %}{% if form.wrong_row.1 is not None %}Ô nhập {{ form.wrong_row.1|add:1 }}: {% endif %}{{ form.inputs_error }}</span>{% endif %}
+    <ol class="step-rows" data-max="{{ max_inputs }}">{% for item in form.input_rows %}{% if form.wrong_row.0 == "inputs" and form.wrong_row.1 == forloop.counter0 %}{% include "playbooks/input_row.html" with wrong=True %}{% else %}{% include "playbooks/input_row.html" %}{% endif %}{% endfor %}</ol>
+    <template>{% include "playbooks/input_row.html" with item=new_input %}</template>
+    <div class="buttons"><button class="btn" type="button" data-step="them">{% icon "plus" %}Thêm ô nhập</button></div>
+    <span class="hidden-text" role="status"></span>
+  </div>
+  <div class="stack" data-steps="bước">
+    <h2>Các bước</h2>
+    <p class="muted">Lệnh viết đủ chữ, không viết tắt. Lệnh ngoài danh sách cho phép không lưu được.</p>
+    {% if form.steps_error %}<span class="field-error" role="alert">{% icon "warning" %}{% if form.wrong_row.1 is not None %}Bước {{ form.wrong_row.1|add:1 }}: {% endif %}{{ form.steps_error }}</span>{% endif %}
+    <ol class="step-rows" data-max="{{ max_steps }}">{% for step in form.step_rows %}{% if form.wrong_row.0 == "steps" and form.wrong_row.1 == forloop.counter0 %}{% include "playbooks/step_row.html" with wrong=True %}{% else %}{% include "playbooks/step_row.html" %}{% endif %}{% endfor %}</ol>
+    <template>{% include "playbooks/step_row.html" with step=new_step %}</template>
+    <div class="buttons"><button class="btn" type="button" data-step="them">{% icon "plus" %}Thêm bước</button></div>
+    <span class="hidden-text" role="status"></span>
+  </div>
+  <details class="more"><summary>Lệnh mẫu theo từng hãng</summary>{% for label, commands in examples %}
+    <h3>{{ label }}</h3>{% for command in commands %}<pre class="command">{{ command }}</pre>{% endfor %}{% endfor %}</details>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu, chờ duyệt</button><button class="btn" type="submit" name="kiem-tra" value="1">Kiểm tra lệnh</button><a class="btn btn-link" href="{% if playbook %}{{ playbook.get_absolute_url }}{% else %}{% url 'chay-lenh' %}{% endif %}">Huỷ</a></div>
+</form>
+{% endblock %}

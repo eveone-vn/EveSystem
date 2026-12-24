@@ -83,6 +83,35 @@ class Client:
         """Xoá hẳn mọi bản của mục này."""
         self.call("DELETE", f"{MOUNT}/metadata/{path}", allow=(404,))
 
+    # Phiếu lấy mật khẩu: mã ngắn hạn, mỗi phiếu có một ngăn riêng trong kho chỉ chính nó mở được.
+    # Huỷ phiếu hoặc hết giờ thì ngăn đó mất theo. Chỉ container cong tạo được phiếu.
+
+    def new_ticket(self, seconds, uses=0):
+        """uses: dùng đủ số lần này là kho tự huỷ phiếu. 0 là không giới hạn."""
+        life = {"ttl": f"{seconds}s", "explicit_max_ttl": f"{seconds}s", "num_uses": uses}
+        _, answer = self.call("POST", "auth/token/create/quyen", life)
+        return answer["auth"]["client_token"]
+
+    def ticket_put(self, ticket, path, value):
+        status, _ = self.send("POST", f"cubbyhole/{path}", {"value": value}, ticket)
+        if status >= 400:
+            raise VaultProblem(f"Kho mật khẩu từ chối (mã {status})")
+
+    def ticket_get(self, ticket, path):
+        """None là phiếu đã huỷ, đã hết giờ hoặc không có mục này."""
+        status, answer = self.send("GET", f"cubbyhole/{path}", token=ticket)
+        if status in (403, 404):
+            return None
+        if status >= 400:
+            raise VaultProblem(f"Kho mật khẩu từ chối (mã {status})")
+        return answer["data"]["value"]
+
+    def ticket_drop(self, ticket):
+        status, _ = self.send("POST", "auth/token/revoke-self", {}, ticket)
+        # 403 là phiếu đã hết hiệu lực từ trước.
+        if status >= 400 and status != 403:
+            raise VaultProblem(f"Kho mật khẩu từ chối (mã {status})")
+
 
 @cache
 def vault():

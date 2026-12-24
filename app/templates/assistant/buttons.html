@@ -1,0 +1,1 @@
+{% load eve %}{% if buttons %}<div class="buttons">{% for job, label in buttons %}<form method="post" action="{% url 'hoi-ai-tu' job kind pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "ai" %}{{ label }}</button></form>{% endfor %}</div>{% endif %}

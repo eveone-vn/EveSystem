@@ -1,0 +1,14 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Lịch chạy{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'chay-lenh' %}">Chạy lệnh</a>{% endblock %}
+{% block heading %}Lịch chạy{% endblock %}
+{% block content %}
+<div class="note">{% icon "shield" %}<span>Lịch chỉ chạy kịch bản chỉ đọc, bằng tài khoản Đọc cấu hình. Tài khoản này trên thiết bị cũng phải ở mức chỉ đọc, xem hướng dẫn cài đặt.</span></div>
+<section class="card">{% if rows %}<ul class="rows">{% for row in rows %}<li>
+  <span><a class="row-link" href="{% url 'lich-sua' row.pk %}"><strong>{{ row.playbook }}</strong>, {{ row.when }}</a>
+    <span class="muted block">{% for device in row.devices.all %}{{ device.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+    <span class="muted block">{% if row.is_on %}Lần tới {{ row.next_at|date:"H:i d/m/Y" }}{% else %}Đang tắt{% endif %}{% if row.last %}. <a href="{{ row.last.get_absolute_url }}">Lần gần nhất {{ row.last.asked_at|date:"H:i d/m" }}: {{ row.last.get_state_display|lower }}</a>{% endif %}</span></span>
+  <span class="buttons"><form method="post" action="{% url 'lich-bat' row.pk %}">{% csrf_token %}<input type="hidden" name="bat" value="{% if row.is_on %}0{% else %}1{% endif %}"><button class="btn" type="submit">{% if row.is_on %}Tắt{% else %}Bật{% endif %}</button></form>
+  <form method="post" action="{% url 'lich-xoa' row.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá</button></form></span></li>{% endfor %}</ul>
+{% else %}<p>Chưa có lịch nào. Mở một kịch bản chỉ đọc đã duyệt rồi bấm Đặt lịch.</p><a class="btn" href="{% url 'chay-lenh' %}?loai=doc">Xem kịch bản chỉ đọc</a>{% endif %}</section>
+{% endblock %}

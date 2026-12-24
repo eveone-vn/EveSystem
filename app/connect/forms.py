@@ -17,6 +17,7 @@ from .models import ConnectSettings, DeviceAccount, Session
 Kind, Platform = DeviceAccount.Kind, DeviceAccount.Platform
 Protocol = DeviceAccount.Protocol
 FILE_PATH = re.compile(r"/[A-Za-z0-9._*/-]+")
+MARK = re.compile(r"[0-9a-f]{64}")
 KEEP = "Để trống thì giữ như cũ."
 REASONS = [
     "Cắm dây console tại chỗ",
@@ -43,6 +44,9 @@ def guess_platform(device):
         "ubuntu": Platform.LINUX,
         "linux": Platform.LINUX,
         "debian": Platform.LINUX,
+        "windows": Platform.WINDOWS,
+        "vmware": Platform.ESXI,
+        "esxi": Platform.ESXI,
     }
     return next((platform for name, platform in known.items() if name in vendor), "")
 
@@ -78,6 +82,7 @@ class DeviceAccountForm(forms.ModelForm):
             "port",
             "old_crypto",
             "platform",
+            "mark",
             "files",
             "reads_arp",
         ]
@@ -97,11 +102,14 @@ class DeviceAccountForm(forms.ModelForm):
             "old_crypto": "Cho phép thuật toán mã hoá cũ (SHA-1)",
             "port": "Cổng",
             "platform": "Loại thiết bị",
+            "mark": "Vân tay chứng chỉ (SHA-256)",
             "reads_arp": "Đọc bảng ARP mỗi đêm để so với trang IP, VLAN",
         }
         help_texts = {
-            "port": "Để trống thì dùng cổng mặc định: SSH 22, Remote Desktop 3389.",
+            "port": "Để trống thì dùng cổng mặc định: SSH 22, Remote Desktop 3389, "
+            "WinRM 5986, ESXi 443.",
             "platform": "Chọn loại thì EveSystem đọc cấu hình lúc 02:10 mỗi đêm.",
+            "mark": "Để trống rồi bấm Lưu cấu hình ngay, EveSystem báo vân tay đang thấy để so.",
             "files": "Mỗi dòng một đường dẫn, dùng được dấu *. "
             "Ví dụ: /etc/ssh/sshd_config, /etc/netplan/*.yaml",
             "old_crypto": "Chỉ bật cho switch, router đời cũ không nâng firmware được. "
@@ -113,7 +121,13 @@ class DeviceAccountForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["purpose"].choices = DeviceAccount.Purpose.choices
         self.fields["kind"].choices = Kind.choices
-        self.fields["protocol"].choices = Protocol.choices
+        self.fields["protocol"].choices = [
+            pair for pair in Protocol.choices if pair[0] in DeviceAccount.PORTS
+        ]
+        # Vân tay thường được chép kèm dấu hai chấm, dài hơn 64 ký tự.
+        self.fields["mark"].max_length = None
+        self.fields["mark"].validators = []
+        self.fields["mark"].widget.attrs = {"maxlength": 120, "spellcheck": "false"}
         self.fields["protocol"].required = self.fields["port"].required = False
         if not self.instance._state.adding:
             # Loại nằm trong đường dẫn của kho, đổi thì phải tạo tài khoản khác.
@@ -161,6 +175,12 @@ class DeviceAccountForm(forms.ModelForm):
             ) from None
         return text
 
+    def clean_mark(self):
+        mark = re.sub(r"[:\s]", "", self.cleaned_data["mark"]).lower()
+        if mark and not MARK.fullmatch(mark):
+            raise forms.ValidationError("Vân tay SHA-256 có 64 ký tự, gồm số và chữ từ a tới f")
+        return mark
+
     def clean_files(self):
         lines = self.cleaned_data["files"].split()
         if bad := [line for line in lines if not FILE_PATH.fullmatch(line)]:
@@ -171,6 +191,16 @@ class DeviceAccountForm(forms.ModelForm):
 
     def _clean_protocol(self, data):
         """Remote Desktop chỉ dùng cho tài khoản Quản trị, đăng nhập bằng mật khẩu."""
+        reads = data.get("purpose") == DeviceAccount.Purpose.READ
+        if reads and (port := DeviceAccount.API_PORTS.get(data.get("platform"))):
+            data |= {"protocol": Protocol.API, "has_enable": False, "old_crypto": False}
+            if data.get("kind") == Kind.KEY:
+                self.add_error("kind", "Windows Server, ESXi chỉ đăng nhập bằng mật khẩu")
+            if data.get("port") is None and "port" not in self.errors:
+                data["port"] = port
+            return
+        data["mark"] = ""
+        self.errors.pop("mark", None)
         if data.get("purpose") != DeviceAccount.Purpose.ADMIN or not data.get("protocol"):
             data["protocol"] = Protocol.SSH
         if data["protocol"] == Protocol.RDP:
@@ -184,14 +214,15 @@ class DeviceAccountForm(forms.ModelForm):
         """Ba ô chỉ có nghĩa với tài khoản Đọc cấu hình."""
         platform = data.get("platform", "")
         if data.get("purpose") != DeviceAccount.Purpose.READ:
-            data |= {"platform": "", "files": "", "reads_arp": False}
+            data |= {"platform": "", "mark": "", "files": "", "reads_arp": False}
             self.errors.pop("files", None)
+            self.errors.pop("mark", None)
             return
         if platform != Platform.LINUX:
             data["files"] = ""
         elif not data.get("files") and "files" not in self.errors:
             self.add_error("files", "Ghi ít nhất một file cần lưu")
-        if not platform:
+        if not platform or platform in DeviceAccount.API_PORTS:
             data["reads_arp"] = False
         elif data.get("kind") == Kind.ASK:
             self.add_error("kind", "Muốn tự sao lưu mỗi đêm thì phải lưu mật khẩu hoặc khoá SSH")

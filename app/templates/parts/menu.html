@@ -16,6 +16,7 @@
     <form method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button type="submit">{% icon "logout" %}<span>Đăng xuất</span></button></form>
     <a class="menu-user" href="{{ settings_url }}#tai-khoan">{% avatar request.user %}<span><span class="hidden-text">Tài khoản </span>{{ request.user.username }}</span></a>
     <div class="menu-foot"><button type="button" data-menu-fold>{% icon "panel" %}<span class="hidden-text">{% if look.menu %}Mở rộng menu{% else %}Thu gọn menu{% endif %}</span></button><small>{% version %}</small></div>
+    {% include "parts/owner.html" %}
   </div>
 </nav>
 <nav class="tabbar phone" aria-label="Menu chính">

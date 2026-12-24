@@ -1,0 +1,9 @@
+{% load eve %}<ol class="command-list">{% for step in steps %}
+  <li>
+    <div class="card-head"><h3>{{ forloop.counter }}. {{ step.title }}</h3><span class="chips">{% if step.is_new %}<span class="chip chip-primary">Mới hoặc đã sửa</span>{% endif %}<span class="chip">{{ step.platform_name }}</span>{% include "playbooks/level.html" with level=step.level %}</span></div>
+    {% if step.refused %}<span class="field-error">{% icon "warning" %}{{ step.refused }}</span>{% endif %}
+    <pre class="command" tabindex="0" aria-label="Lệnh của bước {{ forloop.counter }}">{{ step.command }}</pre>
+    <p class="muted">Đạt khi: {{ step.expect_name|lower }}{% if step.value %} <strong>{{ step.value }}</strong>{% endif %}</p>
+    {% if step.undo %}<p>Lệnh hoàn tác</p><pre class="command" tabindex="0" aria-label="Lệnh hoàn tác của bước {{ forloop.counter }}">{{ step.undo }}</pre>{% elif step.no_undo %}<p class="ink-warning">Không hoàn tác được: {{ step.no_undo }}</p>{% endif %}
+  </li>{% endfor %}
+</ol>

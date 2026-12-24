@@ -1,0 +1,42 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Chạy {{ playbook.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ playbook.get_absolute_url }}">{{ playbook.name }}</a>{% endblock %}
+{% block heading %}Chạy: {{ version.content.name }}{% endblock %}
+{% block content %}
+{% if page.ai %}<div class="note">{% icon "ai" %}<span>AI đề xuất kịch bản này, <a href="{{ page.ai.url }}">xem lý do</a>. Kiểm tra lại từng giá trị trước khi duyệt.</span></div>{% endif %}
+{% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+<form method="post" action="#lenh" novalidate>{% csrf_token %}
+<div class="columns columns-wide">
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>Chạy ở đâu, giá trị nào</h2>{% include "playbooks/level.html" with level=version.level %}</div>
+    {% if version.content.summary %}<p>{{ version.content.summary }}</p>{% endif %}
+    {% include "runs/devices.html" %}
+    {% for field in form.input_fields %}{% include "parts/field.html" %}{% endfor %}
+    <div class="buttons"><button class="btn{% if not page.shown %} btn-primary{% endif %}" type="submit" name="xem" value="1">{% icon "eye" %}{% if page.shown %}Xem lại lệnh sau khi sửa{% else %}Xem lệnh sẽ chạy{% endif %}</button></div>
+  </section>
+  {% if page.shown %}<section class="card" id="lenh">
+    <div class="card-head"><h2>Lệnh sẽ chạy trên {{ page.shown|length }} thiết bị</h2>{% if total %}<span class="chip chip-warning">{{ total }} thay đổi</span>{% endif %}</div>
+    <p>Đây là toàn bộ lệnh, đúng từng chữ, không có lệnh nào khác được gửi thêm.{% if page.is_change and page.shown|length > 1 %} Chạy lần lượt từ trên xuống, thiết bị trước đạt rồi mới tới thiết bị sau.{% endif %}</p>
+    {% for row in page.shown %}<h3>{{ row.choice.device.name }}, {{ row.choice.device.site.name }}</h3>{% include "runs/lines.html" with lines=row.lines with_undo=True %}{% endfor %}
+  </section>{% endif %}
+</div>
+<div class="stack">
+  {% if page.shown %}
+  <input type="hidden" name="ma-bam" value="{{ digest }}">
+  <section class="card"><h2>Đã kiểm tra</h2><ul class="tick-list">{% for text in page.checks %}<li>{% icon "check" %}<span>{{ text }}</span></li>{% endfor %}</ul></section>
+  {% if page.change %}<section class="card"><h2>Phiếu thay đổi</h2>{% for field in page.change %}{% include "parts/field.html" %}{% endfor %}</section>{% endif %}
+  <section class="card">
+    <h2>{% if page.grant %}Duyệt chạy{% else %}Cấp quyền để chạy{% endif %}</h2>
+    {% if page.grant %}<p>Quyền đang mở tới {{ page.grant.expires_at|date:"H:i d/m" }} đủ cho lần chạy này, không phải nhập mã lại.</p>
+    {% else %}<p>EveSystem đăng nhập thay anh. AI không thấy mật khẩu. Quyền chỉ dùng được với {% if page.shown|length > 1 %}{{ page.shown|length }} thiết bị này{% else %}thiết bị này{% endif %}, mức {% if page.is_change %}có thay đổi{% else %}chỉ đọc{% endif %}.</p>
+    {% include "runs/minutes.html" with form=page.minutes %}
+    {% include "runs/proof_fields.html" with form=page.proof %}{% endif %}
+    {% if page.password %}{% include "parts/field.html" with field=page.password.ad_password %}{% endif %}
+    <div class="buttons"><button class="btn btn-primary btn-big" type="submit" name="chay" value="1">{% icon "run" %}Duyệt, chạy trên {{ page.shown|length }} thiết bị</button><a class="btn" href="{{ playbook.get_absolute_url }}">Huỷ</a></div>
+  </section>
+  {% else %}<section class="card"><h2>Các bước tiếp theo</h2><ol class="plain-steps"><li>Chọn thiết bị, nhập giá trị, bấm Xem lệnh sẽ chạy.</li><li>Đọc đúng những lệnh sẽ gửi tới từng thiết bị.</li><li>{% if page.is_change %}Ghi phiếu thay đổi, nhập mã MFA rồi duyệt.{% else %}Nhập mã MFA nếu chưa có quyền rồi duyệt.{% endif %}</li></ol></section>{% endif %}
+</div>
+</div>
+</form>
+{% endblock %}

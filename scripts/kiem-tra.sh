@@ -24,6 +24,14 @@ viet_code() {
   docker run --rm "$IMAGE" sh -c '/cong-cu/bin/ruff check --no-cache . && /cong-cu/bin/ruff format --no-cache --check .'
 }
 
+# Bộ quét là phần riêng, giấy phép riêng: hai bên không được import code của nhau.
+bo_quet() {
+  docker run --rm -v "$PWD/bo-quet:/bo-quet:ro" -v "$PWD/app:/ung-dung:ro" -w /bo-quet -e PYTHONDONTWRITEBYTECODE=1 "$IMAGE" sh -c '
+    /cong-cu/bin/ruff check --no-cache . && /cong-cu/bin/ruff format --no-cache --check . \
+      && ! grep -rnE "^ *(from|import) +scanner" --include="*.py" /ung-dung \
+      && python -m unittest discover -t . -s scanner'
+}
+
 kiem_thu() {
   for _ in $(seq 60); do docker exec "$NET-db" pg_isready -q -h 127.0.0.1 && break; sleep 0.5; done
   docker run --rm --network "$NET" --tmpfs /srv/static:mode=1777 -v "$PWD/docker:/docker:ro" \
@@ -46,11 +54,11 @@ lo_mat_khau() {
 }
 
 declare -A pids
-for step in viet_code kiem_thu lo_hong lo_mat_khau; do
+for step in viet_code bo_quet kiem_thu lo_hong lo_mat_khau; do
   "$step" > "$LOGS/$step" 2>&1 & pids[$step]=$!
 done
 failed=0
-for step in viet_code kiem_thu lo_hong lo_mat_khau; do
+for step in viet_code bo_quet kiem_thu lo_hong lo_mat_khau; do
   if wait "${pids[$step]}"; then echo "ĐẠT       $step"; tail -n 3 "$LOGS/$step" | sed 's/^/          /'
   else echo "KHÔNG ĐẠT $step"; cat "$LOGS/$step"; failed=1; fi
 done

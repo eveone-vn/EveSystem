@@ -13,8 +13,9 @@ from accounts.tests.helpers import PASSWORD as LOGIN
 from accounts.tests.helpers import code_for
 from alerts.models import Message
 from audit.models import AuditEvent
+from brain.models import Entry
 from configs import compare, devices, files, runner
-from configs.models import ConfigCopy, ConfigRun
+from configs.models import ConfigCopy, ConfigRun, ConfigText
 from connect.models import DeviceAccount, HostKey
 from connect.tests.device import PASSWORD, USER, FakeDevice
 from connect.tests.test_accounts import READ, ConnectTestCase
@@ -74,6 +75,49 @@ class ConfigTestCase(ConnectTestCase):
         runner.work(self.pool)
         run.refresh_from_db()
         return run
+
+
+class SharedTextTests(ConfigTestCase):
+    """Bản đưa vào Second Brain: tìm được, không còn bí mật nào."""
+
+    def kept(self):
+        rows = [*ConfigText.objects.all(), *Entry.objects.filter(kind="config")]
+        return "\n".join(row.text if isinstance(row, ConfigText) else row.body for row in rows)
+
+    def test_found_without_the_secret(self):
+        self.add_reader()
+        self.read()
+        self.assertIn("dst-port=22 src-address=10.10.0.0/24", self.kept())
+        self.assertNotIn("Khoa-VPN-88", self.kept())
+        page = self.client.get(f"/second-brain/cau-hinh/{self.fw.pk}")
+        self.assertContains(page, "src-address=10.10.0.0/24")
+        self.assertNotContains(page, "Khoa-VPN-88")
+        self.assertContains(page, f"/cong/cau-hinh/{self.fw.pk}")
+        self.router.answers[EXPORT] = mikrotik(source="10.99.0.0/24")
+        self.read()
+        self.assertNotIn("10.10.0.0/24", self.kept())
+        self.assertIn("10.99.0.0/24", self.kept())
+
+    def test_old_copies_are_shared_on_the_next_read(self):
+        self.add_reader()
+        self.read()
+        ConfigText.objects.all().delete()
+        self.assertEqual(self.kept(), "")
+        self.assertEqual(self.read().result, "giong")
+        self.assertIn("10.10.0.0/24", self.kept())
+
+    def test_long_text_is_cut_at_a_line(self):
+        with mock.patch.object(ConfigText, "MOST", 80):
+            runner.keep(self.fw, mikrotik().encode(), platform=Platform.MIKROTIK)
+        kept = ConfigText.objects.get()
+        self.assertTrue(kept.is_cut)
+        self.assertTrue(kept.text.endswith('comment="mang noi bo"'), kept.text)
+        self.assertIn("chỉ tìm được trong phần đầu", self.kept())
+
+    def test_binary_file_has_no_text(self):
+        runner.keep(self.fw, mikrotik().encode(), platform=Platform.MIKROTIK)
+        runner.keep(self.fw, b"\0\1", is_text=False)
+        self.assertEqual(self.kept(), "")
 
 
 class ReadTests(ConfigTestCase):
@@ -160,7 +204,8 @@ class ReadTests(ConfigTestCase):
         self.add_reader(Platform.LINUX, files="/etc/hosts\n/etc/net/*.conf")
         text = files.read(self.read().copy).decode()
         self.assertIn("### /etc/net/b.conf\nb = 2", text)
-        self.assertEqual(len(self.router.commands), 5)
+        # Ngoài 5 lệnh trên còn: tìm file cài đặt SSH, đoạn xem trạng thái bảo mật.
+        self.assertEqual(len(self.router.commands), 7)
 
     def test_file_paths_cannot_carry_a_command(self):
         for bad in ("/etc/a;reboot", "/etc/$(id)", "etc/hosts", "/etc/a'b", "/etc/`id`"):

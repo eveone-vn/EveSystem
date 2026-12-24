@@ -39,7 +39,9 @@ def _to_confirm(net):
     return [
         Finding(
             "Đường nối cần xác nhận lại",
-            f"{link}. Một trong hai thiết bị vừa đổi địa điểm hoặc vừa dùng trở lại.",
+            f"{link}. Nhận từ gợi ý của AI, nối dây thật xong thì bấm Vẫn đúng."
+            if link.source == link.Source.AI
+            else f"{link}. Một trong hai thiết bị vừa đổi địa điểm hoặc vừa dùng trở lại.",
             reverse("duong-noi-sua", args=[link.pk]),
             "Xem đường nối",
         )
@@ -76,7 +78,8 @@ def _near(net):
     here = {device.pk for device in net.devices}
     near = {pk: set() for pk in here}
     for link in net.links:
-        if link.a_id in here and link.b_id in here:
+        # Dây mới có trong gợi ý thì chưa cứu được mạng khi thiết bị hỏng.
+        if link.source != link.Source.AI and link.a_id in here and link.b_id in here:
             near[link.a_id].add(link.b_id)
             near[link.b_id].add(link.a_id)
     return near

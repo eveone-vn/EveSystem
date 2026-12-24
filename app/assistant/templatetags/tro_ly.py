@@ -1,0 +1,51 @@
+import re
+
+from django import template
+from django.template.defaultfilters import floatformat
+from django.utils.html import format_html_join
+from django.utils.safestring import mark_safe
+
+from assistant.models import AiSettings, Job
+from masking.mask import LABEL
+
+register = template.Library()
+PIECES = re.compile(rf"({LABEL.pattern.replace('(', '(?:')}|\(đã che\))")
+
+
+@register.inclusion_tag("assistant/buttons.html", takes_context=True)
+def ask_ai(context, kind, pk, *jobs):
+    """Nút hỏi AI đặt ở trang khác. Tắt AI thì không hiện gì."""
+    labels = {Job.EXPLAIN: "Nhờ AI giải thích", Job.FINDING: "Nhờ AI giải thích"}
+    labels |= {Job.SUGGEST: "Gợi ý kịch bản", Job.LAYOUT: "AI gợi ý bố trí"}
+    is_on = AiSettings.load().is_on
+    return {
+        "buttons": [(job, labels[job]) for job in jobs] if is_on else [],
+        "kind": kind,
+        "pk": pk,
+        "csrf_token": context.get("csrf_token"),
+    }
+
+
+@register.simple_tag
+def ai_is_on():
+    return AiSettings.load().is_on
+
+
+@register.filter
+def marked(text):
+    """Tô các chỗ đã che. Phần còn lại được mã hoá như chữ thường."""
+    pieces = PIECES.split(text)
+    return format_html_join(
+        "",
+        "{}{}{}",
+        (
+            (mark_safe("<mark>"), piece, mark_safe("</mark>")) if at % 2 else ("", piece, "")
+            for at, piece in enumerate(pieces)
+        ),
+    )
+
+
+@register.filter
+def usd(value):
+    """0,0231 đô la mà làm tròn hai số lẻ thì mất nghĩa."""
+    return floatformat(value, 2 if value >= 1 or not value else 4)

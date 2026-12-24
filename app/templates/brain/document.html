@@ -1,0 +1,33 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ document.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'second-brain' %}">Second Brain</a>{% endblock %}
+{% block heading %}{{ document.name }}{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'sb-file' document.pk %}">{% icon "download" %}Tải file gốc</a>{% endblock %}
+{% block content %}
+{% if document.hidden %}<div class="note note-warning">{% icon "warning" %}<span>Đã ẩn {{ document.hidden }} chỗ giống mật khẩu trong phần chữ. File gốc vẫn còn những chỗ đó, nên xoá tài liệu này rồi tải bản không có mật khẩu.</span></div>{% endif %}
+{% if document.is_cut %}<div class="note">{% icon "warning" %}<span>Tài liệu quá dài, chỉ tìm được trong phần đầu.</span></div>{% endif %}
+<div class="columns columns-wide">
+<section class="card">
+  <h2>Phần chữ đọc được</h2>
+  {% if document.parts %}{% for part in parts %}<h3 id="phan-{{ forloop.counter }}">{{ part.label }}</h3><p class="document-text">{{ part.text }}</p>{% endfor %}
+  {% if parts.has_other_pages %}{% include "parts/pager.html" with page=parts unit="phần" %}{% endif %}
+  {% else %}<p>Không đọc được chữ nào, thường do PDF là ảnh quét. Vẫn tìm được theo tên file, ghi chú.</p>{% endif %}
+</section>
+<div class="stack">
+  <section class="card">
+    <h2>Thông tin</h2>
+    <dl class="facts">
+      <div><dt>Dung lượng</dt><dd>{{ document.size|filesizeformat }}</dd></div>
+      <div><dt>Tải lên</dt><dd>{{ document.added_at|date:"d/m/Y H:i" }}, {{ document.author.get_username }}</dd></div>
+      {% if document.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ document.note|linebreaksbr }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  {% if linking %}<section class="card"><h2>Trang liên quan</h2><ul class="link-list">{% for item in linking %}<li>{% icon "brain" %}<a class="row-link" href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>{% endfor %}</ul></section>{% endif %}
+  <section class="card">
+    <h2>Cài đặt tài liệu</h2>
+    {% include "brain/ai.html" with pk=document.pk %}
+    <form method="post" action="{% url 'sb-xoa' 'document' document.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá tài liệu</button><p class="muted">Lấy lại được trong 30 ngày.</p></form>
+  </section>
+</div>
+</div>
+{% endblock %}

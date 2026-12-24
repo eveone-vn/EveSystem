@@ -15,6 +15,7 @@
   const FONT = '"Be Vietnam Pro", system-ui, "Segoe UI", Roboto, sans-serif';
   const SHARP = 2;
   const READABLE = 0.55;
+  const SAME_ROW = 40;
   // Ảnh quá lớn thì trình duyệt không vẽ được, máy chủ cũng không nhận.
   const MAX_PIXELS = 20_000_000;
   const TONES = { ok: "ok", warning: "warn", danger: "danger", primary: "primary", neutral: "neutral" };
@@ -161,6 +162,22 @@
       },
       { selector: "edge[?dash]", style: { "line-style": "dashed" } },
       {
+        // Hai ô cùng hàng, hoặc dây mới là gợi ý: đi vòng cung để không nằm dưới ô, không đè dây có sẵn.
+        selector: "edge[?arc]",
+        style: {
+          "curve-style": "unbundled-bezier",
+          "control-point-distances": (edge) => {
+            const [from, to] = [edge.source().position(), edge.target().position()];
+            return Math.abs(from.y - to.y) < SAME_ROW ? 150 : 420;
+          },
+          "control-point-weights": 0.5,
+          "source-endpoint": "outside-to-node",
+          "target-endpoint": "outside-to-node",
+          "target-label": "",
+          label: "data(label)",
+        },
+      },
+      {
         selector: "edge[?arrow]",
         style: { "target-arrow-shape": "triangle", "target-arrow-color": line("control"), "arrow-scale": 1.4 },
       },
@@ -171,7 +188,8 @@
   function wire({ a, b, ...edge }, height) {
     const flip = isTree && height[a] > height[b];
     const label = flip ? edge.label.split(" – ").reverse().join(" – ") : edge.label;
-    return { data: { ...edge, label, source: flip ? b : a, target: flip ? a : b } };
+    const arc = isTree && (edge.suggested || Math.abs(height[a] - height[b]) < SAME_ROW);
+    return { data: { ...edge, label, arc, source: flip ? b : a, target: flip ? a : b } };
   }
 
   async function build(container, colors, positions) {

@@ -50,6 +50,8 @@ class Link(models.Model):
     class Source(models.TextChoices):
         MANUAL = "manual", "Khai tay"
         LLDP = "lldp", "LLDP"
+        # Mới có trên sơ đồ, chưa nối dây thật. Xác nhận hoặc sửa tay thì thành Khai tay.
+        AI = "ai", "AI gợi ý"
 
     a = models.ForeignKey(
         Device, verbose_name="thiết bị", on_delete=models.PROTECT, related_name="links_a"
@@ -79,6 +81,12 @@ class Link(models.Model):
 
     def __str__(self):
         return f"{self.end(self.a, self.a_port)} với {self.end(self.b, self.b_port)}"
+
+    def confirm(self):
+        """Người dùng nói đường nối này đúng với thực tế."""
+        self.needs_check, self.confirmed_at = False, timezone.now()
+        if self.source == self.Source.AI:
+            self.source, self.note = self.Source.MANUAL, ""
 
     @staticmethod
     def end(device, port):

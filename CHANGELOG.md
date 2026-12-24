@@ -2,6 +2,30 @@
 
 Mục đầu tiên là phiên bản mới nhất. Khi nhánh `main` có mục mới, GitHub tự gắn tag, tạo release bằng nội dung của mục đó.
 
+## v0.1.3 - 24/12/2026
+
+Chạy lệnh theo kịch bản, trợ lý AI, kiểm tra bảo mật, Second Brain.
+
+### Chức năng
+
+- Thư viện kịch bản lệnh: soạn, duyệt bằng MFA hoặc Face ID, mười kịch bản có sẵn, chặn lệnh nguy hiểm
+- Chạy lệnh trên thiết bị: cấp quyền có thời hạn, xem đúng lệnh rồi mới duyệt, sao lưu trước, đọc lại sau, hoàn tác, dừng khẩn cấp, chạy theo lịch với kịch bản chỉ đọc, lịch sử không sửa được
+- Trợ lý AI: ChatGPT, API key của OpenAI, Claude, DeepSeek, Ollama trong mạng nội bộ. Xem bản đã che trước khi gửi, có trần tiền, nút tắt
+- Trò chuyện: hỏi trên dữ liệu của EveSystem, nhờ làm việc nhỏ có Hoàn tác, tự chạy lệnh chỉ xem khi phiên cấp quyền đang mở
+- Second Brain: tự gom thiết bị, sơ đồ, IP, VLAN, cấu hình, công việc, tài liệu tải lên, xuất Markdown
+- Kiểm tra bảo mật mạng nội bộ: phạm vi có văn bản đồng ý, quét thường bằng nmap, quét sâu bằng Greenbone, 108 quy tắc cấu hình, bản vá, Active Directory
+- Nhật ký tập trung nhận syslog, tìm trong 1 triệu dòng dưới 1 giây
+
+### Kiểm thử
+
+- QA, Security (OWASP Top 10): 1 lỗi Medium, 1 lỗi Low, đã sửa hết, không có lỗi Critical, High
+- Đã thử trên hệ thống giả lập, MikroTik ảo, Linux ảo. Chưa kiểm chứng với FortiGate, Cisco, Aruba, Ruijie, Windows Server, ESXi, hãng AI thật
+
+### Cập nhật từ v0.1.2
+
+- Chạy `scripts/khoa-kho.sh tao` trước khi dựng, xem mục "Từ v0.1.2 lên v0.1.3" trong docs/cai-dat-van-hanh.md
+- Cổng 514 mở thêm để nhận nhật ký thiết bị, kiểm tra trước trên VM không có chương trình khác đang giữ
+
 ## v0.1.2 - 24/12/2026
 
 Sơ đồ, kết nối nhanh, kho mật khẩu.
@@ -20,7 +44,7 @@ Sơ đồ, kết nối nhanh, kho mật khẩu.
 ### Kiểm thử
 
 - QA, Security (OWASP Top 10): 4 lỗi mức Low, đã sửa hết, không có lỗi Critical, High, Medium
-- Còn SEC-10, QA-27 (Low) của v0.1.1, kế hoạch nằm trong STATUS.md
+- Còn SEC-10, QA-27 (Low) của v0.1.1
 - Đã thử trên hệ thống giả lập. Chưa kiểm chứng với Windows Server, FortiGate, Cisco, Aruba, Ruijie, UniFi, điện thoại thật
 
 ### Cập nhật từ v0.1.1
@@ -44,7 +68,7 @@ Giám sát, cảnh báo.
 ### Kiểm thử
 
 - QA, Security (OWASP Top 10): đã xử lý 9/12 mục, không còn lỗi Critical, High, Medium
-- Còn SEC-10, QA-27, QA-28 (Low), kế hoạch nằm trong STATUS.md
+- Còn SEC-10, QA-27, QA-28 (Low)
 - Đã thử trên hệ thống giả lập. Chưa kiểm chứng với thiết bị thật, Zalo, Gmail, Healthchecks.io, webhook của Synology
 
 ### Cập nhật từ v0.1.0

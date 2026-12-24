@@ -1,0 +1,44 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Kết nối Greenbone{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'quet' %}">Quét lỗ hổng</a>{% endblock %}
+{% block heading %}Kết nối Greenbone{% endblock %}
+{% block content %}
+<div class="columns">
+<div class="stack">
+  {% if row %}<section class="card">{% include "scans/greenbone_state.html" with is_waiting=row.asked_at %}</section>{% endif %}
+  <form class="card" method="post" novalidate autocomplete="off">{% csrf_token %}
+    <h2>{% if row %}Sửa khai báo{% else %}Khai báo{% endif %}</h2>
+    {% for error in code.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+    <div class="grid">
+      {% include "parts/field.html" with field=form.host mark_required=True %}
+      {% include "parts/field.html" with field=form.port mark_required=True %}
+    </div>
+    {% include "parts/field.html" with field=form.mark mark_required=True %}
+    <div class="grid">
+      {% include "parts/field.html" with field=form.username mark_required=True %}
+      {% if row %}{% include "parts/field.html" with field=form.password %}{% else %}{% include "parts/field.html" with field=form.password mark_required=True %}{% endif %}
+    </div>
+    {{ code.passkey }}{% include "parts/field.html" with field=code.code mark_required=True %}
+    {% include "parts/passkey.html" with form=code %}
+    <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu, thử kết nối</button><a class="btn" href="{% url 'quet' %}">Huỷ</a></div>
+  </form>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>Quét sâu làm gì</h2>
+    <p>Greenbone chạy trên một VM riêng, có sẵn hàng chục nghìn phép kiểm tra lỗ hổng. EveSystem giao cho nó những máy vừa trả lời quét thường, rồi lấy kết quả về mục Bảo mật.</p>
+    <p>Mỗi lượt EveSystem tự dựng bộ kiểm tra, chỉ gồm phép thu thập thông tin. Không thử tấn công, không dò mật khẩu, không thử tài khoản mặc định. Xong thì xoá hết trên Greenbone.</p>
+  </section>
+  <section class="card">
+    <h2>Chuẩn bị VM</h2>
+    <ol class="steps"><li>Tạo VM Ubuntu Server 24.04 có 4 CPU, 8 GB RAM, 60 GB ổ đĩa, IP tĩnh.</li><li>Chạy bộ cài trong thư mục docker/greenbone của mã nguồn.</li><li>Chép IP, vân tay, tài khoản, mật khẩu mà bộ cài in ra vào đây.</li></ol>
+    <p class="muted">Từng bước nằm trong tài liệu Cài đặt, vận hành, mục Dựng VM Greenbone.</p>
+  </section>
+  {% if row %}<section class="card">
+    <h2>Bỏ kết nối</h2>
+    <p>Xoá khai báo, mật khẩu. Các dải đang đặt quét sâu chuyển về quét thường.</p>
+    <form method="post" action="{% url 'greenbone-bo' %}">{% csrf_token %}<button class="btn" type="submit">Bỏ kết nối</button></form>
+  </section>{% endif %}
+</div>
+</div>
+{% endblock %}

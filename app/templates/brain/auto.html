@@ -1,0 +1,26 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ title }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'second-brain' %}">Second Brain</a>{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block actions %}<a class="btn" href="{{ source_url }}">{{ source_name }}</a>{% endblock %}
+{% block content %}
+{% if is_config %}<div class="note">{% icon "shield" %}<span>Mật khẩu, khoá đã được ẩn. Dòng nào chỉ nghi ngờ thì ẩn cả dòng. Bản gốc nằm trong file mã hoá, xem ở Các bản cấu hình.</span></div>{% endif %}
+<div class="columns columns-wide">
+<section class="card">
+  <div class="card-head"><h2>Nội dung</h2><span class="chip chip-ok">Tự sinh, không sửa ở đây</span></div>
+  {% for part in parts %}{% if part.label %}<h3>{{ part.label }}</h3>{% endif %}<p class="document-text{% if is_config %} mono{% endif %}">{{ part.body }}</p>{% endfor %}
+  {% if parts.has_other_pages %}{% include "parts/pager.html" with page=parts unit="phần" %}{% endif %}
+</section>
+<div class="stack">
+  {% if about.device or about.site or linking %}<section class="card"><h2>Trang liên quan</h2><ul class="link-list">
+    {% if about.device %}<li>{% icon "device" %}<a class="row-link" href="{% url 'sb-thiet-bi' about.device.pk %}">{{ about.device.name }}</a></li>{% endif %}
+    {% if about.site %}<li>{% icon "place" %}<a class="row-link" href="{% url 'sb-dia-diem' about.site.pk %}">{{ about.site.name }}</a></li>{% endif %}
+    {% for item in linking %}<li>{% icon "brain" %}<a class="row-link" href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>{% endfor %}
+  </ul></section>{% endif %}
+  <section class="card">
+    <h2>Trợ lý AI</h2>
+    {% if closed_by %}<p>Trang {{ closed_by }} cùng tên đang đánh dấu Không gửi cho AI nên trang này cũng không được gửi.</p>{% else %}{% include "brain/ai.html" %}{% endif %}
+  </section>
+</div>
+</div>
+{% endblock %}

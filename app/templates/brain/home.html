@@ -1,0 +1,51 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Second Brain{% endblock %}
+{% block heading %}Second Brain{% endblock %}
+{% block actions %}
+<div class="buttons">
+  <a class="btn" href="{% url 'sb-xuat' %}">{% icon "download" %}Xuất Markdown</a>
+  <a class="btn" href="{% url 'sb-tai-len' %}">{% icon "upload" %}Tải tài liệu lên</a>
+  <a class="btn" href="{% url 'sb-trang-them' %}">{% icon "plus" %}Viết trang mới</a>
+</div>
+{% endblock %}
+{% block content %}
+<div class="columns columns-wide">
+<div class="stack">
+  <form class="card" method="get" role="search">
+    {% if group %}<input type="hidden" name="loai" value="{{ group }}">{% endif %}
+    <div class="big-find">
+      <div class="field"><label for="tim-sb">Tìm trong Second Brain</label><input id="tim-sb" name="tim" type="search" maxlength="100" value="{{ text }}" aria-describedby="tim-sb-goi-y"></div>
+      <button class="btn btn-primary" type="submit">{% icon "search" %}Tìm</button>
+    </div>
+    <span class="muted" id="tim-sb-goi-y">Gõ không dấu cũng ra. Tìm trong tiêu đề, nội dung, tài liệu.</span>
+  </form>
+  <section class="card">
+    <h2>{% if text %}{{ page.paginator.count }}{% if found_most %} trang đầu{% endif %} kết quả cho “{{ text }}”{% elif group %}{{ page.paginator.count }} trang{% else %}Mới nhất{% endif %}</h2>
+    {% if page.object_list %}<ul class="results">{% for entry in page %}
+      <li>
+        <div class="result-head"><a class="row-link" href="{{ entry.url }}"><strong>{{ entry.title }}</strong></a><span class="chip{% if entry.kind == 'page' %} chip-primary{% endif %}">{{ entry.get_kind_display }}</span></div>
+        <p>{% for part, hit in entry.snippet %}{% if hit %}<mark>{{ part }}</mark>{% else %}{{ part }}{% endif %}{% endfor %}</p>
+        <span class="muted">{% if entry.is_pinned %}Đã ghim. {% endif %}{% if entry.label %}{{ entry.label }}. {% endif %}{% if entry.at %}{{ entry.at|date:"d/m/Y" }}{% else %}Lấy từ danh mục{% endif %}</span>
+      </li>{% endfor %}
+    </ul>
+    {% if page.has_other_pages %}{% include "parts/pager.html" with unit="trang" %}{% endif %}
+    {% elif text %}<p>Không có trang nào khớp. Thử ít từ hơn{% if group %}, hoặc tìm trong <a href="?tim={{ text|urlencode }}">tất cả các loại</a>{% endif %}.</p>
+    {% else %}<p>Chưa có trang nào ở mục này.</p>{% endif %}
+  </section>
+</div>
+<div class="stack">
+  <nav class="card" aria-label="Loại trang">
+    <h2>Loại trang</h2>
+    <ul class="side-list">
+      <li><a href="?{% if text %}tim={{ text|urlencode }}{% endif %}"{% if not group %} aria-current="true"{% endif %}><span>Tất cả</span><span>{{ total }}</span></a></li>
+      {% for slug, name, count in groups %}<li><a href="?loai={{ slug }}{% if text %}&amp;tim={{ text|urlencode }}{% endif %}"{% if slug == group %} aria-current="true"{% endif %}><span>{{ name }}</span><span>{{ count }}</span></a></li>{% endfor %}
+    </ul>
+  </nav>
+  <section class="card">
+    <h2>Đã ghim</h2>
+    {% if pinned %}<ul class="link-list">{% for item in pinned %}<li>{% icon "pin" %}<a class="row-link" href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>{% endfor %}</ul>{% else %}<p>Chưa ghim trang nào.</p>{% endif %}
+  </section>
+  <a class="btn btn-link" href="{% url 'sb-da-xoa' %}">Trang, tài liệu đã xoá</a>
+</div>
+</div>
+{% endblock %}

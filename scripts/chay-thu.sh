@@ -88,8 +88,28 @@ for scheme in http https; do
   if page -o /dev/null -H "Host: la.example" "$scheme://eve.internal/"; then fail "trả lời cho tên máy lạ qua $scheme"; fi
 done
 ok "gọi bằng tên máy lạ thì bị ngắt"
-[[ "$(docker ps --filter label=com.docker.compose.project=evesystem-thu --format '{{.Names}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1)" == evesystem-thu-caddy-1 ]] || fail "có container khác mở cổng"
-ok "chỉ caddy mở cổng"
+[[ "$(docker ps --filter label=com.docker.compose.project=evesystem-thu --format '{{.Names}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1 | sort | xargs)" == "evesystem-thu-caddy-1 evesystem-thu-nhat-ky-1" ]] || fail "có container khác mở cổng"
+ok "chỉ caddy, nhat-ky mở cổng"
+
+echo "<187>Dec 24 10:00:00 SW-THU link: UDP-thu ether5 down" > "/dev/udp/$IP/514"
+printf '<187>Dec 24 10:00:00 SW-THU link: TCP-thu ether6 down\n' > "/dev/tcp/$IP/514"
+logs() { dc exec -T web python -c "import sys, urllib.request as u; print(u.urlopen('http://nhat-ky:9428/' + sys.argv[1], sys.argv[2].encode(), 5).read().decode())" "$@" 2> /dev/null; }
+found=""
+for _ in {1..20}; do
+  found="$(logs select/logsql/query 'query=_time:5m "SW-THU" or hostname:"SW-THU"' || true)"
+  [[ "$found" == *UDP-thu* && "$found" == *TCP-thu* ]] && break
+  sleep 1
+done
+[[ "$found" == *UDP-thu* && "$found" == *TCP-thu* ]] || fail "nhật ký thiết bị: $found"
+[[ "$found" == *'"remote_ip"'* ]] || fail "nhật ký không có địa chỉ gửi"
+if logs insert/jsonline '{"_msg":"gia"}'; then fail "ghi được nhật ký qua HTTP"; fi
+if logs delete/run_task 'filter=*'; then fail "xoá được nhật ký qua HTTP"; fi
+if curl -s --noproxy '*' --max-time 3 "http://$IP:9428/health" > /dev/null; then fail "cổng tra cứu nhật ký mở ra ngoài"; fi
+if dc exec -T cong python -c "import socket; socket.create_connection(('nhat-ky', 9428), 3)" 2> /dev/null; then fail "cong hỏi được kho nhật ký"; fi
+web_ip="$(docker inspect "$(dc ps -q web)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_tra-nhat-ky\").IPAddress}}")"
+[[ -n "$web_ip" ]] || fail "không đọc được địa chỉ của web"
+if dc exec -T nhat-ky wget -T 3 -qO /dev/null "http://$web_ip:8000/"; then fail "kho nhật ký tự mở được kết nối ra"; fi
+ok "nhật ký thiết bị: nhận UDP, TCP, chỉ web tra cứu được, không ghi, xoá qua HTTP được, kho không tự gọi ra"
 
 sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM core_jobrun" > /dev/null
 if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "eve_app tạo được bảng"; fi
@@ -97,9 +117,14 @@ for change in "UPDATE audit_auditevent SET summary = ''" "DELETE FROM audit_audi
   if sql eve_app "$DB_APP_PASSWORD" "$change" 2> /dev/null; then fail "eve_app sửa được nhật ký kiểm toán"; fi
   if sql eve_owner "$DB_OWNER_PASSWORD" "$change" 2> /dev/null; then fail "trigger không chặn sửa nhật ký kiểm toán"; fi
 done
-[[ "$(sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM audit_auditevent WHERE action = 'create'")" == 1 ]] || fail "nhật ký kiểm toán thiếu dòng tạo tài khoản"
+[[ "$(sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM audit_auditevent WHERE action = 'create' AND object_type = 'người dùng'")" == 1 ]] || fail "nhật ký kiểm toán thiếu dòng tạo tài khoản"
 if sql eve_backup "$DB_BACKUP_PASSWORD" "DELETE FROM core_jobrun" 2> /dev/null; then fail "eve_backup xoá được dữ liệu"; fi
 if sql eve_backup "$DB_BACKUP_PASSWORD" "SELECT 1 FROM pg_authid" 2> /dev/null; then fail "eve_backup đọc được mật khẩu băm của cơ sở dữ liệu"; fi
+sql eve_run "$DB_RUN_PASSWORD" "SELECT count(*) FROM runs_run" > /dev/null || fail "eve_run không đăng nhập được"
+if sql eve_run "$DB_RUN_PASSWORD" "SELECT 1 FROM otp_static_statictoken" 2> /dev/null; then fail "eve_run đọc được mã dự phòng MFA"; fi
+if sql eve_run "$DB_RUN_PASSWORD" "UPDATE playbooks_playbook SET name = ''" 2> /dev/null; then fail "eve_run sửa được kịch bản"; fi
+if sql eve_app "$DB_APP_PASSWORD" "UPDATE directory_controller SET mark = ''" 2> /dev/null; then fail "eve_app sửa được cách vào Domain Controller"; fi
+if sql eve_app "$DB_APP_PASSWORD" "UPDATE runs_run SET state = 'done'" 2> /dev/null; then fail "eve_app sửa được kết quả chạy lệnh"; fi
 ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán không sửa được"
 
 # Thiết bị SNMP, agent Windows, agent Linux giả lập. Khai báo sớm để có số liệu lúc đối chiếu ở cuối.
@@ -125,6 +150,24 @@ chmod -R a+rX "$WORK/agent" && touch "$WORK/agent/"{windows,linux}/san-sang
 if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy khi chưa có kho"; fi
 dc exec -T backup eve-backup khoi-tao > /dev/null
 shell() { dc exec -T web python manage.py shell -v 0 -c "$1"; }
+# Quét lỗ hổng: hai máy yếu giống nhau, một máy nằm trong danh sách loại trừ. Người nghe ghi mọi địa chỉ mà bo-quet gửi tới.
+on_scan_net() { docker inspect "$1" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-quet\").IPAddress}}"; }
+for name in yeu loai-tru; do
+  docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-$name" --network "${PROJECT}_ra-quet" --user 0 \
+    -v "$PWD/scripts/gia-lap:/gia-lap:ro" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" python /gia-lap/may-yeu.py > /dev/null
+done
+docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-nghe" --network "container:$(dc ps -q bo-quet)" --user 0 --cap-add NET_RAW \
+  -v "$PWD/scripts/gia-lap:/gia-lap:ro" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" python /gia-lap/nghe-goi-tin.py > /dev/null
+weak_ip="$(on_scan_net "$PROJECT-gia-yeu")" spared_ip="$(on_scan_net "$PROJECT-gia-loai-tru")"
+for _ in $(seq 10); do docker logs "$PROJECT-gia-nghe" 2> /dev/null | grep san-sang > /dev/null && break; sleep 1; done
+# Quét sâu: Greenbone giả nói đúng khuôn của bản thật, không gửi gói tin nào. Bản thật nặng 3 GB nên thử riêng.
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=thu -days 2 -keyout "$WORK/gmp.key" -out "$WORK/gmp.crt" 2> /dev/null
+docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-greenbone" --network "${PROJECT}_ra-quet" --user 0 \
+  -v "$PWD/bo-quet/scanner/tests/fake_greenbone.py:/gia.py:ro" -v "$WORK/gmp.crt:/gmp.crt:ro" -v "$WORK/gmp.key:/gmp.key:ro" \
+  --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" python /gia.py /gmp.crt /gmp.key mat-khau-gmp > /dev/null
+gmp_ip="$(on_scan_net "$PROJECT-gia-greenbone")" gmp_mark="$(openssl x509 -in "$WORK/gmp.crt" -outform der | sha256sum | cut -d' ' -f1)"
+dc exec -T -e YEU="$weak_ip" -e LOAI_TRU="$spared_ip" -e GMP_IP="$gmp_ip" -e GMP_MARK="$gmp_mark" web python manage.py shell -v 0 -c "$(cat scripts/gia-lap/khai-bao-quet.py)"
+
 prometheus_ip="$(docker inspect "$(dc ps -q prometheus)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
 snmp_password="$(openssl rand -hex 16)" device_password="$(openssl rand -hex 16)"
 shell "
@@ -153,7 +196,7 @@ photos.store(task.photos, photos.clean_all([out]))
 task.close()"
 
 # Kho mật khẩu: mỗi container đúng quyền của mình, trang web không đọc được mật khẩu nào.
-for name in canh-bao cong doc-cau-hinh web; do
+for name in canh-bao chay-lenh cong doc-cau-hinh web; do
   [[ "$(dc exec -T "$name" python manage.py shell -v 0 -c "$(cat scripts/gia-lap/quyen-kho.py)")" == DUNG ]] || fail "quyền của $name trong kho mật khẩu"
 done
 device_secret() { dc exec -T cong python manage.py shell -v 0 -c "from connect.models import DeviceAccount; print(DeviceAccount.objects.get().secret('password'))"; }
@@ -181,6 +224,13 @@ config() { in_reader "print(files.read(ConfigCopy.objects.get()).decode().split(
 if dc exec -T doc-cau-hinh grep -rq cau-hinh-thu /srv/cong; then fail "bản cấu hình chưa mã hoá"; fi
 if dc exec -T web sh -c 'ls /srv/cong/cau-hinh/*' > /dev/null 2>&1; then fail "trang web thấy file cấu hình"; fi
 ok "bản cấu hình có mã hoá, trang web không mở được"
+
+# Kiểm tra cấu hình chạy trong doc-cau-hinh, trang web chỉ thấy kết quả đã che bí mật.
+in_reader "from hardening.check import check; check(Device.objects.get(name='FW-THU'), 'cisco_ios', 'hostname FW-THU\nsnmp-server community public RO\nenable password Kho-Lua-77\n')"
+checked=$(dc exec -T web python manage.py shell -v 0 -c "from hardening.models import Check; from security.models import Finding; row = Check.objects.get(); print(row.count('chua-dat'), Finding.objects.filter(source='config').count(), row.results)")
+[[ "$checked" == [1-9]* && "$checked" == *"enable password"* ]] || fail "kết quả kiểm tra cấu hình"
+[[ "$checked" != *Kho-Lua-77* ]] || fail "kết quả kiểm tra cấu hình lộ mật khẩu"
+ok "kiểm tra cấu hình ra kết quả, không lộ mật khẩu"
 key_check() { EVE_ENV_FILE="$ENV" scripts/khoa-kho.sh kiem-tra <<< "$1" 2> /dev/null; }
 [[ "$(key_check "$(fold -w 4 <<< "${BAO_SEAL_KEY^^}" | paste -sd ' ')")" == "ĐÚNG"* ]] || fail "lệnh kiểm tra bản cất khoá mở kho"
 if key_check "$(openssl rand -hex 32)" > /dev/null; then fail "nhận khoá mở kho sai"; fi
@@ -333,6 +383,105 @@ ok "nhận kết quả backup từ NAS, từ chối IP lạ, không lộ mã tro
 [[ "$(shell "from monitor.tls import expiry_of; from datetime import date; print(expiry_of('$PROJECT-gia-windows-agent:9182') > date.today())")" == True ]] || fail "đọc ngày hết hạn SSL"
 [[ "$(shell "from inventory.models import Device; print(Device.objects.search('tuong lua thu').get())")" == FW-THU ]] || fail "tìm không dấu"
 ok "đọc ngày hết hạn chứng chỉ, tìm không dấu"
+
+# Trợ lý AI đi hết đường thật, chỉ có hãng AI là máy giả lập.
+dc exec -T internet-gia touch /tmp/da-nhap-ma
+shell "from assistant.client import call; call('connect')"
+ai_state() { shell "from assistant.client import call; print(call('state')['chatgpt']['state'])"; }
+for _ in $(seq 15); do [[ "$(ai_state)" == on ]] && break; sleep 1; done
+[[ "$(ai_state)" == on ]] || fail "đăng nhập ChatGPT bằng mã ngắn: $(ai_state)"
+shell "
+from django.utils import timezone
+from assistant import gather
+ask = gather.pasted('explain', 'FW-THU 10.20.30.40 loi, password=Hoa-Sen-88')
+ask.state, ask.sent_at = 'waiting', timezone.now(); ask.save()"
+ai_answer() { shell "from assistant.models import Ask; row = Ask.objects.latest('pk'); print(row.state, row.shown_answer or row.error)"; }
+for _ in $(seq 20); do [[ "$(ai_answer)" == done* ]] && break; sleep 1; done
+[[ "$(ai_answer)" == "done Đây là câu trả lời giả"* ]] || fail "hỏi AI: $(ai_answer)"
+asked="$(outside | grep '"ai"')"
+[[ "$asked" == *"[THIETBI-1] [MANG-1].40"* ]] || fail "nội dung tới AI"
+if grep -E "FW-THU|10\.20\.30|Hoa-Sen" <<< "$asked" > /dev/null; then fail "nội dung tới AI chưa che"; fi
+ai_ip="$(docker inspect "$(dc ps -q internet-gia)" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' | cut -d' ' -f1)"
+for way in claude deepseek ollama; do
+  shell "
+from django.utils import timezone
+from assistant import gather
+from assistant.client import call
+from assistant.models import AiSettings
+way, address = '$way', 'http://$ai_ip:8080'
+if way == 'ollama': assert call('models', way=way, address=address)['models'] == ['qwen3:8b']
+else: call('save_key', way=way, value={'claude': 'sk-ant-', 'deepseek': 'sk-'}[way] + 'thu' * 10)
+setup = AiSettings.load(); setup.way, setup.ollama_url = way, address; setup.save()
+ask = gather.pasted('explain', 'FW-THU 10.20.30.40 loi')
+ask.state, ask.sent_at = 'waiting', timezone.now(); ask.save()"
+  for _ in $(seq 20); do [[ "$(ai_answer)" == @(done|failed)* ]] && break; sleep 1; done
+  [[ "$(ai_answer)" == "done Đây là câu trả lời giả"* ]] || fail "hỏi $way: $(ai_answer)"
+done
+asked="$(outside | grep '"ai"')"
+[[ "$(wc -l <<< "$asked")" == 4 ]] || fail "số câu tới AI"
+if grep -E "FW-THU|10\.20\.30|Hoa-Sen" <<< "$asked" > /dev/null; then fail "nội dung tới Claude, DeepSeek, Ollama chưa che"; fi
+# Trò chuyện: AI xin một việc nhỏ, một việc quá quyền. EveSystem làm việc nhỏ, từ chối việc kia.
+dc exec -T internet-gia sh -c 'cat > /tmp/cong-cu' <<< '[[["tao_viec", {"noi_dung": "Goi nha mang", "loai": "sua_chua", "han": "2030-01-02", "thiet_bi": "[THIETBI-1]"}], ["chay_lenh", {"lenh": "reboot"}]]]'
+shell "
+from django.contrib.auth import get_user_model
+from assistant.models import AiSettings
+from chat import actions
+setup = AiSettings.load(); setup.way = 'chatgpt'; setup.save()
+actions.ask(get_user_model().objects.first(), 'FW-THU 10.20.30.40 mat mang, tao viec giup anh')"
+chat_turn() { shell "from chat.models import Turn; turn = Turn.objects.latest('pk'); print(turn.state, *[step.state for step in turn.steps.all()], turn.answer or turn.error)"; }
+for _ in $(seq 20); do [[ "$(chat_turn)" == @(done|failed|held)* ]] && break; sleep 1; done
+[[ "$(chat_turn)" == "done done refused Đây là câu trả lời giả"* ]] || fail "trò chuyện: $(chat_turn)"
+[[ "$(shell "from work.models import Task; print(Task.objects.latest('pk'), Task.objects.latest('pk').device)")" == "Goi nha mang FW-THU" ]] || fail "việc do trợ lý tạo"
+if outside | grep '"ai"' | grep -E "FW-THU|10\.20\.30" > /dev/null; then fail "trò chuyện gửi tên chưa che"; fi
+ai_disk="$(dc exec -T -u 10001 cong-ai sh -c 'cat /ket-noi/*')"
+[[ -n "$ai_disk" ]] || fail "mã đăng nhập chưa được cất"
+if grep -aE "MA-LAM-MOI-THU|Hoa-Sen|thuthuthu" <<< "$ai_disk$(dc logs web tro-ly cong-ai 2>&1)" > /dev/null; then fail "lộ mã đăng nhập ChatGPT, API key"; fi
+[[ -z "$(dc exec -T cong-ai env | grep -E 'SECRET|PASSWORD' || true)" ]] || fail "cong-ai có mật khẩu trong biến môi trường"
+postgres_ip="$(docker inspect "$(dc ps -q postgres)" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
+reach() { dc exec -T -u 10001 "$1" python -c "import socket; socket.create_connection(('$2', $3), 3)" 2> /dev/null; }
+if reach cong-ai "$postgres_ip" 5432; then fail "cong-ai tới được cơ sở dữ liệu"; fi
+if reach tro-ly "$prometheus_ip" 9090; then fail "tro-ly ra được mạng LAN"; fi
+if reach gui-tin cong-ai 8090; then fail "gui-tin tới được cong-ai"; fi
+# Chỉ xem chương trình chính. Lệnh hỏi còn sống không của Docker cũng là python nhưng chạy bằng quyền lúc đầu.
+program_rights() { dc exec -T "$1" sh -c 'grep -h "^CapEff" $(grep -lE "^PPid:.1$" /proc/[0-9]*/status)' | tr -d '\t'; }
+# Máy giả lập đóng vai một máy trong mạng nội bộ, mở thêm cổng 9999. Hai container chỉ tới được cổng đã khai báo.
+dc exec -T -d internet-gia python -m http.server 9999 --directory /gia-lap
+for _ in {1..10}; do reach internet-gia internet-gia 9999 && break; sleep 1; done
+reach internet-gia internet-gia 9999 || fail "chưa mở được cổng thử hàng rào mạng"
+for name in cong-ai gui-tin; do
+  reach "$name" internet-gia 8080 || fail "hàng rào chặn nhầm $name"
+  if reach "$name" internet-gia 9999; then fail "$name tới được mạng nội bộ"; fi
+  [[ "$(program_rights "$name")" == CapEff:0000000000000000 ]] || fail "$name còn quyền đổi luật mạng"
+done
+ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
+ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
+
+# Lần quét xếp hàng từ đầu, giờ xem kết quả.
+scan_state() { shell "
+from scans.models import Scan
+from security.models import Finding
+print(*[scan.state for scan in Scan.objects.order_by('pk')], *sorted(Finding.objects.filter(source='scan', place='$weak_ip').values_list('key', flat=True)))"; }
+for _ in $(seq 60); do [[ "$(scan_state)" == *"running"* || "$(scan_state)" == *"waiting"* ]] || break; sleep 3; done
+[[ "$(scan_state)" == "stopped done scan:$weak_ip:ftp-anon scan:$weak_ip:nvt:1.3.6.1.4.1.25623.1.0.1 scan:$weak_ip:redis scan:$weak_ip:telnet" ]] || fail "kết quả quét: $(scan_state)"
+deep_hosts="$(docker logs "$PROJECT-gia-greenbone" 2> /dev/null | tr ' ' '\n')"
+grep -xF "$weak_ip" <<< "$deep_hosts" > /dev/null || fail "Greenbone không nhận máy cần quét sâu"
+if grep -xF "$spared_ip" <<< "$deep_hosts" > /dev/null; then fail "Greenbone nhận cả IP loại trừ"; fi
+if dc logs web canh-bao bo-quet 2>&1 | grep -F mat-khau-gmp > /dev/null; then fail "lộ mật khẩu Greenbone trong nhật ký"; fi
+# Gọi thẳng bo-quet với IP công khai, bỏ qua mọi kiểm tra của web, rồi giả như nó bị chiếm.
+ask_scanner() { dc exec -T canh-bao python -c "
+import json, urllib.request as u
+u.urlopen(u.Request('http://bo-quet:8091/start', json.dumps({'job': 'thu', 'kind': 'find', 'targets': ['$1']}).encode()), timeout=5)" 2> /dev/null; }
+if ask_scanner 8.8.8.8; then fail "bo-quet nhận IP công khai"; fi
+if reach bo-quet 8.8.8.8 53; then fail "bo-quet ra được Internet"; fi
+if reach bo-quet "$postgres_ip" 5432; then fail "bo-quet tới được cơ sở dữ liệu"; fi
+if reach web "$(on_scan_net "$(dc ps -q bo-quet)")" 8091; then fail "web tới được bo-quet"; fi
+[[ "$(program_rights bo-quet)" == CapEff:0000000000000000 ]] || fail "bộ quét chưa bỏ hết quyền"
+touched="$(docker logs "$PROJECT-gia-nghe" 2> /dev/null)"
+grep -x "ip $weak_ip" <<< "$touched" > /dev/null || fail "người nghe không thấy gói tin nào"
+if grep -E " (8\.8\.8\.8|${spared_ip//./\\.}|10\.99\.99\.[0-9]+)$" <<< "$touched" > /dev/null; then fail "có gói tin tới IP công khai, IP loại trừ hoặc dải chưa có văn bản"; fi
+beyond="$(grep "^arp ${weak_ip%.*}\." <<< "$touched" | awk -F. '$4 >= 16' || true)"
+[[ -z "$beyond" ]] || fail "có gói tin ra ngoài dải: $beyond"
+ok "quét lỗ hổng: tìm đúng ba lỗi của máy yếu, không gói tin nào tới IP công khai, IP loại trừ, ngoài dải, dải chưa có văn bản"
 
 if dc exec -T canh-bao python -c "import socket; socket.create_connection(('$prometheus_ip', 9090), 3)" 2> /dev/null; then fail "canh-bao ra được mạng LAN"; fi
 ok "bộ xét cảnh báo không ra được mạng LAN, Internet"

@@ -97,8 +97,8 @@ Chỉ Super Admin thêm, sửa, xem lại được. Trên trang thiết bị, th
 
 | Loại | Dùng để | Quyền cần cấp trên thiết bị |
 | --- | --- | --- |
-| Đọc cấu hình | EveSystem tự sao lưu cấu hình, đọc bảng ARP | Chỉ đọc |
-| Quản trị | Mở phiên SSH, RDP khi có người bấm | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
+| Đọc cấu hình | EveSystem tự sao lưu cấu hình, đọc bảng ARP, chạy kịch bản chỉ đọc, chạy theo lịch | Chỉ đọc |
+| Quản trị | Mở phiên SSH, RDP khi có người bấm, chạy kịch bản có thay đổi khi anh đã duyệt | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
 
 - Mật khẩu nằm trong kho OpenBao, không hiện lại ở trang sửa. Để trống ô mật khẩu là giữ như cũ.
 - Khoá SSH: chỉ dùng cho SSH, dán khoá riêng dạng OpenSSH, không đặt passphrase.
@@ -167,6 +167,10 @@ EveSystem đọc cấu hình lúc 02:10 mỗi đêm, trước và sau mỗi phi�
 | Cisco IOS, IOS XE | Mức đủ để chạy `show running-config`, thường kèm Enable password | Chưa |
 | Cisco Business, Aruba, Ruijie | Như trên | Chưa |
 | Linux | Tài khoản thường, điền danh sách file cần lưu, ví dụ `/etc/ssh/sshd_config` | OpenSSH trên Debian |
+| Windows Server (v0.1.3) | Tài khoản thường, chỉ thêm vào nhóm `Remote Management Users`. Xem [cách bật WinRM có HTTPS](cai-dat-van-hanh.md#cho-evesystem-đọc-windows-server-esxi) | Chưa |
+| VMware ESXi (v0.1.3) | User tạo trên từng host, vai trò `Read-only` | Máy giả lập vSphere |
+
+Linux: EveSystem đọc thêm file cài đặt SSH, trạng thái tường lửa, tự cập nhật, đồng bộ giờ để kiểm tra bảo mật. Windows Server, ESXi không có file cấu hình nên bản lưu là danh sách cài đặt bảo mật.
 
 Thiết bị không có trong danh sách, ví dụ UniFi Controller: tải file backup từ thiết bị rồi bấm **Nạp file**.
 
@@ -222,6 +226,23 @@ Mục **Sơ đồ** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy ch
 ### Kiểm tra sơ đồ
 
 EveSystem tự chỉ ra: thiết bị chưa có đường nối, một cổng khai hai lần, nhiều thiết bị đi qua một mình một switch, chỉ có một đường Internet, đường nối cần xác nhận lại. Đây là gợi ý, EveSystem không tự sửa gì.
+
+### AI gợi ý bố trí (v0.1.3, đang phát triển)
+
+1. Mở **Sơ đồ**, **Mạng**, bấm **AI gợi ý bố trí**. Địa điểm cần có từ 3 thiết bị, đang bật Trợ lý AI.
+2. Đọc **Bản sẽ gửi cho AI**. Tên thiết bị, địa điểm đã được che, không có IP nào. Bấm **Gửi bản đã che**.
+3. Trang kết quả vẽ gợi ý bằng nét đứt, đánh số giống danh sách bên dưới. Mỗi gợi ý có lý do, bấm **Nhận** hoặc **Bỏ qua** từng mục.
+
+| Gợi ý | Bấm Nhận thì |
+| --- | --- |
+| Nối thêm một dây | Sơ đồ có thêm đường nối mới, hiện **Cần xác nhận lại** |
+| Chuyển một dây sang thiết bị khác | Đường nối đổi một đầu, bỏ tên cổng cũ ở đầu đó, hiện **Cần xác nhận lại** |
+| Xếp lại thành hàng | Chỉ đổi chỗ các ô trên sơ đồ |
+
+- Nhận gợi ý **không đổi gì trên thiết bị**. Nối dây thật xong thì bấm **Vẫn đúng** ở danh sách đường nối. Trước lúc đó phần kiểm tra sơ đồ chưa tính dây này là đường dự phòng.
+- **Hoàn tác** trả sơ đồ về đúng như trước. Đường nối đã xác nhận hoặc đã sửa tay thì phải đổi lại ở trang Sơ đồ.
+- Nối thêm dây giữa hai switch phải bật STP trước, nếu không sẽ có vòng lặp làm nghẽn cả mạng.
+- Gợi ý nhắc tới thiết bị, đường nối không có thật thì EveSystem tự bỏ, trang ghi rõ đã bỏ mấy mục.
 
 ### Máy chủ, backup
 
@@ -280,6 +301,10 @@ EveSystem chỉ khuyến nghị, không tự xoá IP nào.
 - Bấm **Đã ký xong** thì biên bản khoá lại, **Người giữ** của thiết bị đổi theo, vật tư trong biên bản tự trừ hoặc cộng vào kho.
 - Lập nhầm thì **Huỷ biên bản**, ghi lý do. Biên bản đã ký thì lập biên bản thu hồi.
 - Ảnh của biên bản giữ cùng biên bản, không tự xoá sau 12 tháng như ảnh của Sổ việc.
+
+### Kết nối thiết bị: Domain Controller
+
+Domain Controller không khai tài khoản như máy chủ khác. Xem mục [Active Directory](#active-directory).
 
 ## Bật giám sát cho thiết bị
 
@@ -400,6 +425,20 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 
 Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
 
+## Nhật ký thiết bị (v0.1.3, đang phát triển)
+
+Menu **Hạ tầng**, mục **Nhật ký thiết bị**. Nhật ký của tường lửa, router, switch, máy chủ về một chỗ, tìm được cả khi thiết bị đã khởi động lại hoặc mất kết nối. Cách bật trên từng thiết bị nằm ở [Cài đặt, vận hành](cai-dat-van-hanh.md#nhật-ký-tập-trung).
+
+- **Tìm:** gõ các từ cần có, không phân biệt hoa thường, gõ nửa đầu của từ cũng ra. Dòng phải có đủ mọi từ. Cụm từ đặt trong ngoặc kép. Dấu trừ để bỏ bớt, ví dụ `login failure -winbox`.
+- **Lọc** theo thiết bị, mức, thời gian. Chọn **Tự chọn** để nhập giờ bắt đầu, giờ kết thúc.
+- Mỗi trang 200 dòng, mới nhất ở trên. Bấm **Xem dòng cũ hơn** để đi tiếp.
+- Mật khẩu xuất hiện trong nhật ký được ẩn khi hiện lên trang.
+- **Nhờ AI giải thích** lấy 40 dòng mới nhất đang hiện, đưa qua bước xem bản đã che như mọi câu hỏi AI khác.
+- Trang sự cố có nút **Nhật ký lúc đó**: từ 10 phút trước tới 10 phút sau khi sự cố bắt đầu. Trang thiết bị có nút **Nhật ký**: 24 giờ qua.
+- **Nguồn gửi:** địa chỉ nào đang gửi, địa chỉ nào chưa biết của ai, thiết bị nào chưa gửi trong 24 giờ.
+- Giờ của mỗi dòng là lúc EveSystem nhận được, không phải giờ trên thiết bị, nên đồng hồ thiết bị sai cũng không lệch.
+- Nhật ký không sửa, không xoá được từ trang web.
+
 ## Kênh gửi cảnh báo
 
 Mở **Cài đặt**, mục **Kênh gửi**. Khai báo cả chat lẫn email: một kênh lỗi thì kênh còn lại vẫn tới.
@@ -457,6 +496,319 @@ Danh sách job tự có sau lần chạy đầu tiên. Job lỗi, chỉ xong m�
 - Kế hoạch đặt vào ngày 29, 30, 31 sẽ lấy ngày cuối tháng khi tháng đó ngắn hơn.
 - Còn bước bắt buộc chưa xong thì không chốt được việc.
 - Đổi các bước của quy trình sẽ tạo bản mới. Việc đã tạo giữ nguyên các bước của bản cũ.
+
+## Second Brain (v0.1.3, đang phát triển)
+
+Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, việc, quy trình, kế hoạch, ngày hết hạn, trang tự viết, tài liệu tải lên.
+
+- **Tìm**: gõ không dấu, gõ từ cùng nghĩa cũng ra, ví dụ `wifi` ra cả `Wi-Fi`. Cột **Loại trang** thu hẹp kết quả.
+- **Trang tự sinh** của thiết bị, địa điểm lấy thẳng từ danh mục nên luôn đúng số liệu mới nhất. Muốn thêm kinh nghiệm riêng thì bấm **Viết ghi chú**.
+- **Sơ đồ, dải IP, VLAN, cấu hình** cũng là trang tự sinh. Trang sơ đồ ghi từng đường nối, trang dải IP ghi VLAN cùng các địa chỉ đang dùng, trang cấu hình là bản sao lưu mới nhất đã ẩn mật khẩu, khoá. Đánh dấu **Không gửi cho AI** ở thiết bị, địa điểm thì trang cấu hình, sơ đồ của nó cũng không gửi.
+- **Trang của anh**: viết bằng Markdown. Gõ `[[tên trang]]`, `[[tên thiết bị]]` để nối sang trang khác, đổi tên trang thì liên kết cũ vẫn đúng.
+- Mỗi lần lưu là một bản mới. Mở **Lịch sử sửa** để xem, khôi phục. Khôi phục cũng là một bản mới nên không mất gì.
+- Có sẵn 3 trang ghim: cách vẽ sơ đồ, quy ước cấu hình, quy ước IP với VLAN. Đây là bản nháp, sửa lại cho đúng cách làm thật.
+- **Không lưu mật khẩu ở đây.** Trang có chỗ giống mật khẩu thì không lưu được, màn hình chỉ rõ dòng nào. Ghi chú cũ có mật khẩu thì hiện `[đã ẩn]`.
+- **Tải tài liệu lên**: PDF, Word (.docx), Excel (.xlsx), .md, .txt, tối đa 20 MB. Phần chữ có mật khẩu thì ẩn đi, file gốc giữ nguyên. PDF là ảnh quét thì chỉ tìm được theo tên file, ghi chú.
+- **Xoá** trang, tài liệu thì lấy lại được trong 30 ngày, ở mục **Trang, tài liệu đã xoá**.
+- **Không gửi trang này cho AI**: trợ lý bỏ qua hẳn trang đó.
+- **Xuất Markdown** cần mã MFA. File xuất ra còn tên máy, địa chỉ IP nên cất cẩn thận.
+
+## Trợ lý AI (v0.1.3, đang phát triển)
+
+AI chỉ đọc bản đã che. AI không chạy lệnh, không đăng nhập thiết bị, không thấy mật khẩu. Các trang Hỏi AI chỉ trả lời bằng chữ, muốn trợ lý tra cứu nhiều bước, tạo việc, ghi chú thì dùng [Trò chuyện](#trò-chuyện-v013-đang-phát-triển).
+
+### Kết nối lần đầu
+
+1. Trong ChatGPT, vào **Settings**, **Data controls**, tắt mục cho phép dùng nội dung để cải tiến model.
+2. Trong EveSystem, vào **Trợ lý AI**, **Kết nối AI**, bấm **Kết nối ChatGPT**.
+3. Bấm **Mở trang OpenAI**, đăng nhập rồi nhập mã ngắn đang hiện. Mã dùng được khoảng 15 phút.
+4. Trang tự đổi sang **Đã kết nối**. Bấm **Thử một câu**.
+
+> **Lưu ý:** Đây không phải cách kết nối chính thức của OpenAI nên có thể bị chặn bất cứ lúc nào. Khi đó trang báo rõ, các chức năng khác vẫn chạy. EveSystem không tự chuyển sang cách khác.
+
+### Chọn hãng khác
+
+Trang **Kết nối AI** có năm cách. Nhập key hoặc địa chỉ trước, sau đó chọn ở **Cách dùng AI**, chọn model, bấm **Lưu cách dùng**, bấm **Thử một câu**.
+
+| Cách | Trả tiền | Nội dung đi đâu | Cần có |
+| --- | --- | --- | --- |
+| Gói ChatGPT | Theo gói đang có | OpenAI | Tài khoản ChatGPT |
+| API key của OpenAI | Theo lượng dùng | OpenAI | Key lấy ở platform.openai.com |
+| API key của Claude | Theo lượng dùng | Anthropic | Key lấy ở platform.claude.com. Gói Claude Pro, Max không dùng được ở đây |
+| API key của DeepSeek | Theo lượng dùng, rẻ hơn | Máy chủ tại Trung Quốc | Key lấy ở platform.deepseek.com, đánh dấu xác nhận khi lưu |
+| Ollama trong mạng nội bộ | Không | Không ra khỏi mạng công ty | Một máy đã [cài Ollama](cai-dat-van-hanh.md#cài-ollama) |
+
+- Mọi cách đều gửi bản đã che, kể cả Ollama. Vì sao: anh đổi cách kết nối lúc nào cũng được mà không phải nhớ cách nào an toàn hơn.
+- Xoá key hoặc địa chỉ đang dùng thì AI dừng, không tự đổi sang cách khác.
+
+### Hỏi AI
+
+| Việc | Dùng khi |
+| --- | --- |
+| Hỏi đáp | Tra thiết bị, quy trình, việc đã ghi, sự cố, tài liệu trong Second Brain |
+| Giải thích lỗi | Dán đoạn nhật ký, thông báo lỗi |
+| Dịch, tóm tắt thông báo | Thông báo tiếng Anh của hãng. Bản gốc hiện cạnh bản dịch, số hoặc mã bị lệch thì có cảnh báo |
+| Gợi ý kịch bản | Chọn giúp một kịch bản đã duyệt, điền sẵn giá trị đọc được |
+| Soạn nháp kịch bản | Viết nháp để sửa. Lưu xong vẫn phải duyệt bằng mã MFA |
+| Tóm tắt việc đã làm | Gom việc đã ghi thành vài ý để đưa vào báo cáo |
+
+Trang sự cố, phát hiện bảo mật, Second Brain có nút hỏi thẳng về trang đang xem.
+
+1. Nhập câu hỏi, bấm **Che rồi cho xem trước**. Chưa có gì được gửi đi ở bước này.
+2. Đọc **Bản sẽ gửi cho AI**. Chữ tô vàng là chỗ đã che. Còn tên riêng, thông tin nhạy cảm nào thì gõ vào **Che thêm**.
+3. Bấm **Gửi bản đã che**. Còn chỗ giống mật khẩu thì nút Gửi bị khoá tới khi che hoặc sửa xong.
+4. Câu trả lời hiện dần, nhãn được đổi lại thành tên thật. Đóng trang thì câu trả lời vẫn được lưu.
+
+Câu trả lời của AI có thể sai. Đối chiếu lệnh, menu với tài liệu của hãng trước khi làm.
+
+### Hạn mức, tắt AI
+
+- Dùng gói ChatGPT: trang **Kết nối AI** hiện phần trăm hạn mức đã dùng, giờ dùng lại được khi hết.
+- Dùng API key: trần 20 USD mỗi tháng, tính chung cả ba hãng, sửa được. Tới 80% thì gửi tin qua kênh cảnh báo, tới 100% thì ngừng gọi AI. Số tiền là ước tính theo bảng giá, chưa gồm thuế.
+- **Tắt AI**: câu đang hỏi dừng lại, không có gì được gửi đi. Second Brain, các trang khác vẫn dùng bình thường.
+- **Ngắt kết nối**: xoá mã đăng nhập khỏi EveSystem.
+
+## Trò chuyện (v0.1.3, đang phát triển)
+
+Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm link trang đã đọc. Không thấy thì trợ lý nói là không có. Mở bằng mục **Trò chuyện** trong menu, hoặc nút **Hỏi trợ lý** ở đầu mọi trang. Mở từ trang nào thì hỏi được ngay về trang đó.
+
+1. Gõ câu hỏi hoặc việc cần làm, bấm **Gửi** (hoặc Ctrl + Enter). Tên, IP, mật khẩu trong câu được che trước khi gửi.
+2. Trợ lý cần đọc trang nào lần đầu thì hiện thẻ **Xem bản đã che**. Đọc lại, còn chỗ cần giấu thì **Che thêm**, xong bấm **Cho gửi bản đã che**. Trang không đổi thì lần sau không hỏi lại. Bấm **Không gửi trang này** thì trợ lý trả lời bằng phần còn lại.
+3. Mở **Đã gửi gì cho AI** dưới câu trả lời để xem đúng chữ đã gửi.
+
+### Trợ lý được làm gì
+
+| Mức | Gồm | Trợ lý làm thế nào |
+| --- | --- | --- |
+| Đọc | Second Brain, số liệu, trạng thái | Tự làm |
+| Việc nhỏ | Tạo ghi chú, tạo việc, nhắc hạn | Làm ngay, có nút **Hoàn tác** |
+| Sửa, xoá | Sửa, xoá ghi chú, chốt việc | Hiện thẻ, anh bấm **Đồng ý** từng lần |
+| Lệnh chỉ xem | Kịch bản đã duyệt mức **Chỉ đọc** | Tự chạy khi phiên cấp quyền của anh đang mở cho đúng thiết bị đó. Chưa mở quyền thì chỉ điền sẵn |
+| Lệnh thay đổi | Kịch bản đã duyệt mức **Có thay đổi** | Chỉ điền sẵn. Anh xem, duyệt ở trang **Chạy lệnh** |
+| Không bao giờ | Gõ lệnh tự do, xem mật khẩu, tự duyệt, đổi quyền, tắt nhật ký | Bị từ chối, ghi vào Nhật ký kiểm toán |
+
+- Cuộc nào trợ lý đã đọc sự cố, tài liệu tải lên, phát hiện, kết quả backup, hoặc anh đã dán đoạn dài, gửi ảnh, thì **việc nhỏ cũng phải hỏi trước**. Vì sao: những chỗ đó do người ngoài hoặc thiết bị viết ra, có thể chứa câu cài bẫy.
+- **Kết quả chạy trên thiết bị** luôn hiện bản đã che cho anh xem trước khi gửi cho AI, lần chạy nào cũng hỏi. Bấm **Không gửi kết quả này** thì trợ lý không biết thiết bị trả lời gì, anh vẫn xem được ở trang Chạy lệnh.
+- Muốn trợ lý tự chạy lệnh chỉ xem: vào **Chạy lệnh**, bấm **Cấp quyền**, chọn thiết bị, chọn mức **Chỉ đọc**, nhập mã MFA. Hết giờ, đăng xuất hoặc bấm **Dừng khẩn cấp** thì trợ lý không chạy được nữa.
+- Mỗi câu hỏi trợ lý chạy tối đa 3 lần, mỗi lần tối đa 5 thiết bị. Domain Controller phải nhập mật khẩu mỗi lần nên trợ lý không tự chạy.
+- **Hoàn tác** chỉ dùng được khi mục đó chưa ai sửa thêm. Chốt việc không hoàn tác được.
+- Việc trợ lý làm ghi vào nhật ký là "tên của anh, qua trợ lý AI".
+
+### Các cách dùng khác
+
+- **Chỉ lập kế hoạch, không làm gì**: trợ lý chỉ đọc rồi viết các bước, rủi ro, cách quay lại.
+- **Gửi ảnh**: chọn ảnh hoặc dán bằng Ctrl + V, kéo để **Bôi kín**, dùng **Cắt ảnh** nếu cần. EveSystem không tự che được chữ trong ảnh nên lần nào cũng phải tự xem lại, đánh dấu xác nhận. Ảnh gốc không rời máy anh, vị trí GPS bị bỏ.
+- **Lưu thành ghi chú**: mở sẵn trang viết ghi chú với câu trả lời, sửa xong mới lưu.
+- **Rút bài học**: hiện ở trang việc đã chốt, nhờ trợ lý viết ghi chú nguyên nhân, cách xử lý.
+- Trang đánh dấu **Không gửi trang này cho AI** thì trợ lý không đọc. Khi có trang như vậy khớp câu hỏi, chỉ mình anh thấy tên trang.
+- Cuộc trò chuyện tự xoá sau 12 tháng không dùng. Bấm **Ghim cuộc này** để giữ.
+- Mỗi câu trợ lý dùng tối đa 8 lượt. Dùng API key thì tính tiền chung trong trần tháng. Tắt AI thì chỉ Trò chuyện, Hỏi AI dừng.
+
+## Chạy lệnh: thư viện kịch bản (v0.1.3, đang phát triển)
+
+### Kịch bản có sẵn
+
+EveSystem đưa sẵn các kịch bản dưới đây vào thư viện, đều ở trạng thái **Chờ duyệt**. Mở từng kịch bản, đọc lệnh, bấm **Xem, duyệt** thì mới chạy được.
+
+| Kịch bản | Mức | Hãng | Ghi chú |
+| --- | --- | --- | --- |
+| Kiểm tra sức khoẻ thiết bị | Chỉ đọc | Cả 8 | Đặt lịch mỗi sáng |
+| Chẩn đoán mất mạng | Chỉ đọc | Cả 8 | Nhập IP không tới được |
+| Chặn một IP | Có thay đổi | MikroTik, FortiGate | Tường lửa phải có sẵn luật chặn dùng nhóm `EVE-Chan` |
+| Tắt một cổng, Bật một cổng | Có thay đổi | MikroTik, FortiGate, Cisco, Ruijie, Aruba CX | Cổng nối tới switch, router, tường lửa thì bị từ chối |
+| Đổi mô tả cổng, Đặt mô tả cho cổng chưa có | Có thay đổi | Như trên, FortiGate chỉ đổi được | Tách hai kịch bản để hoàn tác về đúng chữ cũ |
+| Gán VLAN cho cổng | Có thay đổi | Cisco, Ruijie, Aruba CX | Chỉ cổng access. Cổng trunk, uplink bị từ chối |
+| Khởi động lại dịch vụ Linux | Có thay đổi | Linux | Không nhận dịch vụ mạng, SSH, tường lửa, Docker |
+| Mở khoá tài khoản AD | Có thay đổi | Active Directory | Tài khoản quản trị bị từ chối. Đang khoá tới khi có hồ sơ thử trên DC của anh |
+
+Chuẩn bị cho **Chặn một IP** trên MikroTik, làm một lần: Winbox, **IP**, **Firewall**, tab **Filter Rules**, thêm luật Chain `forward`, tab **Advanced** chọn Src. Address List `EVE-Chan`, tab **Action** chọn `drop`, kéo lên trên các luật cho phép. Muốn chặn cả đường vào chính router thì thêm một luật nữa với Chain `input`. Vì sao: EveSystem chỉ được thêm IP vào nhóm của mình, không được sửa luật tường lửa.
+
+EveSystem biết cổng nào là uplink nhờ đường nối trong **Sơ đồ** cùng gợi ý LLDP. Chưa khai sơ đồ thì phần này không chặn được, anh tự kiểm tra tên cổng.
+
+### Chạy một kịch bản
+
+Thiết bị cần có tài khoản **Đọc cấu hình** đã chọn hãng. Kịch bản có thay đổi cần thêm tài khoản **Quản trị** qua SSH.
+
+1. Mở kịch bản, bấm **Chọn thiết bị, chạy**. Đánh dấu thiết bị, nhập giá trị, bấm **Xem lệnh sẽ chạy**.
+2. Đọc từng lệnh. Đây là đúng từng chữ sẽ gửi, không có lệnh nào khác.
+3. Lệnh có thay đổi thì chọn phiếu thay đổi có sẵn hoặc ghi nhanh một phiếu mới ngay trên trang.
+4. Chọn thời hạn quyền, nhập mã MFA hoặc dùng Face ID, bấm **Duyệt, chạy**.
+5. Trang tự cập nhật từng bước. Xong thì mở phiếu thay đổi, bấm **Đã làm xong** rồi đóng phiếu.
+
+Với lệnh có thay đổi, EveSystem luôn làm theo thứ tự: sao lưu cấu hình, chạy từng bước, đọc lại cấu hình. Sao lưu lỗi thì không chạy. Bước nào không đạt thì dừng ngay, đưa thiết bị về như cũ, không chạy tiếp sang thiết bị sau.
+
+| Kết quả | Nghĩa là |
+| --- | --- |
+| Đạt | Mọi bước đạt |
+| Đã về như cũ | Có bước không đạt, cấu hình đọc lại trùng bản trước khi chạy |
+| Còn thay đổi | Chưa chắc thiết bị đã về như cũ. Lệnh hoàn tác soạn sẵn nằm ngay trên trang để anh chép |
+| Không đạt | Có bước đọc không đạt, chưa đổi gì trên thiết bị |
+
+- **Hoàn tác** một lần chạy đã đạt: mở lần chạy đó, bấm **Hoàn tác**, nhập mã MFA.
+- MikroTik chạy trong Safe Mode nên tự về như cũ khi mất kết nối. Lệnh cắt luôn đường vào router thì router mất khoảng 16 phút mới tự về (đo trên RouterOS 7.24.8 ảo). EveSystem kiểm lại mỗi 3 phút, ghi vào lần chạy khi thấy đã về.
+- Linux, FortiGate, switch không có cơ chế tự về. Mất kết nối giữa chừng thì phải vào bằng đường dự phòng, dùng lệnh hoàn tác soạn sẵn.
+
+### Quyền chạy, dừng khẩn cấp
+
+- Quyền gắn với đúng thiết bị, đúng mức, đúng lần đăng nhập đã nhập mã. Mặc định 30 phút, tối đa 8 giờ. Quá 2 giờ phải đánh dấu ô xác nhận.
+- Quyền còn hạn thì lần chạy sau không hỏi mã nữa, nhưng lệnh có thay đổi vẫn phải xem, bấm duyệt từng lần.
+- Hết giờ, đăng xuất, bấm **Thu hồi** hoặc **Dừng khẩn cấp** là mất quyền ngay.
+- **Dừng khẩn cấp** hiện ở đầu mọi trang khi có quyền đang mở hoặc có lệnh đang chạy. Bấm một lần: ngắt kết nối tới thiết bị, thu hồi mọi quyền, tạm ngưng lịch chạy. Muốn chạy lịch lại thì vào **Chạy lệnh**, bấm **Bật lại lịch chạy**.
+- Lệnh đã gửi tới thiết bị thì không rút lại được. Ví dụ dịch vụ Linux đang khởi động lại vẫn chạy nốt.
+
+### Chạy theo lịch, lịch sử
+
+- Mở kịch bản chỉ đọc, bấm **Đặt lịch**. Kịch bản có thay đổi không đặt lịch được.
+- Lịch dùng tài khoản **Đọc cấu hình**. Tài khoản này trên thiết bị phải là loại chỉ đọc, xem bảng ở [Cài đặt, vận hành](cai-dat-van-hanh.md#tài-khoản-trên-thiết-bị-cho-phần-chạy-lệnh).
+- VM tắt quá 30 phút so với giờ hẹn thì bỏ lần đó, đợi lần sau.
+- **Lịch sử chạy** ghi ai duyệt, lúc nào, thiết bị, lệnh, câu trả lời đã che mật khẩu, có phải AI đề xuất. Không sửa, không xoá được.
+
+### Hãng nào được chạy lệnh thay đổi
+
+Trang **Chạy lệnh**, mục **Hãng được chạy lệnh thay đổi**. Bản này mở MikroTik, Linux vì đã thử chạy, thử hoàn tác. Hãng khác chỉ chạy lệnh đọc.
+
+Muốn mở thêm một hãng: thử từng kịch bản trên một thiết bị phụ, thử hoàn tác, thử rút dây giữa chừng, rồi bấm **Ghi hồ sơ thử**, ghi model, firmware, ngày thử, kết quả. Hồ sơ **Không đạt** khoá hãng đó lại ngay.
+
+> **Cảnh báo:** chưa thử trên thiết bị phụ thì đừng ghi **Đạt**. Lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba viết theo tài liệu hãng, có thể khác với firmware của anh.
+
+### Tự soạn kịch bản
+
+1. Vào **Chạy lệnh**, bấm **Soạn kịch bản**. Ghi tên, dùng khi nào.
+2. **Thêm ô nhập** cho giá trị thay đổi mỗi lần chạy. Ví dụ tên ô `ip`, kiểu **IP ngoài Internet**. Trong lệnh ghi `{ip}`.
+3. Mỗi bước chọn hãng, ghi lệnh mỗi dòng một lệnh, chọn khi nào là đạt. Bước có thay đổi phải có **Lệnh hoàn tác** hoặc lý do không hoàn tác được. Mục **Lệnh mẫu theo từng hãng** ở cuối trang để tham khảo.
+4. Bấm **Kiểm tra lệnh** để biết mức **Chỉ đọc** hay **Có thay đổi** trước khi lưu. Bấm **Lưu, chờ duyệt**.
+5. Ở trang kịch bản, điền giá trị rồi bấm **Xem lệnh sau khi điền** để thấy đúng từng chữ sẽ gửi.
+6. Bấm **Xem, duyệt**, đọc lại, nhập mã MFA.
+
+- Chỉ lưu được lệnh nằm trong danh sách cho phép. Lệnh xoá trắng thiết bị, đổi tài khoản, tắt nhật ký, ghép nhiều lệnh bằng `;` hoặc `|` đều bị từ chối, màn hình ghi rõ lý do.
+- Mỗi lần sửa thành một bản mới, phải duyệt lại. Bản đã duyệt không sửa được, kể cả sửa thẳng trong cơ sở dữ liệu.
+- Kịch bản không xoá được, chỉ **Ngừng dùng**, để sau này đối chiếu với nhật ký.
+- Điều kiện **Trả lời có chữ** tìm đúng cả từ: `active` không khớp `inactive`.
+- Kịch bản có sẵn sửa được như kịch bản khác. Đã sửa thì bản cập nhật của EveSystem không ghi đè lên.
+- Windows chỉ nhận lệnh đọc.
+
+## Bảo mật: phát hiện, bản vá (v0.1.3, đang phát triển)
+
+EveSystem so ô **Hãng**, **Model**, **Firmware** trong danh mục với hai danh sách công khai: vòng đời sản phẩm của endoflife.date, lỗ hổng đang bị khai thác (KEV) của CISA. Danh sách tải mỗi ngày, so sánh làm trong VM, không gửi danh mục thiết bị đi đâu.
+
+| Phát hiện | Mức | Cần làm |
+| --- | --- | --- |
+| Đã hết hỗ trợ | Cao, riêng RouterOS là Trung bình | Lên kế hoạch nâng nhánh |
+| Hết hỗ trợ trong 90 ngày tới | Trung bình | Chuẩn bị trước |
+| Có bản vá mới trong cùng nhánh | Thấp | Cập nhật trong giờ bảo trì |
+| Sản phẩm có lỗ hổng đang bị khai thác | Cao | **Tự đối chiếu phiên bản**, vì danh sách của CISA không ghi phiên bản |
+
+1. Vào **Bảo mật**, mở một mục để đọc vì sao nguy hiểm, bằng chứng, cách sửa.
+2. Bấm **Tạo việc từ mục này** để đưa vào Sổ việc.
+3. Sửa xong thì cập nhật ô **Firmware** của thiết bị. Lần kiểm tra sau không còn thấy lỗi thì mục chuyển sang **Chờ xác nhận**, anh xem lại rồi bấm **Xác nhận đã sửa**.
+4. Không sửa ngay được thì chọn **Chấp nhận rủi ro**, ghi lý do, ngày xem lại. Tới ngày đó mục tự mở lại.
+
+- Hạn mặc định: Nghiêm trọng làm ngay, Cao 7 ngày, Trung bình 30 ngày, Thấp 90 ngày. Đổi hạn được trong từng mục.
+- Khung **Chưa xét được bản vá** liệt kê thiết bị thiếu firmware hoặc không có trong danh sách. Không có phát hiện chưa chắc là an toàn.
+- EveSystem đọc firmware từ danh mục, chưa tự hỏi thiết bị. Ô này cũ thì kết quả sai theo.
+
+### Phạm vi được quét
+
+Vào **Bảo mật**, bấm **Phạm vi được quét**.
+
+1. Tải văn bản đồng ý lên **Second Brain**.
+2. Bấm **Thêm dải**: chỉ nhận IP nội bộ (10.x, 172.16 tới 172.31, 192.168), lớn nhất /20. Chọn văn bản, người ký, ngày hết hiệu lực, nhập mã MFA.
+3. Thêm máy in, camera, máy chấm công, thiết bị cũ vào **Không bao giờ quét**. Bỏ ra khỏi danh sách này phải nhập mã MFA.
+4. Đặt **Khung giờ**, nên ngoài giờ làm việc. Ví dụ: ngày bắt đầu thứ Bảy, từ 22:00 tới 05:00.
+5. Muốn tự quét thì mở lại dải, chọn **Tự quét** Hằng tuần hoặc Hằng tháng. Lần quét chạy ở lần mở khung giờ đầu tiên của tuần, của tháng.
+
+Thiếu một trong các điều kiện trên thì không quét. Văn bản hết hạn thì dải đó tự ngừng.
+
+### Quét lỗ hổng
+
+Bộ quét dùng nmap ở tốc độ thấp: mở kết nối tới từng máy, đọc phiên bản dịch vụ, kiểm tra cấu hình yếu. Không khai thác, không dò mật khẩu, không làm nghẽn dịch vụ.
+
+1. Vào **Bảo mật**, bấm **Quét lỗ hổng**.
+2. Bấm **Quét ngay** ở dải cần quét. Đang ngoài khung giờ thì lần quét xếp hàng, tới giờ mới chạy. Mỗi lúc chỉ một dải.
+3. Theo dõi tiến độ trong trang của lần quét. Đóng trang thì vẫn quét tiếp. Dải /24 mất từ vài phút tới một giờ, tuỳ số máy.
+4. Bấm **Dừng quét** khi mạng có dấu hiệu chậm, khoảng 15 giây sau là không còn gói tin nào được gửi.
+5. Xem điểm yếu trong từng máy, bấm vào để đọc vì sao, cách sửa, nguồn tài liệu. Xử lý như mục phát hiện ở trên.
+
+| Mức | Bộ quét tìm được |
+| --- | --- |
+| Nghiêm trọng | Thiếu bản vá MS17-010, Heartbleed, Redis, MongoDB, Docker API, VNC không cần mật khẩu, Cisco Smart Install đang mở |
+| Cao | Telnet, SMBv1, FTP cho vào không cần mật khẩu, SSH phiên bản 1, SSLv2, SSLv3, Memcached không mật khẩu, rsh, rlogin |
+| Trung bình | SMB không bắt buộc ký số, Remote Desktop không bắt buộc NLA, thuật toán SSH đã bị phá, chứng chỉ hết hạn, rsync cho xem thư mục |
+| Thấp | FTP không mã hoá, TLS 1.0, TLS 1.1, thuật toán SSH cũ, máy chưa có trong danh mục |
+
+- Hết khung giờ mà chưa xong thì tạm dừng, lần mở khung giờ sau chạy tiếp. Quá 8 ngày chưa xong thì tự dừng.
+- Rút văn bản đồng ý, thêm IP loại trừ giữa chừng thì có tác dụng trong khoảng 15 giây.
+- **Công tắc bộ quét** ở cuối trang dừng mọi lần quét, chặn cả lịch tự quét tới khi bật lại.
+- Khung **Chưa quét được** liệt kê thiết bị không trả lời, nằm ngoài dải, chưa ghi IP quản trị. Không có điểm yếu ở những thiết bị này chưa chắc là an toàn.
+- Sửa xong thì quét lại. Không còn thấy lỗi thì mục chuyển sang **Chờ xác nhận**, máy tắt hoặc xem chưa hết thì mục giữ nguyên.
+- Bộ quét không biết máy thiếu những bản vá nào khác, vì đọc phiên bản từ xa hay sai với Linux. Máy chặn hết các cổng thường dùng thì bộ quét không thấy. MongoDB đời mới đổi giao thức nên phép kiểm tra MongoDB chỉ đúng với bản cũ.
+- Kết quả từng lần quét giữ 12 tháng.
+
+### Quét sâu bằng Greenbone
+
+Quét sâu chạy quét thường trước, sau đó giao từng nhóm bốn máy vừa trả lời cho Greenbone kiểm tra thêm hàng nghìn lỗi đã công bố. Cần một VM riêng, cách dựng nằm trong tài liệu [Cài đặt, vận hành](cai-dat-van-hanh.md#dựng-vm-greenbone).
+
+1. Vào **Bảo mật**, **Quét lỗ hổng**, bấm **Nối Greenbone**. Chép IP, cổng, vân tay, tài khoản, mật khẩu do bộ cài in ra, nhập mã MFA.
+2. Trạng thái **Đã nối** kèm ngày của dữ liệu lỗ hổng là dùng được. **Đang nạp dữ liệu** thì chờ, lần đầu có thể mất vài giờ.
+3. Sửa dải cần quét sâu, đổi **Kiểu quét** thành **Quét sâu**. Lịch tự quét, nút **Quét ngay** đều theo kiểu này.
+4. Trang của lần quét có thêm thanh tiến độ **Quét sâu bằng Greenbone**.
+
+- Máy thử mất khoảng 10 phút, máy mở nhiều trang web có thể lâu hơn nhiều. Nên đặt khung giờ dài, ví dụ 22:00 tới 05:00. Hết giờ giữa chừng thì nhóm máy đang quét phải làm lại từ đầu ở lần mở sau.
+- Chỉ chạy phép kiểm tra mà hãng xếp loại thu thập thông tin. Phép thử tấn công, phá dữ liệu, làm treo dịch vụ, dò mật khẩu, thử tài khoản mặc định đều bị bỏ, nên có lỗi chỉ dò được bằng cách thử tấn công thì Greenbone không báo.
+- Để đọc phiên bản dịch vụ, Greenbone có đăng nhập ẩn danh vào FTP, thử một lần tài khoản không tồn tại tên `OpenVASVT` qua SSH. Máy được quét ghi lại lượt này trong nhật ký.
+- Mức lấy theo điểm CVSS: từ 9 là Nghiêm trọng, từ 7 là Cao, từ 4 là Trung bình, còn lại là Thấp. Chỉ lấy kết quả có độ chắc chắn từ 70%.
+- Phần giải thích, cách sửa của Greenbone giữ nguyên tiếng Anh. Lỗi mà quét thường đã báo thì không ghi thêm mục thứ hai.
+- Chỉ lần quét sâu sau mới chuyển lỗi do Greenbone tìm ra sang **Chờ xác nhận**.
+- Greenbone hỏng giữa chừng thì kết quả quét thường vẫn giữ, trang ghi rõ mấy máy chưa quét sâu được.
+
+### Kiểm tra cấu hình
+
+Sau mỗi lần đọc cấu hình, EveSystem so bản vừa đọc với khuyến nghị của hãng. Chỉ đọc, không sửa gì trên thiết bị. Nạp file cấu hình bằng tay cũng được kiểm tra.
+
+| Loại | Xem gì | Đã thử |
+| --- | --- | --- |
+| FortiGate | 21 mục: cổng quản trị mở ra Internet, trusted hosts, MFA, policy quá rộng, SNMP, nhật ký | Cấu hình mẫu |
+| MikroTik | 16 mục: dịch vụ quản trị, tường lửa chiều input, DNS mở, SNMP, MAC server | RouterOS 7.24.8 ảo |
+| Cisco IOS, Cisco Business | 14, 8 mục: Telnet, mật khẩu, SNMP, Smart Install, giới hạn VTY | Cấu hình mẫu |
+| Aruba, Aruba CX, Ruijie | 8, 8, 9 mục: tương tự Cisco | Cấu hình mẫu |
+| Linux | 7 mục: SSH, tường lửa, tự cập nhật, đồng bộ giờ, tài khoản UID 0 | Ubuntu, Debian |
+| Windows Server | 10 mục: SMB 1, NLA, tường lửa, NTLM, LLMNR, WDigest, TLS cũ, Print Spooler trên DC | Chưa thử máy thật |
+| VMware ESXi | 7 mục: SSH, SLP, Lockdown Mode, khoá khi đăng nhập sai, nhật ký, giờ | Máy giả lập vSphere |
+| Synology, QNAP | 9, 10 câu tự trả lời | Không cần |
+
+1. Vào **Bảo mật**, bấm **Kiểm tra cấu hình**. Bảng trên cùng xếp thiết bị nhiều mục chưa đạt lên đầu.
+2. Mở một thiết bị: mỗi mục chưa đạt có mức, vì sao nguy hiểm, dòng cấu hình liên quan đã che mật khẩu, cách sửa, link tài liệu của hãng.
+3. Bấm **Xử lý mục này** để tạo việc, đổi hạn hoặc chấp nhận rủi ro.
+4. Sửa trên thiết bị xong thì bấm **Đọc lại rồi kiểm tra**. Mục đã hết chuyển sang **Chờ xác nhận**, anh xem lại rồi mới đóng.
+
+- **Chưa kết luận được** nghĩa là cấu hình không đủ căn cứ, có kèm lý do. Không phải là đạt.
+- Khung **Chưa kiểm tra được** liệt kê thiết bị mạng, máy chủ, NAS chưa có kết quả, kèm lý do.
+- **NAS:** Synology, QNAP không có tài khoản quản trị chỉ đọc, EveSystem không giữ tài khoản toàn quyền của NAS. Vì vậy anh mở trang quản lý NAS, xem từng mục rồi trả lời ngay trên trang này, nên làm lại mỗi 6 tháng. Hồ sơ thiết bị phải ghi hãng là Synology hoặc QNAP.
+- Cách sửa có phần làm mất đường vào thiết bị nếu làm sai thứ tự. Luôn lưu cấu hình trước, giữ sẵn một phiên đang mở.
+
+### Active Directory
+
+Vào **Bảo mật**, bấm **Active Directory**. EveSystem đọc từ DC: tài khoản lâu không đăng nhập, thành viên nhóm quản trị, trạng thái đồng bộ giữa các DC. Chỉ đọc.
+
+> Mới thử với DC giả lập, chưa thử trên Windows Server thật.
+
+**Khai báo một DC, làm một lần:** làm theo [Tài khoản Domain Controller](tai-khoan-dc.md), sau đó bấm **Khai báo** ở dòng của DC. Cột bên phải của trang có gợi ý tên tài khoản, nhóm, script tải về. Thử kết nối đạt thì EveSystem mới lưu.
+
+**Kiểm tra:**
+
+1. Mở trang của DC, bấm **Kiểm tra ngay**.
+2. Chọn số ngày coi là lâu không dùng, nhập mật khẩu của tài khoản kiểm tra. Lần nào cũng phải nhập vì EveSystem không giữ.
+3. Trang tự cập nhật khi xong, thường trong một phút.
+
+| Phần | Lưu ý |
+| --- | --- |
+| Lâu không dùng | AD chỉ cập nhật ngày đăng nhập sau 9 tới 14 ngày nên số ngày là gần đúng. Tài khoản dịch vụ, tài khoản dự phòng có thể nằm trong danh sách, hỏi trước khi khoá |
+| Nhóm quản trị | Tính cả người vào nhóm qua nhóm khác. Schema Admins, Enterprise Admins chỉ có ở domain gốc |
+| Đồng bộ | Chỉ thấy phần DC này nhận về. Lỗi, hoặc quá 24 giờ chưa đạt lần nào thì báo. Muốn xem DC khác thì khai báo thêm |
+
+- Mục cần xử lý vào danh sách **Bảo mật**, chỉ ghi số lượng. Tên người chỉ nằm ở trang của DC, giữ kết quả của lần mới nhất.
+- **Mở khoá người dùng:** vào **Chạy lệnh**, kịch bản **Mở khoá tài khoản AD**, nhập tên đăng nhập, mật khẩu tài khoản mở khoá. Phải thử trên DC ảo, ghi hồ sơ thử **Đạt** cho Active Directory thì mới chạy được.
+- Nhập sai mật khẩu nhiều lần thì domain khoá chính tài khoản `svc-eve`, theo chính sách khoá của domain.
 
 ## Báo cáo tháng
 

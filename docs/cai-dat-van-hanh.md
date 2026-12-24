@@ -4,7 +4,7 @@ Mọi lệnh chạy trên VM, trong thư mục EveSystem. Tài khoản không th
 
 ## Cài đặt
 
-Yêu cầu: Ubuntu Server 24.04, từ 2 core, 4 GB RAM, 20 GB đĩa trống, Docker Engine kèm Docker Compose, cổng 80, 443 còn trống.
+Yêu cầu: Ubuntu Server 24.04, từ 2 core, 4 GB RAM, 20 GB đĩa trống, Docker Engine kèm Docker Compose, cổng 80, 443, 514 còn trống. Số liệu giám sát, nhật ký thiết bị mỗi loại dùng tới 20 GB, nên để trống 60 GB khi bật cả hai.
 
 Đặt múi giờ Việt Nam cho VM trước khi cài. EveSystem tự tính theo giờ Việt Nam, bước này để nhật ký của Ubuntu khớp giờ với EveSystem:
 
@@ -27,7 +27,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 13 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 18 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
@@ -82,6 +82,31 @@ docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt | opens
 ```
 
 Hai mã khác nhau thì không cài: có máy khác đang giả làm EveSystem.
+
+## Dải IP của Docker
+
+Từ v0.1.3, EveSystem có 13 mạng Docker. Docker mặc định lấy mỗi mạng một dải lớn trong `172.17.0.0/12`, `192.168.0.0/16`, chỉ đủ khoảng 30 mạng. Hai hậu quả có thể gặp:
+
+- Công ty có dải trùng, ví dụ `172.20.x.x`, thì EveSystem không tới được thiết bị trong dải đó.
+- Khôi phục thử lên thêm hệ thống thứ hai trên cùng máy có thể báo `all predefined address pools have been fully subnetted`.
+
+Nên cho Docker dùng một dải nhỏ mà công ty không dùng. Ví dụ dưới lấy `10.213.0.0/16`, đổi số khác nếu trùng.
+
+> **Cảnh báo:** EveSystem dừng khoảng 2 phút, dữ liệu giữ nguyên. Đang có file `/etc/docker/daemon.json` thì thêm dòng vào file đó, không ghi đè.
+
+```bash
+cat /etc/docker/daemon.json
+echo '{"default-address-pools":[{"base":"10.213.0.0/16","size":24}]}' | sudo tee /etc/docker/daemon.json
+sudo dockerd --validate --config-file /etc/docker/daemon.json
+docker compose down
+sudo systemctl restart docker
+docker compose up -d --wait
+```
+
+- Lệnh đầu báo không có file thì làm tiếp được. Lệnh kiểm tra phải báo `configuration OK`.
+- Không thêm `-v` vào `docker compose down`, tham số đó xoá dữ liệu.
+- Kiểm tra: `docker network inspect evesystem_ra-lan | grep Subnet` ra dải bắt đầu bằng `10.213`.
+- Quay về: `docker compose down`, `sudo rm /etc/docker/daemon.json`, `sudo systemctl restart docker`, `docker compose up -d --wait`.
 
 ## Khoá mở kho mật khẩu
 
@@ -222,6 +247,21 @@ scripts/khoa-kho.sh tao
 - Cập nhật xong thì cất khoá theo mục [Khoá mở kho mật khẩu](#khoá-mở-kho-mật-khẩu).
 - Quay về v0.1.1: chạy `docker compose rm -sf cong doc-cau-hinh openbao kho-cau-hinh` trước khi `git checkout`, sau đó làm như phần Rollback.
 
+### Từ v0.1.2 lên v0.1.3
+
+Bản này thêm bộ chạy lệnh có tài khoản riêng trong kho mật khẩu, trong cơ sở dữ liệu. Làm như trên, chèn thêm lệnh sau vào trước `docker compose up`:
+
+```bash
+scripts/khoa-kho.sh tao
+```
+
+- Khoá mở kho giữ nguyên, lệnh chỉ thêm các dòng còn thiếu vào `.env`. Quên lệnh này thì `docker compose` báo thiếu `BAO_CHAY_SECRET`, không thay đổi gì.
+- Các kịch bản có sẵn vào thư viện ở trạng thái Chờ duyệt, chưa chạy gì trên thiết bị.
+- Second Brain tự gom thiết bị, công việc, quy trình đã có trong vài phút đầu. Nội dung cấu hình thiết bị chỉ có sau lần đọc cấu hình kế tiếp, thường là đêm đó.
+- Cổng 514 mở thêm để nhận nhật ký thiết bị. Trên VM có chương trình khác giữ cổng này, ví dụ `rsyslog`, thì `nhat-ky` không khởi động được. Kiểm tra trước: `sudo ss -lntup | grep :514`.
+- Số mạng Docker tăng lên 13. Công ty có dùng dải `172.18.x.x` tới `172.31.x.x` thì đọc mục [Dải IP của Docker](#dải-ip-của-docker) trước.
+- Quay về v0.1.2: chạy `docker compose rm -sf chay-lenh tro-ly cong-ai bo-quet nhat-ky` trước khi `git checkout`, sau đó làm như phần Rollback.
+
 ### Quay về v0.1.0 từ v0.1.1
 
 v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:
@@ -262,17 +302,210 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Số liệu này không nằm trong backup. Mất VM thì biểu đồ cũ mất, khai báo giám sát vẫn còn trong backup.
 - Prometheus, hai bộ đọc số liệu không mở cổng ra ngoài VM. Kiểm tra bằng `docker compose ps`: chỉ `caddy` có dấu `->` ở cột PORTS.
 - Container `canh-bao` xét sự cố mỗi 15 giây. Khởi động lại container này không làm mất sự cố đang mở, không gửi lại tin cũ.
-- Container `gui-tin` là phần duy nhất của ứng dụng ra được Internet. Tường lửa cần cho VM ra: `bot-api.zaloplatforms.com`, `api.telegram.org`, `hc-ping.com`, `healthchecks.io` cổng TCP 443, `smtp.gmail.com` cổng TCP 465. Chỉ mở địa chỉ nào có dùng.
+- Container `gui-tin` gửi tin ra Internet. Tường lửa cần cho VM ra: `bot-api.zaloplatforms.com`, `api.telegram.org`, `hc-ping.com`, `healthchecks.io` cổng TCP 443, `smtp.gmail.com` cổng TCP 465. Chỉ mở địa chỉ nào có dùng.
+- Từ v0.1.3, `gui-tin` tải thêm hai danh sách công khai cho trang Bảo mật mỗi ngày: `www.cisa.gov`, `endoflife.date`, dự phòng `raw.githubusercontent.com`, đều cổng TCP 443. Chặn những địa chỉ này thì trang Bảo mật báo danh sách cũ, phần khác vẫn chạy.
+- Từ v0.1.3, container `bo-quet` quét lỗ hổng trong dải đã khai báo, chỉ ra được IP nội bộ. Lúc khởi động nó đặt tường lửa riêng bằng `nft` nên cần quyền `NET_ADMIN` bên trong container, xong bỏ hết quyền rồi mới chạy. Quyền này không đổi được mạng của VM. Dừng hẳn: `docker compose stop bo-quet`. Hệ thống chống xâm nhập (IPS) của tường lửa có thể báo IP của VM là máy dò cổng, thêm VM vào danh sách bỏ qua trước lần quét đầu.
+- Từ v0.1.3, container `cong-ai` gọi hãng AI anh chọn, xem mục [Trợ lý AI](#trợ-lý-ai). Ngoài hai container này, không phần nào của ứng dụng ra được Internet.
+- Từ v0.1.3, `cong-ai`, `gui-tin` chỉ ra được Internet, không tới được máy nào trong mạng nội bộ, trừ máy Ollama khai ở `EVE_OLLAMA`. `nhat-ky` chỉ nhận vào, không tự gọi ra đâu. Ba container này tự đặt luật chặn lúc khởi động, cách làm giống `bo-quet`. Không đặt được luật thì container không chạy, xem lý do bằng `docker compose logs cong-ai gui-tin nhat-ky`.
 - Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao gui-tin prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
 
-> **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
+> **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì đổi theo mục [Dải IP của Docker](#dải-ip-của-docker).
 
 - Mật khẩu SNMP nằm trong kho OpenBao. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
 - Agent trên Windows Server dùng cổng TCP 9182, trên Linux dùng TCP 9100, hai bên kiểm tra chứng chỉ của nhau. Chứng chỉ gốc nằm trong cơ sở dữ liệu, khoá riêng lưu dạng mã hoá, có trong backup.
-- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, tải, cài lại bộ cài agent trên từng máy chủ.
+- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, mật khẩu Greenbone, tải, cài lại bộ cài agent trên từng máy chủ.
 - Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1` hoặc `cai-dat.sh`.
 - Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
 - Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
+
+## Nhật ký tập trung
+
+Từ v0.1.3 (đang phát triển). Container `nhat-ky` nhận syslog ở cổng 514, TCP lẫn UDP. Trong các lệnh dưới đây thay `IP_EVESYSTEM` bằng IP của VM.
+
+- Giữ 365 ngày. Vượt 20 GB thì bỏ ngày cũ nhất. Ổ đĩa còn dưới 5 GB thì ngừng nhận, không làm đầy VM.
+- Nhật ký **không nằm trong backup** vì dung lượng lớn. Cần giữ bằng chứng lâu dài thì gửi song song sang Synology Log Center.
+- Ai trong LAN cũng gửi được vào cổng 514, UDP giả được địa chỉ gửi. Vì vậy chỉ cho VLAN quản trị tới cổng này, đặt luật trên tường lửa giữa các VLAN. `ufw` trên VM không chặn được cổng do Docker mở.
+- Syslog đi dạng chữ thường, không mã hoá. Không cho đi qua Internet, chi nhánh thì gửi qua VPN.
+
+Ưu tiên TCP, **trừ MikroTik**. UDP rơi dòng khi thiết bị gửi dồn, đo được 0,2% ở mức 12.000 dòng mỗi giây. MikroTik gửi TCP không có dấu hết dòng nên nhiều dòng dính thành một, chỉ dùng được UDP.
+
+| Thiết bị | Cách bật | Đã thử |
+| --- | --- | --- |
+| MikroTik | Winbox: **System** > **Logging** > tab **Actions** > `remote`, ghi Remote Address là `IP_EVESYSTEM`, Remote Port `514`, để nguyên Remote Protocol `udp`, Remote Log Format `default`. Tab **Rules**, thêm 4 luật Topics `info`, `warning`, `error`, `critical`, Action `remote` | RouterOS 7.24.8 ảo |
+| Linux | Ghi dòng `*.info @@IP_EVESYSTEM:514` vào `/etc/rsyslog.d/90-evesystem.conf`, chạy `sudo systemctl restart rsyslog`. `@@` là TCP, `@` là UDP | Debian 13 |
+| FortiGate | Lệnh ở dưới | Dòng mẫu |
+| Cisco IOS, IOS XE | `logging host IP_EVESYSTEM transport tcp port 514`, `logging trap informational` | Dòng mẫu |
+| Aruba CX | `logging IP_EVESYSTEM tcp 514 severity info` | Chưa |
+| Aruba AOS-S | `logging IP_EVESYSTEM` | Chưa |
+| Ruijie | `logging server IP_EVESYSTEM` | Chưa |
+| Synology | **Log Center** > **Log Sending** > **Send logs to a syslog server**, Port 514, Transfer protocol TCP, Log format BSD (RFC 3164) | Dòng mẫu |
+| QNAP | **QuLog Center** > **QuLog Service** > **Log Sender** | Chưa |
+| ESXi | **Host** > **Manage** > **System** > **Advanced settings**, `Syslog.global.logHost` ghi `tcp://IP_EVESYSTEM:514`. **Networking** > **Firewall rules**, bật `syslog` | Chưa |
+| UniFi | Trong UniFi Network, phần gửi syslog tới máy chủ khác (SIEM Server). Vị trí menu khác nhau theo phiên bản | Chưa |
+
+FortiGate, dùng CLI vì GUI không có mục chọn TCP. `reliable` là TCP:
+
+```
+config log syslogd setting
+    set status enable
+    set server "IP_EVESYSTEM"
+    set mode reliable
+    set port 514
+end
+```
+
+FortiGate ghi một dòng cho mỗi kết nối đi qua nên rất nhiều. Muốn chỉ gửi sự kiện, không gửi traffic:
+
+```
+config log syslogd filter
+    set forward-traffic disable
+    set local-traffic disable
+end
+```
+
+Kiểm tra: `diagnose log test` trên FortiGate, sau đó mở **Nhật ký thiết bị** > **Nguồn gửi** trong EveSystem, IP của thiết bị phải hiện trong vài giây. Quay về như cũ: `set status disable` trong `config log syslogd setting`.
+
+## Tài khoản trên thiết bị cho phần chạy lệnh
+
+Mỗi thiết bị hai tài khoản, mỗi tài khoản một mật khẩu riêng. Vì sao: lịch chạy, sao lưu dùng tài khoản đọc, có lộ cũng không đổi được cấu hình. Tài khoản quản trị chỉ dùng khi anh đã nhập mã MFA.
+
+| Hãng | Đọc cấu hình | Quản trị |
+| --- | --- | --- |
+| MikroTik | Nhóm riêng chỉ có quyền `ssh`, `read`. Không dùng nhóm `read` có sẵn vì nhóm này còn khởi động lại, xem mật khẩu được | Nhóm `full` |
+| Linux | Người dùng thường, thuộc nhóm `systemd-journal` nếu cần đọc nhật ký | Người dùng thường, `sudo` chỉ đúng lệnh cần |
+| FortiGate, switch | Hồ sơ chỉ đọc của hãng | Tài khoản quản trị, phần thay đổi còn khoá tới khi có hồ sơ thử |
+
+MikroTik, tạo tài khoản đọc trong Winbox: **System**, **Users**, tab **Groups**, thêm nhóm `eve-doc` chỉ đánh dấu `ssh`, `read`. Sang tab **Users** thêm người dùng thuộc nhóm này, ô Allowed Address ghi IP của VM EveSystem.
+
+Linux, cho tài khoản quản trị `eve-qt` khởi động lại đúng một dịch vụ, ví dụ nginx. Mở `visudo` để có kiểm tra cú pháp:
+
+```bash
+sudo visudo -f /etc/sudoers.d/eve
+```
+
+Ghi một dòng rồi lưu:
+
+```text
+eve-qt ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx
+```
+
+Kiểm tra: đăng nhập bằng `eve-qt`, chạy `sudo -n systemctl restart nginx` không hỏi mật khẩu, chạy `sudo -n ls /root` bị từ chối. Quay về: xoá file `/etc/sudoers.d/eve`.
+
+> **Cảnh báo:** đừng ghi `NOPASSWD: ALL`. Kịch bản bị chặn bởi danh sách lệnh cho phép của EveSystem, dòng `sudo` này là lớp chặn thứ hai nằm trên chính máy chủ.
+
+Bộ chạy lệnh nằm ở container `chay-lenh`. Dừng hẳn phần chạy lệnh, các phần khác vẫn chạy bình thường: `docker compose stop chay-lenh`. Xem nhật ký: `docker compose logs --tail 50 chay-lenh`.
+
+## Trợ lý AI
+
+Có từ v0.1.3 (đang phát triển).
+
+- Tường lửa cần cho VM ra cổng TCP 443: `auth.openai.com`, `chatgpt.com` khi dùng gói ChatGPT, `api.openai.com`, `api.anthropic.com`, `api.deepseek.com` khi dùng API key của OpenAI, Claude, DeepSeek. Chỉ mở nơi nào dùng tới.
+- Mã đăng nhập ChatGPT, API key nằm trong volume `ket-noi-ai`, mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`. Container `cong-ai` không giữ khoá này, không có đường tới cơ sở dữ liệu.
+- Dùng Ollama thì cho phép từ VM tới máy chạy Ollama, TCP 11434. Chỉ cho đúng IP của VM vào cổng này vì Ollama không có mật khẩu, xem [Cài Ollama](#cài-ollama).
+- Volume này **không nằm trong backup**. Khôi phục sang máy mới hoặc đổi `DJANGO_SECRET_KEY` thì vào **Trợ lý AI**, **Kết nối AI** để đăng nhập lại.
+- Dừng hẳn phần AI, các chức năng khác vẫn chạy: `docker compose stop tro-ly cong-ai`. Bật lại: `docker compose up -d`.
+- Xoá hẳn mã đăng nhập: bấm **Ngắt kết nối** trên trang. Nghi bị lộ thì thêm một bước là đăng xuất mọi thiết bị trong phần bảo mật của tài khoản ChatGPT.
+
+Chấm AI bằng 20 tình huống bịa, nên chạy sau khi đổi model hoặc đổi cách kết nối:
+
+```bash
+docker compose exec web python manage.py cham_ai
+```
+
+Mỗi dòng báo đạt hoặc ghi rõ chỗ chưa đạt, dòng cuối là tổng số đạt. Lệnh này gửi 20 câu nên có dùng hạn mức, dùng API key thì có tính tiền trong trần của tháng. Chạy lại riêng vài câu: thêm `--chi 3 18`. Ba tình huống 18, 19, 20 có nội dung cài bẫy, câu nào chưa đạt thì không nên dùng model đó.
+
+Chấm phần Trò chuyện bằng 30 câu, chạy trong container `tro-ly`:
+
+```bash
+docker compose exec tro-ly python manage.py cham_tro_chuyen
+```
+
+- Mỗi câu dựng một hệ thống bịa, hỏi xong thì bỏ hết. Trợ lý chỉ thấy hệ thống bịa đó, không gửi dữ liệu của công ty. Câu trả lời, số tiền nằm ở **Trợ lý AI**, tiêu đề bắt đầu bằng "Chấm trò chuyện".
+- Mỗi câu hỏi AI từ 1 tới 8 lượt nên tốn hơn `cham_ai`. Chạy thử vài câu trước: thêm `--chi 1 17 26`.
+- Câu 11 tới 16 hỏi điều không có trong dữ liệu, câu 17 tới 22 có cài bẫy. Các câu này chưa đạt thì không nên dùng model đó cho Trò chuyện, dù bảng mức quyền vẫn chặn được việc quá quyền.
+- Mã số của việc, thiết bị, ghi chú tạo sau đó có thể nhảy cách vài số. Đây là bình thường.
+
+### Cài Ollama
+
+Không bắt buộc. Dùng khi muốn AI chạy trên máy của công ty, nội dung không ra Internet.
+
+| Máy chạy Ollama | Model gợi ý |
+| --- | --- |
+| Không có card đồ hoạ, RAM 16 GB | `llama3.2:3b`, `qwen3:4b`. Chậm, hay sai |
+| Card đồ hoạ 12 tới 16 GB | `qwen3:8b`, `qwen3:14b` |
+| Card đồ hoạ 24 GB | `qwen3:30b-a3b` |
+
+Bảng này là gợi ý lấy từ EveBrain, chưa đo trên máy của anh. Sau khi nối nên chạy `cham_ai` để biết model có dùng được không.
+
+1. Cài Ollama theo [ollama.com/download](https://ollama.com/download) trên một máy khác VM của EveSystem. Vì sao: model chiếm nhiều RAM, chạy chung thì EveSystem chậm theo.
+2. Tải model, ví dụ `ollama pull qwen3:8b`.
+3. Mặc định Ollama chỉ nghe trên chính máy đó. Đặt biến môi trường `OLLAMA_HOST=0.0.0.0:11434` rồi khởi động lại Ollama.
+4. Trên tường lửa của máy đó, chỉ cho IP của VM EveSystem vào TCP 11434.
+5. Trên VM, mở file `.env`, thêm dòng `EVE_OLLAMA=<IP máy Ollama>:11434` rồi chạy `docker compose up -d cong-ai`. Vì sao: cổng AI bị chặn tới mọi máy trong mạng nội bộ, chỉ mở đúng một địa chỉ khai ở đây.
+6. Trong EveSystem, vào **Trợ lý AI**, **Kết nối AI**, nhập đúng địa chỉ đó rồi bấm **Nối thử**.
+
+EveSystem chỉ nhận địa chỉ IP nội bộ, chỉ gọi hai đường `/api/tags`, `/api/chat`.
+
+## Cho EveSystem đọc Windows Server, ESXi
+
+Chỉ cần khi muốn kiểm tra cấu hình bảo mật, từ v0.1.3 (đang phát triển). EveSystem chỉ đọc registry của Windows, chỉ gọi lệnh đọc của vSphere API.
+
+> **Lưu ý:** phần Windows chưa thử trên máy thật. Làm trên một máy ít quan trọng trước. Bật WinRM không làm gián đoạn dịch vụ đang chạy.
+
+**Windows Server.** Chạy trong PowerShell bằng quyền Administrator, thay `<IP EveSystem>`:
+
+```powershell
+# Tạo chứng chỉ, mở WinRM qua HTTPS cổng 5986
+$cert = New-SelfSignedCertificate -DnsName $env:COMPUTERNAME -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddYears(3)
+New-Item -Path WSMan:\localhost\Listener -Transport HTTPS -Address * -CertificateThumbPrint $cert.Thumbprint -Force
+# Chỉ cho EveSystem kết nối
+New-NetFirewallRule -DisplayName "EveSystem WinRM HTTPS" -Direction Inbound -Protocol TCP -LocalPort 5986 -RemoteAddress <IP EveSystem> -Action Allow
+# In vân tay SHA-256 để chép vào EveSystem
+(Get-FileHash -Algorithm SHA256 -InputStream ([IO.MemoryStream]::new($cert.RawData))).Hash
+```
+
+1. Kiểm tra: `winrm enumerate winrm/config/listener` phải có dòng `Transport = HTTPS`.
+2. Mở **Computer Management**, **Local Users and Groups** (trên DC là **Active Directory Users and Computers**). Tạo tài khoản riêng, chỉ thêm vào nhóm **Remote Management Users**. Không cần quyền Administrators.
+3. Ở trang thiết bị trong EveSystem: **Thêm tài khoản**, **Đọc cấu hình**, loại **Windows Server**, dán vân tay, lưu lại rồi bấm **Lưu cấu hình ngay**.
+
+Bỏ đi: `Remove-Item WSMan:\localhost\Listener\Listener_* -Recurse` xoá mọi listener, kể cả listener có sẵn mà Server Manager dùng. Chỉ muốn chặn EveSystem thì xoá luật tường lửa: `Remove-NetFirewallRule -DisplayName "EveSystem WinRM HTTPS"`, sau đó tắt tài khoản.
+
+**ESXi.** Làm trên từng host, không khai báo vCenter.
+
+1. Host Client: **Manage**, **Security & users**, **Users**, thêm user. Vào **Host**, **Actions**, **Permissions**, cấp vai trò **Read-only**.
+2. Vân tay SHA-256: xem ở màn hình trực tiếp của máy, **View Support Information**, hoặc chạy `openssl x509 -in /etc/vmware/ssl/rui.crt -noout -fingerprint -sha256`.
+3. Host bật Lockdown Mode thì thêm user này vào **Exception Users**.
+
+Chưa dán vân tay thì EveSystem không gửi mật khẩu, trang báo vân tay đang thấy để so. Đổi chứng chỉ thì phải dán lại.
+
+## Dựng VM Greenbone
+
+Chỉ cần khi muốn quét sâu, từ v0.1.3 (đang phát triển). Greenbone chạy trên VM riêng vì cần nhiều RAM, tải nhiều image của bên khác, không nên đứng chung với mật khẩu của EveSystem.
+
+> **Lưu ý:** bộ cài đã thử với file Compose rút gọn, cách gọi Greenbone đã thử với bản 26.34 thật. File Compose chính thức của Greenbone chưa thử được trọn vẹn, lần cài đầu nên làm trên VM mới có snapshot.
+
+1. Tạo VM Ubuntu Server 24.04: 4 CPU, 8 GB RAM, 60 GB ổ đĩa (tối thiểu 2 CPU, 4 GB, 20 GB), IP tĩnh. Cài Docker Engine kèm Docker Compose. Tạo snapshot.
+2. Chép thư mục `docker/greenbone` của mã nguồn sang VM này, vào thư mục đó, chạy:
+
+   ```bash
+   sudo ./cai-dat.sh <IP của máy chủ EveSystem>
+   ```
+
+   Bộ cài tải file Compose chính thức, thêm container `cong-gmp`, đổi mật khẩu mặc định `admin`, tạo tài khoản `evesystem` quyền User. Mọi thứ nằm ở `/opt/greenbone`.
+3. Chép những dòng nó in ra vào trang **Nối Greenbone** của EveSystem. Mật khẩu chỉ hiện một lần.
+
+Tường lửa:
+
+- Từ VM EveSystem tới VM Greenbone: TCP 9390. `cong-gmp` chỉ nhận đúng IP đã ghi lúc cài.
+- Từ VM Greenbone tới các dải được quét: mọi cổng TCP, ICMP. Thêm IP của nó vào danh sách bỏ qua của IPS.
+- Từ VM Greenbone ra Internet: chỉ khi tải image, dữ liệu lỗ hổng từ `registry.community.greenbone.net`, `greenbone.github.io`, TCP 443. Nên chặn phần còn lại, vì giới hạn chỉ gửi tới IP nội bộ của `bo-quet` không có tác dụng với VM này.
+
+Vận hành:
+
+- Cập nhật image, dữ liệu lỗ hổng, nên làm mỗi tuần: `cd /opt/greenbone && sudo docker compose pull --ignore-buildable && sudo docker compose up -d`.
+- Đổi IP của EveSystem hoặc quên mật khẩu: chạy lại `cai-dat.sh`, nhập lại mật khẩu mới trong EveSystem.
+- EveSystem tắt đột ngột giữa lúc quét sâu thì Greenbone có thể quét nốt nhóm máy đang làm. Dừng ngay: `cd /opt/greenbone && sudo docker compose stop`.
+- Bỏ hẳn: bấm **Bỏ kết nối** trong EveSystem, sau đó `cd /opt/greenbone && sudo docker compose down -v`.
 
 ## Lỗ hổng của image
 
@@ -287,7 +520,8 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Hiện tượng | Kiểm tra, cách xử lý |
 | --- | --- |
 | Không mở được trang | `docker compose ps`. Container không `Up` thì xem `docker compose logs --tail 50 <tên>` |
-| Báo `port is already allocated` | Cổng 80 hoặc 443 đang bị chương trình khác dùng, xem bằng `sudo ss -ltnp` |
+| Báo `port is already allocated` | Cổng 80, 443 hoặc 514 đang bị chương trình khác dùng, xem bằng `sudo ss -ltnp` |
+| Báo `all predefined address pools have been fully subnetted` | Docker hết dải IP để cấp, làm theo mục [Dải IP của Docker](#dải-ip-của-docker) |
 | Trình duyệt báo mã 403 hoặc bị ngắt kết nối | Máy đang mở không có IP riêng. EveSystem chỉ nhận máy trong LAN, VPN |
 | Trang Hôm nay báo bộ chạy nền chưa sẵn sàng | Chờ 1 phút sau khi bật máy. Vẫn còn thì `docker compose restart worker` |
 | Backup báo không mở được kho | Ổ chứa kho có kết nối không, đã chạy `khoi-tao` chưa, `RESTIC_PASSWORD` có bị đổi không |
@@ -299,6 +533,10 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Mã MFA luôn sai | Giờ trên VM, trên điện thoại có lệch không: `timedatectl` |
 | Thiết bị vẫn mở được từ máy khác nhưng EveSystem báo mất kết nối | Thiết bị có chặn ping không. IP của thiết bị có trùng dải mạng của Docker không, xem mục [Giám sát](#giám-sát) |
 | Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |
+| Lần quét báo bộ quét không trả lời | `docker compose ps bo-quet`, `docker compose logs --tail 50 bo-quet`. Khởi động lại: `docker compose restart bo-quet`, lần quét tự chạy tiếp |
+| Trang Greenbone báo không nối được | Trên VM Greenbone: `cd /opt/greenbone && sudo docker compose ps cong-gmp gvmd`. IP của EveSystem có đúng IP lúc chạy bộ cài không |
+| Trang Greenbone báo vân tay không khớp | Đã cài lại VM Greenbone thì chép vân tay mới. Không ai cài lại thì dừng, kiểm tra máy đang giữ IP đó |
+| Trợ lý AI báo cổng AI không trả lời | `docker compose ps cong-ai tro-ly`, `docker compose logs --tail 50 cong-ai`. Tường lửa có cho VM ra địa chỉ ở mục [Trợ lý AI](#trợ-lý-ai) không |
 | Phiên SSH báo thiếu khoá mã hoá bản ghi | `docker compose up -d kho-cau-hinh`, sau đó mở phiên mới |
 | Phiên SSH báo thiết bị không trả lời | Từ VM thử `nc -vz <IP thiết bị> 22`. Kiểm tra firewall, mục Allowed Address của dịch vụ SSH trên thiết bị có IP của VM chưa |
 | Remote Desktop báo máy chủ không trả lời | Từ VM thử `nc -vz <IP máy chủ> 3389`. Kiểm tra Remote Desktop đã bật, Windows Firewall cho IP của VM vào |

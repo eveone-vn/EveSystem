@@ -154,8 +154,10 @@ class DeviceForm(NfcMixin, forms.ModelForm):
         # Xoá trắng mã đang có thì giữ mã cũ, tem đã dán vẫn đúng.
         code = "".join(self.cleaned_data["asset_code"].split()).upper()
         code = code or self.instance.asset_code
+        if not code:
+            return code
         same = Device.objects.filter(asset_code__iexact=code).exclude(pk=self.instance.pk).first()
-        if code and same:
+        if same:
             raise forms.ValidationError(f"Mã này đang dùng cho {same}")
         return code
 
