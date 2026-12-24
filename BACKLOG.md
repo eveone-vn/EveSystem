@@ -66,6 +66,18 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.2](https://claude.ai/artifa
 3. Khôi phục EveSystem từ backup trên máy mới.
 4. Hoàn thiện tài liệu, chuyển sang hệ thống thật.
 
+## Sau nghiệm thu tổng thể: thử v0.1.1 trên hệ thống thật
+
+Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn thử sau khi nghiệm thu tổng thể.
+
+| Việc | Anh Trung chuẩn bị |
+| --- | --- |
+| Gửi cảnh báo thật | Zalo Bot hoặc Telegram, App Password của Gmail |
+| Báo khi EveSystem ngừng chạy | Tài khoản Healthchecks.io |
+| Đối chiếu số liệu với trang quản trị của thiết bị | 5 tới 10 thiết bị (hãng, model, firmware), SNMP chỉ đọc, VM chuyển sang mạng Bridged |
+| Theo dõi Windows Server | Một máy Windows Server để cài thử agent |
+| Kết quả Active Backup for Business | Khoảng 15 phút thử webhook trên NAS |
+
 ## Bảo trì, theo dõi định kỳ
 
 | Hạn | Việc |
