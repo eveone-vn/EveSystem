@@ -97,7 +97,7 @@ Cập nhật: 24/12/2026
 | --- | --- | --- | --- |
 | SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
-| QA-28 | Low | Bước khôi phục đôi khi báo cổng 443 đang bận, mới gặp trên máy kiểm tra của GitHub (2 lần) | Mở lại 24/12/2026: tự thử lại một lần chưa đủ. Chạy 40 lượt trên Docker 28.0.4 (cùng bản với GitHub) không gặp lại, chưa rõ nguyên nhân. Lần tới lỗi thì nhật ký ghi chương trình giữ cổng. Gặp khi khôi phục thật thì chạy lại lệnh |
+| QA-28 | Low | Bước khôi phục đôi khi báo cổng 443 đang bận, chỉ gặp trên máy kiểm tra của GitHub | Đã rõ nguyên nhân 24/12/2026: máy của GitHub có sẵn chương trình `outbound-proxy` giữ `127.0.0.2:443`, trùng địa chỉ bài thử dùng làm "máy mới". EveSystem không có lỗi. Bài thử đã đổi sang địa chỉ khác, chờ QA kiểm tra lại rồi đóng |
 
 ## Lỗi đã đóng của v0.1.1
 
