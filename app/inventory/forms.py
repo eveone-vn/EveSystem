@@ -2,10 +2,10 @@ from django import forms
 from django.utils.choices import CallableChoiceIterator
 
 from core.forms import NfcMixin
+from core.sheets import MAX_MB
+from ipam.rules import owner_of
 
 from .models import Device, Rack, Site
-
-MAX_MB = 5
 
 
 def _same_name(model, name, instance):
@@ -163,6 +163,11 @@ class DeviceForm(NfcMixin, forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        site = self.instance.site if self.instance.parent_id else data.get("site")
+        if data.get("mgmt_ip") and site and self.instance.is_active:
+            owner = owner_of(site.pk, data["mgmt_ip"], self.instance.pk)
+            if owner:
+                self.add_error("mgmt_ip", f"IP này đang gắn với {owner}. Chọn IP khác")
         rack, unit = data.get("rack"), data.get("rack_unit")
         if "rack" not in self.fields or self.errors.keys() & {"rack", "rack_unit", "rack_height"}:
             return data

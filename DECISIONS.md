@@ -120,3 +120,5 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Anh Trung duyệt [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), 15 màn hình | Anh Trung nhắn "ok, duyệt" trong luồng v0.1.2 |
 | 24/12/2026 | Module có mã tài sản riêng dạng TB-xxxx như thiết bị, không ghép mã thiết bị chính như bản mẫu (TB-0042-M1) | Module chuyển sang thiết bị khác thì mã ghép sẽ sai, tem đã dán phải thay |
 | 24/12/2026 | Thiết bị nằm trong tủ mà chưa ghi vị trí U vẫn được | Thanh nguồn dọc, thiết bị đặt trên khay không chiếm U cố định |
+| 24/12/2026 | IP quản trị của thiết bị tự thành một dòng trong bảng địa chỉ IP, PostgreSQL chặn trùng | Một nơi kiểm tra cho cả trang thiết bị, trang IP, nhập Excel, không lệch nhau |
+| 24/12/2026 | Thiết bị khai báo trùng IP từ trước khi có dải thì chỉ cảnh báo, không tự sửa | Không biết thiết bị nào đúng, tự sửa có thể làm sai giám sát |

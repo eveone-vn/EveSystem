@@ -8,6 +8,7 @@ from core import views as core
 from delivery import views as delivery
 from expiry import views as expiry
 from inventory import views as inventory
+from ipam import views as ipam
 from monitor import pages
 from monitor import views as monitor
 from plans import views as plans
@@ -73,6 +74,23 @@ urlpatterns = [
     path("dia-diem/them", inventory.site_edit, name="dia-diem-them"),
     path("dia-diem/<int:pk>/sua", inventory.site_edit, name="dia-diem-sua"),
     path("dia-diem/<int:pk>/xoa", inventory.site_delete, name="dia-diem-xoa"),
+    path("ip", ipam.ip_home, name="ip"),
+    path("ip/dai/them", ipam.subnet_edit, name="ip-dai-them"),
+    path("ip/dai/<int:pk>/sua", ipam.subnet_edit, name="ip-dai-sua"),
+    path("ip/dai/<int:pk>/xoa", ipam.subnet_delete, name="ip-dai-xoa"),
+    path("ip/dai/<int:subnet_pk>/them", ipam.address_edit, name="ip-them"),
+    path("ip/<int:pk>/sua", ipam.address_edit, name="ip-sua"),
+    path("ip/<int:pk>/thu-hoi", ipam.address_delete, name="ip-thu-hoi"),
+    path("ip/vlan", ipam.vlan_list, name="vlan"),
+    path("ip/vlan/them", ipam.vlan_edit, name="vlan-them"),
+    path("ip/vlan/<int:pk>/sua", ipam.vlan_edit, name="vlan-sua"),
+    path("ip/vlan/<int:pk>/xoa", ipam.vlan_delete, name="vlan-xoa"),
+    path("ip/xuat.xlsx", ipam.export, name="ip-xuat"),
+    path("ip/nhap", ipam.import_upload, name="ip-nhap"),
+    path("ip/nhap/mau.xlsx", ipam.import_template, name="ip-nhap-mau"),
+    path("ip/nhap/<uuid:pk>", ipam.import_preview, name="ip-nhap-xem"),
+    path("ip/nhap/<uuid:pk>/loi.xlsx", ipam.import_errors, name="ip-nhap-loi"),
+    path("ip/nhap/<uuid:pk>/luu", ipam.import_confirm, name="ip-nhap-luu"),
     path("ke-hoach", plans.plan_list, name="ke-hoach"),
     path("ke-hoach/them", plans.plan_edit, name="ke-hoach-them"),
     path("ke-hoach/<int:pk>/sua", plans.plan_edit, name="ke-hoach-sua"),

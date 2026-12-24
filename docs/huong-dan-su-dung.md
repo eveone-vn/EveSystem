@@ -77,6 +77,18 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Mở module: **Chuyển sang thiết bị khác** hoặc **Tháo ra**. Mỗi lần gắn, chuyển, tháo đều có ngày giờ, người làm trong mục **Gắn, tháo module**.
 - Module không mang tiếp module khác.
 
+## IP, VLAN
+
+1. Vào **IP, VLAN**, bấm **Thêm dải IP**: địa điểm, dải (ví dụ `10.10.0.0/24`), số VLAN nếu có, gateway, dải DHCP.
+2. Thiết bị đã ghi **IP quản trị** nằm trong dải tự vào danh sách. IP khác của máy in, camera, card mạng phụ thì bấm **Lấy IP trống tiếp theo** hoặc bấm vào ô IP còn trống.
+3. Không dùng IP nữa thì bấm **Thu hồi**, IP trở lại ô trống.
+
+- Hai thiết bị trong cùng dải không dùng chung được một IP, màn hình báo tên thiết bị đang dùng. Hai địa điểm khác nhau được dùng dải trùng nhau.
+- Thiết bị khai báo trước khi có dải IP mà bị trùng thì hiện cảnh báo ở đầu trang, sửa một trong hai thiết bị là hết.
+- IP quản trị chỉ sửa ở trang thiết bị. Thiết bị **Ngừng dùng** tự nhả IP.
+- Địa chỉ trong dải DHCP tính là đã dùng, không được gợi ý làm IP trống. Vẫn ghi được IP trong dải này cho máy đã đặt giữ chỗ (reservation) trên máy chủ DHCP.
+- **Nhập từ Excel**: tải file mẫu, điền, xem trước rồi mới lưu, dòng sai không được lưu. File từ **Xuất Excel** nhập lại được. Mỗi lần xuất đều vào nhật ký vì file có toàn bộ IP nội bộ.
+
 ## Bật giám sát cho thiết bị
 
 1. Trên thiết bị: bật SNMPv3, tạo tài khoản **chỉ đọc**, chỉ cho IP của EveSystem hỏi.

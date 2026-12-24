@@ -1,0 +1,18 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}VLAN{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ip' %}">IP, VLAN</a>{% endblock %}
+{% block heading %}VLAN{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'vlan-them' %}">{% icon "plus" %}Thêm VLAN</a>{% endblock %}
+{% block content %}
+<section class="card">
+  {% if vlans %}<table class="table">
+    <thead><tr><th scope="col">VLAN</th><th scope="col">Địa điểm</th><th scope="col">Dải IP</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>{% for vlan in vlans %}<tr>
+      <td class="first"><strong>{{ vlan }}</strong></td>
+      <td data-label="Địa điểm">{{ vlan.site.name }}</td>
+      <td data-label="Dải IP">{% for subnet in vlan.subnets.all %}<a class="row-link mono block" href="{% url 'ip' %}?dai={{ subnet.pk }}">{{ subnet }}</a>{% empty %}Chưa có{% endfor %}</td>
+      <td class="action"><div class="buttons"><a class="btn" href="{% url 'vlan-sua' vlan.pk %}" aria-label="Sửa {{ vlan }}">Sửa</a>{% if not vlan.subnets.all %}<form method="post" action="{% url 'vlan-xoa' vlan.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Xoá {{ vlan }}">Xoá</button></form>{% endif %}</div></td>
+    </tr>{% endfor %}</tbody>
+  </table>{% else %}<p>Chưa có VLAN nào. Thêm ở đây hoặc ghi số VLAN ngay khi thêm dải IP.</p>{% endif %}
+</section>
+{% endblock %}

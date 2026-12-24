@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, id_param, query_without_page, text_param
+from core.sheets import FileProblem
 from expiry.items import of_device
 from monitor import agent
 from monitor.models import Monitor
@@ -23,6 +24,7 @@ from .models import Device, ImportDraft, ModuleMove, Rack, Site
 
 PER_PAGE = 50
 HISTORY = 10
+DRAFT = ImportDraft.Kind.DEVICE
 
 
 @never_cache
@@ -290,13 +292,10 @@ def import_upload(request):
         file = form.cleaned_data["file"]
         try:
             rows = excel.read(file)
-        except excel.FileProblem as problem:
+        except FileProblem as problem:
             form.add_error("file", str(problem))
         else:
-            ImportDraft.objects.filter(user=request.user).delete()
-            draft = ImportDraft.objects.create(
-                user=request.user, file_name=file.name[:255], rows=rows
-            )
+            draft = ImportDraft.start(request.user, DRAFT, file.name, rows)
             return redirect("nhap-excel-xem", draft.pk)
     return render(
         request, "inventory/import_upload.html", {"form": form, "has_site": Site.objects.exists()}
@@ -318,7 +317,7 @@ def _update_chosen(params):
 @never_cache
 @require_safe
 def import_preview(request, pk):
-    draft = ImportDraft.objects.filter(pk=pk, user=request.user).first()
+    draft = ImportDraft.objects.filter(pk=pk, user=request.user, kind=DRAFT).first()
     if draft is None:
         messages.warning(request, "Bản xem trước không còn. Chọn lại file.")
         return redirect("nhap-excel")
@@ -342,7 +341,7 @@ def import_preview(request, pk):
 @never_cache
 @require_safe
 def import_errors(request, pk):
-    draft = get_object_or_404(ImportDraft, pk=pk, user=request.user)
+    draft = get_object_or_404(ImportDraft, pk=pk, user=request.user, kind=DRAFT)
     rows = excel.check(draft.rows, _update_chosen(request.GET))
     name = f"dong-loi-{timezone.localdate():%Y-%m-%d}.xlsx"
     return FileResponse(excel.errors_file(rows), as_attachment=True, filename=name)
@@ -354,7 +353,8 @@ def import_confirm(request, pk):
     try:
         # Lỗi giữa chừng thì bỏ toàn bộ, không để lại danh sách nhập dở.
         with transaction.atomic():
-            draft = ImportDraft.objects.select_for_update().filter(pk=pk, user=request.user).first()
+            drafts = ImportDraft.objects.select_for_update()
+            draft = drafts.filter(pk=pk, user=request.user, kind=DRAFT).first()
             if draft is None:
                 messages.warning(request, "File này đã nhập rồi hoặc đã hết hạn.")
                 return redirect("thiet-bi")

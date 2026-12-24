@@ -25,6 +25,7 @@ GROUPS = [
         "Hạ tầng",
         [
             ("thiet-bi", "device", "Thiết bị", ("dia-diem", "tu-rack")),
+            ("ip", "ip", "IP, VLAN", ()),
             ("backup", "backup", "Backup", ()),
             ("het-han", "expiry", "Ngày hết hạn", ()),
         ],

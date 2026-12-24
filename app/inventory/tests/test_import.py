@@ -10,8 +10,7 @@ from python_calamine import load_workbook
 
 from accounts.tests.helpers import HttpsClient
 from audit.models import AuditEvent
-from core import jobs
-from inventory import excel
+from core import jobs, sheets
 from inventory.models import Device, ImportDraft
 
 from .helpers import HEADERS, line, upload, xlsx
@@ -209,17 +208,17 @@ class BadFileTests(InventoryTestCase):
         self.refuse(xlsx([]), "chưa có dòng thiết bị nào")
 
     def test_too_big(self):
-        self.refuse(b"0" * (excel.MAX_BYTES + 1), "lớn hơn 5 MB")
+        self.refuse(b"0" * (sheets.MAX_BYTES + 1), "lớn hơn 5 MB")
         self.refuse(xlsx([line(f"A{i}") for i in range(1001)]), "hơn 1.000 dòng")
 
     def test_zip_bomb(self):
         bomb = repack(
             xlsx([line("A")]),
             lambda part, data: (
-                b" " * (excel.MAX_UNPACKED + 1) if part.endswith("styles.xml") else data
+                b" " * (sheets.MAX_UNPACKED + 1) if part.endswith("styles.xml") else data
             ),
         )
-        self.assertLess(len(bomb), excel.MAX_BYTES)
+        self.assertLess(len(bomb), sheets.MAX_BYTES)
         self.refuse(bomb, "bung ra quá lớn")
 
     def test_cell_at_the_far_corner(self):
