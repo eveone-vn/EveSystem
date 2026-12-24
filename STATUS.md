@@ -2,8 +2,9 @@
 
 Cập nhật: 24/12/2026
 
-- Phiên bản đã nghiệm thu: v0.1.1 ngày 24/12/2026, nằm trên nhánh `main`, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.1 chạy thử với thiết bị thật, v0.1.2 chuẩn bị
+- Phiên bản mới nhất trên `main`: v0.1.2 ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
+- Phiên bản trước: v0.1.1 ngày 24/12/2026, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.2 xong, v0.1.3 đang viết code. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -34,9 +35,8 @@ Cập nhật: 24/12/2026
 
 ## Đang chờ anh Trung
 
-- GitHub Actions của tổ chức `eveone-vn` bị chặn vì phần thanh toán (từ sáng 24/12/2026): kiểm tra Billing. Xong thì chạy lại bước gắn tag v0.1.1 trên `main`.
-- Zalo Bot hoặc Telegram, App Password của Gmail, Healthchecks.io để thử kênh gửi thật.
-- Trước khi thử với thiết bị thật: danh sách 5 tới 10 thiết bị chạy thử, SNMP chỉ đọc trên các thiết bị đó, VM chuyển sang mạng Bridged.
+- v0.1.1 không còn việc chờ anh.
+- v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -65,7 +65,32 @@ Cập nhật: 24/12/2026
 
 ## Bước tiếp theo
 
-1. Chạy thử với 5 tới 10 thiết bị thật, đối chiếu số liệu với trang quản trị của thiết bị.
+1. Làm tiếp v0.1.3, sau đó v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+
+## v0.1.2 Sơ đồ, kết nối nhanh
+
+- Giai đoạn: QA, Security đã kiểm tra lại đạt, gộp vào `main` ngày 24/12/2026 theo yêu cầu của anh Trung. Anh Trung duyệt kế hoạch kỹ thuật, 15 màn hình cùng ngày.
+- Đủ 10 phần code, đã gộp vào `dev/v0.1.2`. QA, Security tìm được 4 lỗi mức Low, đã sửa hết, không có lỗi Critical, High, Medium.
+- Phần 1 (F42): tủ rack, vị trí U, mã tài sản, người giữ, module gắn kèm. Đã gộp vào `dev/v0.1.2`, GitHub kiểm tra đạt.
+- Phần 2 (F34): dải IP, VLAN, IP đã dùng, IP trống, nhập xuất Excel, chặn trùng IP. Tự kiểm thử đạt.
+- Phần 3 (F37): vật tư theo số lượng, phiếu nhập xuất, kiểm kê, báo sắp hết, biên bản bàn giao PDF. Tự kiểm thử đạt.
+- Phần 4 (F36): in tem QR nhiều khổ, quét mở hồ sơ thiết bị. Tự kiểm thử đạt, chưa in thử ra nhãn giấy.
+- Phần 5 (F33): 5 loại sơ đồ, đường nối khai tay hoặc LLDP gợi ý, kiểm tra theo quy tắc, xuất PNG, PDF. Tự kiểm thử đạt, 100 thiết bị mở khoảng 0,7 giây trong môi trường thử. LLDP mới thử với thiết bị giả lập.
+- Phần 6 (F43): đăng ký, gỡ từng máy, xác minh bằng Face ID, vân tay, Windows Hello thay mã 6 số, tin báo khi có máy mới, tải chứng chỉ gốc, tài liệu chuyển sang `eve.internal`. Tự kiểm thử đạt với bộ xác thực giả lập, chưa thử trên điện thoại thật. VM vẫn mở bằng IP, chờ anh thêm bản ghi DNS.
+- Phần 7 (F38): kho mật khẩu OpenBao tự mở khoá, tài khoản EveSystem dùng trên từng thiết bị, mật khẩu SNMP tự chuyển vào kho, Super Admin xem lại có lý do, tin báo, kho đi cùng backup, khôi phục được sang máy mới. Tự kiểm thử đạt trên hệ thống giả lập, chưa lên VM.
+- Phần 8 (F39, phần SSH): mở SSH trong trình duyệt, xác nhận khoá máy chủ, hỏi MFA theo hiệu lực 15 phút, bản ghi mã hoá giữ 90 ngày, tự ngắt, ngắt mọi phiên, ghi chú vào Sổ việc. Đã thử với OpenSSH trên Debian, MikroTik CHR 7.24.8 ảo, thiết bị giả đời cũ chỉ có SHA-1. Chưa thử với FortiGate, Cisco, Aruba, Ruijie, UniFi thật.
+- Phần 9 (F40, F44, F41): sao lưu cấu hình mỗi đêm, trước và sau thay đổi, so sánh có che bí mật, so IP với bảng ARP, phiếu thay đổi 5 bước. Đã thử với MikroTik CHR 7.24.8 ảo, OpenSSH trên Debian, thiết bị giả. Lệnh của FortiGate, Cisco, Aruba, Ruijie viết theo tài liệu, chưa thử với thiết bị thật.
+- Phần 10 (F39, phần Remote Desktop): mở Windows Server trong trình duyệt bằng IronRDP, container `cong` tự đăng nhập NLA nên mật khẩu không xuống trình duyệt, xác nhận chứng chỉ, tự ngắt như SSH. Đã lên hình, gõ phím được với FreeRDP có NLA. Chưa thử: Windows Server thật, bộ nhớ tạm từ máy chủ về, gõ tiếng Việt bằng Unikey.
+- Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Đã qua QA, Security cùng cả bản.
+- VM chạy bản ff7f3b5 từ ngày 24/12/2026, đủ 10 phần. Chưa thử SSH, Remote Desktop trên VM vì chưa khai báo thiết bị.
+- [Báo cáo kiểm thử EveSystem v0.1.2](https://claude.ai/artifact/Sf1nQD8R4dhFCThUn7k6uV).
+- Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
+- Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
+- Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
+- Đã thử trong môi trường riêng: OpenBao, quyền đọc kho ngắn hạn, SSH qua trình duyệt, Face ID bằng bộ xác thực giả lập, tem QR.
+- Chưa chứng minh được: RDP với Windows Server thật, SSH với FortiGate, Cisco, Aruba, Ruijie, Face ID trên điện thoại thật.
+- Đã thử thêm ngày 24/12/2026: guacd nhánh 1.6.1 và IronRDP (qua Devolutions Gateway) đều mở được máy giả lập có NLA; guacd 1.6.0 bỏ phần RDP thì SSH chạy được. guacd 1.6.1 chưa phát hành (kiểm tra 24/12/2026) nên dùng IronRDP theo kế hoạch đã duyệt.
+- Nhánh phát triển: `dev/v0.1.2`, đã tách sau khi v0.1.1 nghiệm thu.
 
 ## Cần theo dõi
 
@@ -77,10 +102,18 @@ Cập nhật: 24/12/2026
 
 | Mã | Mức | Lỗi | Kế hoạch |
 | --- | --- | --- | --- |
-| SEC-03 | Low | Nhánh trên GitHub chưa có khoá bảo vệ | Cần gói GitHub trả phí cho repository private. Tạm thời Claude chỉ đẩy lên `main` sau nghiệm thu |
 | SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
-| QA-28 | Low | Bước khôi phục đôi khi báo cổng 443 đang bận, mới gặp trên máy kiểm tra của GitHub (2 lần) | Mở lại 24/12/2026: tự thử lại một lần chưa đủ. Chạy 40 lượt trên Docker 28.0.4 (cùng bản với GitHub) không gặp lại, chưa rõ nguyên nhân. Lần tới lỗi thì nhật ký ghi chương trình giữ cổng. Gặp khi khôi phục thật thì chạy lại lệnh |
+
+## Lỗi đã đóng của v0.1.2
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-29 | Low | Danh sách vật tư không có thứ tự cố định, qua nhiều trang có thể lặp hoặc sót mục (`app/stock/views.py`) | Đạt 24/12/2026 |
+| QA-30 | Low | Nhiều người cùng lúc xếp thiết bị khác nhau vào một vị trí U thì có người gặp lỗi 500, dữ liệu vẫn đúng (`app/inventory/models.py`) | Đạt 24/12/2026: 6 lượt, mỗi lượt 8 người, luôn một người lưu được, người khác nhận lời báo |
+| QA-31 | Low | Nút Mở web, ô thiết bị trong hình tủ rack có nhãn đọc khác chữ nhìn thấy, sai WCAG 2.5.3 | Đạt 24/12/2026 |
+| SEC-11 | Low | So sánh hai file cấu hình rất lớn có thể chạy nhiều phút trong container `cong`, làm khựng phiên SSH (`app/configs/compare.py`) | Đạt 24/12/2026: dò nhanh hơn, file trên 2 MB không so sánh trên trang |
+| QA-28 (v0.1.1) | Low | Bước khôi phục đôi khi báo cổng 443 đang bận trên máy GitHub | Đạt 24/12/2026: do chương trình `outbound-proxy` có sẵn trên máy GitHub giữ `127.0.0.2:443`, bài thử đã đổi địa chỉ, 10 lượt sau đó không gặp lại |
 
 ## Lỗi đã đóng của v0.1.1
 
@@ -95,6 +128,7 @@ Cập nhật: 24/12/2026
 | QA-25 | Low | Kéo thanh nút ở trang Sửa bố cục không di chuyển được biểu đồ | Đạt 24/12/2026 |
 | QA-26 | Low | Lệnh cập nhật trong tài liệu báo lỗi khi nhánh chưa gắn upstream | Đạt 24/12/2026 |
 | SEC-09 | Low | Nhận tin NAS bị lỗi 500 thì mã bí mật nằm trong nhật ký | Đạt 24/12/2026 |
+| SEC-03 (v0.1.0) | Low | Nhánh `main` trên GitHub chưa có khoá bảo vệ | Đạt 24/12/2026: ruleset chặn xoá nhánh, chặn ghi đè lịch sử |
 
 ## Lỗi đã đóng của v0.1.0
 

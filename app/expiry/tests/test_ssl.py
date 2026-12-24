@@ -15,7 +15,7 @@ FORM = {"name": "SSL mail", "kind": "ssl", "device": "khong", "ssl_address": "ma
 
 
 def answer(body):
-    return mock.patch("monitor.tls._fetch", return_value=(200, body))
+    return mock.patch("monitor.tls.fetch", return_value=(200, body))
 
 
 class AddressTests(AccountTestCase):

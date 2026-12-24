@@ -8,7 +8,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .trial import NotReady, _fetch, _named, errors_in
+from .trial import NotReady, _named, errors_in, fetch
 
 WAIT = 12
 HOST = re.compile(r"(?=.{1,253}\Z)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", re.IGNORECASE)
@@ -43,7 +43,7 @@ def expiry_of(address):
     """Ngày hết hạn sớm nhất trong các chứng chỉ máy chủ gửi về."""
     query = urlencode({"target": address, "module": "ssl", "debug": "true"})
     try:
-        _, body = _fetch(f"{settings.BLACKBOX_URL}/probe?{query}", WAIT)
+        _, body = fetch(f"{settings.BLACKBOX_URL}/probe?{query}", WAIT)
     except NotReady:
         raise Unreadable("Bộ đọc số liệu của EveSystem chưa chạy") from None
     moment = _named(body, "probe_ssl_earliest_cert_expiry")

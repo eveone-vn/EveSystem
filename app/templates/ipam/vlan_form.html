@@ -1,0 +1,10 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if vlan %}Sửa {{ vlan }}{% else %}Thêm VLAN{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'vlan' %}">VLAN</a>{% endblock %}
+{% block heading %}{% if vlan %}Sửa {{ vlan }}{% else %}Thêm VLAN{% endif %}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  {% include "parts/form.html" with mark_required=True %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu VLAN</button><a class="btn" href="{% url 'vlan' %}">Huỷ</a></div>
+</form>
+{% endblock %}

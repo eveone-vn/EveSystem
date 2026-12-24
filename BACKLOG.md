@@ -30,17 +30,22 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.1](https://claude.ai/artifa
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
+Danh sách đầy đủ nằm trong [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs), anh Trung chốt ngày 24/12/2026. Thứ tự dưới đây theo [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), anh Trung duyệt ngày 24/12/2026. Đã làm xong, gộp vào `main` ngày 24/12/2026.
+
 | STT | Mức | Việc | Vì sao xếp ở đây |
 | --- | --- | --- | --- |
-| 1 | P1 | Kho mật khẩu thiết bị OpenBao | Phải có trước khi kết nối, sao lưu cấu hình |
-| 2 | P1 | Kết nối nhanh SSH, RDP qua trình duyệt | Mục tiêu chính của phiên bản |
-| 3 | P1 | Sơ đồ mạng, máy chủ, bảo mật | Mục tiêu chính của phiên bản |
-| 4 | P1 | Ticket kèm SLA | Nằm trong mục tiêu ban đầu của dự án |
-| 5 | P2 | Sao lưu cấu hình thiết bị, so sánh khác biệt | Cần kho mật khẩu ở việc số 1 |
-| 6 | P2 | Quản lý thay đổi | Dùng bản sao lưu ở việc số 5 để rollback |
-| 7 | P2 | Quản lý IP, VLAN | Tránh trùng IP, bổ sung thông tin cho sơ đồ |
-| 8 | P3 | Mã QR dán trên thiết bị | Tiện lợi, không chặn việc khác |
-| 9 | P3 | Kho vật tư, bàn giao thiết bị | Tiện lợi, không chặn việc khác |
+| 1 | P2 | Vị trí lắp đặt, tủ rack, module gắn kèm (F42) | Sơ đồ, tem QR đều lấy thông tin từ hồ sơ thiết bị |
+| 2 | P2 | Quản lý IP, VLAN (F34) | Tránh trùng IP, bổ sung thông tin cho sơ đồ |
+| 3 | P3 | Kho vật tư, bàn giao thiết bị (F37) | Tiện lợi, không chặn việc khác |
+| 4 | P3 | Tem QR in bằng máy in nhãn (F36) | Tiện lợi, không chặn việc khác |
+| 5 | P1 | Sơ đồ mạng, liên địa điểm, máy chủ, vùng an ninh, tủ rack (F33) | Mục tiêu chính của phiên bản |
+| 6 | P2 | Tên miền nội bộ, xác minh bằng Face ID, vân tay (F43) | Cần xong trước khi mở phiên kết nối |
+| 7 | P1 | Kho mật khẩu thiết bị OpenBao (F38) | Phải có trước khi kết nối, sao lưu cấu hình |
+| 8 | P1 | Kết nối nhanh SSH, RDP qua trình duyệt (F39) | Mục tiêu chính của phiên bản. SSH làm trước, RDP làm sau cùng |
+| 9 | P2 | Sao lưu cấu hình thiết bị, so sánh khác biệt (F40) | Cần kho mật khẩu ở việc số 7 |
+| 10 | P3 | So IP đã khai báo với bảng ARP (F44) | Dùng chung lớp đăng nhập thiết bị ở việc số 9 |
+| 11 | P2 | Quản lý thay đổi (F41) | Dùng bản sao lưu ở việc số 9 để rollback |
+| 12 | P2 | Menu mới, ảnh đại diện, mã phiên bản (F45) | Đã làm ngày 24/12/2026 theo yêu cầu của anh Trung, QA, Security đạt |
 
 ## v0.1.3 Tự động hoá, bảo mật
 
@@ -52,6 +57,7 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.1](https://claude.ai/artifa
 | 4 | P2 | Theo dõi bản vá, firmware, ngày hết hỗ trợ | Bổ sung cho kết quả quét |
 | 5 | P2 | Kiểm tra sức khoẻ Active Directory | Độc lập với các việc khác |
 | 6 | P3 | Nhật ký tập trung với Graylog | Chỉ làm khi máy đủ RAM |
+| 7 | P3 | AI gợi ý bố trí lại sơ đồ | Cần sơ đồ của v0.1.2, phần kết nối AI ở việc số 3 |
 
 ## v0.1.4 Nghiệm thu tổng thể
 
@@ -59,6 +65,24 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.1](https://claude.ai/artifa
 2. Kiểm thử bảo mật tổng thể.
 3. Khôi phục EveSystem từ backup trên máy mới.
 4. Hoàn thiện tài liệu, chuyển sang hệ thống thật.
+5. Sửa các lỗi anh Trung gặp khi dùng thử v0.1.2, tổng hợp ở bảng dưới (anh Trung yêu cầu ngày 24/12/2026).
+6. Kiểm chứng phần v0.1.2 mới thử giả lập: SSH tới FortiGate, Cisco, Aruba, Ruijie, UniFi, Remote Desktop tới Windows Server, Face ID trên điện thoại, in tem QR.
+
+| Mã | Mức | Lỗi gặp khi dùng thử v0.1.2 | Ngày báo |
+| --- | --- | --- | --- |
+| | | Chưa có | |
+
+## Sau nghiệm thu tổng thể: thử v0.1.1 trên hệ thống thật
+
+Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn thử sau khi nghiệm thu tổng thể.
+
+| Việc | Anh Trung chuẩn bị |
+| --- | --- |
+| Gửi cảnh báo thật | Zalo Bot hoặc Telegram, App Password của Gmail |
+| Báo khi EveSystem ngừng chạy | Tài khoản Healthchecks.io |
+| Đối chiếu số liệu với trang quản trị của thiết bị | 5 tới 10 thiết bị (hãng, model, firmware), SNMP chỉ đọc, VM chuyển sang mạng Bridged |
+| Theo dõi Windows Server | Một máy Windows Server để cài thử agent |
+| Kết quả Active Backup for Business | Khoảng 15 phút thử webhook trên NAS |
 
 ## Bảo trì, theo dõi định kỳ
 
@@ -67,9 +91,12 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.1](https://claude.ai/artifa
 | Khi có bản 13.1.0 | Nâng Pillow, bỏ dòng bỏ qua CVE-2026-137940 trong `scripts/kiem-tra.sh` |
 | Trước 31/03/2027 | Nâng Caddy, restic lên bản đã vá, rà lại `.trivyignore.yaml` |
 | Trước khi thêm tài khoản thứ hai | Đổi IP thiết bị thì phải nhập lại mật khẩu SNMP hoặc chỉ Super Admin được Thử kết nối bằng v2c (SEC-10) |
-| Khi nâng gói GitHub | Bật khoá bảo vệ nhánh `main` (SEC-03) |
 | Khi chạy trên hệ thống thật | Chuyển kho backup sang Synology, đổi VM sang mạng Bridged |
 | Khi VM có dữ liệu thật | Thử khôi phục lại, đối chiếu ảnh đính kèm |
+
+## Tạm dừng
+
+- Ticket kèm SLA (F35). Anh Trung tạm dừng, khi nào cần thì báo làm lại.
 
 ## Chưa xếp phiên bản
 

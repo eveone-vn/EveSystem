@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load eve static %}
+{% block title %}{{ session.get_kind_display }} {{ session.device.name }} | EveSystem{% endblock %}
+{% block head %}<script src="{% static 'js/session.js' %}" defer></script>{% block screen_scripts %}{% endblock %}{% endblock %}
+{% block body %}
+<div class="live" data-live="{{ session.get_absolute_url }}" data-nonce="{{ nonce }}" data-state="cho">
+  <header class="live-top">
+    <h1>{% icon "term" %}{{ session.device.name }}, {{ session.get_kind_display }}</h1>
+    <span class="chip" data-live-state role="status">Đang chuẩn bị</span>
+    <span class="live-rec" data-live-rec hidden><i aria-hidden="true"></i>{% if session.kind == "ssh" %}Đang ghi phiên{% else %}Đang mở{% endif %}, <span data-live-clock>00:00</span></span>
+    <span class="muted grow">{{ session.username }}. {{ session.why }}</span>
+    <button class="btn" type="button" data-live-stop>{% icon "close" %}Ngắt kết nối</button>
+  </header>
+  <div class="live-body">
+    <main class="live-main">
+      <div class="live-screen" data-live-screen></div>
+      <div class="live-ask" data-live-ask hidden>
+        <form class="card narrow" data-live-key hidden>
+          {% block trust %}{% endblock %}
+          <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Đúng, xác nhận</button><button class="btn" type="button" data-live-stop>Không đúng, dừng lại</button></div>
+        </form>
+        <form class="card narrow" data-live-password hidden autocomplete="off">
+          <h2>Nhập mật khẩu trên thiết bị</h2>
+          <p>Tài khoản <strong data-live-user></strong>. EveSystem không lưu mật khẩu này.</p>
+          <div class="field"><label for="mk">Mật khẩu</label><input id="mk" type="password" autocomplete="off" required maxlength="128"><span class="field-error" data-live-wrong hidden>{% icon "warning" %}Thiết bị không nhận mật khẩu, thử lại</span></div>
+          <div class="buttons"><button class="btn btn-primary" type="submit">Đăng nhập</button><button class="btn" type="button" data-live-stop>Huỷ</button></div>
+        </form>
+        <div class="card narrow" data-live-end hidden>
+          <h2>Phiên đã kết thúc</h2>
+          <p data-live-why role="alert"></p>
+          <div class="buttons"><a class="btn btn-primary" href="{% url 'ssh-mo' session.device_id %}?bang={{ session.kind }}{% if session.task_id %}&amp;viec={{ session.task_id }}{% endif %}">Mở phiên mới</a><a class="btn" href="{{ session.device.get_absolute_url }}">Về trang thiết bị</a><button class="btn btn-link" type="button" data-live-look>Xem lại màn hình</button></div>
+        </div>
+      </div>
+      {% block keys %}{% endblock %}
+    </main>
+    <aside class="live-side">
+      <div class="note note-error" id="loi-gui" role="alert" hidden></div>
+      <form class="stack" hx-post="{% url 'phien-ghi' session.pk %}" hx-target="#da-ghi" hx-disabled-elt="find button">{% csrf_token %}
+        <h2>Ghi vào Sổ việc</h2>
+        <div class="field"><label for="gn">{% if session.task %}Kết quả của việc {{ session.task.title }}{% else %}Đã làm gì, kết quả ra sao{% endif %}</label><textarea id="gn" name="text" rows="4" maxlength="2000" placeholder="Ví dụ: VPN thông, trễ 12 ms"></textarea></div>
+        <button class="btn" type="submit">{% icon "check" %}Lưu ghi chú</button>
+        <div id="da-ghi" role="status"></div>
+      </form>
+      <div class="stack"><h2>Cấu hình</h2><div class="buttons">{% if can_read %}<form hx-post="{% url 'cau-hinh-luu' session.device_id %}" hx-target="#ket-qua-doc" hx-disabled-elt="find button">{% csrf_token %}<button class="btn" type="submit">{% icon "download" %}Lưu cấu hình ngay</button></form>{% endif %}{% if session.change %}<a class="btn" href="{{ session.change.get_absolute_url }}" target="_blank">Mở phiếu {{ session.change.code }}</a>{% else %}<a class="btn" href="{% url 'thay-doi-them' %}?thiet-bi={{ session.device_id }}{% if session.task_id %}&amp;viec={{ session.task_id }}{% endif %}" target="_blank">{% icon "change" %}Tạo phiếu thay đổi</a>{% endif %}</div><div id="ket-qua-doc" data-result role="status"></div></div>
+      {% block more %}{% endblock %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

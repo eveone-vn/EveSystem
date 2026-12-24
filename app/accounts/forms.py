@@ -1,6 +1,10 @@
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
+from core.forms import nfc
+
+from .confirm import ConfirmForm
+
 
 class LoginForm(forms.Form):
     username = forms.CharField(
@@ -79,3 +83,17 @@ class ChangePasswordForm(forms.Form):
         if data.get("new") and data.get("again") and data["new"] != data["again"]:
             self.add_error("again", "Hai lần nhập mật khẩu mới chưa giống nhau")
         return data
+
+
+class NewPasskeyForm(ConfirmForm):
+    name = forms.CharField(
+        label="Tên máy",
+        max_length=64,
+        help_text="Đặt tên dễ nhận ra để sau này gỡ đúng máy khi mất hoặc đổi máy.",
+        error_messages={"required": "Đặt tên cho máy này"},
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+    field_order = ("name", "password", "code", "passkey")
+
+    def clean_name(self):
+        return nfc(self.cleaned_data["name"])

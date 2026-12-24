@@ -1,0 +1,6 @@
+{% load eve %}{% for error in form.non_field_errors %}
+<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>
+{% endfor %}
+{% for field in form %}{% if field.widget_type == "checkbox" %}<label class="check">{{ field }}<span><strong>{{ field.label|capfirst }}</strong>{% if field.help_text %}<span class="muted block" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</span>{% endif %}</span></label>
+{% elif field.widget_type == "checkboxselectmultiple" %}<fieldset class="checks"><legend>{{ field.label|capfirst }}</legend>{% for box in field %}<label class="check">{{ box.tag }}<span>{{ box.choice_label }}</span></label>{% endfor %}{% for error in field.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}</fieldset>
+{% else %}{% include "parts/field.html" with mark_required=True %}{% endif %}{% endfor %}

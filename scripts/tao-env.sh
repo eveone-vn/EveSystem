@@ -27,5 +27,7 @@ secret() { openssl rand -hex 32; }
   done
 } > .env.tmp
 mv .env.tmp .env
+scripts/khoa-kho.sh tao > /dev/null
 mkdir -p backup
 echo "Đã tạo file .env cho $host. Chỉ tài khoản hiện tại đọc được file này."
+echo "Chạy scripts/khoa-kho.sh hien để cất khoá mở kho mật khẩu ở ngoài VM."

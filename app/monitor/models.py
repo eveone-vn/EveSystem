@@ -6,9 +6,10 @@ from django.db.models.functions import Lower
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.seal import SealBroken, seal, unseal
+from accounts.seal import SealBroken, unseal
 from audit.tracking import audited
 from inventory.models import Device
+from vault.client import SecretLost, VaultProblem, vault
 
 from .profiles import WITH_AGENT, Profile
 
@@ -16,11 +17,11 @@ SNMP_KEY = "eve.snmp-key"
 
 
 @audited(
-    secret=("sealed_auth", "sealed_priv", "sealed_community"),
-    ignore=("changed_at",),
+    secret=("auth_at", "priv_at", "community_at"),
+    ignore=("changed_at", "is_lost", "sealed_auth", "sealed_priv", "sealed_community"),
 )
 class SnmpAccount(models.Model):
-    """Bộ mật khẩu SNMP, dùng chung cho nhiều thiết bị. Mật khẩu chỉ lưu dạng đã mã hoá."""
+    """Bộ mật khẩu SNMP, dùng chung cho nhiều thiết bị. Mật khẩu nằm trong kho OpenBao."""
 
     class Version(models.TextChoices):
         V3 = "3", "SNMPv3"
@@ -51,12 +52,24 @@ class SnmpAccount(models.Model):
     priv_protocol = models.CharField(
         "privacy", max_length=10, choices=Priv.choices, default=Priv.AES128
     )
-    sealed_auth = models.TextField("authentication password", blank=True)
-    sealed_priv = models.TextField("privacy password", blank=True)
-    sealed_community = models.TextField("community", blank=True)
+    # Lúc cất vào kho mật khẩu. Để trống là kho chưa có phần này.
+    auth_at = models.DateTimeField("authentication password", null=True, blank=True)
+    priv_at = models.DateTimeField("privacy password", null=True, blank=True)
+    community_at = models.DateTimeField("community", null=True, blank=True)
+    # Bản mã hoá của v0.1.1, giữ 7 ngày sau khi chuyển vào kho rồi tự xoá (monitor/moving.py).
+    sealed_auth = models.TextField(blank=True)
+    sealed_priv = models.TextField(blank=True)
+    sealed_community = models.TextField(blank=True)
     changed_at = models.DateTimeField("đổi lần cuối", default=timezone.now)
+    # Kho được khôi phục mà thiếu bộ này. Phải nhập lại mật khẩu.
+    is_lost = models.BooleanField("mất mật khẩu", default=False)
 
-    SECRETS = ("auth", "priv", "community")
+    LABELS = {
+        "auth": "Authentication password",
+        "priv": "Privacy password",
+        "community": "Community",
+    }
+    SECRETS = tuple(LABELS)
 
     class Meta:
         verbose_name = "bộ mật khẩu SNMP"
@@ -83,21 +96,56 @@ class SnmpAccount(models.Model):
         """Tên trong cấu hình của snmp_exporter. Tên người dùng đặt thì có dấu, đổi được."""
         return f"bo_{self.pk.hex}"
 
-    def set_secret(self, name, value):
-        text = seal(value.encode(), f"{self.pk}:{name}", SNMP_KEY) if value else ""
-        setattr(self, f"sealed_{name}", text)
-        self.changed_at = timezone.now()
+    @property
+    def names(self):
+        return ("auth", "priv") if self.is_v3 else ("community",)
 
-    def secret(self, name):
+    def path(self, name):
+        return f"snmp/{self.pk}/{name}"
+
+    def has(self, name):
+        return bool(getattr(self, f"{name}_at") or getattr(self, f"sealed_{name}"))
+
+    def set_secret(self, name, value):
+        """Cất vào kho ngay, người gọi tự save()."""
+        if value:
+            vault().put(self.path(name), value)
+        elif getattr(self, f"{name}_at"):
+            vault().drop(self.path(name))
+        now = timezone.now()
+        setattr(self, f"{name}_at", now if value else None)
+        setattr(self, f"sealed_{name}", "")
+        self.changed_at, self.is_lost = now, False
+
+    def old_secret(self, name):
         text = getattr(self, f"sealed_{name}")
         return unseal(text, f"{self.pk}:{name}", SNMP_KEY).decode() if text else ""
 
+    def secret(self, name):
+        """Chỉ container canh-bao, cong đọc được. Trong 7 ngày đầu, kho lỗi thì dùng bản cũ."""
+        old = getattr(self, f"sealed_{name}")
+        if getattr(self, f"{name}_at"):
+            try:
+                value = vault().get(self.path(name))
+            except VaultProblem:
+                if not old:
+                    raise
+            else:
+                if value is not None:
+                    return value
+                if not old:
+                    raise SecretLost
+        return self.old_secret(name)
+
     @property
     def is_broken(self):
-        """DJANGO_SECRET_KEY đã đổi, thường do khôi phục sang máy mới. Phải nhập lại mật khẩu."""
+        """Không lấy lại được mật khẩu, thường do khôi phục sang máy mới. Phải nhập lại."""
+        if self.is_lost:
+            return True
         try:
             for name in self.SECRETS:
-                self.secret(name)
+                if not getattr(self, f"{name}_at"):
+                    self.old_secret(name)
         except SealBroken:
             return True
         return False

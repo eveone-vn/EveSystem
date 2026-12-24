@@ -6,6 +6,7 @@
 {% block actions %}
 <div class="buttons">
   {% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở trang quản trị</a>{% endif %}
+  <a class="btn" href="{% url 'tem-in' %}?thiet-bi={{ device.pk }}">{% icon "qr" %}In tem QR</a>
   <a class="btn" href="{% url 'thiet-bi-sua' device.pk %}">Sửa thông tin</a>
   {% if device.is_active %}<a class="btn btn-primary" href="{% url 'ghi-nhanh' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Ghi việc cho thiết bị này</a>{% endif %}
 </div>
@@ -23,7 +24,11 @@
     <div><dt>Serial</dt><dd>{{ device.serial|default:"Chưa ghi" }}</dd></div>
     <div><dt>Firmware</dt><dd>{{ device.firmware|default:"Chưa ghi" }}</dd></div>
     <div><dt>IP quản trị</dt><dd>{{ device.mgmt_ip|default:"Chưa ghi" }}</dd></div>
-    <div><dt>Địa điểm</dt><dd>{{ device.site.name }}{% if device.place %}, {{ device.place }}{% endif %}</dd></div>
+    <div><dt>Địa điểm</dt><dd>{{ device.site.name }}</dd></div>
+    {% if device.parent %}<div><dt>Gắn vào</dt><dd><a href="{{ device.parent.get_absolute_url }}">{{ device.parent.name }}</a></dd></div>
+    {% else %}<div><dt>Vị trí lắp đặt</dt><dd>{{ device.location|default:"Chưa ghi" }}</dd></div>{% endif %}
+    <div><dt>Mã tài sản</dt><dd>{{ device.asset_code }}</dd></div>
+    <div><dt>Người giữ</dt><dd>{{ device.holder|default:"Chưa ghi" }}{% if handovers %}<span class="block">{% for row in handovers %}<a href="{{ row.get_absolute_url }}">{{ row.code }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% if device.is_active %}<a class="block" href="{% url 'bien-ban-them' %}?thiet-bi={{ device.pk }}{% if device.holder %}&amp;loai=thu-hoi{% endif %}">{% if device.holder %}Lập biên bản thu hồi{% else %}Lập biên bản bàn giao{% endif %}</a>{% endif %}</dd></div>
     <div><dt>Bảo hành tới</dt><dd>{% include "inventory/warranty.html" %}</dd></div>
     {% if device.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ device.note|linebreaksbr }}</dd></div>{% endif %}
   </dl>
@@ -33,6 +38,12 @@
   </form>
 </section>
 <div class="stack">
+{% if accounts or device.is_active and request.user.is_superuser and not device.parent %}{% include "connect/device_accounts.html" %}{% endif %}
+{% if request.user.is_superuser %}{% if configs or accounts %}{% include "configs/device_card.html" %}{% endif %}
+{% if changes %}<section class="card">
+  <div class="card-head"><h2>Phiếu thay đổi</h2><a class="btn" href="{% url 'thay-doi-them' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Lập phiếu</a></div>
+  <ul class="rows">{% for change in changes %}<li><span class="grow"><a class="row-link" href="{{ change.get_absolute_url }}"><strong>{{ change }}</strong></a><span class="muted block">{{ change.plan_start|date:"H:i d/m/Y" }}</span></span><span class="chip{% if change.state.0 %} chip-{{ change.state.0 }}{% endif %}">{{ change.state.1 }}</span></li>{% endfor %}</ul>
+</section>{% endif %}{% endif %}
 <section class="card">
   <div class="card-head"><h2>Giám sát</h2>{% if monitor.is_on %}<span class="chip chip-primary">Đang giám sát</span>{% endif %}</div>
   {% if not device.is_active %}<p>Thiết bị ngừng dùng thì không giám sát.</p>
@@ -50,6 +61,16 @@
   <h2>Lịch sử cảnh báo: {{ incident_total }}</h2>
   {% if incidents %}<ul class="rows">{% for incident in incidents %}<li><span class="grow"><a class="row-link" href="{{ incident.get_absolute_url }}"><strong>{{ incident.title }}</strong></a><span class="muted block">{{ incident.started_at|date:"H:i d/m/Y" }}, {% if incident.is_open %}đang mở{% else %}kéo dài {{ incident.lasted|khoang }}{% endif %}</span></span><span class="chip {{ incident.chip }}">{{ incident.get_level_display }}</span></li>{% endfor %}</ul>
   {% else %}<p>Chưa có cảnh báo nào.</p>{% endif %}
+</section>{% endif %}
+{% if device.parent or moves %}<section class="card">
+  <div class="card-head"><h2>Gắn, tháo module</h2>{% if device.is_active %}<div class="buttons"><a class="btn" href="{% url 'module-gan' device.pk %}">{% if device.parent %}Chuyển sang thiết bị khác{% else %}Gắn module{% endif %}</a>{% if device.parent %}<form method="post" action="{% url 'module-thao' device.pk %}">{% csrf_token %}<button class="btn" type="submit">Tháo ra</button></form>{% endif %}</div>{% endif %}</div>
+  <ul class="rows">{% for move in moves %}<li><span class="grow"><strong>{{ move.text }}</strong>{% if move.note %}<span class="block">{{ move.note }}</span>{% endif %}<span class="muted block">{{ move.at|date:"H:i d/m/Y" }}, {{ move.by }}</span></span></li>{% endfor %}</ul>
+</section>{% endif %}
+{% if not device.parent and device.is_active or modules %}<section class="card">
+  <div class="card-head"><h2>Module gắn kèm</h2>{% if device.is_active %}<div class="buttons"><a class="btn" href="{% url 'module-gan' device.pk %}">Gắn module có sẵn</a><a class="btn" href="{% url 'thiet-bi-them' %}?gan-vao={{ device.pk }}">{% icon "plus" %}Thêm module</a></div>{% endif %}</div>
+  {% if modules %}<ul class="rows">{% for module in modules %}<li><span class="grow"><a class="row-link" href="{{ module.get_absolute_url }}"><strong>{{ module.name }}</strong></a><span class="muted block">{{ module.asset_code }}{% if module.model %}, {{ module.model }}{% endif %}</span>{% if module.note %}<span class="block">{{ module.note|truncatechars:120 }}</span>{% endif %}</span>{% if not module.is_active %}<span class="chip">Ngừng dùng</span>{% endif %}</li>{% endfor %}</ul>
+  <p class="muted">Chuyển thiết bị này sang nơi khác thì module đi theo.</p>
+  {% else %}<p>Chưa có module nào.</p>{% endif %}
 </section>{% endif %}
 {% if plans %}<section class="card">
   <h2>Kế hoạch đang áp dụng</h2>

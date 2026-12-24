@@ -1,0 +1,21 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}In tem QR{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
+{% block heading %}In tem QR{% endblock %}
+{% block content %}
+{% if host_is_ip %}<div class="note note-warning">{% icon "warning" %}<span>EveSystem đang mở bằng địa chỉ IP. Tem không được chứa IP nên mã QR dùng tên <strong>{{ domain }}</strong>, quét được sau khi chuyển sang mở bằng tên này.</span></div>{% endif %}
+{% if not items %}<section class="card"><p>Không có thiết bị nào để in. <a href="{% url 'thiet-bi' %}">Chọn từ danh sách thiết bị</a>.</p></section>{% else %}
+<form method="post" action="{% url 'tem-pdf' %}{% if query %}?{{ query }}{% endif %}" class="columns columns-side" novalidate>{% csrf_token %}
+<section class="card">
+  <h2>Chọn in</h2>
+  {% include "parts/form.html" %}
+  <button class="btn btn-primary" type="submit">{% icon "download" %}Tải PDF để in</button>
+  <p class="muted">Mỗi nhãn là một trang PDF đúng khổ, in được từ mọi máy in nhãn có driver Windows. Khi in chọn Actual size, không chọn Fit. Quét ngoài LAN hoặc VPN thì không mở được.</p>
+</section>
+<section class="card">
+  <h2>Thiết bị: {{ items|length }}</h2>
+  {% if total > items|length %}<p class="muted">Đang hiện {{ items|length }} trên {{ total }} thiết bị. Lọc bớt ở danh sách thiết bị để in phần còn lại.</p>{% endif %}
+  <ul class="labels">{% for item in items %}<li><label class="label"><input type="checkbox" name="thiet-bi" value="{{ item.device.pk }}"{% if item.on %} checked{% endif %}><span class="label-qr" aria-hidden="true">{{ item.qr|safe }}</span><span class="label-text"><strong>{{ item.device.name }}</strong><span>{{ item.device.asset_code }}</span></span></label></li>{% endfor %}</ul>
+</section>
+</form>{% endif %}
+{% endblock %}

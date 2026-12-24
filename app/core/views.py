@@ -17,6 +17,7 @@ from audit.models import AuditEvent
 from delivery.models import DeliverySettings
 from expiry.items import due_soon, for_home
 from reports.mail import due_report
+from stock.models import Item
 from work.models import Task
 
 from . import backup, look
@@ -25,6 +26,7 @@ from .jobs import worker_alive
 log = logging.getLogger("eve")
 
 # Số dòng tối đa của mỗi phần ở trang Hôm nay, còn nữa thì có liên kết xem tất cả.
+LOW_SHOWN = 6
 SHOWN = 10
 
 
@@ -67,6 +69,7 @@ def home(request):
         "due": list(due),
         "done_count": Task.objects.state("da-chot").filter(worked_on=today).count(),
         "backup": backup.status(),
+        "low_items": list(Item.objects.low()[:LOW_SHOWN]),
         "coming": coming,
         "coming_count": sum(item.left >= 0 for item in expiring),
         "past": past,

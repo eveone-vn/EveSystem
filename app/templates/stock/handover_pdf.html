@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Biên bản {{ handover }}</title>
+<style>
+@font-face { font-family: Eve; font-weight: 400; src: url(phong-chu:BeVietnamPro-Regular.ttf); }
+@font-face { font-family: Eve; font-weight: 600; src: url(phong-chu:BeVietnamPro-SemiBold.ttf); }
+@page { size: A4; margin: 18mm 16mm 20mm; @bottom-left { content: "Biên bản {{ handover }}"; font: 9pt Eve; color: #4a5568; } @bottom-right { content: "Trang " counter(page) "/" counter(pages); font: 9pt Eve; color: #4a5568; } }
+body { margin: 0; font: 11pt/1.5 Eve; color: #1a2233; }
+h1 { margin: 0; font-size: 18pt; line-height: 1.3; text-align: center; }
+h2 { margin: 6mm 0 2mm; font-size: 12pt; break-after: avoid; }
+p { margin: 0 0 2mm; }
+.center { text-align: center; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 1.8mm 2mm; border: .2mm solid #7d8797; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { font-weight: 600; background: #eef1f5; }
+tr { break-inside: avoid; }
+.order { width: 8mm; text-align: center; }
+.code { width: 34mm; }
+.count { width: 20mm; }
+.people td { border: 0; padding: 1mm 2mm 1mm 0; }
+.people .label { width: 42mm; color: #4a5568; }
+.signs { margin-top: 10mm; break-inside: avoid; }
+.signs td { width: 50%; height: 42mm; border: 0; text-align: center; }
+.signs strong { display: block; }
+</style>
+</head>
+<body>
+<h1>Biên bản {% if handover.kind == "give" %}bàn giao{% else %}thu hồi{% endif %} thiết bị</h1>
+<p class="center">Số {{ handover }}, ngày {{ handover.day|date:"d/m/Y" }}{% if handover.cancel_reason %}. ĐÃ HUỶ{% endif %}</p>
+<h2>Hai bên</h2>
+<table class="people">
+  <tr><td class="label">Bên giao</td><td>{% if handover.kind == "give" %}{{ handover.staff }}, phụ trách IT{% else %}{{ handover.person }}{% if handover.person_title %}, {{ handover.person_title }}{% endif %}{% endif %}</td></tr>
+  <tr><td class="label">Bên nhận</td><td>{% if handover.kind == "give" %}{{ handover.person }}{% if handover.person_title %}, {{ handover.person_title }}{% endif %}{% else %}{{ handover.staff }}, phụ trách IT{% endif %}</td></tr>
+  {% if handover.reason %}<tr><td class="label">Lý do</td><td>{{ handover.reason }}</td></tr>{% endif %}
+</table>
+<h2>Thiết bị, vật tư</h2>
+<table>
+  <thead><tr><th class="order">STT</th><th>Tên</th><th class="code">Mã tài sản, serial</th><th class="count">Số lượng</th><th>Tình trạng, phụ kiện</th></tr></thead>
+  <tbody>{% for line in lines %}<tr><td class="order">{{ forloop.counter }}</td><td>{{ line.name }}</td><td class="code">{{ line.asset_code }}{% if line.serial %}<br>{{ line.serial }}{% endif %}</td><td class="count">{{ line.quantity }} {{ line.unit|lower }}</td><td>{{ line.condition }}</td></tr>{% endfor %}</tbody>
+</table>
+{% if handover.note %}<h2>Ghi chú</h2>{{ handover.note|linebreaks }}{% endif %}
+<h2>Cam kết</h2>
+{% if handover.kind == "give" %}<p>Bên nhận đã kiểm tra, nhận đủ các mục trên, giữ gìn và dùng đúng mục đích công việc, trả lại khi nghỉ việc hoặc khi được yêu cầu. Mất hoặc hỏng thì báo ngay cho bộ phận IT.</p>
+{% else %}<p>Bên nhận đã kiểm tra, nhận lại đủ các mục trên. Bên giao không còn giữ các thiết bị này.</p>{% endif %}
+{% if photo_count %}<p>Có {{ photo_count }} ảnh tình trạng lưu kèm biên bản trong EveSystem.</p>{% endif %}
+<table class="signs"><tr>
+  <td><strong>Bên giao</strong>Ký, ghi rõ họ tên</td>
+  <td><strong>Bên nhận</strong>Ký, ghi rõ họ tên</td>
+</tr></table>
+</body>
+</html>

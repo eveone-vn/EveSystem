@@ -1,0 +1,18 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Nhập IP từ Excel{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ip' %}">IP, VLAN</a>{% endblock %}
+{% block heading %}Nhập IP từ Excel{% endblock %}
+{% block content %}
+{% if not has_subnet %}<div class="note note-warning">{% icon "warning" %}<span>Chưa có dải IP nào. <a href="{% url 'ip-dai-them' %}">Thêm dải IP</a> trước để IP trong file vào đúng dải.</span></div>{% endif %}
+<section class="card narrow">
+  <h2>1. Tải file mẫu</h2>
+  <p>File mẫu có sẵn các cột, danh sách dải IP đang có. File từ nút Xuất Excel cũng nhập lại được.</p>
+  <div><a class="btn" href="{% url 'ip-nhap-mau' %}">{% icon "download" %}Tải file mẫu</a></div>
+</section>
+<form class="card narrow" method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  <h2>2. Chọn file đã điền</h2>
+  {% include "parts/form.html" %}
+  <p class="muted">Bước này chỉ xem trước, chưa thay đổi dữ liệu.</p>
+  <div><button class="btn btn-primary" type="submit">{% icon "upload" %}Xem trước</button></div>
+</form>
+{% endblock %}

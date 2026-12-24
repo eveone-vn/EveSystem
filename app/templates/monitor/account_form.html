@@ -4,6 +4,7 @@
 {% block heading %}{% if account %}{{ name }}{% else %}Thêm bộ mật khẩu SNMP{% endif %}{% endblock %}
 {% block content %}
 <form class="card quick snmp-form" method="post" novalidate autocomplete="off">{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
   {% include "parts/field.html" with field=form.name %}
   <fieldset class="choices"><legend>Phiên bản</legend>
     <div class="choice-grid">{% for radio in form.version %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>

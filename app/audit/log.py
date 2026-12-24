@@ -11,7 +11,7 @@ current_request = ContextVar("eve_audit_request", default=None)
 SYSTEM = "Hệ thống"
 
 
-def record(action, summary, *, obj=None, changes=None, actor=None, request=None):
+def record(action, summary, *, obj=None, changes=None, actor=None, request=None, ip=None):
     request = request or current_request.get()
     if actor is None and request is not None:
         user = getattr(request, "user", None)
@@ -26,5 +26,5 @@ def record(action, summary, *, obj=None, changes=None, actor=None, request=None)
         object_type=str(obj._meta.verbose_name) if obj is not None else "",
         object_id=str(obj.pk) if obj is not None else "",
         changes=changes or {},
-        ip=client_ip(request) if request else None,
+        ip=client_ip(request) if request else ip,
     )

@@ -11,3 +11,7 @@ python-calamine==0.11.0
 Pillow==13.0.0
 weasyprint==70.0
 cryptography==51.0.1
+webauthn==3.1.0
+paramiko==5.1.0
+pyspnego==0.13.0
+netmiko==4.8.0

@@ -1,0 +1,20 @@
+{% extends "diagram/base.html" %}{% load eve %}
+{% block diagram %}
+{% if not hosts %}<section class="card"><p>{% if site %}{{ site.name }} chưa có máy chủ, máy ảo nào.{% endif %} <a href="{% url 'thiet-bi-them' %}">Thêm thiết bị</a>, chọn loại Máy chủ hoặc Máy ảo.</p></section>
+{% else %}
+<div class="hosts">{% for host in hosts %}<section class="host" aria-label="{% if host.device %}{{ host.device.name }}{% else %}Máy ảo chưa chọn máy chủ{% endif %}">
+  <div class="card-head"><h2>{% if host.device %}{% icon "device" %}<a href="{{ host.device.get_absolute_url }}">{{ host.device.name }}</a>{% else %}Chưa chọn máy chủ{% endif %}</h2>{% include "diagram/state.html" with state=host.state %}</div>
+  {% if host.device %}<p class="muted">{{ host.device.vendor }} {{ host.device.model }}{% if host.device.job.role %}<span class="block">{{ host.device.job.role }}</span>{% endif %}{% if host.load %}<span class="block">{{ host.load }}</span>{% endif %}{% if host.device.job.backup_to %}<span class="block">Backup về {{ host.device.job.backup_to }}</span>{% endif %}</p>{% endif %}
+  {% if host.guests %}<ul class="guests">{% for guest in host.guests %}<li><span class="grow"><a class="row-link" href="{{ guest.get_absolute_url }}"><strong>{{ guest.name }}</strong></a><span class="muted block">{{ guest.job.role|default:"Chưa ghi vai trò" }}</span>{% if guest.job.backup_to %}<span class="muted block">Backup về {{ guest.job.backup_to }}</span>{% endif %}</span>{% include "diagram/state.html" with state=guest.state %}<a class="btn" href="{% url 'may-chu-sua' guest.pk %}" aria-label="Sửa vai trò của {{ guest.name }}">Sửa</a></li>{% endfor %}</ul>{% endif %}
+  {% if host.device %}<a class="btn" href="{% url 'may-chu-sua' host.device.pk %}" aria-label="Sửa vai trò, nơi backup của {{ host.device.name }}">Sửa vai trò, nơi backup</a>{% endif %}
+</section>{% endfor %}</div>
+{% if stores %}<p class="flow">{% icon "down" %}Backup về</p>
+<div class="hosts">{% for store in stores %}<section class="host" aria-label="{{ store.device.name }}">
+  <div class="card-head"><h2>{% icon "backup" %}<a href="{{ store.device.get_absolute_url }}">{{ store.device.name }}</a></h2>{% include "diagram/state.html" with state=store.state %}</div>
+  <p>Giữ backup của {{ store.protects|length }} máy{% if store.device.site_id != site.pk %}, đặt ở {{ store.device.site.name }}{% endif %}.{% if store.jobs %} <a href="{% url 'backup' %}">{{ store.jobs }} job đang theo dõi</a>.{% endif %}</p>
+  {% if store.copies %}<ul class="guests">{% for copy in store.copies %}<li><span class="grow"><strong>{{ copy.name }}</strong><span class="muted block">{% if copy.is_offsite %}Ở nơi khác{% else %}Cùng địa điểm{% endif %}{% if copy.note %}, {{ copy.note }}{% endif %}</span></span><a class="btn" href="{% url 'ban-sao-sua' copy.pk %}" aria-label="Sửa bản sao {{ copy.name }}">Sửa</a></li>{% endfor %}</ul>{% endif %}
+  <a class="btn" href="{% url 'ban-sao-them' %}?nas={{ store.device.pk }}">{% icon "plus" %}Khai bản sao nữa</a>
+</section>{% endfor %}</div>{% endif %}
+{% include "diagram/findings.html" with heading="Kiểm tra máy chủ, backup" %}
+{% endif %}
+{% endblock %}

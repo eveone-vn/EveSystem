@@ -7,9 +7,10 @@ from django.utils import timezone
 
 from alerts.engine import Engine
 from core.models import JobRun
+from diagram import lldp
 from expiry import ssl_dates
 
-from . import targets
+from . import moving, targets
 from .agent import CertificateFiles
 from .snmp import AuthFile
 
@@ -24,6 +25,7 @@ engine = Engine()
 
 def tick(now=None):
     now = now or timezone.now()
+    moving.run(now)
     # Mật khẩu trước, danh sách sau, để thiết bị mới có mật khẩu ngay từ lần hỏi đầu.
     if auth_file.sync():
         log.info("snmp_exporter đã nạp mật khẩu SNMP mới")
@@ -33,6 +35,7 @@ def tick(now=None):
         log.info("Đã đổi danh sách thiết bị %s", name)
     engine.run(now)
     ssl_dates.refresh_next(now)
+    lldp.refresh_next(now)
     JobRun.objects.update_or_create(
         name=WATCHER, defaults={"last_run_at": now, "last_success_at": now}
     )

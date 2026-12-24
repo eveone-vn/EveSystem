@@ -2,6 +2,32 @@
 
 Mục đầu tiên là phiên bản mới nhất. Khi nhánh `main` có mục mới, GitHub tự gắn tag, tạo release bằng nội dung của mục đó.
 
+## v0.1.2 - 24/12/2026
+
+Sơ đồ, kết nối nhanh, kho mật khẩu.
+
+### Chức năng
+
+- 5 loại sơ đồ mạng, gồm tủ rack, đường nối khai tay hoặc LLDP gợi ý, tải PNG, PDF
+- Quản lý dải IP, VLAN, IP trống, so IP đã khai với bảng ARP
+- Vật tư, phiếu nhập xuất, kiểm kê, biên bản bàn giao PDF, tem QR
+- Mở SSH, Remote Desktop ngay trong trình duyệt, tự ngắt, bản ghi phiên SSH được mã hoá, ghi chú vào Sổ việc
+- Kho mật khẩu OpenBao, mật khẩu thiết bị không xuống trình duyệt khi kết nối
+- Sao lưu cấu hình mỗi đêm, trước và sau thay đổi, so sánh có che bí mật, phiếu thay đổi 5 bước
+- Face ID, vân tay, Windows Hello thay mã 6 số
+- Menu mới, ảnh đại diện, mã phiên bản ở góc dưới
+
+### Kiểm thử
+
+- QA, Security (OWASP Top 10): 4 lỗi mức Low, đã sửa hết, không có lỗi Critical, High, Medium
+- Còn SEC-10, QA-27 (Low) của v0.1.1, kế hoạch nằm trong STATUS.md
+- Đã thử trên hệ thống giả lập. Chưa kiểm chứng với Windows Server, FortiGate, Cisco, Aruba, Ruijie, UniFi, điện thoại thật
+
+### Cập nhật từ v0.1.1
+
+- Có thêm kho mật khẩu: chạy `scripts/khoa-kho.sh tao` trước khi dựng, cất bản sao khoá ở ngoài VM. Mất khoá này thì không mở lại được kho
+- Backup trước, làm theo mục "Cập nhật phiên bản" trong docs/cai-dat-van-hanh.md
+
 ## v0.1.1 - 24/12/2026
 
 Giám sát, cảnh báo.

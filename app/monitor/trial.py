@@ -35,7 +35,7 @@ class NotReady(Exception):
     """Bộ đọc số liệu của EveSystem chưa chạy, không phải lỗi của thiết bị."""
 
 
-def _fetch(url, wait):
+def fetch(url, wait):
     try:
         with urlopen(url, timeout=wait) as answer:  # noqa: S310 (địa chỉ cố định trong cấu hình)
             return 200, answer.read().decode()
@@ -49,7 +49,7 @@ def _fetch(url, wait):
 
 def ping(address):
     """Số mili giây, None là không trả lời."""
-    _, body = _fetch(ping_url(address), PING_WAIT)
+    _, body = fetch(ping_url(address), PING_WAIT)
     values = {(name, labels): float(value) for name, labels, value in VALUE.findall(body)}
     if values.get(("probe_success", "")) != 1:
         return None
@@ -87,7 +87,7 @@ def _named(body, name):
 def snmp(address, account, profile):
     sign = profiles.SIGN.get(profile)
     modules = ("system", sign.module) if sign else ("system",)
-    status, body = _fetch(snmp_url(address, account, modules), SNMP_WAIT)
+    status, body = fetch(snmp_url(address, account, modules), SNMP_WAIT)
     title = f"Đăng nhập {account.get_version_display()}"
     names = sign.metrics if sign else ()
     found = next((value for name in names if (value := _named(body, name)) is not None), None)
@@ -127,7 +127,7 @@ def _agent_error(body, kind):
 
 
 def read_agent(device, profile):
-    _, body = _fetch(agent_url(agent.address(device, profile)), AGENT_WAIT)
+    _, body = fetch(agent_url(agent.address(device, profile)), AGENT_WAIT)
     if _named(body, "probe_success") == "1":
         return [Line("ok", "Agent", "Đúng chứng chỉ, đọc được số liệu")]
     return [Line("bad", "Agent", _agent_error(body, agent.KINDS[profile]))]

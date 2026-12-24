@@ -36,6 +36,19 @@ https:// {
 			respond 404
 		}
 
+		# Chứng chỉ gốc để cài lên điện thoại, máy tính. Luôn trả về đúng một file này, khoá riêng nằm cùng
+		# thư mục nên không được mở cả thư mục.
+		handle /chung-chi.crt {
+			root * /data/caddy/pki/authorities/local
+			rewrite * /root.crt
+			header {
+				Content-Type application/x-x509-ca-cert
+				Cache-Control no-store
+				X-Content-Type-Options nosniff
+			}
+			file_server
+		}
+
 		handle_path /static/* {
 			root * /srv/static
 			header {
@@ -43,6 +56,10 @@ https:// {
 				X-Content-Type-Options nosniff
 			}
 			file_server
+		}
+
+		handle /cong/* {
+			reverse_proxy cong:8000
 		}
 
 		handle {

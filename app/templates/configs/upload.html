@@ -1,0 +1,11 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Nạp file cấu hình {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% endblock %}
+{% block heading %}Nạp file cấu hình{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  <p>Dùng cho thiết bị EveSystem chưa tự đọc được. UniFi: Settings, System, Backups, tải file .unf rồi nạp vào đây.</p>
+  {% include "parts/form.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "upload" %}Mã hoá rồi lưu</button><a class="btn" href="{{ device.get_absolute_url }}">Huỷ</a></div>
+</form>
+{% endblock %}

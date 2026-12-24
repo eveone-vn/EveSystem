@@ -4,7 +4,6 @@ from uuid import UUID
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import Count, ProtectedError
 from django.http import FileResponse
@@ -12,13 +11,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.cache import never_cache
-from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.confirm import ConfirmForm, is_confirmed
-from audit.log import record
-from audit.models import AuditEvent
 from inventory.models import Device
+from vault.client import VaultProblem, vault
 
 from . import agent, trial
 from .forms import AgentForm, MonitorForm, SnmpAccountForm
@@ -160,6 +157,10 @@ def account_edit(request, pk=None):
                 saved = form.save()
         except IntegrityError:
             form.add_error("name", "Tên này đã có")
+        except VaultProblem:
+            form.add_error(
+                None, "Kho mật khẩu chưa sẵn sàng nên chưa lưu gì. Thử lại sau một phút."
+            )
         else:
             messages.success(
                 request, f"Đã lưu {saved}. Thiết bị dùng bộ này nhận mật khẩu mới sau 15 giây."
@@ -174,37 +175,15 @@ def account_edit(request, pk=None):
 @require_POST
 def account_delete(request, pk):
     account = get_object_or_404(SnmpAccount, pk=pk)
+    paths = [account.path(name) for name in account.SECRETS if account.has(name)]
     try:
-        account.delete()
+        with transaction.atomic():
+            account.delete()
+            for path in paths:
+                vault().drop(path)
         messages.success(request, f"Đã xoá {account}")
+    except VaultProblem:
+        messages.error(request, "Kho mật khẩu chưa sẵn sàng nên chưa xoá. Thử lại sau một phút.")
     except ProtectedError:
         messages.error(request, f"{account} đang dùng cho thiết bị nên chưa xoá được")
     return redirect("snmp")
-
-
-@never_cache
-@sensitive_variables("secrets")
-@sensitive_post_parameters()
-@require_http_methods(["GET", "POST"])
-def account_reveal(request, pk):
-    """Chỉ Super Admin, phải nhập lại mật khẩu kèm mã MFA. Trang tự ẩn mật khẩu sau 30 giây."""
-    if not request.user.is_superuser:
-        raise PermissionDenied
-    account = get_object_or_404(SnmpAccount, pk=pk)
-    form = ConfirmForm(request.POST or None)
-    secrets = []
-    if account.is_broken:
-        form = None
-    elif request.method == "POST" and is_confirmed(request, form, f"xem bộ {account}"):
-        # Ghi trước khi hiện: không ghi được nhật ký thì cũng không hiện mật khẩu.
-        record(AuditEvent.Action.REVEAL, f"Xem bộ mật khẩu SNMP {account}", obj=account)
-        if account.is_v3:
-            secrets = [
-                ("Tên người dùng", account.username),
-                ("Authentication password", account.secret("auth")),
-                ("Privacy password", account.secret("priv")),
-            ]
-        else:
-            secrets = [("Community", account.secret("community"))]
-    context = {"account": account, "form": form, "secrets": secrets}
-    return render(request, "monitor/account_reveal.html", context)

@@ -1,7 +1,12 @@
 from django import template
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+
+from accounts.models import Avatar
+from core import menu
+from eve import VERSION
 
 register = template.Library()
 
@@ -9,6 +14,24 @@ register = template.Library()
 ICONS = {
     "device": (
         '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>'
+    ),
+    "ip": (
+        '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/>'
+    ),
+    "map": (
+        '<circle cx="12" cy="5" r="2.500"/><circle cx="5" cy="18" r="2.500"/><circle cx="19" cy="18" r="2.500"/><path d="M10.700 7.200L6.300 15.800M13.300 7.200l4.400 8.600M7.500 18h9"/>'
+    ),
+    "cloud": (
+        '<path d="M7 19a5 5 0 0 1-.6-9.960A6 6 0 0 1 18 10.200 4.500 4.500 0 0 1 17.500 19z"/>'
+    ),
+    "wifi": (
+        '<path d="M2 9a15 15 0 0 1 20 0M5.500 12.700a10 10 0 0 1 13 0M9 16.300a5 5 0 0 1 6 0M12 20h.01"/>'
+    ),
+    "minus": ('<path d="M5 12h14"/>'),
+    "fit": ('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+    "box": ('<path d="M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>'),
+    "qr": (
+        '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v3M17 21h4v-1M14 21h.01"/>'
     ),
     "work": ('<path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>'),
     "sop": (
@@ -25,6 +48,7 @@ ICONS = {
     "place": (
         '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
     ),
+    "change": '<path d="M4 7h14M14 3l4 4-4 4M20 17H6M10 13l-4 4 4 4"/>',
     "maintenance": ('<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5M12 7v5l3 2"/>'),
     "repair": (
         '<path d="M14.5 6.5a4 4 0 0 0-5 5L3 18l3 3 6.500-6.500a4 4 0 0 0 5-5L15 12l-3-3z"/>'
@@ -42,9 +66,13 @@ ICONS = {
         '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 15l3 3 5-5"/>'
     ),
     "settings": (
-        '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
+        '<path d="M10.4 5.3L10.5 2.6L13.5 2.6L13.6 5.3L15.6 6.1L17.6 4.3L19.7 6.4L17.9 8.4L18.7 10.4L21.4 10.5L21.4 13.5L18.7 13.6L17.9 15.6L19.7 17.6L17.6 19.7L15.6 17.9L13.6 18.7L13.5 21.4L10.5 21.4L10.4 18.7L8.4 17.9L6.4 19.7L4.3 17.6L6.1 15.6L5.3 13.6L2.6 13.5L2.6 10.5L5.3 10.4L6.1 8.4L4.3 6.4L6.4 4.3L8.4 6.1z"/><circle cx="12" cy="12" r="3"/>'
     ),
+    "panel": ('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>'),
     "link": ('<path d="M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>'),
+    "finger": (
+        '<path d="M6 11a6 6 0 0 1 12 0v2M12 11v4a6 6 0 0 1-1 4M9 11a3 3 0 0 1 6 0v3a10 10 0 0 1-1 6M6 14v1a4 4 0 0 1-1 3M18 16v2"/>'
+    ),
     "eye": (
         '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
     ),
@@ -75,6 +103,7 @@ ICONS = {
     "down": ('<path d="M5 9l7 7 7-7"/>'),
     "tall": ('<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>'),
     "short": ('<path d="M12 3v6M12 15v6M8 6l4 4 4-4M8 18l4-4 4 4"/>'),
+    "term": ('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>'),
     "close": ('<path d="M6 6l12 12M18 6L6 18"/>'),
 }
 
@@ -93,3 +122,26 @@ def clock():
     """Giờ máy chủ, trình duyệt lấy làm mốc rồi tự chạy tiếp."""
     now = timezone.now()
     return {"now": now, "stamp": f"{now.timestamp() * 1000:.0f}"}
+
+
+@register.simple_tag(takes_context=True)
+def menu_groups(context):
+    """Các nhóm trên menu, mục đang mở có current=True."""
+    return menu.groups(context["request"].path)
+
+
+@register.simple_tag
+def version():
+    return f"v{VERSION}"
+
+
+@register.inclusion_tag("parts/avatar.html")
+def avatar(user):
+    """Ảnh đại diện, chưa có ảnh thì hiện chữ cái đầu của tên."""
+    if not hasattr(user, "avatar_url"):
+        rows = Avatar.objects.filter(user=user).values_list("updated_at", flat=True)
+        changed = rows.first()
+        user.avatar_url = (
+            f"{reverse('anh-dai-dien')}?v={changed.timestamp() * 1_000_000:.0f}" if changed else ""
+        )
+    return {"url": user.avatar_url, "letter": user.get_username()[:1].upper()}

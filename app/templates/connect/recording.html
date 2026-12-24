@@ -1,0 +1,22 @@
+{% extends "app.html" %}{% load eve so_lieu static %}
+{% block heading_title %}Bản ghi {{ session }}{% endblock %}
+{% block head %}<script src="{% static 'js/xterm-6.0.0.min.js' %}" defer></script><script src="{% static 'js/ssh-recording.js' %}" defer></script>{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ket-noi' %}">Phiên kết nối</a>{% endblock %}
+{% block heading %}Bản ghi {{ session }}{% endblock %}
+{% block content %}
+<section class="card">
+  <dl class="facts">
+    <div><dt>Người mở</dt><dd>{{ session.user }}{% if session.ip %}, từ {{ session.ip }}{% endif %}</dd></div>
+    <div><dt>Tài khoản</dt><dd>{{ session.username }}</dd></div>
+    <div><dt>Thời gian</dt><dd>{{ session.started_at|date:"H:i:s d/m/Y" }}, kéo dài {{ session.lasted_seconds|khoang }}</dd></div>
+    <div><dt>Lý do</dt><dd>{% if session.task %}<a href="{{ session.task.get_absolute_url }}">{{ session.why }}</a>{% else %}{{ session.why }}{% endif %}</dd></div>
+    <div><dt>Kết thúc vì</dt><dd>{{ session.end_reason }}</dd></div>
+  </dl>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Chữ hiện trên màn hình</h2><button class="btn" type="button" data-copy="ban-ghi" hidden>Sao chép</button></div>
+  <p class="muted">Chỉ có những gì thiết bị in ra. Mật khẩu gõ vào mà thiết bị không hiện chữ thì không có ở đây.</p>
+  <div class="note note-error" data-recording-problem role="alert" hidden>{% icon "warning" %}<span></span></div>
+  <pre class="recording" id="ban-ghi" data-recording="{% url 'phien-du-lieu' session.pk %}" tabindex="0" aria-label="Nội dung phiên">Đang mở bản ghi…</pre>
+</section>
+{% endblock %}

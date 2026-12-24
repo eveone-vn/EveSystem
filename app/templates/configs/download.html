@@ -1,0 +1,13 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Tải cấu hình {{ copy.device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ copy.get_absolute_url }}">Cấu hình {{ copy.device.name }}</a>{% endblock %}
+{% block heading %}Tải cấu hình {{ copy.device.name }}, {{ copy.taken_at|date:"H:i d/m/Y" }}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <input type="text" name="username" value="{{ request.user.username }}" autocomplete="username" hidden>
+  {% include "parts/form.html" %}
+  {% include "parts/passkey.html" %}
+  <div class="note note-warning">{% icon "warning" %}<span>File tải về không mã hoá, có thể có mật khẩu, khoá VPN. Dùng xong thì xoá. Lần tải này được ghi nhật ký, có tin báo cho anh.</span></div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "download" %}Tải file</button><a class="btn" href="{{ copy.get_absolute_url }}">Quay lại</a></div>
+</form>
+{% endblock %}
