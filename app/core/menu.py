@@ -26,6 +26,7 @@ GROUPS = [
         [
             ("thiet-bi", "device", "Thiết bị", ("dia-diem", "tu-rack")),
             ("ip", "ip", "IP, VLAN", ()),
+            ("kho", "box", "Kho vật tư", ("ban-giao",)),
             ("backup", "backup", "Backup", ()),
             ("het-han", "expiry", "Ngày hết hạn", ()),
         ],

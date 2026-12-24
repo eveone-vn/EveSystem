@@ -1,0 +1,28 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Kho vật tư{% endblock %}
+{% block heading %}Kho vật tư, bàn giao{% endblock %}
+{% block actions %}
+<div class="buttons">
+  <a class="btn" href="{% url 'kho-nhap' %}">{% icon "download" %}Nhập kho</a>
+  <a class="btn" href="{% url 'kho-xuat' %}">{% icon "upload" %}Xuất kho</a>
+  <a class="btn btn-primary" href="{% url 'vat-tu-them' %}">{% icon "plus" %}Thêm vật tư</a>
+</div>
+{% endblock %}
+{% block content %}
+{% if low_count %}<div class="note note-warning">{% icon "warning" %}<span>{{ low_count }} loại vật tư đã chạm hoặc dưới mức báo.</span></div>{% endif %}
+<section class="card">
+  <h2>Vật tư: {{ page.paginator.count }} loại</h2>
+  {% if text or page.paginator.count > 8 %}<form class="filters" method="get"><div class="field grow"><label for="tim-vat-tu">Tìm vật tư</label><input id="tim-vat-tu" name="tim" type="search" value="{{ text }}" placeholder="Tên, nơi cất"></div><div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button>{% if text %}<a class="btn btn-link" href="{% url 'kho' %}">Bỏ lọc</a>{% endif %}</div></form>{% endif %}
+  {% if page.object_list %}{% include "stock/item_table.html" %}
+  {% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="loại vật tư" %}{% endif %}
+  {% elif text %}<p>Không có vật tư nào khớp.</p>
+  {% else %}<p>Kho chưa có vật tư nào. Thêm từng loại như dây mạng, đầu RJ45, pin UPS, sau đó lập phiếu nhập để có số tồn. Máy tính, switch khai báo ở mục Thiết bị vì quản lý theo từng chiếc.</p>{% endif %}
+  {% if stopped %}<details><summary>Vật tư ngừng dùng: {{ stopped|length }}</summary><ul class="rows">{% for item in stopped %}<li><a class="row-link" href="{{ item.get_absolute_url }}">{{ item.name }}</a></li>{% endfor %}</ul></details>{% endif %}
+</section>
+<section class="card">
+  <div class="card-head"><h2>Bàn giao gần đây</h2><a class="btn" href="{% url 'bien-ban-them' %}">{% icon "plus" %}Tạo biên bản</a></div>
+  {% if handovers %}{% include "stock/handover_table.html" with rows=handovers %}
+  {% if handover_count > handovers|length %}<a class="btn btn-link" href="{% url 'ban-giao' %}">Xem đủ {{ handover_count }} biên bản</a>{% endif %}
+  {% else %}<p>Chưa có biên bản nào. Tạo biên bản khi giao hoặc thu hồi thiết bị, tải PDF để hai bên ký.</p>{% endif %}
+</section>
+{% endblock %}

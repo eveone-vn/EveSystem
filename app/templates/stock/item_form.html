@@ -1,0 +1,10 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if item %}Sửa {{ item }}{% else %}Thêm vật tư{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'kho' %}">Kho vật tư</a>{% endblock %}
+{% block heading %}{% if item %}Sửa {{ item }}{% else %}Thêm vật tư{% endif %}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  {% include "parts/form.html" with mark_required=True %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu vật tư</button><a class="btn" href="{% if item %}{{ item.get_absolute_url }}{% else %}{% url 'kho' %}{% endif %}">Huỷ</a></div>
+</form>
+{% endblock %}

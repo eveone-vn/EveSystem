@@ -9,6 +9,7 @@ from backups.models import BackupResult
 from core.models import JobRun
 from expiry.items import due_soon
 from reports.mail import due_report
+from stock.models import Item
 from work.models import Task
 
 from .models import TOLD_ONCE, Incident, Message
@@ -86,6 +87,9 @@ def compose(held, now):
     soon = [item for item in due_soon(today) if 0 <= item.left <= SOON]
     names = [f"{item.name}, {item.text[0].lower()}{item.text[1:]}" for item in soon]
     lines += _list("Sắp hết hạn trong 30 ngày", names)
+    low = [f"{item.name}, còn {item.stock} {item.unit.lower()}" for item in Item.objects.low()]
+    if low:
+        lines += _list("Vật tư sắp hết", low)
     lines += _report_line(now)
     lines.append(f"Mở EveSystem: {link(reverse('home'))}")
     return subject, "\n".join(lines)

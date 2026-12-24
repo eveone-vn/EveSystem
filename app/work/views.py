@@ -159,7 +159,7 @@ def quick(request):
         if valid:
             with transaction.atomic():
                 task = form.save()
-                photos.store(task, cleaned)
+                photos.store(task.photos, cleaned)
             if procedure:
                 messages.success(request, f"Đã tạo việc từ quy trình {procedure.name}")
                 return _finish(request, task.get_absolute_url())
@@ -287,7 +287,7 @@ def _photos(task, error=""):
     return {
         "photos": items,
         "photo_error": error,
-        "max_photos": min(photos.MAX_PER_SEND, photos.MAX_PER_TASK - len(items)),
+        "max_photos": min(photos.MAX_PER_SEND, photos.MAX_PER_RECORD - len(items)),
     }
 
 
@@ -301,7 +301,7 @@ def photo_add(request, pk):
         try:
             if not uploads:
                 raise photos.PhotoProblem("Chọn ít nhất một ảnh")
-            photos.store(task, photos.clean_all(uploads, task.photos.count()))
+            photos.store(task.photos, photos.clean_all(uploads, task.photos.count()))
         except photos.PhotoProblem as problem:
             error = str(problem)
     if request.headers.get("HX-Request"):
@@ -328,8 +328,8 @@ def photo_delete(request, pk):
 
 @never_cache
 @require_safe
-def photo_file(request, pk):
-    photo = get_object_or_404(Photo, pk=pk)
+def photo_file(request, pk, model=Photo):
+    photo = get_object_or_404(model, pk=pk)
     try:
         file = default_storage.open(photo.file)
     except FileNotFoundError:

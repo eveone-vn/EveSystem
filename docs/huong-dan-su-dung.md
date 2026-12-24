@@ -89,6 +89,29 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Địa chỉ trong dải DHCP tính là đã dùng, không được gợi ý làm IP trống. Vẫn ghi được IP trong dải này cho máy đã đặt giữ chỗ (reservation) trên máy chủ DHCP.
 - **Nhập từ Excel**: tải file mẫu, điền, xem trước rồi mới lưu, dòng sai không được lưu. File từ **Xuất Excel** nhập lại được. Mỗi lần xuất đều vào nhật ký vì file có toàn bộ IP nội bộ.
 
+## Kho vật tư, bàn giao
+
+### Vật tư theo số lượng
+
+1. Vào **Kho vật tư**, bấm **Thêm vật tư**: tên, đơn vị, mức báo sắp hết, nơi cất.
+2. Bấm **Nhập kho** để lập phiếu nhập, **Xuất kho** khi lấy ra dùng, chọn được thiết bị đã lắp vào.
+3. Đếm lại kho thì mở vật tư, nhập **Số đếm được**. Lệch với sổ thì EveSystem tự lập phiếu cho phần chênh.
+
+- Số tồn luôn cộng từ phiếu. Không xuất được quá số đang còn.
+- Phiếu đã lập không sửa, không xoá được. Ghi nhầm thì lập phiếu ngược lại.
+- Còn bằng hoặc dưới mức báo thì hiện ở trang **Hôm nay**, trong tin sáng.
+- Máy tính, switch, ổ cứng có serial thì khai báo ở **Thiết bị** vì quản lý theo từng chiếc.
+
+### Biên bản bàn giao, thu hồi
+
+1. Ở trang thiết bị bấm **Lập biên bản bàn giao**, hoặc vào **Kho vật tư** bấm **Tạo biên bản**.
+2. Thêm thiết bị, vật tư, tình trạng, ảnh lúc giao.
+3. Bấm **Tải PDF để ký**, in ra cho hai bên ký, chụp lại bản đã ký rồi bấm **Đã ký xong**.
+
+- Bấm **Đã ký xong** thì biên bản khoá lại, **Người giữ** của thiết bị đổi theo, vật tư trong biên bản tự trừ hoặc cộng vào kho.
+- Lập nhầm thì **Huỷ biên bản**, ghi lý do. Biên bản đã ký thì lập biên bản thu hồi.
+- Ảnh của biên bản giữ cùng biên bản, không tự xoá sau 12 tháng như ảnh của Sổ việc.
+
 ## Bật giám sát cho thiết bị
 
 1. Trên thiết bị: bật SNMPv3, tạo tài khoản **chỉ đọc**, chỉ cho IP của EveSystem hỏi.

@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "core",
     "inventory",
     "ipam",
+    "stock",
     "work",
     "plans",
     "expiry",

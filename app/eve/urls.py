@@ -13,6 +13,7 @@ from monitor import pages
 from monitor import views as monitor
 from plans import views as plans
 from reports import views as reports
+from stock import views as stock
 from work import views as work
 
 urlpatterns = [
@@ -91,6 +92,25 @@ urlpatterns = [
     path("ip/nhap/<uuid:pk>", ipam.import_preview, name="ip-nhap-xem"),
     path("ip/nhap/<uuid:pk>/loi.xlsx", ipam.import_errors, name="ip-nhap-loi"),
     path("ip/nhap/<uuid:pk>/luu", ipam.import_confirm, name="ip-nhap-luu"),
+    path("kho", stock.stock_home, name="kho"),
+    path("kho/nhap", stock.slip_new, {"kind": "in"}, name="kho-nhap"),
+    path("kho/xuat", stock.slip_new, {"kind": "out"}, name="kho-xuat"),
+    path("kho/vat-tu/them", stock.item_edit, name="vat-tu-them"),
+    path("kho/vat-tu/<int:pk>", stock.item_detail, name="vat-tu"),
+    path("kho/vat-tu/<int:pk>/sua", stock.item_edit, name="vat-tu-sua"),
+    path("kho/vat-tu/<int:pk>/kiem-ke", stock.item_count, name="vat-tu-kiem-ke"),
+    path("ban-giao", stock.handover_list, name="ban-giao"),
+    path("ban-giao/them", stock.handover_edit, name="bien-ban-them"),
+    path("ban-giao/<int:pk>", stock.handover_detail, name="bien-ban"),
+    path("ban-giao/<int:pk>/sua", stock.handover_edit, name="bien-ban-sua"),
+    path("ban-giao/<int:pk>/dong", stock.line_add, name="bien-ban-dong"),
+    path("ban-giao/<int:pk>/ky", stock.handover_sign, name="bien-ban-ky"),
+    path("ban-giao/<int:pk>/huy", stock.handover_cancel, name="bien-ban-huy"),
+    path("ban-giao/<int:pk>/bien-ban.pdf", stock.handover_pdf, name="bien-ban-pdf"),
+    path("ban-giao/<int:pk>/anh", stock.handover_photo_add, name="bien-ban-anh-them"),
+    path("ban-giao/dong/<int:pk>/xoa", stock.line_delete, name="bien-ban-dong-xoa"),
+    path("ban-giao/anh/<uuid:pk>", stock.handover_photo, name="bien-ban-anh"),
+    path("ban-giao/anh/<uuid:pk>/xoa", stock.handover_photo_delete, name="bien-ban-anh-xoa"),
     path("ke-hoach", plans.plan_list, name="ke-hoach"),
     path("ke-hoach/them", plans.plan_edit, name="ke-hoach-them"),
     path("ke-hoach/<int:pk>/sua", plans.plan_edit, name="ke-hoach-sua"),

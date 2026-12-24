@@ -122,3 +122,6 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Thiết bị nằm trong tủ mà chưa ghi vị trí U vẫn được | Thanh nguồn dọc, thiết bị đặt trên khay không chiếm U cố định |
 | 24/12/2026 | IP quản trị của thiết bị tự thành một dòng trong bảng địa chỉ IP, PostgreSQL chặn trùng | Một nơi kiểm tra cho cả trang thiết bị, trang IP, nhập Excel, không lệch nhau |
 | 24/12/2026 | Thiết bị khai báo trùng IP từ trước khi có dải thì chỉ cảnh báo, không tự sửa | Không biết thiết bị nào đúng, tự sửa có thể làm sai giám sát |
+| 24/12/2026 | Tồn kho cộng từ phiếu, không lưu cột riêng. PostgreSQL chặn xuất quá tồn, chặn sửa, xoá phiếu | Số tồn không thể lệch với phiếu, kể cả khi hai người xuất cùng lúc |
+| 24/12/2026 | Bấm "Đã ký xong" mới đổi người giữ, mới trừ kho | Biên bản lập nhưng chưa giao thì hồ sơ thiết bị, số tồn vẫn đúng thực tế |
+| 24/12/2026 | Ảnh của biên bản bàn giao giữ lâu dài, không xoá sau 12 tháng | Là bằng chứng ai đang giữ tài sản của công ty |

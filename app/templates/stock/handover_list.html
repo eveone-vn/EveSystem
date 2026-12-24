@@ -1,0 +1,13 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Bàn giao{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'kho' %}">Kho vật tư</a>{% endblock %}
+{% block heading %}Biên bản bàn giao{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'bien-ban-them' %}">{% icon "plus" %}Tạo biên bản</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="filters" method="get"><div class="field grow"><label for="tim-bien-ban">Tìm biên bản</label><input id="tim-bien-ban" name="tim" type="search" value="{{ text }}" placeholder="BG-0012, tên người, thiết bị, serial"></div><div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button>{% if text %}<a class="btn btn-link" href="{% url 'ban-giao' %}">Bỏ lọc</a>{% endif %}</div></form>
+  {% if page.object_list %}{% include "stock/handover_table.html" with rows=page %}
+  {% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="biên bản" %}{% endif %}
+  {% else %}<p>{% if text %}Không có biên bản nào khớp.{% else %}Chưa có biên bản nào.{% endif %}</p>{% endif %}
+</section>
+{% endblock %}
