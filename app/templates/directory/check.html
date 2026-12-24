@@ -1,0 +1,14 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Kiểm tra Active Directory{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ad' device.pk %}">{{ device.name }}</a>{% endblock %}
+{% block heading %}Kiểm tra Active Directory{% endblock %}
+{% block content %}
+<form class="card quick" method="post" novalidate autocomplete="off">{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <p>EveSystem vào {{ controller.computer }} qua {{ controller.read_point }}, chỉ đọc.</p>
+  {% include "parts/field.html" with field=form.idle_days %}
+  {% include "parts/field.html" with field=form.password %}
+  <p class="muted">Mật khẩu chỉ dùng cho lần này, không lưu, không gửi AI. Nhập sai nhiều lần thì domain có thể khoá tài khoản này.</p>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "search" %}Kiểm tra</button><a class="btn" href="{% url 'ad' device.pk %}">Huỷ</a></div>
+</form>
+{% endblock %}

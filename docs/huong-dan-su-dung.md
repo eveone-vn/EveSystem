@@ -285,9 +285,9 @@ EveSystem chỉ khuyến nghị, không tự xoá IP nào.
 - Lập nhầm thì **Huỷ biên bản**, ghi lý do. Biên bản đã ký thì lập biên bản thu hồi.
 - Ảnh của biên bản giữ cùng biên bản, không tự xoá sau 12 tháng như ảnh của Sổ việc.
 
-### Kết nối thiết bị: Domain Controller (dự kiến, v0.1.3)
+### Kết nối thiết bị: Domain Controller
 
-Chức năng này chưa có. Khi có, EveSystem kiểm tra Active Directory qua JEA bằng tài khoản riêng quyền vừa đủ, không dùng Domain Admins, hỏi mật khẩu mỗi lần. Gợi ý tạo tài khoản, phân quyền, cách thử, cách gỡ nằm trong [Tài khoản Domain Controller cho EveSystem](tai-khoan-dc.md). Trang đó là bản nháp, chưa làm trên DC thật.
+Domain Controller không khai tài khoản như máy chủ khác. Xem mục [Active Directory](#active-directory).
 
 ## Bật giám sát cho thiết bị
 
@@ -583,6 +583,7 @@ EveSystem đưa sẵn các kịch bản dưới đây vào thư viện, đều �
 | Đổi mô tả cổng, Đặt mô tả cho cổng chưa có | Có thay đổi | Như trên, FortiGate chỉ đổi được | Tách hai kịch bản để hoàn tác về đúng chữ cũ |
 | Gán VLAN cho cổng | Có thay đổi | Cisco, Ruijie, Aruba CX | Chỉ cổng access. Cổng trunk, uplink bị từ chối |
 | Khởi động lại dịch vụ Linux | Có thay đổi | Linux | Không nhận dịch vụ mạng, SSH, tường lửa, Docker |
+| Mở khoá tài khoản AD | Có thay đổi | Active Directory | Tài khoản quản trị bị từ chối. Đang khoá tới khi có hồ sơ thử trên DC của anh |
 
 Chuẩn bị cho **Chặn một IP** trên MikroTik, làm một lần: Winbox, **IP**, **Firewall**, tab **Filter Rules**, thêm luật Chain `forward`, tab **Advanced** chọn Src. Address List `EVE-Chan`, tab **Action** chọn `drop`, kéo lên trên các luật cho phép. Muốn chặn cả đường vào chính router thì thêm một luật nữa với Chain `input`. Vì sao: EveSystem chỉ được thêm IP vào nhóm của mình, không được sửa luật tường lửa.
 
@@ -748,6 +749,30 @@ Sau mỗi lần đọc cấu hình, EveSystem so bản vừa đọc với khuy�
 - Khung **Chưa kiểm tra được** liệt kê thiết bị mạng, máy chủ, NAS chưa có kết quả, kèm lý do.
 - **NAS:** Synology, QNAP không có tài khoản quản trị chỉ đọc, EveSystem không giữ tài khoản toàn quyền của NAS. Vì vậy anh mở trang quản lý NAS, xem từng mục rồi trả lời ngay trên trang này, nên làm lại mỗi 6 tháng. Hồ sơ thiết bị phải ghi hãng là Synology hoặc QNAP.
 - Cách sửa có phần làm mất đường vào thiết bị nếu làm sai thứ tự. Luôn lưu cấu hình trước, giữ sẵn một phiên đang mở.
+
+### Active Directory
+
+Vào **Bảo mật**, bấm **Active Directory**. EveSystem đọc từ DC: tài khoản lâu không đăng nhập, thành viên nhóm quản trị, trạng thái đồng bộ giữa các DC. Chỉ đọc.
+
+> Mới thử với DC giả lập, chưa thử trên Windows Server thật.
+
+**Khai báo một DC, làm một lần:** làm theo [Tài khoản Domain Controller](tai-khoan-dc.md), sau đó bấm **Khai báo** ở dòng của DC. Cột bên phải của trang có gợi ý tên tài khoản, nhóm, script tải về. Thử kết nối đạt thì EveSystem mới lưu.
+
+**Kiểm tra:**
+
+1. Mở trang của DC, bấm **Kiểm tra ngay**.
+2. Chọn số ngày coi là lâu không dùng, nhập mật khẩu của tài khoản kiểm tra. Lần nào cũng phải nhập vì EveSystem không giữ.
+3. Trang tự cập nhật khi xong, thường trong một phút.
+
+| Phần | Lưu ý |
+| --- | --- |
+| Lâu không dùng | AD chỉ cập nhật ngày đăng nhập sau 9 tới 14 ngày nên số ngày là gần đúng. Tài khoản dịch vụ, tài khoản dự phòng có thể nằm trong danh sách, hỏi trước khi khoá |
+| Nhóm quản trị | Tính cả người vào nhóm qua nhóm khác. Schema Admins, Enterprise Admins chỉ có ở domain gốc |
+| Đồng bộ | Chỉ thấy phần DC này nhận về. Lỗi, hoặc quá 24 giờ chưa đạt lần nào thì báo. Muốn xem DC khác thì khai báo thêm |
+
+- Mục cần xử lý vào danh sách **Bảo mật**, chỉ ghi số lượng. Tên người chỉ nằm ở trang của DC, giữ kết quả của lần mới nhất.
+- **Mở khoá người dùng:** vào **Chạy lệnh**, kịch bản **Mở khoá tài khoản AD**, nhập tên đăng nhập, mật khẩu tài khoản mở khoá. Phải thử trên DC ảo, ghi hồ sơ thử **Đạt** cho Active Directory thì mới chạy được.
+- Nhập sai mật khẩu nhiều lần thì domain khoá chính tài khoản `svc-eve`, theo chính sách khoá của domain.
 
 ## Báo cáo tháng
 

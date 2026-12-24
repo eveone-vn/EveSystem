@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "delivery",
     "backups",
     "playbooks",
+    "directory",
     "runs",
     "security",
     "scans",

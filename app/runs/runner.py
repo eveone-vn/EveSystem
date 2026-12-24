@@ -19,8 +19,11 @@ from configs.models import ConfigRun
 from configs.runner import ask, target_of
 from connect.models import DeviceAccount, HostKey
 from connect.ssh import HostKeyChanged, SshProblem
+from directory import ask as shelf
+from directory import queue as directory
+from directory.checks import login
 from masking.secrets import redact
-from playbooks.rules import Level
+from playbooks.rules import Level, Platform
 from vault.client import SecretLost, VaultProblem
 
 from . import device, grants, plan, ports
@@ -141,6 +144,7 @@ class Work:
 
     def __init__(self, run, leash):
         self.run, self.leash = run, leash
+        self.passwords = None
 
     def go(self):
         run = self.run
@@ -195,7 +199,24 @@ class Work:
             keys = HostKey.objects.filter(device=target.device, protocol="ssh")
             keys.update(refused=problem.fingerprint, refused_at=timezone.now())
 
+    def _login_ad(self, target):
+        """Mật khẩu nhập cho đúng lần chạy này, lấy ra là ngăn chứa nó mất luôn."""
+        if self.passwords is None:
+            try:
+                self.passwords = shelf.take_out(self.run.token, self.run.pk)
+            except SecretLost:
+                raise SshProblem("Mật khẩu tạm đã hết hạn, duyệt chạy lại") from None
+            finally:
+                Run.objects.filter(pk=self.run.pk).update(token="")
+        dc = target.device.controller
+        names = ("port", "mark", "read_user", "read_point", "unlock_user", "unlock_point")
+        settings = {name: getattr(dc, name) for name in names}
+        settings["address"] = target.device.mgmt_ip
+        return login(settings, self.passwords, "unlock" if self.run.is_change else "read")
+
     def _login(self, target):
+        if target.platform == Platform.AD:
+            return self._login_ad(target)
         accounts = {a.purpose: a for a in target.device.accounts.select_related("device")}
         reading = accounts[Purpose.READ]
         if not self.run.is_change:
@@ -260,10 +281,11 @@ class Work:
         return State.DONE, ""
 
     def _change(self, target):
-        before, problem = self._copy(target, ConfigRun.Why.BEFORE)
-        if before is None:
-            return State.SKIPPED, f"Không sao lưu được nên không chạy: {problem}"
-        move(target, before=before)
+        if target.platform != Platform.AD:  # mở khoá người dùng không đổi cấu hình nào
+            before, problem = self._copy(target, ConfigRun.Why.BEFORE)
+            if before is None:
+                return State.SKIPPED, f"Không sao lưu được nên không chạy: {problem}"
+            move(target, before=before)
         link, reason, is_stopped = self._open(target), "", False
         # MikroTik tự về như cũ khi kết nối đóng lại mà chưa xác nhận giữ.
         is_back = link.undoes_itself
@@ -348,6 +370,12 @@ def settle(target, reason, is_back, copy):
     )
     if reason and not changed:
         return State.FAILED, f"{reason}. Chưa gửi lệnh thay đổi nào"
+    if target.platform == Platform.AD:
+        if reason and is_back:
+            return State.FAILED, f"{reason}. DC chưa đổi gì"
+        if reason:
+            return State.LEFT, f"{reason}. Mở tài khoản này trên DC để xem lại"
+        return State.DONE, ""
     after, problem = copy(target, ConfigRun.Why.AFTER)
     move(target, after=after)
     if not reason:
@@ -383,7 +411,8 @@ def move(target, **values):
 def close(run, state, note):
     now = timezone.now()
     run.targets.filter(state=State.WAITING).update(state=State.SKIPPED, ended_at=now)
-    Run.objects.filter(pk=run.pk).update(state=state, note=note[:300], ended_at=now)
+    row = Run.objects.filter(pk=run.pk)
+    row.update(state=state, note=note[:300], ended_at=now, token="")
     word = Run.State(state).label.lower()
     record(AuditEvent.Action.RUN, f"{run}: {word}. {note}", obj=run, actor=run.user)
 
@@ -392,8 +421,8 @@ class Runner:
     """Vòng lặp của container chay-lenh."""
 
     def __init__(self, pool=None):
-        self.pool = pool or ThreadPoolExecutor(WORKERS + 1)
-        self.live, self.sweeping, self.looking = {}, None, None
+        self.pool = pool or ThreadPoolExecutor(WORKERS + 3)
+        self.live, self.sweeping, self.looking, self.checking = {}, None, None, None
         self.look_at = timezone.now()
 
     def tick(self):
@@ -404,6 +433,8 @@ class Runner:
         if timezone.now() >= self.look_at and (self.looking is None or self.looking.done()):
             self.look_at = timezone.now() + LOOK_EVERY
             self.looking = self.pool.submit(self._apart, self._look_again)
+        if self.checking is None or self.checking.done():
+            self.checking = self.pool.submit(self._apart, directory.run_next)
         self._start()
 
     def _hold(self):

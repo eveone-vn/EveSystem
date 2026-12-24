@@ -14,6 +14,8 @@ from connect import views as connect
 from core import views as core
 from delivery import views as delivery
 from diagram import views as diagram
+from directory import pages as directory_pages
+from directory import views as directory
 from expiry import views as expiry
 from hardening import views as hardening
 from inventory import views as inventory
@@ -153,6 +155,8 @@ urlpatterns = [
     path("cong/phien/<uuid:pk>/giu", sessions.session_keep, name="phien-giu"),
     path("cong/phien/<uuid:pk>/ban-ghi", sessions.recording_page, name="phien-xem"),
     path("cong/phien/<uuid:pk>/ban-ghi/du-lieu", sessions.recording_data, name="phien-du-lieu"),
+    path("cong/ad/<int:device_pk>", directory_pages.controller_edit, name="ad-khai-bao"),
+    path("cong/ad/<int:device_pk>/kiem-tra", directory_pages.check_new, name="ad-kiem-tra"),
     path("cong/chay/<int:pk>", run_pages.run_new, name="chay-moi"),
     path("cong/cap-quyen", run_pages.grant_new, name="cap-quyen"),
     path("cong/hoan-tac/<int:pk>", run_pages.run_undo, name="chay-hoan-tac"),
@@ -320,6 +324,10 @@ urlpatterns = [
     path(
         "bao-mat/cau-hinh/<int:device_pk>/tra-loi", hardening.answer, name="kiem-cau-hinh-tra-loi"
     ),
+    path("bao-mat/ad", directory.controller_list, name="ad-danh-sach"),
+    path("bao-mat/ad/script", directory.script, name="ad-script"),
+    path("bao-mat/ad/<int:device_pk>", directory.controller_detail, name="ad"),
+    path("bao-mat/ad/<int:device_pk>/go", directory.controller_remove, name="ad-go"),
     path("bao-mat/quet", scans.scan_list, name="quet"),
     path("bao-mat/quet/greenbone", scans.greenbone, name="greenbone"),
     path("bao-mat/quet/greenbone/xem", scans.greenbone_state, name="greenbone-xem"),

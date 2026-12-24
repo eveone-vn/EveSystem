@@ -13,7 +13,7 @@ from .rules import Platform
 
 MT, FG, LX = Platform.MIKROTIK, Platform.FORTIGATE, Platform.LINUX
 CS, RJ, CX, AS = Platform.CISCO, Platform.RUIJIE, Platform.ARUBA_CX, Platform.ARUBA_S
-WD = Platform.WINDOWS
+WD, AD = Platform.WINDOWS, Platform.AD
 # Lệnh lưu cấu hình của các switch gõ theo kiểu Cisco.
 SAVE = {CS: "write memory", RJ: "write", CX: "write memory"}
 # Lệnh của MikroTik trả về số mục tìm thấy, 0 hoặc 1.
@@ -441,6 +441,31 @@ VLAN = {
     ],
 }
 
+ACCOUNT = "Get-ADUser -Identity {ten} -Properties LockedOut,Enabled,LastLogonDate"
+UNLOCK = {
+    "name": "Mở khoá tài khoản AD",
+    "summary": "Mở khoá người dùng nhập sai mật khẩu nhiều lần. Tài khoản quản trị bị từ chối. "
+    "Mật khẩu tài khoản mở khoá phải nhập mỗi lần chạy.",
+    "inputs": [_ask("ten", "Tên đăng nhập, ví dụ nguyen.van.a", "account")],
+    "steps": [
+        _read(
+            AD,
+            "Không phải tài khoản quản trị",
+            "Get-ADUser -Identity {ten} -Properties adminCount",
+            HAS_NOT,
+            "adminCount : 1",
+        ),
+        _read(AD, "Tài khoản đang bị khoá", ACCOUNT, HAS, "LockedOut : True"),
+        _step(
+            AD,
+            "Mở khoá",
+            "Unlock-EveADUser -Identity {ten}",
+            no_undo="AD không có lệnh khoá lại. Muốn chặn người này thì Disable Account trên DC",
+        ),
+        _read(AD, "Đã hết khoá", ACCOUNT, HAS, "LockedOut : False"),
+    ],
+}
+
 # Mã giữ nguyên qua các phiên bản, EveSystem nhờ mã để biết kịch bản nào là của mình.
 STARTERS = {
     "suc-khoe": HEALTH,
@@ -452,6 +477,7 @@ STARTERS = {
     "dat-mo-ta": NOTE_NEW,
     "dich-vu": RESTART,
     "gan-vlan": VLAN,
+    "mo-khoa-ad": UNLOCK,
 }
 
 

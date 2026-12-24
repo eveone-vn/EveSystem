@@ -38,7 +38,7 @@
       <div><dt>FortiGate</dt><dd>System, Administrators: tạo tài khoản dùng profile super_admin_readonly, đặt Trusted Hosts là IP của VM EveSystem.</dd></div>
       <div><dt>Cisco, Aruba, Ruijie</dt><dd>Tài khoản xem được show running-config. Đăng nhập xong phải gõ enable thì khai cả enable password.</dd></div>
       <div><dt>Linux</dt><dd>Tài khoản thường, chỉ đọc được những file ghi ở trên. EveSystem đọc thêm cài đặt SSH, trạng thái tường lửa, tự cập nhật để kiểm tra bảo mật.</dd></div>
-      <div><dt>Windows Server</dt><dd>Tài khoản thường, chỉ thêm vào nhóm Remote Management Users. Máy chủ phải bật WinRM có HTTPS, cổng 5986.</dd></div>
+      <div><dt>Windows Server</dt><dd>Tài khoản thường, chỉ thêm vào nhóm Remote Management Users. Máy chủ phải bật WinRM có HTTPS, cổng 5986. Máy là Domain Controller thì không tạo ở đây, dùng <a href="{% url 'ad-khai-bao' device.pk %}">Kết nối Domain Controller</a>, không lưu mật khẩu.</dd></div>
       <div><dt>VMware ESXi</dt><dd>Host Client, Manage, Security &amp; users: thêm user. Sau đó Host, Actions, Permissions: cấp vai trò Read-only.</dd></div>
     </dl></details>
   </fieldset>

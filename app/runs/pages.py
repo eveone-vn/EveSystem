@@ -17,6 +17,8 @@ from audit.models import AuditEvent
 from changes import steps
 from changes.models import Change
 from connect.sessions import super_admin_only
+from directory import ask as shelf
+from directory.forms import PasswordForm
 from playbooks import content as contents
 from playbooks.models import Playbook
 from playbooks.rules import Level, Platform, Refused
@@ -33,7 +35,7 @@ from .forms import (
     check_lines,
     digest_of,
 )
-from .models import Grant, Target
+from .models import Grant, Run, Target
 
 LOST = "Một tài khoản không còn mật khẩu trong kho, nhập lại ở trang thiết bị"
 UNDO_MINUTES = 15
@@ -41,12 +43,18 @@ UNDO_MINUTES = 15
 
 def cong_page(view):
     view = super_admin_only(require_http_methods(["GET", "POST"])(view))
-    return never_cache(sensitive_post_parameters("code", "passkey")(view))
+    return never_cache(sensitive_post_parameters("code", "passkey", "ad_password")(view))
 
 
 def _grant_note(grant):
     text = f"Cấp quyền {grant} tới {timezone.localtime(grant.expires_at):%H:%M %d/%m}"
     record(AuditEvent.Action.RUN, text, obj=grant)
+
+
+def _saved_first(shown):
+    if all(row["choice"].platform == Platform.AD for row in shown):
+        return "Không sao lưu, mở khoá người dùng không đổi cấu hình nào"
+    return "EveSystem tự sao lưu ngay trước khi chạy, sao lưu lỗi thì không chạy"
 
 
 def _change_for(version, shown, form, user, minutes):
@@ -65,7 +73,7 @@ def _change_for(version, shown, form, user, minutes):
         requester=user,
         approver=user,
         performer=user,
-        backup_note="EveSystem tự sao lưu ngay trước khi chạy, sao lưu lỗi thì không chạy",
+        backup_note=_saved_first(shown),
         rollback="\n".join(dict.fromkeys(text for text in undo if text != "Không: "))[:4000],
         notified=data["notified"],
         way_in=data["way_in"],
@@ -92,6 +100,7 @@ class RunPage:
             initial={f"o-{key}": value for key, value in values.items()},
         )
         self.shown, self.grant, self.minutes, self.proof, self.change = None, None, None, None, None
+        self.password, self.ad_part = None, "unlock" if self.is_change else "read"
         if self.form.is_bound and self.form.is_valid():
             try:
                 self.shown = check_lines(version, self.form.picked, self.form.values)
@@ -110,6 +119,14 @@ class RunPage:
             self.proof = ProofForm(self.request, self.request.user, is_sent=self.is_go)
         if self.is_change:
             self.change = ChangeForm(devices, sent)
+        controllers = [
+            row["choice"].device.controller
+            for row in self.shown
+            if row["choice"].platform == Platform.AD
+        ]
+        if controllers:
+            names = {getattr(row, f"{self.ad_part}_user") for row in controllers}
+            self.password = PasswordForm(names, sent)
 
     @property
     def checks(self):
@@ -126,7 +143,7 @@ class RunPage:
             found += [
                 f"{', '.join(sorted(names))} đã thử đạt, được chạy lệnh thay đổi",
                 f"{count} thay đổi mỗi thiết bị, giới hạn là {contents.MAX_CHANGES}",
-                "EveSystem sao lưu cấu hình trước khi chạy, sao lưu lỗi thì không chạy",
+                _saved_first(self.shown),
             ]
         return found
 
@@ -137,7 +154,7 @@ class RunPage:
         if self.request.POST.get("ma-bam") != digest_of(self.shown):
             self.form.add_error(None, "Lệnh khác với bản anh vừa xem. Xem lại rồi duyệt")
             return None
-        forms = [form for form in (self.change, self.minutes, self.proof) if form]
+        forms = [form for form in (self.change, self.password, self.minutes, self.proof) if form]
         # Xem hết để mọi ô sai hiện cùng lúc.
         if not all([form.is_valid() for form in forms]):
             return None
@@ -167,9 +184,13 @@ class RunPage:
             )
             _grant_note(grant)
         picked = [row["choice"] for row in self.shown]
-        return approve.submit(
+        run = approve.submit(
             version, self.form.values, picked, grant, change=change, from_ai=bool(self.ai)
         )
+        if self.password:
+            passwords = {self.ad_part: self.password.cleaned_data["ad_password"]}
+            Run.objects.filter(pk=run.pk).update(token=shelf.put_away(passwords, run.pk))
+        return run
 
 
 @cong_page

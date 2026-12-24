@@ -86,8 +86,9 @@ class Client:
     # Phiếu lấy mật khẩu: mã ngắn hạn, mỗi phiếu có một ngăn riêng trong kho chỉ chính nó mở được.
     # Huỷ phiếu hoặc hết giờ thì ngăn đó mất theo. Chỉ container cong tạo được phiếu.
 
-    def new_ticket(self, seconds):
-        life = {"ttl": f"{seconds}s", "explicit_max_ttl": f"{seconds}s"}
+    def new_ticket(self, seconds, uses=0):
+        """uses: dùng đủ số lần này là kho tự huỷ phiếu. 0 là không giới hạn."""
+        life = {"ttl": f"{seconds}s", "explicit_max_ttl": f"{seconds}s", "num_uses": uses}
         _, answer = self.call("POST", "auth/token/create/quyen", life)
         return answer["auth"]["client_token"]
 

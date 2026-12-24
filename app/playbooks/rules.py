@@ -22,6 +22,7 @@ class Platform(models.TextChoices):
     ARUBA_CX = "aruba-cx", "Aruba AOS-CX"
     ARUBA_S = "aruba-s", "Aruba AOS-S"
     WINDOWS = "windows", "Windows Server"
+    AD = "ad", "Active Directory"
 
 
 class Level(models.TextChoices):
@@ -245,9 +246,14 @@ read   exec exec Get-Service(?: -Name <NAME>)?
 read   exec exec Get-Process(?: -Name <NAME>)?
 read   exec exec Get-WinEvent -LogName (?:System|Application) -MaxEvents <COUNT>
 read   exec exec Test-NetConnection <IP>(?: -Port \d{1,5})?
-read   exec exec Get-ADUser -Identity <LOGON> -Properties LockedOut,Enabled,LastLogonDate
-read   exec exec Get-ADDomainController
-change exec exec Unlock-ADAccount -Identity <LOGON>
+""",
+)
+
+# Đi qua điểm kết nối JEA trên Domain Controller, lệnh mở khoá có sẵn trong directory/dc/EveJEA.ps1.
+AD = _rules(
+    r"""
+read   exec exec Get-ADUser -Identity <LOGON> -Properties (?:adminCount|LockedOut,Enabled,LastLogonDate)
+change exec exec Unlock-EveADUser -Identity <LOGON>
 """,
     LOGON=r"[A-Za-z0-9][A-Za-z0-9._-]{0,19}",
 )
@@ -261,6 +267,7 @@ ALLOWED = {
     Platform.ARUBA_CX: ARUBA_CX,
     Platform.ARUBA_S: ARUBA_S,
     Platform.WINDOWS: WINDOWS,
+    Platform.AD: AD,
 }
 
 # Bảng cấm: chuỗi từ đứng đầu lệnh. Viết tắt, viết hoa, chèn khoảng trắng vẫn khớp.
@@ -363,12 +370,13 @@ restart-computer | stop-computer | shutdown | logoff | remove-* | delete-* | cle
 | dsmod | dsrm | dcpromo | gpupdate | get-adserviceaccount | get-bitlockervolume
 """,
 }
+BANNED[Platform.AD] = f"{BANNED[Platform.WINDOWS]} | unlock-adaccount"
 BANNED = {
     platform: [entry.split() for entry in " ".join(text.split()).split(" | ")]
     for platform, text in BANNED.items()
 }
 # Shell không nhận tên lệnh viết tắt, khớp theo đầu chữ sẽ báo nhầm "ps" là "pstree".
-WHOLE_WORDS = {Platform.LINUX, Platform.WINDOWS}
+WHOLE_WORDS = {Platform.LINUX, Platform.WINDOWS, Platform.AD}
 
 
 def _said_words(platform, line):
@@ -386,7 +394,7 @@ def _said_words(platform, line):
                 break
             words = rest
         words[:1] = [word.rsplit("/", 1)[-1] for word in words[:1]]
-    if platform == Platform.WINDOWS:
+    if platform in (Platform.WINDOWS, Platform.AD):
         words[:1] = [
             word.replace("/", "\\").rsplit("\\", 1)[-1].removesuffix(".exe") for word in words[:1]
         ]

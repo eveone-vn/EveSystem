@@ -12,7 +12,12 @@ import ssl
 
 import requests
 from pypsrp.exceptions import WinRMError
-from pypsrp.powershell import PowerShell, PSInvocationState, RunspacePool
+from pypsrp.powershell import (
+    DEFAULT_CONFIGURATION_NAME,
+    PowerShell,
+    PSInvocationState,
+    RunspacePool,
+)
 from pypsrp.wsman import WSMan
 from pyVim.connect import Disconnect, SmartConnect
 from pyVmomi import vim, vmodl
@@ -118,9 +123,9 @@ foreach ($version in '1.0', '1.1') {
 
 
 class Windows:
-    """Một phiên PowerShell qua WinRM."""
+    """Một phiên PowerShell qua WinRM. point: điểm kết nối giới hạn quyền, trống là phiên thường."""
 
-    def __init__(self, target):
+    def __init__(self, target, point=DEFAULT_CONFIGURATION_NAME):
         certificate(target.address, target.port, target.mark)
         self.link = WSMan(
             target.address,
@@ -143,7 +148,7 @@ class Windows:
 
         # Thư viện tự mở lại phiên khi đứt, nên thay ở đây để lần mở nào cũng so vân tay.
         self.link.transport._build_session = pinned
-        self.pool = RunspacePool(self.link, no_profile=True)
+        self.pool = RunspacePool(self.link, configuration_name=point, no_profile=True)
         try:
             self.pool.open()
         except Exception as error:
@@ -154,13 +159,17 @@ class Windows:
         """Các dòng in ra, kèm việc lệnh có chạy hết mà không báo lỗi hay không."""
         shell = PowerShell(self.pool)
         shell.add_script(script)
-        try:
-            rows = shell.invoke()
-        except Exception as error:
-            raise SshProblem(_windows_problem(error)) from None
+        rows = self.invoke(shell)
         is_ok = shell.state == PSInvocationState.COMPLETED and not shell.had_errors
         # Lỗi của lệnh nằm ở luồng riêng, không có trong rows.
         return [str(row) for row in [*rows, *shell.streams.error]], is_ok
+
+    @staticmethod
+    def invoke(shell):
+        try:
+            return shell.invoke()
+        except Exception as error:
+            raise SshProblem(_windows_problem(error)) from None
 
     def close(self):
         try:

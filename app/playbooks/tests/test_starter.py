@@ -20,7 +20,9 @@ class StarterTests(TestCase):
 
     def test_health_and_diagnosis_cover_every_brand(self):
         for code in ("suc-khoe", "mat-mang"):
-            self.assertEqual(set(contents.platforms(starter.STARTERS[code])), set(Platform))
+            self.assertEqual(
+                set(contents.platforms(starter.STARTERS[code])), set(Platform) - {Platform.AD}
+            )
 
     def test_new_version_only_replaces_what_nobody_edited(self):
         starter.install()

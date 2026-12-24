@@ -52,7 +52,9 @@ EXAMPLES = {
     Platform.WINDOWS: [
         "Get-Volume",
         "Get-Service -Name Spooler",
+    ],
+    Platform.AD: [
         "Get-ADUser -Identity nguyen.van.a -Properties LockedOut,Enabled,LastLogonDate",
-        "Unlock-ADAccount -Identity nguyen.van.a",
+        "Unlock-EveADUser -Identity nguyen.van.a",
     ],
 }

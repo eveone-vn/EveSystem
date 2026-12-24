@@ -13,6 +13,7 @@ from netmiko.exceptions import NetmikoBaseException
 
 from configs import devices, servers
 from connect import ssh
+from directory import jea
 from playbooks.content import HAS, HAS_NOT
 from playbooks.rules import Platform
 
@@ -198,12 +199,63 @@ class WindowsLink:
         self.session.close()
 
 
+class AdLink:
+    """Domain Controller, qua điểm kết nối giới hạn quyền."""
+
+    undoes_itself = False
+    UNLOCK = "Unlock-EveADUser"
+
+    def __init__(self, login):
+        self.jea = jea.Jea(login)
+        try:
+            self.computer = self.jea.session()["may"]
+        except BaseException:
+            self.close()
+            raise
+
+    def _find(self, name, properties):
+        (user,) = self.jea.call(
+            "Get-ADUser", Identity=name, Properties=properties, Server=self.computer
+        )
+        return user
+
+    def send(self, command, is_change):
+        """Lệnh đã khớp mẫu trong playbooks.rules: tên lệnh, rồi từng cặp tham số, giá trị."""
+        words = command.split()
+        given = dict(zip(words[1::2], words[2::2], strict=True))
+        name = given["-Identity"]
+        try:
+            if words[0] == self.UNLOCK:
+                user = self._find(name, ["adminCount"])
+                # DC cũng tự từ chối, đây là lớp thứ hai.
+                if user.get("adminCount") == 1 or str(user.get("SID", ""))[-4:] in ("-500", "-502"):
+                    return Reply("Đây là tài khoản quản trị nên EveSystem không gửi lệnh", False)
+                self.jea.call(self.UNLOCK, Identity=name)
+                return Reply("", True)
+            wanted = given["-Properties"].split(",")
+            user = self._find(name, wanted)
+        except jea.AdProblem as problem:
+            return Reply(str(problem), False)
+        shown = ["Name", "SamAccountName", *wanted]
+        # PowerShell để trống ô chưa có giá trị.
+        rows = (f"{key} : {'' if user.get(key) is None else user[key]}" for key in shown)
+        return Reply("\n".join(rows), True)
+
+    def keep(self):
+        pass
+
+    def close(self):
+        self.jea.close()
+
+
 PROBLEMS = (NetmikoBaseException, paramiko.SSHException, OSError, EOFError, ValueError)
 
 
 def open_link(platform, target, is_change):
     if platform == Platform.WINDOWS:
         return WindowsLink(target)
+    if platform == Platform.AD:
+        return AdLink(target)
     if platform == Platform.LINUX:
         return ExecLink(target)
     if platform == Platform.MIKROTIK:

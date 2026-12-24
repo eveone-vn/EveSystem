@@ -1,6 +1,6 @@
 # Tài khoản Domain Controller cho EveSystem
 
-> **Bản nháp cho v0.1.3, chưa chạy thử trên Windows Server.** EveSystem hiện chưa có chức năng kết nối DC. Anh chưa làm các bước này trên DC thật. Khi chức năng xong, trang này được sửa theo kết quả thử trên Windows Server ảo rồi mới bỏ dòng này.
+> **Chưa chạy thử trên Windows Server thật.** Script đã thử cú pháp, thử giới hạn lệnh bằng PowerShell 7 với bộ lệnh Active Directory giả. Phần cần Windows Server (tài khoản ảo, WinRM, quyền trên OU) mới viết theo tài liệu Microsoft. Làm trên DC ảo trước, đủ bảng ở Bước 6 mới làm trên DC thật.
 
 Trang này hướng dẫn tạo tài khoản để EveSystem kiểm tra Active Directory, mở khoá tài khoản người dùng, với quyền vừa đủ. Không dùng tài khoản thuộc nhóm Domain Admins.
 
@@ -25,9 +25,9 @@ Vì sao làm như vậy:
 
 ## Còn phải thử trên Windows Server ảo
 
-- Tài khoản ảo thuộc nhóm `EVE-AD-JEA` có đọc được trạng thái đồng bộ khi chưa cấp thêm quyền không.
-- Các lệnh `Get-AD...`, `Unlock-ADAccount` có luôn nối vào chính DC đang chạy phiên không. Theo Microsoft, khi phiên JEA đi ra mạng thì dùng quyền của tài khoản máy, không phải tài khoản ảo.
-- EveSystem chạy trên Linux vào điểm kết nối JEA bằng Kerberos hay HTTPS, cổng 5985 hay 5986.
+- Tài khoản ảo thuộc nhóm `EVE-AD-JEA` có đọc được trạng thái đồng bộ khi chưa cấp thêm quyền không. Chưa đọc được thì EveSystem ghi rõ **Chưa đọc được**, không coi là không có lỗi.
+- Các lệnh `Get-AD...` nối vào đúng DC đang chạy phiên bằng quyền của tài khoản ảo. EveSystem luôn gửi kèm tên DC, script chỉ nhận đúng tên đó.
+- Domain đã tắt NTLM thì EveSystem không đăng nhập được, vì bản này đăng nhập bằng NTLM bên trong kết nối HTTPS.
 
 ## Trước khi làm
 
@@ -45,7 +45,7 @@ Mở **Server Manager** > **Tools** > **Active Directory Users and Computers**.
 1. Chọn OU dành cho tài khoản dịch vụ, bấm chuột phải > **New** > **Group**. Tạo 4 nhóm trong bảng trên, chọn **Global**, **Security**.
 2. Bấm chuột phải > **New** > **User**, tạo `svc-eve-adread`, `svc-eve-adunlock`. Mật khẩu ngẫu nhiên từ 20 ký tự, mỗi tài khoản một mật khẩu, cất trong trình quản lý mật khẩu.
 3. Bỏ chọn **User must change password at next logon**. Không chọn **Password never expires**.
-4. Mở **Properties** của từng tài khoản > tab **Account** > **Account options**, chọn **Account is sensitive and cannot be delegated**.
+4. Mở **Properties** của từng tài khoản > tab **Account** > **Account options**, chọn **Account is sensitive and cannot be delegated**. Không thêm vào nhóm **Protected Users** vì nhóm này cấm NTLM.
 5. Tab **Member Of**: thêm `EVE-AD-Read` cho `svc-eve-adread`, thêm `EVE-AD-Unlock` cho `svc-eve-adunlock`.
 
 Kiểm tra: tab **Member Of** của mỗi tài khoản chỉ có Domain Users với đúng một nhóm `EVE-AD`.
@@ -74,94 +74,34 @@ Tài khoản quản trị (Domain Admins, Administrators, Account Operators...) 
 
 ## Bước 3: tạo điểm kết nối JEA
 
-JEA không có giao diện đồ hoạ, phải dùng PowerShell. Mở **Windows PowerShell** (bản 5.1, không phải PowerShell 7) bằng quyền quản trị trên DC. Có nhiều DC thì làm trên từng DC cần kiểm tra.
+JEA không có giao diện đồ hoạ nên EveSystem có sẵn script. Có nhiều DC thì chạy trên từng DC cần kiểm tra.
 
-Tạo module chứa danh sách lệnh được phép, thư mục ghi lại phiên:
+1. Trong EveSystem vào **Bảo mật** > **Active Directory** > **Khai báo** ở dòng của DC, bấm **Tải EveJEA.ps1**. Chép sang DC.
+2. Mở file bằng Notepad, đọc lại. Script không hỏi mật khẩu, không tạo tài khoản, không đổi quyền trên OU.
+3. Mở **Windows PowerShell** (bản 5.1, không phải PowerShell 7) bằng quyền quản trị trên DC, vào thư mục chứa file.
 
-```powershell
-$dc  = $env:COMPUTERNAME
-$mod = Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules\EveJEA'
-$log = 'C:\ProgramData\EveJEA\Transcripts'
-
-New-Item -ItemType Directory -Path "$mod\RoleCapabilities", $log -Force | Out-Null
-New-Item -ItemType File -Path "$mod\EveJEA.psm1" -Force | Out-Null
-New-ModuleManifest -Path "$mod\EveJEA.psd1" -RootModule 'EveJEA.psm1'
-icacls 'C:\ProgramData\EveJEA' /inheritance:r /grant '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
-```
-
-Khai báo lệnh đọc, lệnh mở khoá. Tham số `-Server` cố ý không cho dùng, `-Target` chỉ nhận đúng DC này, để lệnh không chạy sang DC khác bằng quyền của tài khoản máy:
+**WinRM khởi động lại khi chạy script.** Chỉ cần kiểm tra AD:
 
 ```powershell
-$doc = @{
-    Path            = "$mod\RoleCapabilities\EveADRead.psrc"
-    ModulesToImport = 'ActiveDirectory'
-    VisibleCmdlets  = @(
-        @{ Name = 'Get-ADUser'; Parameters = @{ Name = 'Identity' }, @{ Name = 'Filter' }, @{ Name = 'Properties' } }
-        @{ Name = 'Get-ADGroupMember'; Parameters = @{ Name = 'Identity' }, @{ Name = 'Recursive' } }
-        @{ Name = 'Get-ADDomainController'; Parameters = @{ Name = 'Identity' }, @{ Name = 'Filter' } }
-        @{ Name = 'Get-ADReplicationPartnerMetadata'; Parameters = @{ Name = 'Target'; ValidateSet = $dc }, @{ Name = 'Partition' } }
-        @{ Name = 'Get-ADReplicationFailure'; Parameters = @{ Name = 'Target'; ValidateSet = $dc } }
-    )
-}
-New-PSRoleCapabilityFile @doc
-
-$moKhoa = @{
-    Path            = "$mod\RoleCapabilities\EveADUnlock.psrc"
-    ModulesToImport = 'ActiveDirectory'
-    VisibleCmdlets  = @(
-        @{ Name = 'Get-ADUser'; Parameters = @{ Name = 'Identity' }, @{ Name = 'Properties' } }
-        @{ Name = 'Unlock-ADAccount'; Parameters = @{ Name = 'Identity' } }
-    )
-}
-New-PSRoleCapabilityFile @moKhoa
+Unblock-File .\EveJEA.ps1
+powershell -ExecutionPolicy Bypass -File .\EveJEA.ps1
 ```
 
-Khai báo ai được vào, tài khoản ảo thuộc nhóm nào:
+Cần thêm mở khoá người dùng thì thay dòng thứ hai bằng:
 
 ```powershell
-$mien = $env:USERDOMAIN
-
-$phienDoc = @{
-    Path                      = "$mod\EveADRead.pssc"
-    SessionType               = 'RestrictedRemoteServer'
-    RunAsVirtualAccount       = $true
-    RunAsVirtualAccountGroups = "$mien\EVE-AD-JEA"
-    TranscriptDirectory       = $log
-    RoleDefinitions           = @{ "$mien\EVE-AD-Read" = @{ RoleCapabilities = 'EveADRead' } }
-}
-New-PSSessionConfigurationFile @phienDoc
-
-$phienMoKhoa = @{
-    Path                      = "$mod\EveADUnlock.pssc"
-    SessionType               = 'RestrictedRemoteServer'
-    RunAsVirtualAccount       = $true
-    RunAsVirtualAccountGroups = "$mien\EVE-AD-JEA-Unlock"
-    TranscriptDirectory       = $log
-    RoleDefinitions           = @{ "$mien\EVE-AD-Unlock" = @{ RoleCapabilities = 'EveADUnlock' } }
-}
-New-PSSessionConfigurationFile @phienMoKhoa
-
-Test-PSSessionConfigurationFile -Path "$mod\EveADRead.pssc"
-Test-PSSessionConfigurationFile -Path "$mod\EveADUnlock.pssc"
-Select-String -Path "$mod\*.pssc" -Pattern '^RunAsVirtualAccountGroups'
+powershell -ExecutionPolicy Bypass -File .\EveJEA.ps1 -MoKhoa
 ```
 
-Chỉ đi tiếp khi hai dòng `Test-` đều ra `True`, lệnh cuối hiện đủ hai dòng `RunAsVirtualAccountGroups`.
+Kết quả đúng: hiện `Đã tạo điểm kết nối EveADRead`. Script tự dừng khi máy không phải DC, thiếu nhóm, hoặc nhóm `EVE-AD-JEA` không trống.
 
-Đăng ký điểm kết nối. **WinRM khởi động lại ở lệnh này.** Bỏ dòng thứ hai nếu không cần mở khoá tài khoản:
+| Điểm kết nối | Lệnh được dùng |
+| --- | --- |
+| `EveADRead` | `Get-ADUser`, `Get-ADGroupMember`, `Get-ADDomainController`, `Get-ADReplicationPartnerMetadata`, `Get-ADReplicationFailure`, `Get-EveSession` |
+| `EveADUnlock` | `Get-ADUser`, `Unlock-EveADUser`, `Get-EveSession` |
 
-```powershell
-Register-PSSessionConfiguration -Path "$mod\EveADRead.pssc" -Name 'EveADRead' -Force
-Register-PSSessionConfiguration -Path "$mod\EveADUnlock.pssc" -Name 'EveADUnlock' -Force
-```
-
-Kiểm tra danh sách lệnh mà tài khoản được dùng:
-
-```powershell
-Get-PSSessionCapability -ConfigurationName 'EveADRead' -Username "$mien\svc-eve-adread"
-```
-
-Kết quả chỉ gồm 5 lệnh `Get-AD...` với vài lệnh cơ bản của phiên (`Get-Command`, `Get-Help`, `Exit-PSSession`, `Select-Object`...).
+- `Get-EveSession` trả về nhóm quyền của phiên. EveSystem gọi lệnh này trước tiên, thấy quyền quản trị thì dừng.
+- `Unlock-EveADUser` tự kiểm tra rồi mới gọi `Unlock-ADAccount`. Tài khoản thuộc nhóm quản trị, kể cả qua nhóm lồng nhau, bị từ chối ngay trên DC.
 
 ## Bước 4: thu hẹp đường vào
 
@@ -172,13 +112,41 @@ Kết quả chỉ gồm 5 lệnh `Get-AD...` với vài lệnh cơ bản của p
 
 Cảnh báo: hai mục này không cộng dồn giữa các GPO, GPO ưu tiên cao hơn ghi đè toàn bộ danh sách. Chạy `gpresult /h C:\eve-gpo.html` trên DC để xem mục nào đã được đặt sẵn. Có rồi thì thêm nhóm vào GPO đang dùng, không tạo GPO mới. Chọn nhầm nhóm rộng như Domain Users là khoá cả công ty.
 
-**Giới hạn WinRM.** Trên DC mở **Windows Defender Firewall with Advanced Security** > **Inbound Rules** > **Windows Remote Management (HTTP-In)** > **Properties** > tab **Scope** > **Remote IP address** > **These IP addresses**. Thêm IP của EveSystem, IP các máy đang quản trị DC này.
+## Bước 5: mở WinRM có HTTPS
 
-Cảnh báo: Server Manager trên máy khác cũng đi qua WinRM. Thiếu IP của máy quản trị thì máy đó mất kết nối tới DC. Ghi lại giá trị cũ trước khi sửa.
+EveSystem chỉ vào qua HTTPS cổng 5986, không dùng cổng 5985. Trong PowerShell quyền quản trị trên DC, kiểm tra đã có listener HTTPS chưa:
 
-## Bước 5: thử quyền
+```powershell
+Get-ChildItem WSMan:\localhost\Listener
+```
 
-Làm từ một máy có IP nằm trong danh sách ở Bước 4, không phải từ DC.
+Chưa có dòng `Transport=HTTPS` thì tạo chứng chỉ, listener. Công ty có AD CS thì dùng chứng chỉ của AD CS thay cho dòng đầu:
+
+```powershell
+$cert = New-SelfSignedCertificate -DnsName "$env:COMPUTERNAME.$env:USERDNSDOMAIN" -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddYears(2)
+New-Item -Path WSMan:\localhost\Listener -Transport HTTPS -Address * -CertificateThumbPrint $cert.Thumbprint -Force
+```
+
+Mở firewall cho riêng EveSystem. Thay `IP_EVESYSTEM` bằng IP thật rồi mới chạy:
+
+```powershell
+New-NetFirewallRule -DisplayName 'EveSystem WinRM HTTPS' -Direction Inbound -Protocol TCP -LocalPort 5986 -RemoteAddress IP_EVESYSTEM -Action Allow
+```
+
+Lấy vân tay chứng chỉ để dán vào EveSystem:
+
+```powershell
+$dang = Get-ChildItem WSMan:\localhost\Listener | Where-Object Keys -contains 'Transport=HTTPS'
+$ma = (Get-ChildItem "WSMan:\localhost\Listener\$($dang.Name)" | Where-Object Name -eq 'CertificateThumbprint').Value
+$cert = Get-Item "Cert:\LocalMachine\My\$ma"
+[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($cert.RawData))
+```
+
+Chứng chỉ hết hạn, đổi chứng chỉ thì vân tay đổi theo, phải khai báo lại trong EveSystem.
+
+## Bước 6: thử quyền
+
+EveSystem tự thử phần lớn bảng này khi anh bấm **Thử kết nối rồi lưu**. Làm tay ít nhất hai dòng cuối, từ một máy quản trị trong domain, không phải từ DC.
 
 | Thử | Lệnh | Kết quả đúng |
 | --- | --- | --- |
@@ -188,10 +156,10 @@ Làm từ một máy có IP nằm trong danh sách ở Bước 4, không phải 
 | Chạy lệnh ngoài danh sách | `Get-Process` | Báo không có lệnh này |
 | Vào điểm kết nối mặc định | `Enter-PSSession -ComputerName DC01 -Credential TENMIEN\svc-eve-adread` | Bị từ chối |
 | Vào nhầm điểm mở khoá | `Enter-PSSession -ComputerName DC01 -ConfigurationName EveADUnlock -Credential TENMIEN\svc-eve-adread` | Bị từ chối |
-| Mở khoá người dùng trong OU | `Unlock-ADAccount -Identity nguyenvana` trong `EveADUnlock` | Mở được |
-| Mở khoá tài khoản ngoài OU, tài khoản quản trị thử | `Unlock-ADAccount -Identity admin-thu` trong `EveADUnlock` | Bị từ chối |
+| Mở khoá người dùng trong OU | `Unlock-EveADUser -Identity nguyenvana` trong `EveADUnlock` | Mở được |
+| Mở khoá tài khoản ngoài OU, tài khoản quản trị thử | `Unlock-EveADUser -Identity admin-thu` trong `EveADUnlock` | Bị từ chối |
 
-Dòng cuối là phép thử quan trọng nhất. Mở khoá được nghĩa là tài khoản ảo vẫn thuộc Domain Admins: gỡ ngay theo phần Quay về như cũ, kiểm tra lại dòng `RunAsVirtualAccountGroups`.
+Dòng cuối là phép thử quan trọng nhất. Mở khoá được tài khoản ngoài OU nghĩa là tài khoản ảo có quyền rộng hơn dự định: gỡ ngay theo phần Quay về như cũ, chạy `Get-EveSession` để xem phiên thuộc nhóm nào.
 
 Mỗi phiên được ghi lại trong `C:\ProgramData\EveJEA\Transcripts`.
 
@@ -206,26 +174,39 @@ Quyền cần thêm là **Monitor Active Directory Replication**, chỉ cho đ�
 
 ## Khai báo trong EveSystem
 
-Phần này dành cho v0.1.3, tên trường có thể đổi khi viết code. Vào **Thiết bị** > chọn DC > **Kết nối thiết bị**:
+Chỉ Super Admin làm được. Vào **Bảo mật** > **Active Directory** > **Khai báo** ở dòng của DC. DC chưa có trong danh sách thì thêm vào **Thiết bị**, loại **Máy chủ** hoặc **Máy ảo**, ghi IP quản trị.
 
 | Trường | Giá trị |
 | --- | --- |
-| Loại kết nối | Domain Controller, PowerShell JEA |
-| Điểm kết nối đọc | `EveADRead` |
-| Tài khoản đọc | `svc-eve-adread` |
-| Điểm kết nối mở khoá | `EveADUnlock`, để trống nếu không dùng |
-| Tài khoản mở khoá | `svc-eve-adunlock`, để trống nếu không dùng |
+| Cổng WinRM có HTTPS | 5986 |
+| Vân tay chứng chỉ của DC | Dán kết quả ở Bước 5 |
+| Điểm kết nối JEA để kiểm tra | `EveADRead` |
+| Tài khoản kiểm tra | `TENMIEN\svc-eve-adread` |
+| Điểm kết nối JEA để mở khoá | `EveADUnlock` |
+| Tài khoản mở khoá | `TENMIEN\svc-eve-adunlock`, để trống nếu không dùng |
+| Hai ô mật khẩu | Dùng để thử ngay, không lưu |
 
-Không có ô lưu mật khẩu. EveSystem hỏi mật khẩu mỗi lần kiểm tra, xoá khỏi bộ nhớ khi phiên kết thúc, không gửi cho AI.
+Bấm **Thử kết nối rồi lưu**. Không đạt thì không lưu, trang ghi lý do. Những trường hợp luôn bị từ chối:
+
+- Tài khoản hoặc phiên thuộc nhóm quản trị.
+- Điểm kết nối cho chạy lệnh ngoài danh sách, hoặc tài khoản vào được cả PowerShell thường.
+- Điểm kết nối mở khoá nhận cả tài khoản `krbtgt`. EveSystem cố ý thử tên này vì tài khoản đó luôn bị khoá sẵn, thử không ảnh hưởng gì.
+- Vân tay chứng chỉ khác với vân tay đã dán.
+
+EveSystem hỏi mật khẩu mỗi lần kiểm tra, mỗi lần mở khoá. Mật khẩu nằm trong ngăn tạm của kho OpenBao tối đa 5 phút, lấy ra một lần là mất. Không ghi vào cơ sở dữ liệu, nhật ký, bản backup, không gửi cho AI.
 
 ## Quay về như cũ
 
-Gỡ điểm kết nối trên từng DC, WinRM khởi động lại:
+Trong EveSystem, mở trang của DC, bấm **Gỡ khai báo**. Sau đó gỡ điểm kết nối trên từng DC, WinRM khởi động lại:
 
 ```powershell
-Unregister-PSSessionConfiguration -Name 'EveADRead' -Force
-Unregister-PSSessionConfiguration -Name 'EveADUnlock' -Force
-Remove-Item "$env:ProgramFiles\WindowsPowerShell\Modules\EveJEA" -Recurse
+powershell -ExecutionPolicy Bypass -File .\EveJEA.ps1 -Go
+```
+
+Đóng cổng 5986 nếu không dùng cho việc khác:
+
+```powershell
+Remove-NetFirewallRule -DisplayName 'EveSystem WinRM HTTPS'
 ```
 
 Gỡ quyền trên OU:
@@ -234,7 +215,7 @@ Gỡ quyền trên OU:
 dsacls "OU=NguoiDung,DC=tenmien,DC=local" /R "TENMIEN\EVE-AD-JEA-Unlock"
 ```
 
-Sau đó làm theo thứ tự: gỡ `EVE-AD-JEA` khỏi tab **Security** của domain nếu đã thêm, trả **Scope** của firewall về giá trị cũ, gỡ hai nhóm khỏi GPO, cuối cùng **Disable Account** hai tài khoản `svc-eve`. Giữ thư mục Transcripts theo thời hạn lưu nhật ký của công ty.
+Sau đó làm theo thứ tự: gỡ `EVE-AD-JEA` khỏi tab **Security** của domain nếu đã thêm, gỡ hai nhóm khỏi GPO, cuối cùng **Disable Account** hai tài khoản `svc-eve`. Giữ thư mục Transcripts theo thời hạn lưu nhật ký của công ty.
 
 Nghi lộ mật khẩu thì **Disable Account** trước, gỡ các phần khác sau.
 
@@ -242,4 +223,5 @@ Nghi lộ mật khẩu thì **Disable Account** trước, gỡ các phần khác
 
 - Đổi mật khẩu hai tài khoản theo chính sách của domain hoặc ngay khi có người biết mật khẩu nghỉ việc.
 - Mỗi quý kiểm tra: `EVE-AD-JEA`, `EVE-AD-JEA-Unlock` vẫn trống, hai tài khoản không thuộc thêm nhóm nào.
-- Thêm DC mới thì làm lại Bước 3, Bước 4 trên DC đó.
+- Thêm DC mới thì làm lại Bước 3, Bước 5 trên DC đó.
+- Có bản EveSystem mới thì xem CHANGELOG có nhắc `EveJEA.ps1` không. Có thì tải lại, chạy lại trên từng DC.

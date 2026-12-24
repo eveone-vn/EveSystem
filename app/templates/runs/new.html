@@ -32,6 +32,7 @@
     {% else %}<p>EveSystem đăng nhập thay anh. AI không thấy mật khẩu. Quyền chỉ dùng được với {% if page.shown|length > 1 %}{{ page.shown|length }} thiết bị này{% else %}thiết bị này{% endif %}, mức {% if page.is_change %}có thay đổi{% else %}chỉ đọc{% endif %}.</p>
     {% include "runs/minutes.html" with form=page.minutes %}
     {% include "runs/proof_fields.html" with form=page.proof %}{% endif %}
+    {% if page.password %}{% include "parts/field.html" with field=page.password.ad_password %}{% endif %}
     <div class="buttons"><button class="btn btn-primary btn-big" type="submit" name="chay" value="1">{% icon "run" %}Duyệt, chạy trên {{ page.shown|length }} thiết bị</button><a class="btn" href="{{ playbook.get_absolute_url }}">Huỷ</a></div>
   </section>
   {% else %}<section class="card"><h2>Các bước tiếp theo</h2><ol class="plain-steps"><li>Chọn thiết bị, nhập giá trị, bấm Xem lệnh sẽ chạy.</li><li>Đọc đúng những lệnh sẽ gửi tới từng thiết bị.</li><li>{% if page.is_change %}Ghi phiếu thay đổi, nhập mã MFA rồi duyệt.{% else %}Nhập mã MFA nếu chưa có quyền rồi duyệt.{% endif %}</li></ol></section>{% endif %}

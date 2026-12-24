@@ -32,7 +32,7 @@ Container `khoi-tao`, `kho-cau-hinh` chỉ chạy lúc cài hoặc cập nhật 
 
 - [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md): từng chức năng, việc nên làm khi hệ thống còn trống.
 - [Cài đặt, vận hành](docs/cai-dat-van-hanh.md): cài đặt chi tiết, backup, khôi phục, cập nhật, rollback, xử lý lỗi.
-- [Tài khoản Domain Controller](docs/tai-khoan-dc.md): bản nháp cho v0.1.3, gợi ý tài khoản kiểm tra Active Directory quyền vừa đủ.
+- [Tài khoản Domain Controller](docs/tai-khoan-dc.md): tạo tài khoản quyền vừa đủ để kiểm tra Active Directory, mở khoá người dùng. Chưa thử trên Windows Server thật.
 
 ## Cài đặt
 

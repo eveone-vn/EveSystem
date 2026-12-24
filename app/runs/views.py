@@ -166,7 +166,7 @@ def schedule_edit(request, playbook_pk=None, pk=None):
     if problem:
         messages.error(request, f"Chưa đặt lịch được: {problem[0].lower()}{problem[1:]}")
         return redirect(playbook)
-    choices = plan.choices(contents.platforms(version.content), Level.READ)
+    choices = plan.choices(contents.platforms(version.content), Level.READ, by_schedule=True)
     data = request.POST if request.method == "POST" else None
     form = ScheduleForm(version.content, choices, schedule, data)
     if form.is_bound and form.is_valid():

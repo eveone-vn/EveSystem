@@ -15,6 +15,8 @@ READS = [
     "connect_hostkey",
     "diagram_link",
     "diagram_neighbour",
+    "directory_check",
+    "directory_controller",
     "django_session",
     "inventory_device",
     "inventory_site",
@@ -31,12 +33,24 @@ READS = [
     "runs_target",
 ]
 # Lịch tới giờ thì bộ chạy lệnh tự lập lần chạy.
-ADDS = ["audit_auditevent", "configs_configrun", "runs_event", "runs_run", "runs_target"]
+ADDS = [
+    "audit_auditevent",
+    "configs_configrun",
+    "directory_controller",
+    "runs_event",
+    "runs_run",
+    "runs_target",
+]
+# Khoá chính không phải số tự tăng.
+WITHOUT_COUNTER = {"directory_controller", "runs_run"}
 CHANGES = {
     "connect_deviceaccount": "is_lost",
     "connect_hostkey": "refused, refused_at",
+    "directory_check": "state, ended_at, note, result, counts, token",
+    "directory_controller": "port, mark, read_point, read_user, unlock_point, unlock_user, "
+    "computer, proven_at",
     "runs_grant": "token, ended_at, end_reason",
-    "runs_run": "state, started_at, ended_at, note",
+    "runs_run": "token, state, started_at, ended_at, note",
     "runs_schedule": "next_at",
     "runs_target": "state, started_at, ended_at, note, before_id, after_id",
 }
@@ -45,7 +59,7 @@ APP_CHANGES = {
     "runs_proof": "",
     "runs_grant": "signature, token, ended_at, end_reason",
     "runs_grant_devices": "",
-    "runs_run": "signature, stop_asked, schedule_id",
+    "runs_run": "signature, token, stop_asked, schedule_id",
     "runs_target": "",
 }
 
@@ -58,11 +72,16 @@ def grants():
     yield f"GRANT SELECT ON {', '.join(READS)} TO {RUNNER}"
     for table in ADDS:
         # Django đọc lại khoá chính của dòng vừa thêm, chỉ cần đọc được cột đó.
-        yield f"GRANT INSERT, SELECT (id) ON {table} TO {RUNNER}"
-        if table != "runs_run":  # khoá chính là UUID, không có bộ đếm
+        key = "device_id" if table == "directory_controller" else "id"
+        yield f"GRANT INSERT, SELECT ({key}) ON {table} TO {RUNNER}"
+        if table not in WITHOUT_COUNTER:
             yield f"GRANT USAGE ON SEQUENCE {table}_id_seq TO {RUNNER}"
     for table, columns in CHANGES.items():
         yield f"GRANT UPDATE ({columns}) ON {table} TO {RUNNER}"
+    # Cách vào DC chỉ có sau khi thử đạt, nên trang web chỉ gỡ được, không ghi được.
+    yield "REVOKE INSERT, UPDATE, TRUNCATE ON directory_controller FROM eve_app"
+    yield "REVOKE UPDATE, TRUNCATE ON directory_check FROM eve_app"
+    yield "GRANT UPDATE (is_told) ON directory_check TO eve_app"
     yield "REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON runs_event FROM eve_app"
     for table, columns in APP_CHANGES.items():
         yield f"REVOKE UPDATE, DELETE, TRUNCATE ON {table} FROM eve_app"

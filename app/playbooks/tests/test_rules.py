@@ -1,7 +1,7 @@
 from django.test import SimpleTestCase
 
 from masking.secrets import find
-from playbooks.rules import BANNED, STRANGE, Level, Platform, Refused, check, tidy
+from playbooks.rules import BANNED, STRANGE, WHOLE_WORDS, Level, Platform, Refused, check, tidy
 
 # Câu lệnh phải dùng được. Dòng đầu là mức mong đợi.
 GOOD = {
@@ -73,12 +73,12 @@ GOOD = {
         ],
     },
     Platform.ARUBA_S: {Level.READ: ["show vlans 30", "show interfaces 5"]},
-    Platform.WINDOWS: {
+    Platform.WINDOWS: {Level.READ: ["Get-Volume"]},
+    Platform.AD: {
         Level.READ: [
-            "Get-Volume",
-            "Get-ADUser -Identity nguyen.van.a -Properties LockedOut,Enabled,LastLogonDate",
+            "Get-ADUser -Identity nguyen.van.a -Properties LockedOut,Enabled,LastLogonDate"
         ],
-        Level.CHANGE: ["Unlock-ADAccount -Identity nguyen.van.a"],
+        Level.CHANGE: ["Unlock-EveADUser -Identity nguyen.van.a"],
     },
 }
 
@@ -161,6 +161,7 @@ SNEAKY = {
         "powershell -enc a",
         "Get-Content C:/a",
     ],
+    Platform.AD: ["Unlock-ADAccount -Identity a", "unlock-adaccount a", "Remove-ADUser a"],
 }
 
 # Không nằm trong bảng cấm nhưng cũng không được phép.
@@ -193,7 +194,16 @@ UNKNOWN = {
         "configure terminal\nhello\nend",
     ],
     Platform.ARUBA_CX: ["configure terminal\ninterface vlan 1\nshutdown\nend"],
-    Platform.WINDOWS: ["Get-ADUser -Filter *", "Unlock-ADAccount", "Get-ADUser -Identity a b"],
+    Platform.WINDOWS: [
+        "Get-ADUser -Identity a -Properties adminCount",
+        "Unlock-EveADUser -Identity a",
+    ],
+    Platform.AD: [
+        "Get-ADUser -Filter *",
+        "Unlock-EveADUser",
+        "Unlock-EveADUser -Identity a b",
+        "Unlock-EveADUser -Identity a -Server DC02",
+    ],
 }
 
 INJECTIONS = [
@@ -253,7 +263,7 @@ class RuleTests(SimpleTestCase):
             for entry in entries:
                 words = [word.replace("*", "Item") for word in entry]
                 forms = [" ".join(words), " ".join(words).upper(), "  " + "   ".join(words) + "  x"]
-                if platform not in (Platform.LINUX, Platform.WINDOWS):
+                if platform not in WHOLE_WORDS:
                     forms.append(" ".join(word[:-1] if len(word) > 2 else word for word in words))
                 for form in forms:
                     with self.subTest(platform=platform, form=form):

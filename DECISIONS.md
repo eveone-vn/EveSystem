@@ -227,3 +227,9 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Bộ nhớ tạm của Remote Desktop chỉ chuyển chữ khi bấm nút. Không chuyển file, không nối ổ đĩa | Máy chủ không tự đọc được thứ vừa chép ở máy quản trị, ví dụ mật khẩu |
 | 24/12/2026 | Remote Desktop không quay màn hình, chỉ lưu người mở, giờ, lý do, ghi chú | Video chiếm nhiều dung lượng, có thể chứa dữ liệu nghiệp vụ. Windows đã có Event Viewer |
 | 24/12/2026 | Gộp v0.1.2 vào `main` trước khi anh Trung dùng thử. Lỗi gặp khi dùng thử tổng hợp, sửa ở v0.1.4 | Anh Trung yêu cầu. QA, Security đã đạt, v0.1.3 cần nền này để làm tiếp |
+| 24/12/2026 | EveSystem vào DC bằng NTLM bên trong HTTPS cổng 5986, so vân tay chứng chỉ trước khi đăng nhập. Không dùng Kerberos nên không có ô Tên máy chủ như màn mẫu | Dùng chung phần đã có của Windows Server, container không phải gia nhập domain. Domain đã tắt NTLM thì phải làm thêm Kerberos |
+| 24/12/2026 | Khai báo DC chỉ có một nút Thử kết nối rồi lưu. Bộ chạy lệnh ghi khai báo sau khi thử đạt, trang web không có quyền ghi bảng này | Không thể lưu một khai báo chưa thử, kể cả khi trang web bị chiếm quyền |
+| 24/12/2026 | Mật khẩu AD nằm trong ngăn riêng của OpenBao, tối đa 5 phút, lấy một lần là kho tự huỷ. Mỗi lần kiểm tra là một tiến trình riêng, xong thì kết thúc | Kiểm tra xong thì mật khẩu không còn ở đâu trong EveSystem |
+| 24/12/2026 | Trên DC mở khoá bằng lệnh riêng `Unlock-EveADUser`, không cho dùng thẳng `Unlock-ADAccount` | DC tự từ chối tài khoản quản trị, không phụ thuộc vào EveSystem kiểm tra đúng hay sai |
+| 24/12/2026 | Active Directory là một hãng riêng trong bộ chạy lệnh, tách khỏi Windows Server, chưa mở phần thay đổi | Windows Server chỉ có lệnh đọc. Mở khoá AD phải thử trên DC ảo rồi ghi hồ sơ thử |
+| 24/12/2026 | Danh sách phát hiện chỉ ghi số lượng tài khoản AD, tên người chỉ giữ ở kết quả kiểm tra mới nhất | Danh sách phát hiện đi vào Second Brain, trợ lý AI, tin cảnh báo |

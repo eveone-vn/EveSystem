@@ -11,6 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from connect.models import DeviceAccount
+from directory.models import Controller
 from inventory.models import Device
 from playbooks import content as contents
 from playbooks.rules import Level, Platform, Refused, check
@@ -74,8 +75,21 @@ def _refusal(device, accounts, platform, level, locked):
     return ""
 
 
-def choices(platforms, level, *, verify=False, only=None):
-    """Mọi thiết bị thuộc các hãng này, đã biết hãng nhờ tài khoản Đọc cấu hình."""
+def _ad_refusal(controller, level, locked, by_schedule):
+    if by_schedule:
+        return "Active Directory phải nhập mật khẩu mỗi lần nên không đặt lịch được"
+    if not controller.device.mgmt_ip:
+        return "Chưa có IP quản trị"
+    if level != Level.CHANGE:
+        return ""
+    return locked or ("" if controller.unlock_user else "Chưa khai báo tài khoản mở khoá")
+
+
+def choices(platforms, level, *, verify=False, only=None, by_schedule=False):
+    """Mọi thiết bị thuộc các hãng này, đã biết hãng nhờ tài khoản Đọc cấu hình.
+
+    Domain Controller thì biết nhờ phần khai báo riêng ở trang Active Directory.
+    """
     kinds = {kind for kind, platform in PLATFORMS.items() if platform in platforms}
     rows = DeviceAccount.objects.filter(
         device__is_active=True, device__in=_device_ids(kinds)
@@ -90,6 +104,12 @@ def choices(platforms, level, *, verify=False, only=None):
     for device, mine in accounts.items():
         platform = PLATFORMS[mine[DeviceAccount.Purpose.READ].platform]
         found.append(Choice(device, platform, _refusal(device, mine, platform, level, locked)))
+    if Platform.AD in platforms:
+        rows = Controller.objects.filter(device__is_active=True).select_related("device__site")
+        for row in rows if only is None else rows.filter(device__in=only):
+            if row.device not in accounts:
+                problem = _ad_refusal(row, level, locked[Platform.AD], by_schedule)
+                found.append(Choice(row.device, Platform.AD, problem))
     return sorted(found, key=lambda choice: (bool(choice.refusal), choice.device.name))
 
 
@@ -147,7 +167,9 @@ def _ask_scheduled(schedule, now):
     version, devices = schedule.playbook.latest, schedule.devices.filter(is_active=True)
     known = {
         choice.device.pk: choice
-        for choice in choices(contents.platforms(version.content), Level.READ, only=devices)
+        for choice in choices(
+            contents.platforms(version.content), Level.READ, only=devices, by_schedule=True
+        )
     }
     ready = [c for c in known.values() if not c.refusal]
     picked = [(choice.device, choice.platform) for choice in ready]

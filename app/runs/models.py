@@ -183,6 +183,8 @@ class Run(models.Model):
     from_ai = models.BooleanField("AI đề xuất", default=False)
     asked_at = models.DateTimeField("yêu cầu lúc", default=timezone.now)
     signature = models.CharField(max_length=64, blank=True)
+    # Ngăn tạm chứa mật khẩu nhập cho đúng lần này, chỉ kịch bản Active Directory có.
+    token = models.TextField(blank=True)
 
     state = models.CharField(max_length=10, choices=State.choices, default=State.WAITING)
     stop_asked = models.BooleanField(default=False)
