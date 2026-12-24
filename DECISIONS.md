@@ -100,3 +100,17 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | File PDF, Excel nằm tạm trong hàng đợi, gửi xong thì xoá | Không giữ thêm bản sao, tháng nào cũng tạo lại được từ số liệu |
 | 24/12/2026 | Thiết bị còn trả lời ping mà 10 phút không đọc được SNMP, agent thì có một Cảnh báo | Cảnh báo ổ đĩa, RAID dựa vào số liệu này, mất số liệu mà không báo thì tưởng là đang ổn |
 | 24/12/2026 | Có một thiết bị phía sau trả lời đều thì đóng sự cố mất kết nối cả địa điểm, chờ kiểm tra đủ một lượt mới báo riêng thiết bị còn im lặng | Cửa ngõ có thể được kiểm tra sau cùng, báo ngay sẽ nhầm các thiết bị khác |
+
+## Quyết định của v0.1.2
+
+| Ngày | Nội dung | Lý do |
+| --- | --- | --- |
+| 24/12/2026 | Tạm dừng ticket kèm SLA, đưa ra khỏi v0.1.2 | Anh Trung yêu cầu: "Sau này nếu làm thì anh sẽ báo sau" |
+| 24/12/2026 | Chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs): 11 chức năng F33, F34, F36 tới F44, làm hết rồi nghiệm thu một lần | Anh Trung nhắn "ok, chốt" trong luồng v0.1.2 |
+| 24/12/2026 | Anh Trung tự duyệt thay đổi theo checklist bắt buộc, EveSystem tự điền tên, đổi được từng ô khi có nhân viên phụ trách | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
+| 24/12/2026 | v0.1.2 kiểm tra sơ đồ theo quy tắc cố định. AI gợi ý bố trí lại thuộc v0.1.3 | Phần kết nối AI, che thông tin nhạy cảm nằm ở v0.1.3 |
+| 24/12/2026 | Xác minh bằng Face ID, vân tay thay cho mã MFA, vẫn giữ mã MFA, mã dự phòng. EveSystem mở bằng tên miền nội bộ | Anh Trung yêu cầu trên trang câu hỏi. Trình duyệt không cho dùng Face ID, vân tay khi mở bằng địa chỉ IP |
+| 24/12/2026 | Super Admin xem lại được mật khẩu thiết bị trong kho khi nhập lại mật khẩu kèm MFA, ghi lý do | Anh Trung chọn trên trang câu hỏi |
+| 24/12/2026 | Hỗ trợ MikroTik, FortiGate, Cisco, Aruba, Ruijie, Linux, UniFi, Windows Server. Loại không có thiết bị thật thì thử giả lập, ghi rõ chưa kiểm chứng | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
+| 24/12/2026 | Thiết kế lại menu, thêm ảnh đại diện (F45), hiện mã phiên bản ở góc dưới. Đưa vào v0.1.2 vì v0.1.1 vừa nghiệm thu | Anh Trung yêu cầu trong luồng v0.1.2, gửi kèm ảnh mẫu |
+| 24/12/2026 | Ảnh đại diện nằm trong cơ sở dữ liệu, không nằm trong thư mục ảnh | Mỗi ảnh chỉ vài chục KB, đi cùng backup, khôi phục không bị lệch với file |

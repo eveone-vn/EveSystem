@@ -67,6 +67,18 @@ Cập nhật: 24/12/2026
 
 1. Chạy thử với 5 tới 10 thiết bị thật, đối chiếu số liệu với trang quản trị của thiết bị.
 
+## v0.1.2 Sơ đồ, kết nối nhanh
+
+- Giai đoạn: chờ anh Trung duyệt kế hoạch kỹ thuật. Chưa viết code chức năng.
+- Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
+- Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
+- Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
+- Đã thử trong môi trường riêng: OpenBao, quyền đọc kho ngắn hạn, SSH qua trình duyệt, Face ID bằng bộ xác thực giả lập, tem QR.
+- Chưa chứng minh được: RDP với Windows Server thật, SSH với FortiGate, Cisco, Aruba, Ruijie, Face ID trên điện thoại thật.
+- Đã thử thêm ngày 24/12/2026: guacd nhánh 1.6.1 và IronRDP (qua Devolutions Gateway) đều mở được máy giả lập có NLA; guacd 1.6.0 bỏ phần RDP thì SSH chạy được. Đề xuất đang chờ duyệt: RDP ưu tiên guacd 1.6.1, dự phòng IronRDP, không dùng Remote Desktop.
+- Phải kiểm tra lại trước khi viết code: guacd 1.6.1 đã phát hành chưa, lỗ hổng mới của các thư viện sẽ thêm.
+- Nhánh phát triển: `dev/v0.1.2`, tách từ `main` sau khi v0.1.1 nghiệm thu.
+
 ## Cần theo dõi
 
 - Pillow 13.0.0 có CVE-2026-137940 trong ImageMath, bản vá 13.1.0 chưa có trên PyPI (kiểm tra ngày 23/12/2026). EveSystem không dùng ImageMath, chỉ mở ảnh JPEG. Có 13.1.0 thì nâng cấp ngay, bỏ dòng bỏ qua trong `scripts/kiem-tra.sh`.
