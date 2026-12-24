@@ -53,7 +53,7 @@ class NeverTests(ChatTestCase):
             dict.fromkeys(("tim", "doc_trang", "liet_ke", "tinh_trang"), Level.READ)
             | dict.fromkeys(("tao_ghi_chu", "tao_viec", "nhac_han"), Level.SMALL)
             | dict.fromkeys(("sua_ghi_chu", "xoa_ghi_chu", "dong_viec"), Level.ASK)
-            | {"dien_san_kich_ban": Level.FILL},
+            | {"dien_san_kich_ban": Level.FILL, "chay_kich_ban_xem": Level.RUN},
         )
         for tool in tools.offered(False):
             self.assertIs(tool["parameters"]["additionalProperties"], False)
@@ -64,11 +64,12 @@ class NeverTests(ChatTestCase):
             ("tao_ghi_chu", {"tieu_de": "Lén", "noi_dung": "x"}),
             ("xoa_ghi_chu", {"trang": f"page:{page.pk}"}),
             ("dien_san_kich_ban", {"kich_ban": "playbook:1"}),
+            ("chay_kich_ban_xem", {"kich_ban": "playbook:1", "thiet_bi": "x"}),
         ]
         turn = self.ask("Lập kế hoạch", calls, "Vâng.", is_planning=True)
         self.assertEqual({step.state for step in turn.steps.all()}, {STATE.REFUSED})
         self.assertFalse(Page.objects.filter(title="Lén").exists())
-        self.assertEqual(AuditEvent.objects.filter(action="blocked").count(), 3)
+        self.assertEqual(AuditEvent.objects.filter(action="blocked").count(), 4)
 
 
 class ArgumentTests(ChatTestCase):

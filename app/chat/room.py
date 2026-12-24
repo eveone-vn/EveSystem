@@ -1,5 +1,7 @@
 """Một lượt đang được xử lý: ai hỏi, bảng nhãn của cuộc, nơi lấy dữ liệu."""
 
+from django.db.models import Q
+
 from assistant import gather
 from masking.mask import Masker
 
@@ -30,7 +32,8 @@ class Room:
     @property
     def letters_read(self):
         """Số chữ trang đã đọc cho câu này, có trần để không gửi cả kho đi."""
-        done = self.turn.steps.filter(state=Step.State.DONE).exclude(pages=[])
+        done = self.turn.steps.filter(~Q(pages=[]) | Q(result__has_key="run"))
+        done = done.filter(state=Step.State.DONE)
         return sum(len(text) for text in done.values_list("output", flat=True))
 
     def save(self):

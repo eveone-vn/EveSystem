@@ -242,3 +242,5 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | AI chỉ nhắc tới nút, đường nối bằng mã, EveSystem đối chiếu từng mã với sơ đồ thật rồi mới hiện nút Nhận | Model có thể bịa thiết bị không có thật |
 | 24/12/2026 | Đường nối nhận từ gợi ý AI ở trạng thái Cần xác nhận lại, chưa được tính là đường dự phòng | Sơ đồ phải đúng với dây thật. Tính sớm thì điểm yếu bị che mất trong khi chưa ai nối dây |
 | 24/12/2026 | Nhập Excel dựng chỉ mục Second Brain một lần ở cuối | 1.000 dòng từ 33 giây còn khoảng 20 giây trên máy thử, trang web tự ngắt sau 60 giây |
+| 24/12/2026 | Trợ lý chỉ ghi yêu cầu chạy kịch bản chỉ đọc, bộ chạy lệnh kiểm tra lại quyền, chữ ký, từng dòng lệnh. Xin chạy kịch bản có thay đổi thì bị từ chối, ghi nhật ký | Yêu cầu thay đổi cần chữ ký của container `cong` sau khi nhập MFA, trợ lý không có khoá ký nên có bị cài bẫy cũng không chạy được |
+| 24/12/2026 | Kết quả thiết bị trả về lần nào cũng phải xem bản đã che trước khi gửi AI | Đây là chữ tự do, có thể chứa tên, mật khẩu kiểu lạ mà lớp che bỏ sót. Mỗi lần chạy ra một kết quả khác nhau nên không nhớ lần xem trước được |

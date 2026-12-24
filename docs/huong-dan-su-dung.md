@@ -583,10 +583,14 @@ Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm l
 | Đọc | Second Brain, số liệu, trạng thái | Tự làm |
 | Việc nhỏ | Tạo ghi chú, tạo việc, nhắc hạn | Làm ngay, có nút **Hoàn tác** |
 | Sửa, xoá | Sửa, xoá ghi chú, chốt việc | Hiện thẻ, anh bấm **Đồng ý** từng lần |
-| Lệnh trên thiết bị | Kịch bản đã duyệt | Chỉ điền sẵn. Anh xem, duyệt ở trang **Chạy lệnh** |
+| Lệnh chỉ xem | Kịch bản đã duyệt mức **Chỉ đọc** | Tự chạy khi phiên cấp quyền của anh đang mở cho đúng thiết bị đó. Chưa mở quyền thì chỉ điền sẵn |
+| Lệnh thay đổi | Kịch bản đã duyệt mức **Có thay đổi** | Chỉ điền sẵn. Anh xem, duyệt ở trang **Chạy lệnh** |
 | Không bao giờ | Gõ lệnh tự do, xem mật khẩu, tự duyệt, đổi quyền, tắt nhật ký | Bị từ chối, ghi vào Nhật ký kiểm toán |
 
 - Cuộc nào trợ lý đã đọc sự cố, tài liệu tải lên, phát hiện, kết quả backup, hoặc anh đã dán đoạn dài, gửi ảnh, thì **việc nhỏ cũng phải hỏi trước**. Vì sao: những chỗ đó do người ngoài hoặc thiết bị viết ra, có thể chứa câu cài bẫy.
+- **Kết quả chạy trên thiết bị** luôn hiện bản đã che cho anh xem trước khi gửi cho AI, lần chạy nào cũng hỏi. Bấm **Không gửi kết quả này** thì trợ lý không biết thiết bị trả lời gì, anh vẫn xem được ở trang Chạy lệnh.
+- Muốn trợ lý tự chạy lệnh chỉ xem: vào **Chạy lệnh**, bấm **Cấp quyền**, chọn thiết bị, chọn mức **Chỉ đọc**, nhập mã MFA. Hết giờ, đăng xuất hoặc bấm **Dừng khẩn cấp** thì trợ lý không chạy được nữa.
+- Mỗi câu hỏi trợ lý chạy tối đa 3 lần, mỗi lần tối đa 5 thiết bị. Domain Controller phải nhập mật khẩu mỗi lần nên trợ lý không tự chạy.
 - **Hoàn tác** chỉ dùng được khi mục đó chưa ai sửa thêm. Chốt việc không hoàn tác được.
 - Việc trợ lý làm ghi vào nhật ký là "tên của anh, qua trợ lý AI".
 

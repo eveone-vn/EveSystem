@@ -291,6 +291,7 @@ urlpatterns = [
     path("tro-chuyen/<int:pk>/song", chat.live, name="tro-chuyen-song"),
     path("tro-chuyen/<int:pk>/dung", chat.stop, name="tro-chuyen-dung"),
     path("tro-chuyen/<int:pk>/ghim", chat.pin, name="tro-chuyen-ghim"),
+    path("tro-chuyen/buoc/<int:pk>/song", chat.run_live, name="tro-chuyen-dang-chay"),
     path("tro-chuyen/buoc/<int:pk>/xem", chat.look, name="tro-chuyen-xem-trang"),
     path("tro-chuyen/buoc/<int:pk>/<slug:choice>", chat.answer, name="tro-chuyen-buoc"),
     path("tro-chuyen/cau/<int:pk>/anh", chat.photo_view, name="tro-chuyen-anh-xem"),

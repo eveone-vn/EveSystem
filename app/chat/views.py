@@ -16,7 +16,7 @@ from monitor.pages import data_page
 from work import photos
 from work.models import Task
 
-from . import actions, reading, tools
+from . import actions, commands, reading, tools
 from .forms import CoverForm, PhotoForm, TalkForm
 from .models import Chat, Step, Turn
 
@@ -180,13 +180,63 @@ def answer(request, pk, choice):
     return redirect(f"{step.turn.chat.get_absolute_url()}#buoc-{pk}")
 
 
-# Xem bản đã che của trang trợ lý xin đọc
+@data_page
+def run_live(request, pk):
+    """Thẻ đang chạy trên thiết bị gọi lại mỗi giây, xong thì tải lại cả trang."""
+    step = _step(request, pk)
+    context = {"step": step, "turn": step.turn, "chat": step.turn.chat}
+    response = render(request, "chat/step.html", context)
+    if step.state != Step.State.RUN:
+        response["HX-Refresh"] = "true"
+    return response
+
+
+# Xem bản đã che của trang trợ lý xin đọc, của kết quả vừa chạy trên thiết bị
+
+
+def _look_reply(request, step):
+    form, here = CoverForm(), redirect("tro-chuyen-xem-trang", step.pk)
+    back = redirect(f"{step.turn.chat.get_absolute_url()}#cuoi")
+    if request.method == "POST":
+        if "che" in request.POST:
+            form = CoverForm(request.POST)
+            if form.is_valid():
+                count = commands.hide_more(request.user, step.pk, form.cleaned_data["text"])
+                if count:
+                    messages.success(request, f"Đã che thêm {count} chỗ")
+                    return here
+                form.add_error("text", "Không thấy đoạn này trong kết quả")
+        elif "gui" in request.POST:
+            if commands.allow(request.user, step.pk, request.POST.get("ban", "")):
+                return back
+            messages.warning(request, "Kết quả vừa thay đổi, xem lại bản mới dưới đây")
+            return here
+        else:
+            commands.refuse(request.user, step.pk)
+            return back
+    if step.state != Step.State.LOOK or step.turn.state != Turn.State.HELD:
+        return back
+    original, masked, digest = commands.preview(step)
+    context = {
+        "step": step,
+        "chat": step.turn.chat,
+        "link": {"title": step.result["title"]},
+        "is_reply": True,
+        "masked": masked,
+        "digest": digest,
+        "original": original,
+        "form": form,
+        "setup": AiSettings.load(),
+    }
+    return render(request, "chat/look.html", context)
 
 
 @never_cache
 @require_http_methods(["GET", "POST"])
 def look(request, pk):
     step = _step(request, pk)
+    if "run" in step.result:
+        return _look_reply(request, step)
     chat, form = step.turn.chat, CoverForm()
     if request.method == "POST":
         key = request.POST.get("trang", "")

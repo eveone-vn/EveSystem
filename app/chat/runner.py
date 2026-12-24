@@ -15,7 +15,7 @@ from assistant import calling
 from assistant.models import AiSettings
 from gateway.net import AiError
 
-from . import prompts, tools
+from . import commands, prompts, tools
 from .models import Chat, Step, Turn
 from .room import Room
 
@@ -24,7 +24,6 @@ MOST_ROUNDS = 8
 NAME = re.compile(r"[A-Za-z0-9_-]{1,100}")
 STALE = timedelta(minutes=10)
 State = Turn.State
-WAITS = (Step.State.LOOK, Step.State.ASK)
 
 
 def recover():
@@ -64,7 +63,7 @@ def _do_steps(room):
             tools.handle(room, step)
             step.save()
             room.save()
-    return not room.turn.steps.filter(state__in=WAITS).exists()
+    return not room.turn.steps.filter(state__in=Step.WAITS).exists()
 
 
 def _hear(setup, turn):
@@ -164,6 +163,7 @@ def answer(turn, now, desk=None):
 
 def tick():
     now = timezone.now()
+    commands.collect(now)
     while turn := _take(now):
         answer(turn, now)
         now = timezone.now()

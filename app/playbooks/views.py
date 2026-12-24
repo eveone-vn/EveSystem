@@ -121,7 +121,7 @@ def filled_by_ai(request, playbook):
         found, url = ask.result, ask.get_absolute_url()
     elif pk := id_param(request, "tu-chat"):
         mine = Step.objects.filter(turn__chat__user=request.user, state=Step.State.DONE)
-        step = mine.select_related("turn__chat").filter(pk=pk, name="dien_san_kich_ban").first()
+        step = mine.select_related("turn__chat").filter(pk=pk).first()
         if step is None:
             return None
         found, url = step.result, f"{step.turn.chat.get_absolute_url()}#buoc-{pk}"

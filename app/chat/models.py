@@ -94,11 +94,15 @@ class Step(models.Model):
         NEW = "new", "Chưa làm"
         LOOK = "look", "Chờ xem bản đã che"
         ASK = "ask", "Chờ đồng ý"
+        RUN = "run", "Đang chạy trên thiết bị"
         DONE = "done", "Đã làm"
         WRONG = "wrong", "Không làm được"
         REFUSED = "refused", "Bị từ chối"
         DECLINED = "declined", "Người dùng không đồng ý"
         UNDONE = "undone", "Đã hoàn tác"
+
+    # Chưa xong thì câu trả lời phải đợi.
+    WAITS = (State.LOOK, State.ASK, State.RUN)
 
     turn = models.ForeignKey(Turn, on_delete=models.CASCADE, related_name="steps")
     # Các bước AI xin cùng một lúc có cùng số vòng. 0 là trang người dùng tự mở để hỏi.
@@ -124,6 +128,12 @@ class Step(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_reply(self):
+        """Đang giữ chữ do thiết bị trả về, là dữ liệu chứ không phải lời của EveSystem."""
+        has_text = self.state in (self.State.DONE, self.State.WRONG) and "kept" not in self.result
+        return has_text and "run" in self.result
 
 
 class Seen(models.Model):

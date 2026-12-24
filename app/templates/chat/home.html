@@ -47,7 +47,7 @@
       <li class="sign-ok">{% icon "check" %}<span>Đọc Second Brain, xem số liệu, trạng thái</span></li>
       <li class="sign-ok">{% icon "check" %}<span>Tạo ghi chú, tạo việc, nhắc hạn: làm ngay, có Hoàn tác</span></li>
       <li class="sign-warn">{% icon "warning" %}<span>Sửa, xoá ghi chú, chốt việc: hỏi anh từng lần</span></li>
-      <li class="sign-warn">{% icon "warning" %}<span>Lệnh trên thiết bị: chỉ điền sẵn, anh duyệt ở trang Chạy lệnh</span></li>
+      <li class="sign-warn">{% icon "warning" %}<span>Lệnh chỉ xem: tự chạy khi quyền đang mở. Lệnh thay đổi: chỉ điền sẵn, anh duyệt</span></li>
       <li class="sign-bad">{% icon "close" %}<span>Không thấy mật khẩu, không tự duyệt, không đổi quyền, không tắt nhật ký</span></li>
     </ul>
     <p class="muted">Gửi qua {{ setup.get_way_display }}{% if setup.is_paid %}, tháng này {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD{% endif %}.</p>

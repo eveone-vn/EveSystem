@@ -28,6 +28,9 @@ from inventory.models import Site
 from masking.mask import LABEL
 from playbooks import content as contents
 from playbooks.rules import Level as CommandLevel
+from playbooks.rules import Platform, Refused
+from runs import plan
+from runs.models import Grant
 from work.forms import NO_DEVICE, QuickForm
 from work.models import StepsLeft, Task
 
@@ -45,10 +48,15 @@ class Level(TextChoices):
     SMALL = "small", "Việc nhỏ"
     ASK = "ask", "Phải hỏi"
     FILL = "fill", "Chỉ điền sẵn"
+    RUN = "run", "Chạy khi quyền đang mở"
 
 
 class Wrong(Exception):
     """Không làm được. Chữ trong lỗi gửi lại cho AI sau khi che."""
+
+
+class TooMuch(Exception):
+    """Xin việc quá mức quyền. Bị từ chối, ghi vào nhật ký kiểm toán."""
 
 
 class NeedsLook(Exception):
@@ -458,30 +466,115 @@ def _close_task(room, data, is_sure):
 # Chỉ điền sẵn
 
 
-def _fill(room, data):
+def _playbook(data):
     kind, pk, _ = data["kich_ban"]
     version = usable_playbooks().get(int(pk)) if pk.isdigit() else None
     if version is None or reading.closed_to_ai(kind).filter(object_id=pk).exists():
         raise Wrong("Không có kịch bản này trong danh sách đã duyệt")
+    return version
+
+
+def _values(version, data):
+    """(giá trị đúng dạng, {ô: tên ô}). Ô chưa điền thì chưa phải là sai."""
     raw, names = data.get("gia_tri", {}), {f["key"]: f["label"] for f in version.content["inputs"]}
     if extra := set(raw) - set(names):
         raise Wrong(f"Kịch bản không có ô {', '.join(sorted(extra))[:100]}")
     values, errors = contents.clean_values(version.content, raw)
     if wrong := [f"{key}: {errors[key]}" for key in raw if key in errors]:
         raise Wrong(". ".join(wrong))
+    return values, names
+
+
+def _fill(room, data):
+    version = _playbook(data)
+    values, names = _values(version, data)
     facts = [[names[key], text] for key, text in values.items()]
     facts += [[label, "Chưa có, anh điền"] for key, label in names.items() if key not in values]
     return Outcome(
         "Đã điền sẵn kịch bản cho người dùng xem. Chưa chạy, không tự chạy được.",
         version.content["name"],
         facts,
-        reverse("kich-ban", args=[int(pk)]),
+        reverse("kich-ban", args=[version.playbook_id]),
         more={
-            "playbook": int(pk),
+            "playbook": version.playbook_id,
             "values": values,
             "level": version.level,
             "is_change": version.level != CommandLevel.READ,
         },
+    )
+
+
+# Chạy kịch bản chỉ đọc. Ở đây chỉ ghi yêu cầu, bộ chạy lệnh kiểm tra lại từ đầu: quyền còn mở
+# không, chữ ký của quyền, mã băm kịch bản, từng dòng lệnh. Lệnh thay đổi cần chữ ký của container
+# cong nên có ghi yêu cầu từ đây cũng không chạy được.
+
+RUN_TOOL = "chay_kich_ban_xem"
+MOST_DEVICES, MOST_RUNS = 5, 3
+
+
+def _picked(room, version, names):
+    """Những thiết bị kịch bản này chạy được lệnh đọc, theo đúng tên AI đưa."""
+    devices = {}
+    for name in filter(None, (part.strip() for part in names.split(","))):
+        device = _device(room, {"thiet_bi": name})
+        if reading.closed_to_ai(Kind.DEVICE).filter(object_id=device.pk).exists():
+            raise Wrong(f"Không có số liệu của {device}")
+        devices[device.pk] = device
+    if not devices or len(devices) > MOST_DEVICES:
+        raise Wrong(f"Mỗi lần chạy trên 1 tới {MOST_DEVICES} thiết bị")
+    platforms = contents.platforms(version.content)
+    found = {c.device.pk: c for c in plan.choices(platforms, CommandLevel.READ, only=devices)}
+    for pk, device in devices.items():
+        if pk not in found:
+            raise Wrong(f"Kịch bản không có bước cho {device}")
+        if found[pk].platform == Platform.AD:
+            raise Wrong(f"{device} phải nhập mật khẩu mỗi lần nên người dùng tự chạy")
+        if found[pk].refusal:
+            raise Wrong(f"{device}: {found[pk].refusal}")
+    return [found[pk] for pk in devices]
+
+
+def _grant_for(user, picked):
+    wanted = {choice.device.pk for choice in picked}
+    for grant in Grant.objects.open().filter(user=user).prefetch_related("devices"):
+        if wanted <= {device.pk for device in grant.devices.all()}:
+            return grant
+    return None
+
+
+def _run(room, data):
+    version = _playbook(data)
+    if version.level != CommandLevel.READ:
+        raise TooMuch("kịch bản này có lệnh thay đổi")
+    values, names = _values(version, data)
+    if missing := [key for key in names if key not in values]:
+        raise Wrong(f"Thiếu giá trị của ô {', '.join(missing)}")
+    if room.turn.steps.filter(name=RUN_TOOL, result__has_key="run").count() >= MOST_RUNS:
+        raise Wrong(f"Mỗi câu chỉ chạy tối đa {MOST_RUNS} lần")
+    picked = _picked(room, version, data["thiet_bi"])
+    on = ", ".join(choice.device.name for choice in picked)
+    grant = _grant_for(room.user, picked)
+    if grant is None:
+        outcome = _fill(room, data)
+        outcome.facts.append(["Thiết bị", on])
+        outcome.more["no_grant"] = True
+        outcome.text = (
+            "Chưa chạy, vì chưa có phiên cấp quyền đang mở cho thiết bị này. "
+            "Đã điền sẵn để người dùng tự xem, tự duyệt."
+        )
+        return outcome
+    try:
+        devices = [(choice.device, choice.platform) for choice in picked]
+        run = plan.ask(version, values, devices, user=room.user, grant=grant, from_ai=True)
+    except Refused as problem:
+        raise Wrong(problem.message) from None
+    record(AuditEvent.Action.RUN, f"Chạy kịch bản chỉ đọc {version} trên {on}", obj=run)
+    return Outcome(
+        "Đang chạy trên thiết bị",
+        version.content["name"],
+        [[names[key], text] for key, text in values.items()] + [["Thiết bị", on]],
+        run.get_absolute_url(),
+        more={"run": str(run.pk)},
     )
 
 
@@ -660,6 +753,20 @@ TOOLS = {
         },
         _fill,
     ),
+    RUN_TOOL: Tool(
+        Level.RUN,
+        "Chạy kịch bản chỉ đọc",
+        "Chạy một kịch bản đã duyệt mức Chỉ đọc trên thiết bị rồi lấy kết quả. Người dùng chưa mở "
+        "quyền thì chỉ điền sẵn. Kịch bản có lệnh thay đổi thì bị từ chối.",
+        {
+            "kich_ban": PageKey("Mã kịch bản, dạng playbook:3", (Kind.PLAYBOOK,)),
+            "thiet_bi": Text(
+                f"Tên thiết bị, nhiều thì cách nhau bằng dấu phẩy, tối đa {MOST_DEVICES}", 600
+            ),
+            "gia_tri": Values("Giá trị từng ô, theo tên ô trong danh sách kịch bản", False),
+        },
+        _run,
+    ),
 }
 
 
@@ -738,6 +845,9 @@ def handle(room, step, is_sure=False):
             data = _arguments(tool, step.arguments, room)
             if tool.level in (Level.READ, Level.FILL):
                 outcome, step.state = tool.run(room, data), State.DONE
+            elif tool.level == Level.RUN:
+                outcome = tool.run(room, data)
+                step.state = State.RUN if "run" in outcome.more else State.DONE
             else:
                 may = is_sure or tool.level == Level.SMALL and not room.chat.read_outside
                 outcome = tool.run(room, data, may)
@@ -746,6 +856,8 @@ def handle(room, step, is_sure=False):
     except NeedsLook as look:
         step.state = State.LOOK
         step.result = {"look": [reading.link_of(entry) for entry in look.entries]}
+    except TooMuch as problem:
+        _refuse(room, step, str(problem))
     except (Wrong, IntegrityError) as problem:
         said = str(problem) if isinstance(problem, Wrong) else "Vừa có mục trùng tên"
         step.state, step.result = State.WRONG, {"error": said}

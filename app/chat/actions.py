@@ -8,13 +8,13 @@ from django.utils.text import Truncator
 
 from assistant import calling, gather
 from masking.mask import Masker
+from runs.models import Run
 
 from . import reading, tools
 from .models import Chat, Step, Turn
 from .room import Room
 
 State = Turn.State
-WAITS = (Step.State.LOOK, Step.State.ASK)
 # Đoạn dài thường là nhật ký, cấu hình dán vào, có thể chứa câu cài bẫy.
 PASTED_LINES, PASTED_LETTERS = 8, 1000
 
@@ -66,18 +66,18 @@ def _about(about):
     return f'{{"trang": "{kind}:{pk}"}}'
 
 
-def _held(user, pk):
+def held(user, pk):
     """Khoá câu, bước đang chờ người này trả lời. Bấm hai lần thì lần sau không làm gì."""
     found = Step.objects.filter(pk=pk, turn__chat__user=user).values_list("turn", flat=True)
     turn = Turn.objects.select_for_update().filter(pk__in=found, state=State.HELD).first()
     if turn is None:
         return None, None
-    return turn, turn.steps.select_for_update().filter(pk=pk, state__in=WAITS).first()
+    return turn, turn.steps.select_for_update().filter(pk=pk, state__in=Step.WAITS).first()
 
 
-def _go_on(turn):
+def go_on(turn):
     """Trả lời xong mọi bước đang chờ thì trợ lý làm tiếp."""
-    if not turn.steps.filter(state__in=WAITS).exists():
+    if not turn.steps.filter(state__in=Step.WAITS).exists():
         turn.state, turn.sent_at = State.WAITING, timezone.now()
         turn.save(update_fields=["state", "sent_at"])
 
@@ -85,25 +85,25 @@ def _go_on(turn):
 @transaction.atomic
 def agree(user, pk):
     """Đồng ý làm đúng việc ghi trên thẻ. Trả về bước, hoặc None khi không còn chờ."""
-    turn, step = _held(user, pk)
+    turn, step = held(user, pk)
     if step is None or step.state != Step.State.ASK:
         return None
     room = Room(turn)
     tools.handle(room, step, is_sure=True)
     step.save()
     room.save()
-    _go_on(turn)
+    go_on(turn)
     return step
 
 
 @transaction.atomic
 def decline(user, pk):
-    turn, step = _held(user, pk)
+    turn, step = held(user, pk)
     if step is None or step.state != Step.State.ASK:
         return None
     step.state = Step.State.DECLINED
     step.save()
-    _go_on(turn)
+    go_on(turn)
     return step
 
 
@@ -112,7 +112,7 @@ def decline(user, pk):
 
 def next_page(step):
     """Trang tiếp theo phải xem của bước này: (mục, thứ tự, tổng số). Hết thì None."""
-    if step.state != Step.State.LOOK:
+    if step.state != Step.State.LOOK or "look" not in step.result:
         return None
     pages = step.result["look"]
     for number, page in enumerate(pages, start=1):
@@ -130,11 +130,11 @@ def _looked(turn, step):
     if next_page(step) is None:
         step.state, step.result = Step.State.NEW, {}
         step.save()
-        _go_on(turn)
+        go_on(turn)
 
 
 def _looking(user, pk, key):
-    turn, step = _held(user, pk)
+    turn, step = held(user, pk)
     found = next_page(step) if step else None
     if not found or reading.key_of(found[0]) != key:
         return None, None, None
@@ -219,9 +219,13 @@ def _done(user, pk, state):
 
 
 def stop(chat):
-    """Dừng câu đang trả lời, bỏ các bước đang chờ. Việc đã làm vẫn còn, hoàn tác riêng."""
+    """Dừng câu đang trả lời, lệnh đang chạy, bỏ bước đang chờ. Việc đã làm thì hoàn tác riêng."""
     calling.halt(Turn, chat=chat)
     with transaction.atomic():
+        steps = Step.objects.filter(turn__chat=chat, state=Step.State.RUN)
+        asked = [step.result["run"] for step in steps]
+        Run.objects.live().filter(pk__in=asked).update(stop_asked=True)
+        steps.update(state=Step.State.DECLINED)
         held = chat.turns.select_for_update().filter(state=State.HELD)
-        Step.objects.filter(turn__in=held, state__in=WAITS).update(state=Step.State.DECLINED)
+        Step.objects.filter(turn__in=held, state__in=Step.WAITS).update(state=Step.State.DECLINED)
         held.update(state=State.FAILED, error=calling.STOPPED, done_at=timezone.now())
