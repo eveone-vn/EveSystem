@@ -4,6 +4,17 @@
 {% block content %}
 {% include "parts/settings_tabs.html" %}
 <div class="settings">
+<section class="card" id="tai-khoan">
+  <h2>Ảnh đại diện</h2>
+  <form class="stack" method="post" action="{% url 'anh-dai-dien-luu' %}" enctype="multipart/form-data">{% csrf_token %}
+    <div class="photo-input" data-photo-input>
+      <div class="avatar-pick"><div class="avatar-new" data-photo-preview></div>{% avatar request.user %}<strong>{{ request.user.username }}</strong></div>
+      <label class="btn">{% icon "camera" %}<span>Chọn ảnh</span><input class="hidden-input" type="file" name="photo" accept="image/*" required data-shrink data-max="1"></label>
+      <span class="muted" role="status" data-photo-status>Ảnh được cắt vuông ở giữa, xoá vị trí GPS trước khi gửi.</span>
+    </div>
+    <div class="buttons"><button class="btn btn-primary" type="submit">Lưu ảnh</button>{% if request.user.avatar_url %}<button class="btn" type="submit" formaction="{% url 'anh-dai-dien-xoa' %}" formnovalidate>Xoá ảnh</button>{% endif %}</div>
+  </form>
+</section>
 <section class="card">
   <div class="card-head"><h2>Backup</h2><span class="chip {{ backup.level }}">{{ backup.label }}</span></div>
   {% include "backup_text.html" %}
