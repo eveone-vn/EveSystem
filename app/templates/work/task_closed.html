@@ -4,6 +4,7 @@
 {% block heading %}{{ task.title }}{% endblock %}
 {% block actions %}{% include "work/state.html" %}{% endblock %}
 {% block content %}
+{% include "alerts/task_incident.html" %}
 <div class="columns">
   <div class="stack">
     <section class="card">

@@ -18,12 +18,12 @@
     <tbody>
     {% for item in page %}
       <tr>
-        <td class="first"><a href="{{ item.edit_url }}"><strong>{{ item.name }}</strong></a></td>
+        <td class="first"><a href="{{ item.edit_url }}"><strong>{{ item.name }}</strong></a>{% if item.auto %}<span class="block {% if item.auto.0 %}ink-warning{% else %}muted{% endif %}">{{ item.auto.1 }}</span>{% endif %}</td>
         <td data-label="Loại">{{ item.kind_name }}</td>
         <td data-label="Địa điểm">{% if item.site %}{{ item.site.name }}{% else %}Toàn công ty{% endif %}</td>
         <td class="nowrap" data-label="Ngày hết hạn">{{ item.day|date:"d/m/Y" }}</td>
         <td>{% if item.active %}<span class="chip {{ item.level }}">{{ item.text }}</span>{% else %}<span class="chip">Ngừng theo dõi</span>{% endif %}</td>
-        <td class="action nowrap">{% if item.active %}<a class="btn" href="{{ item.renew_url }}" aria-label="Gia hạn {{ item.name }}">Gia hạn</a>{% endif %}</td>
+        <td class="action nowrap">{% if item.active and not item.auto or item.auto.0 %}<a class="btn" href="{{ item.renew_url }}" aria-label="Gia hạn {{ item.name }}">Gia hạn</a>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

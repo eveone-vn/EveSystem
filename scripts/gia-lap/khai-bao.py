@@ -1,7 +1,7 @@
 """Khai báo thiết bị giả lập. Chạy bằng manage.py shell, địa chỉ nằm trong biến DIA_CHI."""
 
 import os
-import sys
+from pathlib import Path
 
 from inventory.models import Device, Site
 from monitor import agent
@@ -14,8 +14,12 @@ account.save()
 for pair in os.environ["DIA_CHI"].split():
     name, address = pair.split("=")
     device = Device.objects.create(name=f"GIA-{name}", kind="server", site=site, mgmt_ip=address)
-    if name == "agent":
-        Monitor.objects.create(device=device, profile="windows", method="agent")
-        sys.stdout.buffer.write(agent.windows_package(device, "127.0.0.1"))
+    # Tên có đuôi là dòng máy khác của cùng một hãng, ví dụ aruba-ap, aruba-cx.
+    profile = name.split("-")[0]
+    if name.endswith("-agent"):
+        Monitor.objects.create(device=device, profile=profile, method="agent")
+        folder = Path("/tmp", name)  # noqa: S108 (chỉ có trong container web)
+        folder.mkdir()
+        (folder / "bo-cai").write_bytes(agent.package(device, profile, "127.0.0.1"))
     else:
-        Monitor.objects.create(device=device, profile=name, method="snmp2", account=account)
+        Monitor.objects.create(device=device, profile=profile, method="snmp2", account=account)

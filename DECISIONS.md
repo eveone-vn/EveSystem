@@ -49,6 +49,7 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | Làm trước các phần v0.1.3 không cần v0.1.2, để trên nhánh riêng, chưa gộp | Anh Trung nhắn "Công việc còn lại tự chủ động làm, sang mai anh kiểm tra sau". Kế hoạch v0.1.3 vẫn chờ anh duyệt, anh đổi ý thì chỉ sửa trên nhánh này |
 | 24/12/2026 | v0.1.3 thêm thư viện pypdf 7.4.2, markdown-it-py 4.4.0, nh3 0.3.8 | Đọc PDF, đổi Markdown thành HTML, lọc thẻ nguy hiểm. Giấy phép BSD, MIT, còn được bảo trì, không có lỗ hổng đã công bố ngày 24/12/2026. Word đọc bằng thư viện có sẵn của Python, Excel dùng lại python-calamine |
 | 24/12/2026 | Tài liệu tải lên được đọc ở tiến trình riêng, giới hạn 512 MB bộ nhớ, 20 giây CPU, không nhận biến môi trường chứa mật khẩu | File lạ có thể cố ý làm treo máy, hỏng thì chỉ hỏng lần đọc đó |
+| 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.3](https://claude.ai/artifact/KRwDTteGqZaYffTKJuz2eh) cả 7 điểm, [17 màn hình](https://claude.ai/artifact/Co7nsrmEnmjN2BrRwkTvgq), xác nhận F426, F427. Bốn phần đầu làm trước, không chờ v0.1.2 | Anh Trung nhắn "ok rồi, duyệt". Chấp nhận rủi ro R03 khi chạy thử, lúc phát hành chỉ MikroTik, Linux được mở phần thay đổi |
 | 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB): thêm 5 container, EveSystem tự xét cảnh báo thay cho Alertmanager, thêm Chart.js 4.6.3, GridStack 14.1.1, không backup số liệu Prometheus, dung lượng ổ đĩa lấy 5 phút một lần | Anh Trung duyệt trong luồng v0.1.1 |
 | 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
 
@@ -80,3 +81,32 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Thiết bị còn kết nối khi trả lời ping hoặc trả lời SNMP, agent | Windows Server thường chặn ping, chỉ dựa vào ping sẽ báo mất kết nối nhầm |
 | 24/12/2026 | Trang tự làm mới không kéo dài phiên đăng nhập | Màn hình Tổng quan để mở cả ngày vẫn tự đăng xuất sau 30 phút không thao tác |
 | 24/12/2026 | Trình duyệt chỉ gửi tên biểu đồ, câu truy vấn Prometheus luôn viết sẵn trong code | Không ai gửi được câu truy vấn tuỳ ý qua trang web |
+| 24/12/2026 | Sự cố mất kết nối chỉ đóng khi thiết bị trả lời đều trong 1 phút, ổ đĩa phải xuống dưới ngưỡng 2% | Thiết bị chập chờn, ổ đĩa dao động quanh ngưỡng không tạo ra nhiều tin |
+| 24/12/2026 | Các bộ phận lưu trữ hỏng của một thiết bị nằm chung một sự cố | Một ổ cứng hỏng thường kéo theo RAID, volume cùng báo lỗi |
+| 24/12/2026 | Sự cố, tin chờ gửi nằm trong PostgreSQL | Khởi động lại VM giữa lúc có sự cố không mất, không gửi trùng tin |
+| 24/12/2026 | Thanh dưới của điện thoại đổi thành Hôm nay, Tổng quan, Ghi việc, Sự cố, Thêm | Sự cố cần mở nhanh nhất trên điện thoại, Công việc chuyển vào mục Thêm |
+| 24/12/2026 | Chỉ container `gui-tin` ra được Internet, trang web nhờ nó qua hàng đợi | Trang web bị xâm nhập cũng không tự gửi dữ liệu ra ngoài được |
+| 24/12/2026 | Không thêm thư viện để gọi Zalo, Telegram, gửi email | Python có sẵn, ít thư viện thì ít lỗ hổng phải theo dõi |
+| 24/12/2026 | Ngừng báo Healthchecks.io khi bộ xét cảnh báo, Prometheus hoặc mọi kênh gửi đều hỏng quá 15 phút | VM còn chạy mà không cảnh báo được thì cũng phải biết |
+| 24/12/2026 | Nút Tạm dừng dùng API key của Healthchecks.io, không bắt buộc | Healthchecks.io chỉ cho tạm dừng bằng API key hoặc trên trang của họ |
+| 24/12/2026 | Thời gian gián đoạn hiện ở đầu trang của việc, không ghi vào ô Kết quả | Không ghi đè nội dung đang gõ dở, việc đã chốt vẫn thấy đúng số liệu |
+| 24/12/2026 | Tin báo tài khoản bị khoá tối đa 5 tin mỗi giờ, chỉ báo tài khoản có thật | Kẻ dò mật khẩu không làm hết hạn mức tin Zalo được |
+| 24/12/2026 | Bật máy trễ quá 3 giờ so với giờ làm việc thì bỏ tin sáng | Cảnh báo bị giữ lại được gửi như tin thường, không mất |
+| 24/12/2026 | Viết F30 trước khi thử được trên NAS thật, phần đọc tin nhận nhiều dạng, tin không hiểu thì giữ lại để xem, không đoán là đạt | Không phải chờ NAS mới làm tiếp. Câu chữ thật khác thì chỉ sửa một file `backups/reading.py` |
+| 24/12/2026 | Địa chỉ nhận tin của NAS chỉ hiện một lần, cơ sở dữ liệu lưu dấu vết SHA-256, nhật ký truy cập che mã | Xem được cơ sở dữ liệu, nhật ký cũng không gửi tin giả được |
+| 24/12/2026 | Bỏ nút Gửi thử ở trang Backup, dùng nút gửi thử của DSM | EveSystem tự gửi cho chính mình không chứng minh được NAS gửi tới |
+| 24/12/2026 | Số giờ chờ kết quả đặt riêng được cho từng job, mặc định 26 giờ | Job chạy hằng tuần không bị báo nhầm mỗi ngày |
+| 24/12/2026 | Đọc hạn SSL không kiểm tra người cấp chứng chỉ | Thiết bị trong LAN thường dùng chứng chỉ tự ký, chứng chỉ đã hết hạn cũng phải đọc được ngày. Kết nối này không gửi dữ liệu gì |
+| 24/12/2026 | Tìm không dấu bằng extension `unaccent` có sẵn trong PostgreSQL, tìm được cả tên loại thiết bị | Không thêm phần mềm. Gõ `tuong lua` ra mọi thiết bị loại Tường lửa |
+| 24/12/2026 | Linux dùng node_exporter 1.13.1 kèm mTLS như Windows, chỉ mở cổng 9100 cho IP của EveSystem | Giấy phép Apache 2.0, do nhóm Prometheus duy trì. SNMP của Linux phải cài, cấu hình riêng, đọc thiếu số liệu |
+| 24/12/2026 | Agent Linux chạy bằng tài khoản riêng không có quyền, systemd chặn mọi IP khác ngoài EveSystem | Máy không bật tường lửa thì agent vẫn không trả lời máy lạ |
+| 24/12/2026 | Cisco, Ruijie, UniFi, Aruba, Dell iDRAC chỉ đọc qua SNMP, tự viết danh sách OID theo MIB của hãng | Không cài gì lên thiết bị mạng. Chưa có thiết bị thật nên ghi rõ chưa kiểm chứng |
+| 24/12/2026 | Ổ cứng SMART báo sắp hỏng là Cảnh báo, ổ đã hỏng hoặc RAID suy giảm là Khẩn cấp | Ổ sắp hỏng còn thời gian đặt mua, thay trong giờ làm việc |
+| 24/12/2026 | Dự báo ngày đầy lấy tốc độ tăng ở giữa trong mọi cặp ngày của 28 ngày qua, không dùng `predict_linear` của Prometheus | Một lần chép dữ liệu lớn hoặc dọn ổ đĩa không làm báo nhầm |
+| 24/12/2026 | Ổ đĩa đầy, sắp đầy theo dự báo chung một sự cố | Báo dự báo rồi, chạm 80% không báo lại lần nữa, chỉ báo lại khi lên mức Khẩn cấp |
+| 24/12/2026 | Khởi động lại chỉ báo một tin, không nhắc, không cần nhận. Bỏ qua khi bộ đếm thời gian chạy đã trên 490 ngày | Chuyện đã xảy ra xong nên nhắc lại không có ích. Bộ đếm 32 bit tự về 0 ở ngày 497, không phân biệt được với khởi động lại |
+| 24/12/2026 | Gián đoạn trong báo cáo là thời gian có ít nhất một thiết bị chính mất kết nối, không cộng dồn từng thiết bị | Quản lý hiểu được con số, một switch hỏng không bị nhân lên theo số thiết bị phía sau |
+| 24/12/2026 | Email báo cáo chỉ thử gửi một lần mỗi lần bấm, đang gửi mà mất điện thì không tự gửi lại | Người nhận là quản lý, gửi trùng hoặc gửi muộn không đúng ý thì không thu hồi được |
+| 24/12/2026 | File PDF, Excel nằm tạm trong hàng đợi, gửi xong thì xoá | Không giữ thêm bản sao, tháng nào cũng tạo lại được từ số liệu |
+| 24/12/2026 | Thiết bị còn trả lời ping mà 10 phút không đọc được SNMP, agent thì có một Cảnh báo | Cảnh báo ổ đĩa, RAID dựa vào số liệu này, mất số liệu mà không báo thì tưởng là đang ổn |
+| 24/12/2026 | Có một thiết bị phía sau trả lời đều thì đóng sự cố mất kết nối cả địa điểm, chờ kiểm tra đủ một lượt mới báo riêng thiết bị còn im lặng | Cửa ngõ có thể được kiểm tra sau cùng, báo ngay sẽ nhầm các thiết bị khác |

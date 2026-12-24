@@ -57,6 +57,12 @@ def _empty_brain_trash():
     remove_expired()
 
 
+def _drop_old_backup_results():
+    from backups.inbox import drop_old
+
+    drop_old()
+
+
 JOBS = [
     # Chạy mỗi nhịp 10 phút để việc tới hạn xuất hiện ngay sau nửa đêm hoặc sau khi bật máy.
     Job("tao-viec-dinh-ky", timedelta(0), _create_due_tasks),
@@ -64,6 +70,7 @@ JOBS = [
     Job("xoa-ban-nhap-excel", timedelta(days=1), _drop_old_import_drafts),
     Job("doi-chieu-second-brain", timedelta(days=1), _sync_brain),
     Job("don-thung-rac-second-brain", timedelta(days=1), _empty_brain_trash),
+    Job("xoa-ket-qua-backup-cu", timedelta(days=1), _drop_old_backup_results),
     Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),
 ]
 

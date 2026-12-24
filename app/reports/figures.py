@@ -3,15 +3,18 @@
 Việc thuộc tháng nào thì tính theo ngày làm, chưa làm thì theo hạn, giống bộ lọc ở Sổ việc.
 """
 
+from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, time, timedelta
 from functools import cached_property
 from urllib.parse import urlencode
 
-from django.db.models import Count, F, Max, Min
+from django.db.models import Count, F, Max, Min, Q
 from django.urls import reverse
 from django.utils import timezone
 
+from alerts.models import Incident, Kind, Level
+from backups.models import BackupResult
 from expiry.items import due_soon
 from inventory.models import Device, Site
 from work.models import Task
@@ -19,6 +22,7 @@ from work.views import period_range
 
 MOST_REPAIRED = 10
 MAX_MONTHS = 60
+LOST = (Kind.ALL, Kind.SITE, Kind.LOST)
 
 
 def month_name(month):
@@ -119,6 +123,72 @@ class Report:
             row["url"] = self.work_url(**{"loai": Task.Kind.REPAIR, "thiet-bi": row["device"]})
             row["device"] = devices[row["device"]]
         return rows
+
+    # Sự cố, gián đoạn, backup
+
+    @cached_property
+    def hours(self):
+        """Từ đầu tháng tới hết tháng, hoặc tới lúc này nếu tháng chưa hết."""
+        first, last = (
+            timezone.make_aware(datetime.combine(day, time()))
+            for day in (self.start, self.end + timedelta(days=1))
+        )
+        return first, max(first, min(last, timezone.now()))
+
+    @cached_property
+    def incidents(self):
+        """Sự cố còn mở lúc nào đó trong tháng, nặng trước, lâu trước. Bỏ qua giờ bảo trì."""
+        start, end = self.hours
+        found = (
+            Incident.objects.filter(started_at__lt=end)
+            .filter(Q(ended_at=None) | Q(ended_at__gt=start))
+            .exclude(maintenance__isnull=False, alerted_at=None)
+            .exclude(kind=Kind.NO_DATA)
+            .select_related("site")
+        )
+        if self.site:
+            # Mất kết nối mọi địa điểm thì địa điểm nào cũng bị.
+            found = found.filter(Q(site=self.site) | Q(kind=Kind.ALL))
+        rows = list(found)
+        for row in rows:
+            row.inside = min(row.ended_at or end, end) - max(row.started_at, start)
+        return sorted(rows, key=lambda row: (row.level != Level.CRITICAL, -row.inside))
+
+    @cached_property
+    def outage(self):
+        """Số giây có ít nhất một thiết bị chính mất kết nối. Hai thiết bị cùng lúc chỉ tính một."""
+        start, end = self.hours
+        lost = [row for row in self.incidents if row.kind in LOST and row.is_critical]
+        total, reached = timedelta(0), start
+        for row in sorted(lost, key=lambda row: row.started_at):
+            stop = min(row.ended_at or end, end)
+            if stop > reached:
+                total += stop - max(row.started_at, reached)
+                reached = stop
+        return total.total_seconds()
+
+    @cached_property
+    def backups(self):
+        """Từng job: số lần chạy, số lần đạt, lần đạt cuối cùng trong tháng."""
+        start, end = self.hours
+        found = BackupResult.objects.filter(at__gte=start, at__lt=end, job__isnull=False)
+        if self.site:
+            found = found.filter(source__device__site=self.site)
+        jobs = defaultdict(lambda: {"total": 0, "good": 0, "last": None})
+        for result in found.order_by("at", "pk").select_related("job__source__device"):
+            row = jobs[result.job]
+            row["total"] += 1
+            if result.state == BackupResult.State.OK:
+                row["good"] += 1
+                row["last"] = result.at
+        rows = [{"job": job, "place": job.source.device.name, **row} for job, row in jobs.items()]
+        return sorted(rows, key=lambda row: (row["good"] / row["total"], row["job"].name))
+
+    @property
+    def backup_percent(self):
+        """Làm tròn xuống để 99,6% không thành 100%. None là chưa có kết quả nào."""
+        total = sum(row["total"] for row in self.backups)
+        return 100 * sum(row["good"] for row in self.backups) // total if total else None
 
     @cached_property
     def expiring(self):

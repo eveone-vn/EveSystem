@@ -21,7 +21,8 @@
 <section class="card only-agent">
   <h2>Cài agent trên máy chủ</h2>
   {% if agent_problem and form.instance.uses_agent %}<div class="note note-warning">{% icon "warning" %}<span>{{ agent_problem }}</span></div>{% endif %}
-  <p>Tải bộ cài, chép vào {{ device.name }}, chạy <strong>cai-dat.ps1</strong> bằng quyền Administrator. Cách làm nằm trong file HUONG-DAN.txt. Không phải khởi động lại máy chủ.</p>
+  <p class="on-windows">Tải bộ cài, chép vào {{ device.name }}, chạy <strong>cai-dat.ps1</strong> bằng quyền Administrator. Cách làm nằm trong file HUONG-DAN.txt. Không phải khởi động lại máy chủ.</p>
+  <p class="on-linux">Tải bộ cài, chép vào {{ device.name }}, chạy <strong>sudo bash cai-dat.sh</strong>. Cách làm nằm trong file HUONG-DAN.txt. Dùng được cho Ubuntu, Debian, các bản Linux có systemd. Không phải khởi động lại máy chủ.</p>
   {% include "parts/field.html" with field=agent_form.eve_ip %}
   <button class="btn" type="submit" formaction="{% url 'giam-sat-bo-cai' device.pk %}">{% icon "download" %}Tải bộ cài</button>
 </section>

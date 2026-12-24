@@ -3,6 +3,9 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from alerts.thresholds import Thresholds
+
+from . import forecast
 from .charts import natural, readable
 from .models import Monitor
 from .prometheus import query
@@ -22,15 +25,10 @@ PARTS = {
     "fan": "Quạt",
     "sensor": "Cảm biến",
     "ha": "Đồng bộ HA",
+    "battery": "Pin của card RAID",
+    "memory": "Thanh RAM",
+    "ap": "Access Point",
 }
-WARN_DISK, FULL_DISK = 80, 90
-GOOD, CHECK, BAD = 0, 1, 2
-
-
-def level_of_disk(percent):
-    if percent >= FULL_DISK:
-        return "danger"
-    return "warning" if percent >= WARN_DISK else ""
 
 
 def reachable():
@@ -45,6 +43,9 @@ class Disk:
     used: float = 0
     size: float = 0
     device: object = None
+    # Ngưỡng Cảnh báo, Khẩn cấp của thiết bị này.
+    limits: tuple = (80, 90)
+    forecast: object = None
 
     @property
     def title(self):
@@ -52,7 +53,10 @@ class Disk:
 
     @property
     def level(self):
-        return level_of_disk(self.percent)
+        warning, critical = self.limits
+        if self.percent >= critical:
+            return "danger"
+        return "warning" if self.percent >= warning else ""
 
     @property
     def shown(self):
@@ -76,12 +80,15 @@ class Now:
     """Mọi số liệu hiện có của một thiết bị."""
 
     online: bool | None = None
+    # Còn kết nối nhưng SNMP hoặc agent không trả lời.
+    is_unread: bool = False
     uptime: float | None = None
     latency: float | None = None
     availability: float | None = None
     version: str = ""
     cpu: float | None = None
     ram: float | None = None
+    clients: float | None = None
     disks: list = field(default_factory=list)
     hardware: list = field(default_factory=list)
     vpns: list = field(default_factory=list)
@@ -115,17 +122,31 @@ def of_device(device_id):
         latency=single("eve:latency:ms"),
         cpu=single("eve:cpu:percent"),
         ram=single("eve:ram:percent"),
+        clients=single("eve:clients:count"),
     )
     if values["eve:version:info"]:
         now.version = values["eve:version:info"][0].labels["version"]
     for row in query(REACHABLE % {"one": f", {chosen}"}):
         now.online = row.value > 0
+    for row in query(f'max(max_over_time(up{{job=~"snmp|agent", {chosen}}}[3m]))'):
+        now.is_unread = bool(now.online) and not row.value
     for row in query(f"100 * avg_over_time(eve:reachable:bool{{{chosen}}}[1d])"):
         now.availability = row.value
     used = {row.labels["disk"]: row.value for row in values["eve:disk:used_bytes"]}
     size = {row.labels["disk"]: row.value for row in values["eve:disk:size_bytes"]}
+    limits = Thresholds().disk(device_id)
+    guesses = {}
+    if values["eve:disk:percent"]:
+        guesses = forecast.of_devices([device_id]).get(device_id, {})
     now.disks = [
-        Disk(name, row.value, used.get(name, 0), size.get(name, 0))
+        Disk(
+            name,
+            row.value,
+            used.get(name, 0),
+            size.get(name, 0),
+            limits=limits,
+            forecast=guesses.get(name),
+        )
         for row in values["eve:disk:percent"]
         for name in [row.labels["disk"]]
     ]
@@ -188,13 +209,24 @@ def highest(metric, count):
 
 def fullest_disks(count):
     devices = watched()
+    limits = Thresholds()
     rows = [
-        Disk(row.labels["disk"], row.value, device=devices[row.device_id])
+        Disk(
+            row.labels["disk"],
+            row.value,
+            device=devices[row.device_id],
+            limits=limits.disk(row.device_id),
+        )
         for row in query("eve:disk:percent")
         if row.device_id in devices
     ]
     rows.sort(key=lambda disk: -disk.percent)
-    return rows[:count]
+    rows = rows[:count]
+    if rows:
+        guesses = forecast.of_devices({disk.device.pk for disk in rows})
+        for disk in rows:
+            disk.forecast = guesses.get(disk.device.pk, {}).get(disk.name)
+    return rows
 
 
 def broken_parts():

@@ -9,6 +9,7 @@ from accounts.tests.helpers import AccountTestCase, HttpsClient
 from inventory.models import Device, Site
 from monitor import charts, dashboards, status
 from monitor.models import Dashboard, Monitor
+from monitor.prometheus import query
 
 from .helpers import FakePrometheus
 
@@ -35,6 +36,14 @@ class ChartTests(TestCase):
         self.assertEqual(found["unit"], "Mbps")
         self.assertEqual(found["lines"][0]["values"][:3], [2.5, None, None])
         self.assertEqual(found["lines"][1]["values"][:3], [None, 0.5, None])
+
+    def test_strange_numbers_are_ignored(self):
+        self.prometheus.rows["cpu"] = [
+            ({"device": 1}, "NaN"),
+            ({"device": 2}, "+Inf"),
+            ({"device": 3}, 5),
+        ]
+        self.assertEqual([row.device_id for row in query("cpu")], [3])
 
     def test_port_name_cannot_change_the_query(self):
         charts.read(1, charts.CHARTS["port"], charts.DAY, 'x"} or up{a="', now=0)
@@ -99,10 +108,12 @@ class StatusTests(TestCase):
             ],
             "ifAlias": [(labels | {"ifName": "ether1", "ifAlias": "Nối Internet"}, 1)],
             "probe_success": [(labels, 0)],
+            "eve:disk:percent{": [(labels | {"disk": "C:"}, [(0, 80), (8 * 86400, 88)])],
         }
         now = status.of_device(1)
         self.assertEqual((now.cpu, now.ram, now.online), (12, None, False))
         self.assertEqual((now.disks[0].level, now.disks[0].used), ("danger", 9))
+        self.assertEqual(now.disks[0].forecast.days, 12)
         self.assertEqual([item["name"] for item in now.hardware], ["md0", "1"])
         self.assertEqual([port.alias for port in now.ports], ["Nối Internet", ""])
         self.assertEqual((len(now.broken), len(now.fine), now.ports_down), (1, 1, 1))
@@ -153,7 +164,7 @@ class ArrangeTests(TestCase):
             with self.subTest(rows=rows):
                 self.assertFalse(self.arrange(rows))
                 self.assertEqual(self.page.widgets, before)
-        for text in ("", "[", '[{"id": 1e999}]'):
+        for text in ("", "[", '[{"id": 1e999}]', "[" * 100_000):
             with self.subTest(text):
                 self.assertFalse(dashboards.arrange(self.page, text))
 
@@ -237,6 +248,13 @@ class PageTests(AccountTestCase):
         self.assertContains(
             self.client.get(self.device.get_absolute_url()), "Prometheus không trả lời"
         )
+
+    def test_device_that_answers_ping_only_is_pointed_out(self):
+        self.prometheus.rows = {"probe_success": [({"device": self.device.pk}, 1)]}
+        note, url = "không đọc được số liệu", f"/thiet-bi/{self.device.pk}/tinh-trang"
+        self.assertNotContains(self.client.get(url), note)
+        self.prometheus.rows["max(max_over_time(up"] = [({}, 0)]
+        self.assertContains(self.client.get(url), note)
 
     def test_unknown_chart_or_period(self):
         url = f"/thiet-bi/{self.device.pk}/bieu-do"

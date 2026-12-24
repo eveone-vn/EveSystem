@@ -2,8 +2,8 @@
 
 Cập nhật: 24/12/2026
 
-- Phiên bản đã nghiệm thu: v0.1.0, nằm trên nhánh `main`, [tag v0.1.0](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.0)
-- Giai đoạn hiện tại: viết code v0.1.1 trên nhánh `dev/v0.1.1`
+- Phiên bản đã nghiệm thu: v0.1.1 ngày 24/12/2026, nằm trên nhánh `main`, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.1 chạy thử với thiết bị thật, v0.1.2 chuẩn bị
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -34,28 +34,37 @@ Cập nhật: 24/12/2026
 
 ## Đang chờ anh Trung
 
+- Zalo Bot hoặc Telegram, App Password của Gmail, Healthchecks.io để thử kênh gửi thật.
 - Trước khi thử với thiết bị thật: danh sách 5 tới 10 thiết bị chạy thử, SNMP chỉ đọc trên các thiết bị đó, VM chuyển sang mạng Bridged.
 
 ## v0.1.1 Giám sát, cảnh báo
 
-- Giai đoạn: Code. Anh Trung duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB) ngày 24/12/2026.
-- VM đang chạy bản 07ed42f: v0.1.0 kèm đồng hồ giờ Việt Nam.
+- Giai đoạn: đã nghiệm thu ngày 24/12/2026. Anh Trung duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB) ngày 24/12/2026.
+- VM đang chạy v0.1.1 đủ 10 phần, đã có các bản sửa lỗi của QA, Security.
+- QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, xem [Báo cáo kiểm thử EveSystem v0.1.1](https://claude.ai/artifact/RJjpzQ7H56MmebUJoVkT8X). 19 trên 19 chức năng đạt, không còn lỗi Critical, High, Medium.
 - Phần 1 trên 10: khung thu số liệu, container Prometheus, snmp_exporter, blackbox_exporter, `canh-bao` (F16).
 - Phần 2 trên 10: khai báo giám sát, mật khẩu SNMP có mã hoá, nút Thử kết nối (F14, F15).
 - Phần 3 trên 10: đọc số liệu MikroTik, FortiGate, Windows Server, ESXi, Synology (F17). Đã thử với thiết bị giả lập, chưa thử trên thiết bị thật.
 - Phần 4 trên 10: biểu đồ trên trang thiết bị, trang Tổng quan có kéo thả (F18, F19).
+- Phần 5 trên 10: phát hiện sự cố, gộp tin, nhắc lại, ngưỡng riêng từng thiết bị (F21, F22).
+- Phần 6 trên 10: gửi tin qua Zalo Bot, Telegram, Gmail, báo khi chính EveSystem ngừng chạy (F23, F27). Đã thử với máy chủ giả lập, chưa thử với Zalo, Gmail, Healthchecks.io thật.
+- Phần 7 trên 10: tin sáng, giờ bảo trì, tự tạo việc từ sự cố, cảnh báo khi tài khoản bị khoá (F24, F25, F26, F29).
+- Phần 8 trên 10: theo dõi kết quả backup của Active Backup for Business, tìm không dấu, tự đọc ngày hết hạn SSL (F30, F32). Đã thử với tin giả lập, chưa thử với NAS thật.
+- Phần 9 trên 10: đọc số liệu Cisco, Ruijie, UniFi, Aruba, Dell iDRAC, bộ cài agent cho Linux (F17). Đã thử với thiết bị giả lập, agent Linux cài thật trên Ubuntu 24.04 trong sandbox, chưa thử trên thiết bị thật.
 - Đã có [trang 17 câu hỏi làm rõ v0.1.1](https://claude.ai/artifact/Ln8QxSY1T1oJyE2ayg4EkH), kèm bảng ngưỡng cảnh báo mặc định.
 - Anh Trung đã trả lời đủ ngày 23/12/2026. BA đã viết [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw), 19 chức năng F14 tới F32. Anh Trung chốt ngày 23/12/2026.
 - Đã làm ngay theo yêu cầu của anh Trung: VM chuyển sang múi giờ Việt Nam, trang quản trị có đồng hồ giờ Việt Nam (nhánh `feature/13-dong-ho`, gộp vào `dev/v0.1.1`).
 - Đã thử trong môi trường giả lập: đọc SNMPv3, agent chỉ nhận đúng chứng chỉ, báo mất kết nối sau 77 tới 89 giây, dashboard kéo thả với chính sách bảo mật hiện tại, tìm không dấu.
-- Bước tiếp theo: phần 5, phát hiện sự cố, gộp cảnh báo, nhắc lại (F21, F22).
-- Phải thử trước khi viết code: webhook của Synology có sự kiện của Active Backup for Business hay không, có nhận chứng chỉ nội bộ của EveSystem hay không.
+- Phần 10 trên 10: dự báo ngày đầy ổ đĩa, cảnh báo thiết bị khởi động lại, số liệu sự cố, backup trong báo cáo tháng, gửi báo cáo qua email (F20, F28, F31). Đã thử với số liệu giả lập 90 ngày, máy chủ email giả lập.
+- Code đủ 10 phần.
+- Chưa kiểm chứng trên thiết bị thật: số liệu từng hãng, windows_exporter kèm mTLS, Zalo Bot, Gmail, Healthchecks.io, webhook của Synology.
+- Phải thử cùng anh Trung trên NAS thật, khoảng 15 phút: webhook của DSM có sự kiện của Active Backup for Business hay không, câu chữ ra sao, có nhận chứng chỉ nội bộ của EveSystem hay không.
 - Đã chốt đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy.
 - Nhánh phát triển: `dev/v0.1.1`, tách từ `main`.
 
 ## v0.1.3 Tự động hoá, bảo mật
 
-- Anh Trung chốt [yêu cầu v0.1.3](https://claude.ai/artifact/XBGUf19i2kaavWKhUXYXSS). Chờ anh xác nhận phần thêm sau (F426, F427), duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/KRwDTteGqZaYffTKJuz2eh), [17 màn hình](https://claude.ai/artifact/Co7nsrmEnmjN2BrRwkTvgq).
+- Anh Trung chốt [yêu cầu v0.1.3](https://claude.ai/artifact/XBGUf19i2kaavWKhUXYXSS). Ngày 24/12/2026 anh xác nhận phần thêm (F426, F427), duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/KRwDTteGqZaYffTKJuz2eh), [17 màn hình](https://claude.ai/artifact/Co7nsrmEnmjN2BrRwkTvgq).
 - Làm trước trên nhánh `claude/project-thread-ueem8j`, chưa gộp, chưa đưa lên VM:
   - Lớp che thông tin trước khi gửi AI (F409, `app/masking`).
   - Phần lõi Second Brain (F426, `app/brain`): tìm, trang tự viết, trang tự sinh, tài liệu, xuất Markdown.
@@ -65,7 +74,7 @@ Cập nhật: 24/12/2026
 
 ## Bước tiếp theo
 
-1. Viết code v0.1.1 theo 10 phần trong kế hoạch kỹ thuật, sau đó QA, Security.
+1. Chạy thử với 5 tới 10 thiết bị thật, đối chiếu số liệu với trang quản trị của thiết bị.
 
 ## Cần theo dõi
 
@@ -78,8 +87,25 @@ Cập nhật: 24/12/2026
 | Mã | Mức | Lỗi | Kế hoạch |
 | --- | --- | --- | --- |
 | SEC-03 | Low | Nhánh trên GitHub chưa có khoá bảo vệ | Cần gói GitHub trả phí cho repository private. Tạm thời Claude chỉ đẩy lên `main` sau nghiệm thu |
+| SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
+| QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
 
-## Lỗi đã đóng
+## Lỗi đã đóng của v0.1.1
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-19 | Medium | Địa điểm có mạng lại, thiết bị phía sau bị báo mất kết nối nhầm | Đạt 24/12/2026 |
+| QA-20 | Medium | Thiết bị còn kết nối nhưng SNMP, agent im lặng thì không ai biết | Đạt 24/12/2026 |
+| QA-21 | Low | Prometheus tắt thì báo nhầm là snmp_exporter đã chạy lại | Đạt 24/12/2026 |
+| QA-22 | Low | Một số liệu NaN làm dừng cả lượt xét cảnh báo | Đạt 24/12/2026 |
+| QA-23 | Low | Bố cục Tổng quan lồng quá sâu gây lỗi 500 | Đạt 24/12/2026 |
+| QA-24 | Low | Link thiết bị ở Tổng quan, link trong khung thông báo có vùng bấm thấp hơn 44px | Đạt 24/12/2026 |
+| QA-25 | Low | Kéo thanh nút ở trang Sửa bố cục không di chuyển được biểu đồ | Đạt 24/12/2026 |
+| QA-26 | Low | Lệnh cập nhật trong tài liệu báo lỗi khi nhánh chưa gắn upstream | Đạt 24/12/2026 |
+| QA-28 | Low | Khôi phục báo lỗi khi Docker chưa kịp trả cổng 443, chạy lại thì được | Đạt 24/12/2026 |
+| SEC-09 | Low | Nhận tin NAS bị lỗi 500 thì mã bí mật nằm trong nhật ký | Đạt 24/12/2026 |
+
+## Lỗi đã đóng của v0.1.0
 
 Cách tái hiện, bằng chứng nằm trong [báo cáo kiểm thử](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp).
 

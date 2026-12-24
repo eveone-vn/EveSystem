@@ -1,0 +1,21 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if source %}Sửa nguồn {{ source }}{% else %}Thêm nguồn backup{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'backup' %}">Backup</a>{% endblock %}
+{% block heading %}{% if source %}{{ source }}{% else %}Thêm nguồn backup{% endif %}{% endblock %}
+{% block content %}
+<form class="card quick" method="post" novalidate>{% csrf_token %}
+  {% include "parts/form.html" with mark_required=True %}
+  {% if not source %}<p class="muted">Bấm Lưu thì EveSystem tạo một địa chỉ riêng cho NAS này. Địa chỉ chỉ hiện một lần, nên mở sẵn trang quản trị DSM.</p>{% endif %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% url 'backup' %}">Huỷ</a></div>
+</form>
+{% if source %}<section class="card quick">
+  <h2>Tạo địa chỉ mới</h2>
+  <p>Dùng khi quên địa chỉ hoặc nghi bị lộ. Địa chỉ cũ ngừng nhận tin ngay, phải dán địa chỉ mới vào DSM.</p>
+  <form method="post" action="{% url 'backup-nguon-ma' source.pk %}">{% csrf_token %}<button class="btn" type="submit">Tạo địa chỉ mới</button></form>
+</section>
+<section class="card quick">
+  <h2>Xoá nguồn này</h2>
+  <p>Xoá luôn danh sách job, lịch sử kết quả của NAS này. Không lấy lại được.</p>
+  <form method="post" action="{% url 'backup-nguon-xoa' source.pk %}" class="stack">{% csrf_token %}<label class="check"><input type="checkbox" name="dong-y" value="1" required><span>Tôi đồng ý xoá</span></label><div class="buttons"><button class="btn" type="submit">Xoá {{ source }}</button></div></form>
+</section>{% endif %}
+{% endblock %}

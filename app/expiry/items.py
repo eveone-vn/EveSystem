@@ -29,6 +29,8 @@ class Item:
     edit_url: str
     renew_url: str
     active: bool = True
+    # Mục tự đọc ngày từ chứng chỉ: (có trục trặc không, câu để hiện).
+    auto: tuple = ()
 
     @property
     def kind_name(self):
@@ -51,6 +53,16 @@ class Item:
         return "chip-primary" if self.left <= far else ""
 
 
+def _auto(row):
+    if row.kind != Expiry.Kind.SSL or not row.ssl_address:
+        return ()
+    if row.check_problem:
+        return True, f"Chưa đọc được chứng chỉ: {row.check_problem}"
+    if not row.checked_at:
+        return False, "Tự đọc từ chứng chỉ"
+    return False, f"Tự đọc từ chứng chỉ, lúc {timezone.localtime(row.checked_at):%H:%M %d/%m}"
+
+
 def _from_expiry(row, today):
     return Item(
         name=row.name,
@@ -61,6 +73,7 @@ def _from_expiry(row, today):
         edit_url=reverse("het-han-sua", args=[row.pk]),
         renew_url=reverse("het-han-gia-han", args=[row.pk]),
         active=row.is_active,
+        auto=_auto(row),
     )
 
 

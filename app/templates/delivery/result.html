@@ -1,0 +1,4 @@
+{% load eve %}{% if waiting %}<p class="muted" hx-get="{% url url_name row.pk %}" hx-trigger="load delay:1500ms" hx-target="closest [data-result]">{% icon "wait" %} Đang gửi yêu cầu, chờ vài giây…</p>
+{% elif error %}<div class="note note-error">{% icon "warning" %}<span>{{ error }}</span></div>
+{% else %}<div class="note note-success">{% icon "check" %}<span>{{ done }}</span></div>
+{% if chats %}<ul class="rows">{% for chat in chats %}<li><span class="grow">{{ chat.name }}</span><form method="post" action="{% url 'kenh-gui-chon' row.pk forloop.counter0 %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Chọn {{ chat.name }}">Chọn</button></form></li>{% endfor %}</ul>{% endif %}{% endif %}

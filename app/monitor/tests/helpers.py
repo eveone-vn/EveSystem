@@ -29,4 +29,5 @@ class FakePrometheus:
         return [
             {"metric": labels, "values": [[at, str(value)] for at, value in values]}
             for labels, values in rows
+            if isinstance(values, list)
         ]

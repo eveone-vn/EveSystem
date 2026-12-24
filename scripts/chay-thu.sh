@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 WORK="$(mktemp -d)"
-FILES=(-f compose.yaml)
+FILES=(-f compose.yaml -f scripts/gia-lap/internet.yaml)
 [[ -n "${EVE_COMPOSE_EXTRA:-}" ]] && FILES+=(-f "$EVE_COMPOSE_EXTRA")
 PROJECT=evesystem-thu ENV="$WORK/env" IP=127.0.0.1
 dc() { docker compose -p "$PROJECT" --env-file "$ENV" "${FILES[@]}" "$@"; }
@@ -94,20 +94,25 @@ if sql eve_backup "$DB_BACKUP_PASSWORD" "DELETE FROM core_jobrun" 2> /dev/null; 
 if sql eve_backup "$DB_BACKUP_PASSWORD" "SELECT 1 FROM pg_authid" 2> /dev/null; then fail "eve_backup đọc được mật khẩu băm của cơ sở dữ liệu"; fi
 ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán không sửa được"
 
-# Năm thiết bị SNMP, một agent Windows giả lập. Khai báo sớm để có số liệu lúc đối chiếu ở cuối.
+# Thiết bị SNMP, agent Windows, agent Linux giả lập. Khai báo sớm để có số liệu lúc đối chiếu ở cuối.
 fake() { # $1: tên, phần còn lại: lệnh
   local name="$1"; shift
   docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-$name" --network "${PROJECT}_ra-lan" \
     -v "$PWD/scripts/gia-lap:/gia-lap:ro" -v "$WORK/agent:/agent" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" "$@" > /dev/null
   addresses+=" $name=$(docker inspect "$PROJECT-gia-$name" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
 }
-addresses="" fakes=(mikrotik fortigate esxi synology windows)
+addresses="" fakes=(mikrotik fortigate esxi synology windows cisco cisco-sb ruijie unifi aruba-ap aruba-s aruba-cx idrac)
 mkdir "$WORK/agent"
 for name in "${fakes[@]}"; do fake "$name" python /gia-lap/snmp.py "/gia-lap/$name.txt"; done
-fake agent sh -c 'until [ -f /agent/san-sang ]; do sleep 1; done; exec python /gia-lap/agent.py /agent'
-dc exec -T -e DIA_CHI="$addresses" web python manage.py shell -v 0 -c "$(cat scripts/gia-lap/khai-bao.py)" > "$WORK/agent.zip"
-python3 -m zipfile -e "$WORK/agent.zip" "$WORK/agent"
-chmod -R a+rX "$WORK/agent" && touch "$WORK/agent/san-sang"
+for system in windows linux; do
+  mkdir "$WORK/agent/$system"
+  fake "$system-agent" sh -c "until [ -f /agent/$system/san-sang ]; do sleep 1; done; cd /agent/$system; exec python /gia-lap/agent.py . $system"
+done
+dc exec -T -e DIA_CHI="$addresses" web python manage.py shell -v 0 -c "$(cat scripts/gia-lap/khai-bao.py)"
+dc exec -T web cat /tmp/windows-agent/bo-cai > "$WORK/agent.zip"
+python3 -m zipfile -e "$WORK/agent.zip" "$WORK/agent/windows"
+dc exec -T web cat /tmp/linux-agent/bo-cai | tar -xzf - --strip-components 1 -C "$WORK/agent/linux"
+chmod -R a+rX "$WORK/agent" && touch "$WORK/agent/"{windows,linux}/san-sang
 
 if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy khi chưa có kho"; fi
 dc exec -T backup eve-backup khoi-tao > /dev/null
@@ -186,21 +191,40 @@ if sql eve_app "$DB_APP_PASSWORD" "UPDATE audit_auditevent SET summary = ''" 2> 
 if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
 ok "khôi phục đủ dữ liệu, ảnh, giữ đúng quyền"
 wait "$new_pid" || exit 1
-# khoi-phuc.sh dựng lại Prometheus bằng cấu hình thật (đọc mỗi 60 giây), dùng lại bản rút ngắn cho các mục sau.
-dc up -d --wait --quiet-pull prometheus > /dev/null 2>&1 || fail "dựng lại Prometheus"
-
+# khoi-phuc.sh dựng lại bằng compose.yaml gốc, trả Prometheus về chu kỳ 10 giây, gui-tin về máy giả lập.
+dc up -d --wait --quiet-pull > /dev/null 2>&1 || fail "dựng lại với cấu hình chạy thử"
 
 # Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
 ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
 collected() { echo "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
-for _ in $(seq 10); do [[ "$(collected)" == "1 7 3" ]] && break; sleep 3; done
-[[ "$(collected)" == "1 7 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
+for _ in $(seq 15); do [[ "$(collected)" == "1 16 3" ]] && break; sleep 3; done
+[[ "$(collected)" == "1 16 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
+lost() { dc exec -T canh-bao python manage.py shell -v 0 -c "from alerts.models import Incident, Message; print(Incident.objects.open().filter(kind='lost').count(), Message.objects.exclude(released_at=None).filter(incidents__kind='lost').count())"; }
+for _ in $(seq 24); do [[ "$(lost)" == "1 1" ]] && break; sleep 5; done
+[[ "$(lost)" == "1 1" ]] || fail "một thiết bị mất kết nối thì có một sự cố, một tin: $(lost)"
+ok "phát hiện sự cố, xếp tin chờ gửi"
+shell "
+from delivery.models import DeliverySettings
+row = DeliverySettings(pk=1, chat_kind='zalo', zalo_chat='chat-1', mail_user='eve@example.com', mail_to='a@example.com')
+for name in DeliverySettings.SECRETS: row.set_secret(name, 'khoa-thu-kenh-gui')
+row.save()
+from alerts.models import Incident
+incident = Incident.objects.open().get(kind='lost')
+incident.remind_at = incident.started_at
+incident.save()
+"
+outside() { dc logs --no-log-prefix internet-gia 2> /dev/null; }
+sent() { [[ "$(outside | grep '"chat"' | grep -c SW-TAT)" == 1 && "$(outside | grep '"mail"' | grep -c SW-TAT)" == 1 && "$(outside | grep -c '"ping"')" -ge 1 ]]; }
+for _ in $(seq 15); do sent && break; sleep 3; done
+sent || fail "gửi tin qua chat, email, báo Healthchecks.io: $(outside | tail -5)"
+if dc logs gui-tin 2> /dev/null | grep "khoa-thu" > /dev/null; then fail "khoá nằm trong nhật ký của gui-tin"; fi
+ok "tin nhắc tới chat, email, tín hiệu tới Healthchecks.io"
 kept="$(ask 'sum(count_over_time(probe_success[1h]))')"
 ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiết bị mất kết nối"
 compared="$(dc exec -T canh-bao python manage.py shell -v 0 -c "$(cat scripts/gia-lap/doi-chieu.py)")"
 [[ "$compared" == KHOP ]] || fail "số liệu thiết bị giả lập:
 $compared"
-ok "đọc đúng số liệu MikroTik, FortiGate, ESXi, Synology, Windows Server (SNMP, agent có chứng chỉ)"
+ok "đọc đúng số liệu 14 dòng thiết bị giả lập (SNMP, agent Windows, Linux có chứng chỉ)"
 
 # Thiết bị thử không có SNMP. Câu trả lời đúng là hết giờ chờ, không phải thiếu bộ mật khẩu.
 try_snmp() { shell "
@@ -209,12 +233,30 @@ from monitor import trial
 from monitor.models import SnmpAccount
 print(*(line.title for line in trial.run(Device.objects.get(name='FW-THU'), 'other', SnmpAccount.objects.get(name='SNMP-THU')).lines), sep=', ')"; }
 [[ "$(try_snmp)" == "Kết nối, SNMP không trả lời" ]] || fail "snmp_exporter nhận mật khẩu SNMP: $(try_snmp)"
-[[ "$(ask 'count(up{job="snmp"})')" == 6 ]] || fail "Prometheus hỏi thiết bị SNMP"
+[[ "$(ask 'count(up{job="snmp"})')" == 14 ]] || fail "Prometheus hỏi thiết bị SNMP"
 [[ "$(dc exec -T canh-bao stat -c %a /srv/mat-khau-snmp/bo-mat-khau.yml)" == 600 ]] || fail "quyền của file mật khẩu SNMP"
 snmp_config="$(shell "from urllib.request import urlopen; print(urlopen('http://snmp_exporter:9116/config').read().decode())")"
 [[ "$snmp_config" == *"username: eve"* ]] || fail "đọc cấu hình snmp_exporter"
 if grep -qF "$snmp_password" <<< "$snmp_config$(dc logs 2>&1)$(sql eve_app "$DB_APP_PASSWORD" "SELECT * FROM monitor_snmpaccount")"; then fail "lộ mật khẩu SNMP"; fi
 ok "mật khẩu SNMP tới được snmp_exporter, không nằm trong nhật ký, cơ sở dữ liệu"
+
+# NAS gọi vào từ ngoài Docker nên đi qua caddy. Lần đầu sai IP phải bị từ chối, địa chỉ có mã không nằm trong nhật ký.
+nas_token="$(shell "
+from backups.models import BackupSource
+from inventory.models import Device
+source = BackupSource(device=Device.objects.get(name='GIA-synology')); print(source.new_token()); source.save()")"
+nas_send() { page -o /dev/null -w '%{http_code}' -d '{"text": "Backup task \"SRV-THU\" on NAS has failed."}' "https://eve.internal/nhan/backup/$1"; }
+[[ "$(nas_send "$nas_token") $(nas_send sai-ma)" == "404 404" ]] || fail "nhận kết quả backup từ IP lạ"
+shell "from backups.models import BackupSource; row = BackupSource.objects.get(); row.address = row.refused_ip; row.save()"
+[[ "$(nas_send "$nas_token")" == 204 ]] || fail "nhận kết quả backup từ NAS"
+backup_alert() { shell "from alerts.models import Incident; print(Incident.objects.open().filter(kind='backup', title='Backup SRV-THU lỗi').count())"; }
+for _ in $(seq 15); do [[ "$(backup_alert)" == 1 ]] && break; sleep 2; done
+[[ "$(backup_alert)" == 1 ]] || fail "job backup lỗi thì có sự cố"
+if dc logs 2>&1 | grep -F -- "$nas_token" > /dev/null; then fail "địa chỉ nhận tin của NAS nằm trong nhật ký"; fi
+ok "nhận kết quả backup từ NAS, từ chối IP lạ, không lộ mã trong nhật ký"
+[[ "$(shell "from monitor.tls import expiry_of; from datetime import date; print(expiry_of('$PROJECT-gia-windows-agent:9182') > date.today())")" == True ]] || fail "đọc ngày hết hạn SSL"
+[[ "$(shell "from inventory.models import Device; print(Device.objects.search('tuong lua thu').get())")" == FW-THU ]] || fail "tìm không dấu"
+ok "đọc ngày hết hạn chứng chỉ, tìm không dấu"
 
 if dc exec -T canh-bao python -c "import socket; socket.create_connection(('$prometheus_ip', 9090), 3)" 2> /dev/null; then fail "canh-bao ra được mạng LAN"; fi
 ok "bộ xét cảnh báo không ra được mạng LAN, Internet"

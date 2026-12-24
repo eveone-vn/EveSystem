@@ -2,6 +2,7 @@ import json
 import re
 import ssl
 import subprocess
+import tarfile
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -48,11 +49,11 @@ class AgentTestCase(SnmpTestCase):
 
     def package(self, **data):
         url = f"/thiet-bi/{self.server.pk}/giam-sat/bo-cai"
-        return self.client.post(url, {"eve_ip": "10.0.0.5"} | data)
+        return self.client.post(url, {"eve_ip": "10.0.0.5", "profile": "windows"} | data)
 
     def unpack(self, page):
         target = self.folder / "cai"
-        ZipFile(BytesIO(b"".join(page.streaming_content))).extractall(target)
+        ZipFile(BytesIO(b"".join(page.streaming_content))).extractall(target)  # noqa: S202 (bộ cài tự tạo)
         return target
 
 
@@ -69,6 +70,32 @@ class PackageTests(AgentTestCase):
         issued = AgentCertificate.objects.get()
         self.assertEqual((issued.device, issued.address), (self.server, "127.0.0.1"))
         self.assertTrue(AuditEvent.objects.filter(object_type="bộ cài agent").exists())
+
+    def test_linux(self):
+        page = self.package(profile="linux")
+        self.assertIn("evesystem-agent-srv-file.tar.gz", page["Content-Disposition"])
+        with tarfile.open(fileobj=BytesIO(b"".join(page.streaming_content))) as pack:
+            files = {item.name: pack.extractfile(item).read().decode() for item in pack}
+            self.assertEqual(pack.getmember("eve-agent/agent.key").mode, 0o600)
+        script = files["eve-agent/cai-dat.sh"]
+        self.assertTrue(script.startswith("#!/usr/bin/env bash\n"))
+        self.assertIn("EVE_IP='10.0.0.5'", script)
+        self.assertNotIn("\r", script)
+        self.assertNotIn("@@", "".join(files.values()))
+        self.assertIn("eve-agent/web-config.yml", files)
+
+    def test_name_cannot_add_a_command(self):
+        """Tên thiết bị nằm trong script chạy bằng quyền cao nhất."""
+        self.server.name = "SRV\nrm -rf /"
+        body = agent.package(self.server, "linux", "10.0.0.5")
+        with tarfile.open(fileobj=BytesIO(body)) as pack:
+            script = pack.extractfile("eve-agent/cai-dat.sh").read().decode()
+        self.assertIn("trên SRV rm -rf /.", script)
+
+    def test_only_kinds_with_an_agent(self):
+        page = self.package(profile="synology")
+        self.assertRedirects(page, f"/thiet-bi/{self.server.pk}/giam-sat")
+        self.assertFalse(AgentCertificate.objects.exists())
 
     def test_authority_key_never_leaves(self):
         """Lộ một bộ cài thì chỉ lộ khoá của máy đó."""
@@ -185,9 +212,13 @@ class DeclareAgentTests(AgentTestCase):
         self.assertEqual(modules, "system,ports,host")
         self.assertEqual(built[targets.SNMP_SLOW][0]["labels"]["__param_module"], "storage")
 
-    def test_agent_only_for_windows(self):
+    def test_linux_uses_its_own_port(self):
+        self.client.post(self.url, {"profile": "linux", "method": "agent"})
+        self.assertEqual(targets.build()[targets.AGENT][0]["targets"], ["127.0.0.1:9100"])
+
+    def test_agent_only_for_servers(self):
         page = self.client.post(self.url, {"profile": "synology", "method": "agent"})
-        self.assertContains(page, "Agent chỉ dùng cho Windows Server")
+        self.assertContains(page, "Agent chỉ dùng cho Windows Server, Linux")
         self.assertFalse(Monitor.objects.exists())
 
     def test_guess(self):
@@ -196,31 +227,39 @@ class DeclareAgentTests(AgentTestCase):
             ("Fortinet", "60F", ""): "fortigate",
             ("Dell", "R740", "VMware ESXi 8.0"): "esxi",
             ("Synology", "DS923+", "DSM 7.2"): "synology",
-            ("Cisco", "C9300", ""): "other",
+            ("Cisco", "C9300", ""): "cisco",
+            ("Ruijie", "RG-S2910", ""): "ruijie",
+            ("Ubiquiti", "U6 Pro", ""): "unifi",
+            ("HPE", "Aruba 2930F", ""): "aruba",
+            ("Dell", "iDRAC9", ""): "idrac",
+            ("Dell", "R440", "Ubuntu Server 24.04"): "linux",
+            ("HP", "LaserJet", ""): "other",
         }
         for (vendor, model, firmware), wanted in cases.items():
             self.fw.vendor, self.fw.model, self.fw.firmware = vendor, model, firmware
             self.assertEqual(profiles.guess(self.fw), wanted)
 
-    def press(self, body):
+    def press(self, body, profile="windows"):
         def answer(url, timeout):
             return BytesIO((body if "module=agent" in url else PING_OK).encode())
 
         with mock.patch("monitor.trial.urlopen", side_effect=answer):
-            return self.client.post(f"{self.url}/thu", {"profile": "windows", "method": "agent"})
+            return self.client.post(f"{self.url}/thu", {"profile": profile, "method": "agent"})
 
     def test_try_names_the_thing_to_fix(self):
         cases = {
             "connect: connection refused": "Agent chưa cài hoặc dịch vụ",
             "x509: certificate is valid for 10.0.0.1, not 10.0.0.2": "thuộc IP khác",
             "certificate signed by unknown authority": "không khớp",
-            "context deadline exceeded": "Windows Firewall",
+            "context deadline exceeded": "cổng 9182",
             "server gave HTTP response to HTTPS client": "không có chứng chỉ",
         }
         for text, shown in cases.items():
             with self.subTest(text):
                 page = self.press(f"Logs: {text}\nprobe_success 0\n")
                 self.assertContains(page, shown)
+        page = self.press("Logs: connection refused\nprobe_success 0\n", "linux")
+        self.assertContains(page, "node_exporter")
         self.assertContains(self.press("probe_success 1\n"), "Thử đạt, đọc được số liệu.")
 
 
@@ -234,6 +273,17 @@ class ProfileFileTests(SnmpTestCase):
         for profile in profiles.Profile:
             used = {*profiles.fast(profile), *profiles.slow(profile)}
             self.assertLessEqual(used, known, profile)
+
+    def test_sign_is_read_by_its_module(self):
+        path = Path(__file__).parents[3] / "docker/snmp_exporter/snmp.yml"
+        if not path.exists():
+            self.skipTest("Image chạy không kèm thư mục docker")
+        modules = re.split(r"^  (\w+):$", path.read_text(), flags=re.MULTILINE)
+        body = dict(zip(modules[1::2], modules[2::2], strict=True))
+        for profile, sign in profiles.SIGN.items():
+            self.assertIn(sign.module, profiles.fast(profile))
+            for name in sign.metrics:
+                self.assertIn(f"name: {name},", body[sign.module].replace("\n", ","), profile)
 
     def test_targets_are_valid_json(self):
         self.assertEqual(json.loads(json.dumps(targets.build()))[targets.AGENT], [])

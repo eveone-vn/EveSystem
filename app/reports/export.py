@@ -17,6 +17,7 @@ from work.views import STATES
 FONTS = settings.BASE_DIR / "reports" / "fonts"
 FONT_SCHEME = "phong-chu:"
 OVERDUE_SHOWN = 30
+INCIDENTS_SHOWN = 20
 
 
 class OnlyOurFonts(URLFetcher):
@@ -29,6 +30,11 @@ class OnlyOurFonts(URLFetcher):
         return super().fetch((FONTS / name).as_uri(), headers)
 
 
+def file_name(report):
+    place = f"-dia-diem-{report.site.pk}" if report.site else ""
+    return f"bao-cao-{report.month:%Y-%m}{place}"
+
+
 def pdf(report, note, author):
     html = render_to_string(
         "reports/pdf.html",
@@ -38,6 +44,7 @@ def pdf(report, note, author):
             "author": author,
             "made_at": timezone.now(),
             "overdue_shown": report.overdue_tasks[:OVERDUE_SHOWN],
+            "incidents_shown": report.incidents[:INCIDENTS_SHOWN],
         },
     )
     out = BytesIO()
@@ -58,6 +65,10 @@ def _summary(report, note):
     yield "Đã chốt", report.closed
     yield "Quá hạn chưa xong", report.overdue
     yield "Làm xong trễ hạn", report.closed_late
+    yield "Sự cố", len(report.incidents)
+    yield "Gián đoạn (phút)", round(report.outage / 60)
+    if report.backup_percent is not None:
+        yield "Lần backup đạt (%)", report.backup_percent
 
 
 def _tasks(report):
@@ -104,6 +115,38 @@ def excel(report, note):
             (
                 (row["device"].name, row["device"].site.name, row["count"], row["last"])
                 for row in report.repaired
+            ),
+        )
+        add_table(
+            book,
+            "Sự cố",
+            [
+                ("Sự cố", 50),
+                ("Địa điểm", 22),
+                ("Mức", 12),
+                ("Bắt đầu", 20),
+                ("Hết lúc", 20),
+                ("Kéo dài trong tháng (phút)", 26),
+            ],
+            (
+                (
+                    row.title,
+                    row.site and row.site.name,
+                    row.get_level_display(),
+                    row.started_at,
+                    row.ended_at,
+                    round(row.inside.total_seconds() / 60),
+                )
+                for row in report.incidents
+            ),
+        )
+        add_table(
+            book,
+            "Backup",
+            [("Job", 34), ("NAS", 22), ("Số lần", 9), ("Số lần đạt", 11), ("Lần đạt cuối", 20)],
+            (
+                (row["job"].name, row["place"], row["total"], row["good"], row["last"])
+                for row in report.backups
             ),
         )
         add_table(
