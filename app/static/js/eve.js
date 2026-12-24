@@ -26,6 +26,32 @@ document.addEventListener("click", (event) => {
   button.setAttribute("aria-expanded", String(open));
 });
 
+// Thu gọn menu: nhớ theo trình duyệt. Máy chủ đọc cookie này nên mở trang mới không bị giật.
+const fold = document.querySelector("[data-menu-fold]");
+if (fold) {
+  const root = document.documentElement;
+  const name = (item) => (item.querySelector(":scope > span:not(.avatar)") || item).textContent.trim();
+  const sync = () => {
+    const small = root.dataset.menu === "gon";
+    fold.querySelector("span").textContent = small ? "Mở rộng menu" : "Thu gọn menu";
+    for (const item of document.querySelectorAll(".menu a, .menu button")) {
+      if (small || item === fold) item.title = name(item);
+      else item.removeAttribute("title");
+    }
+  };
+  fold.addEventListener("click", () => {
+    const small = root.dataset.menu !== "gon";
+    if (small) root.dataset.menu = "gon";
+    else delete root.dataset.menu;
+    document.cookie = `eve_menu=${small ? "gon" : ""}; path=/; max-age=${small ? 31536000 : 0}; secure; samesite=lax`;
+    sync();
+  });
+  sync();
+}
+
+// Màn hình thấp: mục đang mở phải nằm trong phần nhìn thấy của menu.
+document.querySelector(".menu-list [aria-current]")?.scrollIntoView({ block: "nearest" });
+
 // Đồng hồ giờ Việt Nam: lấy giờ máy chủ làm chuẩn, đồng hồ hoặc múi giờ của máy đang xem sai cũng không ảnh hưởng.
 const clock = document.querySelector("[data-clock]");
 if (clock) {

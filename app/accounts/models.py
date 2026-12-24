@@ -1,6 +1,8 @@
 import os
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from .seal import SealBroken, seal, unseal
@@ -15,6 +17,26 @@ class User(AbstractUser):
     class Meta:
         verbose_name = "người dùng"
         verbose_name_plural = "người dùng"
+
+
+class Avatar(models.Model):
+    """Ảnh đại diện. Ảnh chỉ vài chục KB nên nằm trong cơ sở dữ liệu, đi cùng mọi bản backup.
+
+    Bảng riêng để mỗi lần đọc tài khoản không phải đọc kèm nội dung ảnh.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="avatar"
+    )
+    content = models.BinaryField("nội dung")
+    updated_at = models.DateTimeField("đổi lúc", auto_now=True)
+
+    class Meta:
+        verbose_name = "ảnh đại diện"
+        verbose_name_plural = "ảnh đại diện"
+
+    def __str__(self):
+        return f"Ảnh đại diện của {self.user}"
 
 
 class AppDevice(TOTPDevice):

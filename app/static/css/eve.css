@@ -72,7 +72,7 @@ a { color: var(--primary); }
 
 .icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.btn, .menu a, .menu button {
+.btn, .menu a, .menu button, .tabbar a {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
   border-radius: 8px; font: inherit; text-decoration: none; cursor: pointer;
 }
@@ -134,12 +134,46 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: 8px; top: 8px; z-index: 10; padding: 10px 16px; background: var(--surface); border-radius: 8px; }
 .shell { display: flex; min-height: var(--screen); }
-.menu { position: sticky; top: 0; flex: none; width: 232px; height: var(--screen); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--border); }
-.brand { padding: 8px 12px 16px; font-size: 20px; line-height: 28px; font-weight: 600; }
-.menu a, .menu button { gap: 12px; width: 100%; padding: 8px 12px; border: 0; background: transparent; color: var(--text); text-align: left; }
+.menu { position: sticky; top: 0; flex: none; width: 232px; height: var(--screen); padding: 12px; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); }
+.menu a, .menu button { position: relative; gap: 12px; width: 100%; padding: 8px 12px; border: 0; background: transparent; color: var(--text); text-align: left; }
 .menu a:hover, .menu button:hover { background: var(--surface-2); }
 .menu a[aria-current] { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
-.menu-end { margin-top: auto; }
+.menu .brand { flex: none; margin-bottom: 8px; font-size: 20px; line-height: 28px; font-weight: 600; }
+.brand img { flex: none; margin-left: -4px; }
+/* Màn hình thấp thì chỉ phần giữa cuộn, Cài đặt cùng tài khoản luôn thấy. */
+.menu-list { flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px 8px; overflow-y: auto; }
+/* Còn mục bị khuất thì hiện vệt mờ ở mép trên hoặc mép dưới. */
+.menu-list {
+  background:
+    linear-gradient(var(--surface) 30%, transparent) top / 100% 32px local no-repeat,
+    linear-gradient(transparent, var(--surface) 70%) bottom / 100% 32px local no-repeat,
+    linear-gradient(var(--border), transparent) top / 100% 10px scroll no-repeat,
+    linear-gradient(transparent, var(--border)) bottom / 100% 10px scroll no-repeat;
+}
+@media (max-height: 820px) and (pointer: fine) {
+  .menu a, .menu button { min-height: 38px; padding-block: 5px; }
+  .menu-group + .menu-group { margin-top: 8px; }
+}
+.menu-group, .menu-end { display: flex; flex-direction: column; gap: 2px; }
+.menu-group + .menu-group { margin-top: 12px; }
+.menu-title { padding: 0 12px 2px; color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 600; }
+.menu-end { flex: none; padding-top: 8px; border-top: 1px solid var(--border); }
+.menu .menu-user { margin-top: 6px; padding: 6px 12px 6px 6px; font-weight: 600; }
+.menu-user > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-foot { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.menu .menu-foot button { width: 44px; color: var(--muted); }
+.menu-foot small { font-size: 14px; }
+@media (scripting: none) { .menu-foot button { display: none; } .menu-foot small { padding: 8px 12px; } }
+.avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* Menu thu gọn: chỉ còn hình, chữ vẫn có cho trình đọc màn hình. */
+[data-menu=gon] .menu { width: 69px; }
+[data-menu=gon] .menu :is(a, button) > span:not(.avatar) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-menu=gon] .menu-title { height: 1px; margin: 0 8px 8px; padding: 0; overflow: hidden; background: var(--border); color: transparent; }
+[data-menu=gon] .menu .menu-user { padding: 6px 2px; }
+[data-menu=gon] .menu .count { position: absolute; top: 2px; right: 0; margin: 0; min-width: 20px; padding: 0 5px; font-size: 14px; line-height: 20px; }
+[data-menu=gon] .menu-foot { flex-direction: column; gap: 0; }
+[data-menu=gon] .menu-foot small { font-size: 12px; line-height: 16px; }
 .page { flex: 1; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 24px; outline: none; }
 .page-head, .card-head, .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .crumb { display: inline-flex; align-items: center; min-height: 44px; }
@@ -194,6 +228,13 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .photo-input .btn:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 .hidden-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .hidden-input::file-selector-button { cursor: pointer; }
+.avatar-pick { display: flex; align-items: center; gap: 16px; }
+.avatar-pick .avatar, .avatar-new img { width: 88px; height: 88px; border-radius: 50%; font-size: 32px; }
+.avatar-new:empty, .avatar-new:not(:empty) + .avatar { display: none; }
+.avatar-new img { display: block; object-fit: cover; }
+.user-card { flex-direction: row; align-items: center; color: var(--text); text-decoration: none; }
+.user-card > span:nth-child(2) { flex: 1; min-width: 0; }
+.user-card strong, .user-card .muted { display: block; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
 .thumbs img { width: 88px; height: 66px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
 .photos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -401,15 +442,12 @@ button.step { cursor: pointer; }
   .chips { justify-content: flex-start; }
   .shell { flex-direction: column; }
   .page { order: 0; padding: 16px 16px 96px; }
-  .menu { position: fixed; inset: auto 0 0 0; z-index: 5; order: 1; width: auto; height: auto; flex-direction: row; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--border); }
-  .brand { display: none; }
-  .menu a, .menu form { flex: 1 1 0; margin: 0; }
-  .menu a, .menu button { flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 4px; text-align: center; }
-  .menu a[aria-current] { background: transparent; }
-  .menu a { position: relative; }
+  .tabbar { position: fixed; inset: auto 0 0 0; z-index: 5; order: 1; display: flex; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
+  .tabbar a { position: relative; flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 4px; color: var(--text); text-align: center; }
+  .tabbar a[aria-current] { color: var(--primary); font-weight: 600; }
   .count { position: absolute; top: 2px; left: calc(50% + 4px); margin: 0; min-width: 20px; padding: 0 5px; font-size: 14px; line-height: 20px; }
   .btn-big { width: 100%; }
-  .menu a span { font-size: 15px; white-space: nowrap; }
+  .tabbar a span { font-size: 15px; white-space: nowrap; }
   h1 { font-size: 24px; line-height: 32px; }
   .login { padding: 24px 20px; }
   .narrow { max-width: none; }

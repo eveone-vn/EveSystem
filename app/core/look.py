@@ -4,16 +4,16 @@ BACKGROUNDS = [("", "Theo hệ thống"), ("sang", "Sáng"), ("toi", "Tối")]
 SIZES = [("", "Chuẩn"), ("lon", "Lớn")]
 COOKIES = {"nen": BACKGROUNDS, "chu": SIZES}
 ONE_YEAR = 365 * 24 * 3600
+# Nút thu gọn menu trong eve.js tự ghi cookie này, máy chủ chỉ đọc để trang hiện đúng ngay từ đầu.
+MENU_COOKIE = "eve_menu"
 
 
 def look(request):
     """Đưa lựa chọn vào mọi trang. Giá trị lạ thì coi như chưa chọn."""
     chosen = {name: request.COOKIES.get(f"eve_{name}", "") for name in COOKIES}
-    return {
-        "look": {
-            name: value if value in dict(COOKIES[name]) else "" for name, value in chosen.items()
-        }
-    }
+    values = {name: value if value in dict(COOKIES[name]) else "" for name, value in chosen.items()}
+    values["menu"] = "gon" if request.COOKIES.get(MENU_COOKIE) == "gon" else ""
+    return {"look": values}
 
 
 def save(response, data):

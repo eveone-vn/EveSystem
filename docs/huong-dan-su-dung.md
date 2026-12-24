@@ -250,8 +250,14 @@ Danh sách job tự có sau lần chạy đầu tiên. Job lỗi, chỉ xong m�
 - Email lỗi thì trang báo ngay lý do, sửa xong bấm gửi lại. EveSystem không tự gửi lại báo cáo.
 - Tin sáng đầu tiên của tháng nhắc gửi báo cáo tháng trước. Đã khai người nhận thì trang Hôm nay cũng nhắc trong 10 ngày đầu tháng, gửi xong thì hết nhắc.
 
+## Menu
+
+- Trên máy tính, menu bên trái chia nhóm **Vận hành**, **Hạ tầng**. Góc dưới có **Cài đặt**, **Đăng xuất**, tài khoản đang dùng, mã phiên bản.
+- Nút cạnh mã phiên bản thu gọn menu còn hình để có thêm chỗ cho nội dung, bấm lần nữa để mở lại. Rê chuột vào hình thì hiện tên mục. Lựa chọn được nhớ trên trình duyệt đang dùng.
+
 ## Cài đặt
 
+- **Ảnh đại diện**: bấm vào tài khoản ở góc dưới menu, điện thoại thì vào **Thêm**. Chọn ảnh, xem trước rồi bấm **Lưu ảnh**. Ảnh được cắt vuông ở giữa, xoá vị trí GPS. Bấm **Xoá ảnh** thì hiện lại chữ cái đầu của tên.
 - **Backup**: trạng thái lần backup gần nhất, nút **Backup ngay**, lệnh khôi phục.
 - **Bảo mật đăng nhập**: đổi mật khẩu, tạo lại mã dự phòng.
 - **Giao diện**: chọn nền sáng, tối, cỡ chữ lớn. Lựa chọn chỉ áp dụng cho trình duyệt đang dùng.
@@ -260,4 +266,4 @@ Danh sách job tự có sau lần chạy đầu tiên. Job lỗi, chỉ xong m�
 ## Phím, thao tác nhanh
 
 - Mọi màn hình dùng được bằng bàn phím: phím Tab để chuyển ô, phím Enter để bấm nút.
-- Trên điện thoại, thanh dưới có **Hôm nay**, **Công việc**, **Ghi việc**. Các trang khác nằm trong **Thêm**.
+- Trên điện thoại, thanh dưới có **Hôm nay**, **Tổng quan**, **Ghi việc**, **Sự cố**. Các trang khác nằm trong **Thêm**.

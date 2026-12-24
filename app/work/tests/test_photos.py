@@ -8,6 +8,7 @@ from PIL import Image
 
 from audit.models import AuditEvent
 from core import jobs
+from core.pictures import MAX_BYTES
 from work import photos
 from work.models import Photo, Task, one_year_later
 
@@ -57,7 +58,7 @@ class PhotoTests(WorkTestCase):
     def test_limits(self):
         task = self.add_task()
         self.assertContains(self.send(task, *[jpeg(20, 20)] * 6, follow=True), "tối đa 5 ảnh")
-        heavy = jpeg() + b"0" * photos.MAX_BYTES
+        heavy = jpeg() + b"0" * MAX_BYTES
         self.assertContains(self.send(task, heavy, follow=True), "lớn hơn 4 MB")
         # File nhẹ nhưng mở ra rất lớn.
         self.assertContains(self.send(task, jpeg(9000, 9000), follow=True), "kích thước quá lớn")

@@ -11,19 +11,23 @@ from django.contrib.auth import (
     update_session_auth_hash,
 )
 from django.contrib.auth.decorators import login_not_required
-from django.shortcuts import redirect, render, resolve_url
+from django.db import transaction
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render, resolve_url
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from audit.log import record
 from audit.models import AuditEvent
+from core.pictures import PhotoProblem
 
-from . import mfa
+from . import avatars, mfa
 from .forms import BackupCodeForm, ChangePasswordForm, CodeForm, LoginForm
 from .lock import LOCKED, fail, is_locked
 from .middleware import SIGNED_IN_AT
+from .models import Avatar
 
 PENDING = "cho_mfa"
 PENDING_SECONDS = 10 * 60
@@ -190,3 +194,40 @@ def backup_codes_view(request):
             fail(request, request.user, "Sai mã MFA khi tạo mã dự phòng")
             form.add_error("code", "Mã chưa đúng")
     return render(request, "accounts/backup_codes.html", {"form": form})
+
+
+@require_safe
+def avatar_file(request):
+    """Ảnh của chính người đang đăng nhập, vì vậy địa chỉ không cần mã tài khoản."""
+    avatar = get_object_or_404(Avatar, user=request.user)
+    response = HttpResponse(bytes(avatar.content), content_type="image/jpeg")
+    # Địa chỉ có kèm mốc thời gian, đổi ảnh là đổi địa chỉ nên trình duyệt giữ lại được.
+    response.headers["Cache-Control"] = "private, max-age=86400"
+    return response
+
+
+@require_POST
+def avatar_save(request):
+    upload = request.FILES.get("photo")
+    try:
+        if upload is None:
+            raise PhotoProblem("Chọn một ảnh trước khi lưu")
+        content = avatars.clean(upload)
+    except PhotoProblem as problem:
+        messages.error(request, str(problem))
+    else:
+        with transaction.atomic():
+            Avatar.objects.update_or_create(user=request.user, defaults={"content": content})
+            record(AuditEvent.Action.UPDATE, "Đổi ảnh đại diện", obj=request.user)
+        messages.success(request, "Đã đổi ảnh đại diện")
+    return redirect("cai-dat")
+
+
+@require_POST
+def avatar_delete(request):
+    with transaction.atomic():
+        deleted, _ = Avatar.objects.filter(user=request.user).delete()
+        if deleted:
+            record(AuditEvent.Action.UPDATE, "Xoá ảnh đại diện", obj=request.user)
+    messages.success(request, "Đã xoá ảnh đại diện")
+    return redirect("cai-dat")
