@@ -3,7 +3,7 @@
 Cập nhật: 24/12/2026
 
 - Phiên bản đã nghiệm thu: v0.1.1 ngày 24/12/2026, nằm trên nhánh `main`, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.1 xong, v0.1.2 đã qua QA, Security, chờ lên VM để anh Trung dùng thử. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
+- Giai đoạn hiện tại: v0.1.1 xong, v0.1.2 đã qua QA, Security, đang chạy trên VM, chờ anh Trung dùng thử. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -35,7 +35,7 @@ Cập nhật: 24/12/2026
 ## Đang chờ anh Trung
 
 - v0.1.1 không còn việc chờ anh.
-- v0.1.2: đồng ý cập nhật VM, dùng thử, nghiệm thu.
+- v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM, dùng thử, nghiệm thu.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -81,7 +81,8 @@ Cập nhật: 24/12/2026
 - Phần 9 (F40, F44, F41): sao lưu cấu hình mỗi đêm, trước và sau thay đổi, so sánh có che bí mật, so IP với bảng ARP, phiếu thay đổi 5 bước. Đã thử với MikroTik CHR 7.24.8 ảo, OpenSSH trên Debian, thiết bị giả. Lệnh của FortiGate, Cisco, Aruba, Ruijie viết theo tài liệu, chưa thử với thiết bị thật.
 - Phần 10 (F39, phần Remote Desktop): mở Windows Server trong trình duyệt bằng IronRDP, container `cong` tự đăng nhập NLA nên mật khẩu không xuống trình duyệt, xác nhận chứng chỉ, tự ngắt như SSH. Đã lên hình, gõ phím được với FreeRDP có NLA. Chưa thử: Windows Server thật, bộ nhớ tạm từ máy chủ về, gõ tiếng Việt bằng Unikey.
 - Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Đã qua QA, Security cùng cả bản.
-- VM đang chạy bản 5bd4b22 của `dev/v0.1.2` (v0.1.1 cộng menu mới, ảnh đại diện), chưa có 10 phần của v0.1.2.
+- VM chạy bản ff7f3b5 từ ngày 24/12/2026, đủ 10 phần. Chưa thử SSH, Remote Desktop trên VM vì chưa khai báo thiết bị.
+- [Báo cáo kiểm thử EveSystem v0.1.2](https://claude.ai/artifact/Sf1nQD8R4dhFCThUn7k6uV).
 - Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
 - Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
 - Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).

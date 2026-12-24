@@ -45,7 +45,7 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.2](https://claude.ai/artifa
 | 9 | P2 | Sao lưu cấu hình thiết bị, so sánh khác biệt (F40) | Cần kho mật khẩu ở việc số 7 |
 | 10 | P3 | So IP đã khai báo với bảng ARP (F44) | Dùng chung lớp đăng nhập thiết bị ở việc số 9 |
 | 11 | P2 | Quản lý thay đổi (F41) | Dùng bản sao lưu ở việc số 9 để rollback |
-| 12 | P2 | Menu mới, ảnh đại diện, mã phiên bản (F45) | Đã làm ngày 24/12/2026 theo yêu cầu của anh Trung, chờ QA, Security |
+| 12 | P2 | Menu mới, ảnh đại diện, mã phiên bản (F45) | Đã làm ngày 24/12/2026 theo yêu cầu của anh Trung, QA, Security đạt |
 
 ## v0.1.3 Tự động hoá, bảo mật
 
