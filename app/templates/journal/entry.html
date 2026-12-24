@@ -1,0 +1,38 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Thay đổi trên {{ entry.device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'nhat-ky-thay-doi' %}">Nhật ký thay đổi</a>{% endblock %}
+{% block heading %}Thay đổi trên {{ entry.device.name }}{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'backup-tb' entry.device_id %}">{% icon "backup" %}Các bản backup</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-head"><h2>{{ entry.what }}</h2>{% if entry.reason %}<span class="chip chip-ok">Đã có lý do</span>{% else %}<span class="chip chip-warning">Chưa có lý do</span>{% endif %}</div>
+  <dl class="facts">
+    <div><dt>Lúc</dt><dd>{% if entry.began_at|date:"H:i d/m/Y" != entry.ended_at|date:"H:i d/m/Y" %}{{ entry.began_at|date:"H:i d/m/Y" }} tới {% endif %}{{ entry.ended_at|date:"H:i d/m/Y" }}</dd></div>
+    <div><dt>Ai sửa</dt><dd>{% if entry.user %}{{ entry.user }}{% if entry.who %}, tài khoản {{ entry.who }}{% endif %}{% else %}{{ entry.who|default:"Chưa rõ" }}{% endif %}</dd></div>
+    <div><dt>Cách sửa</dt><dd>{{ entry.get_how_display }}{% if entry.via %}, bằng {{ entry.via }}{% endif %}</dd></div>
+    {% if entry.places %}<div><dt>Từ địa chỉ</dt><dd>{{ entry.places }}</dd></div>{% endif %}
+    {% if entry.change %}<div><dt>Phiếu</dt><dd><a href="{{ entry.change.get_absolute_url }}">{{ entry.change }}</a></dd></div>{% endif %}
+    {% if entry.target %}<div><dt>Lần chạy</dt><dd><a href="{{ entry.target.run.get_absolute_url }}">{{ entry.target.run }}</a></dd></div>{% endif %}
+    {% if entry.reason %}<div><dt>Lý do</dt><dd>{{ entry.reason|linebreaksbr }}{% if entry.reason_by %}<span class="muted block">{{ entry.reason_by }} ghi lúc {{ entry.reason_at|date:"H:i d/m/Y" }}</span>{% endif %}</dd></div>{% endif %}
+  </dl>
+  {% if entry.how == "khong-ro" %}<p class="muted">Thiết bị không gửi tin đăng nhập nên EveSystem không biết ai sửa. Xem cách bật ở <a href="{% url 'nhat-ky-nguon' %}">Nguồn gửi nhật ký</a>.</p>{% endif %}
+  {% if is_open %}<details><summary class="btn">Sửa lý do</summary>{% endif %}
+  <form class="stack" method="post">{% csrf_token %}{% include "parts/field.html" with field=form.reason %}<div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu lý do</button></div></form>
+  {% if is_open %}</details>{% endif %}
+</section>
+<section class="card">
+  <div class="card-head"><h2>Nội dung đã đổi</h2>{% if entry.before and entry.after and entry.before_id != entry.after_id %}<a class="btn" href="{% url 'cau-hinh' entry.device_id %}?moi={{ entry.after_id }}&amp;cu={{ entry.before_id }}">{% icon "eye" %}So sánh hai bản</a>{% endif %}</div>
+  {% if rows %}<div class="diff" tabindex="0" role="region" aria-label="Nội dung cấu hình"><table>
+    <thead class="sr-only"><tr><th scope="col">Dòng</th><th scope="col">Thay đổi</th><th scope="col">Nội dung</th></tr></thead>
+    <tbody>{% for row in rows %}{% if row.kind == "nhay" %}<tr class="diff-gap"><td colspan="3">Các dòng giống nhau</td></tr>{% else %}<tr class="diff-{{ row.kind }}"><td class="diff-number">{{ row.number }}</td><td class="diff-what">{% if row.kind == "bo" %}Bỏ{% elif row.kind == "them" %}Thêm{% elif row.kind == "bi-mat" %}Đổi bí mật{% endif %}</td><td><code>{{ row.text }}</code></td></tr>{% endif %}{% endfor %}</tbody>
+  </table></div>{% if entry.is_cut %}<p class="muted">Dài quá nên chỉ hiện phần đầu.</p>{% endif %}
+  {% else %}<p>{{ entry.what }}.{% if entry.before_id == entry.after_id and entry.after_id %} Thường là đổi mật khẩu người dùng, bật tắt dịch vụ hoặc sửa rồi trả lại như cũ.{% endif %}</p>{% endif %}
+  <div class="buttons">{% if entry.before %}<a class="btn" href="{% url 'cau-hinh-tai' entry.before_id %}">{% icon "download" %}Tải bản trước, {{ entry.before.taken_at|date:"H:i d/m" }}</a>{% endif %}{% if entry.after and entry.after_id != entry.before_id %}<a class="btn" href="{% url 'cau-hinh-tai' entry.after_id %}">{% icon "download" %}Tải bản sau, {{ entry.after.taken_at|date:"H:i d/m" }}</a>{% endif %}</div>
+</section>
+{% if seen %}<section class="card">
+  <h2>Thiết bị báo lại</h2>
+  <ol class="log-lines">{% for row in seen %}
+    <li><div class="log-about"><time datetime="{{ row.at|date:'c' }}">{{ row.at|date:"H:i:s d/m" }}</time><span class="chip{% if row.kind == is_edit %} chip-primary{% endif %}">{{ row.get_kind_display }}</span><span class="muted">{{ row.username }}{% if row.address %} từ {{ row.address }}{% endif %}{% if row.via %}, {{ row.via }}{% endif %}</span></div>{% if row.text %}<p class="mono">{{ row.text }}</p>{% endif %}</li>{% endfor %}</ol>
+  {% if seen_more %}<p class="muted">Còn {{ seen_more }} dòng, xem trong Nhật ký thiết bị.</p>{% endif %}
+</section>{% endif %}
+{% endblock %}

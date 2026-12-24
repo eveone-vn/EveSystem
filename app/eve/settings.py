@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "connect",
     "changes",
     "configs",
+    "journal",
     "hardening",
 ]
 

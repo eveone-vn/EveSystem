@@ -346,7 +346,11 @@ def mac_text(text):
 
 # Dòng đổi mỗi lần đọc dù không ai sửa gì.
 NOISE = {
-    Platform.MIKROTIK: re.compile(r"(?m)\A#[^\n]* by RouterOS [^\n]*\n"),
+    # Kho khoá mặc định do RouterOS tự thêm một lúc sau khi khởi động, không phải ai sửa.
+    Platform.MIKROTIK: re.compile(
+        r"(?m)\A#[^\n]* by RouterOS [^\n]*\n"
+        r"|^/system keymat-provider\n(?:add [^\n]*\bname=default\b[^\n]*\n)(?=/|#|\Z)"
+    ),
     Platform.FORTIGATE: re.compile(r"(?m)^#(?:conf_file_ver|buildno|config-version)=[^\n]*\n"),
     Platform.CISCO_IOS: re.compile(
         r"(?m)^(?:Building configuration|Current configuration *:|! Last configuration change"

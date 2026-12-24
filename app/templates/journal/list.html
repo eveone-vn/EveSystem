@@ -1,0 +1,30 @@
+{% extends "app.html" %}{% load eve l10n %}
+{% block heading_title %}Nhật ký thay đổi{% endblock %}
+{% block heading %}Nhật ký thay đổi{% endblock %}
+{% block content %}
+{% if unexplained and not waiting %}<div class="note note-warning">{% icon "warning" %}<span><strong>{{ unexplained }} thay đổi chưa có lý do.</strong> <a href="?chua-ro=1">Xem các thay đổi này</a></span></div>{% endif %}
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field grow"><label for="tim">Tìm</label><input id="tim" name="tim" type="search" maxlength="100" value="{{ text }}" placeholder="Nội dung đã đổi, lý do, địa chỉ IP"></div>
+    <div class="field"><label for="thiet-bi">Thiết bị</label><select id="thiet-bi" name="thiet-bi"><option value="">Tất cả</option>{% for device in devices %}<option value="{{ device.pk|unlocalize }}"{% if device.pk == device_id %} selected{% endif %}>{{ device.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="nguoi">Người sửa</label><select id="nguoi" name="nguoi"><option value="">Mọi người</option>{% for name in people %}<option{% if name == person %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="tu">Từ ngày</label><input id="tu" name="tu" type="date" value="{{ start|date:'Y-m-d' }}"></div>
+    <div class="field"><label for="den">Tới ngày</label><input id="den" name="den" type="date" value="{{ end|date:'Y-m-d' }}"></div>
+    {% if waiting %}<input type="hidden" name="chua-ro" value="1">{% endif %}
+    <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "search" %}Tìm</button>{% if is_filtered %}<a class="btn btn-link" href="{% url 'nhat-ky-thay-doi' %}">Bỏ lọc</a>{% endif %}</div>
+  </form>
+</section>
+<section class="card">
+  <h2>{% if waiting %}Chưa có lý do: {% else %}Các lần thay đổi: {% endif %}{{ page.paginator.count }}</h2>
+  {% if page.object_list %}<table class="table">
+    <thead><tr><th scope="col">Lúc</th><th scope="col">Thiết bị, nội dung</th><th scope="col">Ai sửa</th><th scope="col">Lý do</th></tr></thead>
+    <tbody>{% for entry in page %}<tr>
+      <td class="first nowrap"><a class="row-link" href="{{ entry.get_absolute_url }}"><strong>{{ entry.ended_at|date:"H:i d/m/Y" }}</strong></a></td>
+      <td data-label="Đã đổi"><strong>{{ entry.device.name }}</strong><span class="block">{{ entry.what }}</span></td>
+      <td data-label="Ai sửa">{% if entry.user %}{{ entry.user }}{% else %}{{ entry.who|default:"Chưa rõ" }}{% endif %}<span class="muted block">{{ entry.get_how_display }}{% if entry.via %}, {{ entry.via }}{% endif %}</span></td>
+      <td data-label="Lý do">{% if entry.reason %}{{ entry.reason|truncatechars:120 }}{% else %}<span class="chip chip-warning">Chưa có lý do</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>{% include "parts/pager.html" with unit="lần" %}
+  {% elif is_filtered %}<p>Không có thay đổi nào khớp. Thử bỏ bớt điều kiện lọc.</p>
+  {% else %}<p>Chưa có thay đổi nào. EveSystem tự ghi vào đây mỗi khi cấu hình thiết bị khác bản trước.</p>{% endif %}
+</section>
+{% endblock %}

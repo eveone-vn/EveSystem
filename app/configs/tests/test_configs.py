@@ -377,7 +377,7 @@ class PageTests(ConfigTestCase):
         self.assertEqual(answer.content.decode(), self.router.answers[EXPORT])
         self.assertIn(".rsc", answer.headers["Content-Disposition"])
         self.assertEqual(AuditEvent.objects.filter(action="reveal").count(), 1)
-        self.assertIn("vừa có người xem", Message.objects.get().subject)
+        self.assertIn("vừa có người xem", Message.objects.get(kind="security").subject)
 
     def test_ask_button_reuses_the_waiting_request(self):
         self.add_reader()

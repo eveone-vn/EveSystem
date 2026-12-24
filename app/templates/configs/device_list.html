@@ -10,7 +10,7 @@
     <thead><tr><th scope="col">Thiết bị</th><th scope="col">Tình trạng</th><th scope="col">Bản còn đúng tới</th><th scope="col">Số bản</th><th scope="col">Thao tác</th></tr></thead>
     <tbody>{% for row in rows %}<tr>
       <td class="first"><a href="{% url 'backup-tb' row.device.pk %}"><strong>{{ row.device.name }}</strong></a><span class="muted block">{{ row.device.get_kind_display }}, {{ row.device.site.name }}</span></td>
-      <td data-label="Tình trạng"><span class="chip {{ row.chip }}">{{ row.state }}</span>{% if row.device.last_error and row.can_read %}<span class="muted block">{{ row.device.last_at|date:"H:i d/m" }}: {{ row.device.last_error }}</span>{% endif %}</td>
+      <td data-label="Tình trạng"><span class="chip {{ row.chip }}">{{ row.state }}</span>{% if row.device.last_error and row.can_read %}<span class="muted block">{{ row.device.last_at|date:"H:i d/m" }}: {{ row.device.last_error }}</span>{% endif %}{% if row.device.ear and row.can_read %}<span class="{% if row.device.ear.is_good %}muted {% endif %}block">{{ row.device.ear.get_state_display }}</span>{% endif %}</td>
       <td class="nowrap" data-label="Bản còn đúng tới">{{ row.device.newest|date:"H:i d/m/Y"|default:"Chưa có" }}</td>
       <td data-label="Số bản">{{ row.device.copies }}</td>
       <td class="action">{% if row.can_read %}<form hx-post="{% url 'cau-hinh-luu' row.device.pk %}" hx-target="#kq-{{ row.device.pk }}" hx-disabled-elt="find button">{% csrf_token %}<button class="btn" type="submit" aria-label="Backup ngay {{ row.device.name }}">Backup ngay</button></form><div id="kq-{{ row.device.pk }}" data-result role="status"></div>{% elif row.is_bad %}<a class="btn" href="{% url 'tai-khoan-tb-them' row.device.pk %}" aria-label="Khai tài khoản cho {{ row.device.name }}">Khai tài khoản</a>{% endif %}</td></tr>{% endfor %}</tbody>
@@ -21,7 +21,8 @@
   <ul class="plain">
     <li>Trước khi mở phiên kết nối, trước khi chạy lệnh thay đổi.</li>
     <li>Sau khi phiên đóng, sau khi chạy lệnh xong.</li>
-    <li>Mỗi đêm lúc 02:10 để bắt những thay đổi không đi qua EveSystem.</li>
+    <li>Ngay khi thiết bị báo có người đăng nhập thẳng bằng Winbox, Web GUI, SSH, rồi lấy thêm bản nữa sau khi họ sửa xong 60 giây. Thiết bị phải gửi nhật ký về EveSystem, xem <a href="{% url 'nhat-ky-nguon' %}">Nguồn gửi nhật ký</a>.</li>
+    <li>Mỗi đêm lúc 02:10 để không sót thay đổi nào, đồng thời thử xem thiết bị có báo tin đăng nhập không.</li>
   </ul>
   <p class="muted">Cấu hình không đổi thì không thêm bản mới, chỉ ghi lại là bản đang có vẫn đúng.</p>
 </section>

@@ -55,7 +55,7 @@ def _devices():
             last_error=Subquery(last.values("error")[:1]),
             last_at=Subquery(last.values("done_at")[:1]),
         )
-        .select_related("site")
+        .select_related("site", "ear")
         .order_by("name")
     )
 

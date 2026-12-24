@@ -15,6 +15,7 @@ from connect.models import PROOF_NAMES, DeviceAccount, HostKey
 from connect.ssh import HostKeyChanged, SshProblem
 from hardening.check import check
 from ipam import arp
+from journal import write as journal
 from vault.client import SecretLost, VaultProblem
 from vault.signals import host_key_changed
 
@@ -202,6 +203,7 @@ def _finish(run, account, found, now=None):
         run.device, found.encode(), platform=account.platform, change=change, now=now
     )
     run.copy, run.result = copy, Result.NEW if is_new else Result.SAME
+    journal.after_read(run, copy, is_new, now)
     check(run.device, account.platform, found, now)
 
 

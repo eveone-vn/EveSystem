@@ -222,6 +222,7 @@ class Message(models.Model):
         RECOVERY = "recovery", "Đã hết"
         MORNING = "morning", "Tin sáng"
         SECURITY = "security", "Bảo mật"
+        CHANGE = "change", "Thay đổi cấu hình"
 
     kind = models.CharField(max_length=10, choices=Kind.choices)
     site = models.ForeignKey(Site, on_delete=models.SET_NULL, null=True, blank=True)

@@ -1,13 +1,14 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve l10n %}
 {% block heading_title %}Backup {{ device.name }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'backup-thiet-bi' %}">Backup thiết bị</a>{% endblock %}
 {% block heading %}Backup {{ device.name }}{% endblock %}
-{% block actions %}<a class="btn" href="{{ device.get_absolute_url }}">{% icon "device" %}Hồ sơ thiết bị</a>{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'nhat-ky-thay-doi' %}?thiet-bi={{ device.pk|unlocalize }}">{% icon "sop" %}Nhật ký thay đổi</a><a class="btn" href="{{ device.get_absolute_url }}">{% icon "device" %}Hồ sơ thiết bị</a>{% endblock %}
 {% block content %}
 <section class="card">
   <div class="card-head"><h2>Tình trạng</h2><span class="chip {{ chip }}">{{ state }}</span></div>
   {% if device.last_error and can_read %}<div class="note note-error">{% icon "warning" %}<span>{{ device.last_error }}</span></div>{% endif %}
   <p>{% if device.newest %}Bản mới nhất còn đúng tới {{ device.newest|date:"H:i d/m/Y" }}.{% elif can_read %}Chưa có bản nào.{% else %}Thêm tài khoản Backup thì EveSystem tự lấy, loại chưa hỗ trợ thì nạp file bằng tay.{% endif %}</p>
+  {% if device.ear and can_read %}{% if device.ear.is_good %}<p class="muted">Thiết bị báo ngay khi có người đăng nhập, sửa cấu hình.</p>{% else %}<div class="note note-warning">{% icon "warning" %}<span><strong>{{ device.ear.get_state_display }}.</strong> Có người vào sửa thẳng thì EveSystem không backup kịp. Xem cách bật ở <a href="{% url 'nhat-ky-nguon' %}">Nguồn gửi nhật ký</a>.</span></div>{% endif %}{% endif %}
   {% if device.is_active %}<div class="buttons">{% if can_read %}<form hx-post="{% url 'cau-hinh-luu' device.pk %}" hx-target="#ket-qua-doc" hx-disabled-elt="find button">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "backup" %}Backup ngay</button></form>{% else %}<a class="btn btn-primary" href="{% url 'tai-khoan-tb-them' device.pk %}">{% icon "plus" %}Thêm tài khoản</a>{% endif %}<a class="btn" href="{% url 'cau-hinh-nap' device.pk %}">{% icon "upload" %}Nạp file</a></div>
   <div id="ket-qua-doc" data-result role="status"></div>{% endif %}
 </section>

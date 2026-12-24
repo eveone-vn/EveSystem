@@ -22,6 +22,7 @@ from expiry import views as expiry
 from hardening import views as hardening
 from inventory import views as inventory
 from ipam import views as ipam
+from journal import views as journal
 from logs import views as logs
 from monitor import pages
 from monitor import views as monitor
@@ -174,6 +175,8 @@ urlpatterns = [
     path("backup-thiet-bi/ban/<uuid:pk>/ghim", config_pages.pin, name="backup-tb-ghim"),
     path("cau-hinh/lan/<int:pk>", configs.run_status, name="cau-hinh-lan"),
     path("cau-hinh/ban/<uuid:pk>/da-xem", configs.reviewed, name="cau-hinh-da-xem"),
+    path("nhat-ky-thay-doi", journal.entry_list, name="nhat-ky-thay-doi"),
+    path("nhat-ky-thay-doi/<int:pk>", journal.entry_page, name="nhat-ky-thay-doi-xem"),
     path("thay-doi", changes.change_list, name="thay-doi"),
     path("thay-doi/them", changes.change_edit, name="thay-doi-them"),
     path("thay-doi/<int:pk>", changes.change_page, name="thay-doi-xem"),

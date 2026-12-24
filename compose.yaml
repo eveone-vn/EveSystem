@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 18 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# EveSystem chạy bằng 19 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
 # nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
@@ -126,6 +126,25 @@ services:
     healthcheck:
       # Mỗi vài giây chạm vào file này một lần, một lượt đọc chậm nhất là vài phút.
       test: ["CMD-SHELL", "test -n \"$$(find /tmp/doc_cau_hinh -mmin -12)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  # Nghe nhật ký tập trung để biết ai vừa đăng nhập, vừa sửa thiết bị rồi nhờ doc-cau-hinh backup. Đọc nội dung
+  # do thiết bị gửi tới nên không có đường ra LAN, Internet, không có khoá mở kho mật khẩu.
+  theo-doi:
+    <<: *ung-dung
+    command: ["python", "manage.py", "theo_doi"]
+    environment:
+      <<: *moi-truong
+    mem_limit: 384m
+    networks: [du-lieu, tra-nhat-ky]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/theo_doi -mmin -5)\""]
       interval: 60s
       timeout: 5s
       start_period: 60s
