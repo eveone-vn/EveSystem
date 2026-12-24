@@ -12,6 +12,7 @@ from accounts.signals import passkey_added
 from configs.signals import config_failed
 from delivery import outbox
 from journal.signals import config_changed, devices_silent
+from rescue.signals import copy_failed
 from vault.signals import host_key_changed, secret_revealed
 
 from .models import Message
@@ -164,3 +165,19 @@ def on_devices_silent(devices, **_):
             _send(lines, reverse("backup-thiet-bi"), timezone.now(), Message.Kind.CHANGE)
     except Exception:
         log.exception("Chưa xếp được tin báo thiết bị chưa gửi nhật ký")
+
+
+@receiver(copy_failed)
+def on_copy_failed(place, error, **_):
+    now = timezone.now()
+    lines = [
+        f"Cảnh báo: chưa chép được backup ra {place}",
+        f"Lúc: {timezone.localtime(now):%H:%M, %d/%m/%Y}",
+        f"Lỗi: {error}",
+        "Backup trong EveSystem vẫn còn đủ. EveSystem thử lại sau mỗi 30 phút.",
+    ]
+    try:
+        with transaction.atomic():
+            _send(lines, reverse("chep-ra-ngoai"), now)
+    except Exception:
+        log.exception("Chưa xếp được tin báo lỗi chép ra ngoài")

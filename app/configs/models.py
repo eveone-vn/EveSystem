@@ -89,6 +89,26 @@ class ConfigCopy(models.Model):
         return self.change_id is None and self.reviewed_at is None and not self.is_first
 
 
+class RestoreFile(models.Model):
+    """File khôi phục nguyên thiết bị đi kèm một bản cấu hình. Nội dung nằm ở file mã hoá .kp."""
+
+    copy = models.OneToOneField(
+        ConfigCopy, primary_key=True, on_delete=models.CASCADE, related_name="restore"
+    )
+    taken_at = models.DateTimeField("lấy lúc", default=timezone.now)
+    model = models.CharField("model", max_length=80, blank=True)
+    firmware = models.CharField("firmware", max_length=80, blank=True)
+    serial = models.CharField("số serial", max_length=80, blank=True)
+    size = models.PositiveIntegerField("dung lượng")
+
+    class Meta:
+        verbose_name = "file khôi phục"
+        verbose_name_plural = "file khôi phục"
+
+    def __str__(self):
+        return f"file khôi phục của {self.copy}"
+
+
 class ConfigText(models.Model):
     """Bản cấu hình mới nhất đã ẩn mọi bí mật, để tìm trong Second Brain.
 
@@ -166,6 +186,8 @@ class ConfigRun(models.Model):
     done_at = models.DateTimeField(null=True)
     result = models.CharField(max_length=10, choices=Result.choices, blank=True)
     error = models.CharField(max_length=300, blank=True)
+    # Đọc cấu hình đạt nhưng chưa lấy được file khôi phục, lý do.
+    restore_error = models.CharField(max_length=300, blank=True)
     # Bản khớp với cấu hình lúc đọc: bản mới, hoặc bản cũ nếu không đổi gì.
     copy = models.ForeignKey(ConfigCopy, on_delete=models.SET_NULL, related_name="runs", null=True)
 

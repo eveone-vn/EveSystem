@@ -13,8 +13,18 @@ REASONS = [
 
 
 class DownloadForm(ConfirmForm):
+    WHOLE, TEXT = "bo", "chu"
+    what = forms.ChoiceField(
+        label="Tải gì",
+        choices=[
+            (WHOLE, "Bộ khôi phục: các file của bản này kèm hướng dẫn từng bước, dạng zip"),
+            (TEXT, "Chỉ file cấu hình"),
+        ],
+        initial=WHOLE,
+        widget=forms.RadioSelect,
+    )
     reason = forms.ChoiceField(label="Lý do tải", choices=[(text, text) for text in REASONS])
-    field_order = ("reason", "password", "code", "passkey")
+    field_order = ("what", "reason", "password", "code", "passkey")
 
 
 class ConfigUploadForm(NfcMixin, forms.Form):

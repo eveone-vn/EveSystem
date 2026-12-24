@@ -58,8 +58,8 @@ class ConfigTestCase(ConnectTestCase):
     def add_reader(self, platform=Platform.MIKROTIK, trusted=True, **data):
         fields = {"username": USER, "password": PASSWORD, "port": self.router.port}
         self.client.post(f"{self.url}/them", READ | fields | {"platform": platform} | data)
-        account = DeviceAccount.objects.get(purpose="read")
-        if trusted:
+        account = DeviceAccount.objects.get(purpose=data.get("purpose", "read"))
+        if trusted and not HostKey.objects.exists():
             key = self.router.host_key
             HostKey.objects.create(
                 device=self.fw,
@@ -371,7 +371,8 @@ class PageTests(ConfigTestCase):
         _, new = self.two_copies()
         url = f"/cong/cau-hinh/ban/{new.pk}/tai"
         self.clear_wait()
-        data = {"reason": "Khôi phục thiết bị", "password": "sai", "code": code_for(self.device)}
+        data = {"what": "chu", "reason": "Khôi phục thiết bị", "password": "sai"}
+        data["code"] = code_for(self.device)
         self.assertNotIn("Content-Disposition", self.client.post(url, data).headers)
         answer = self.client.post(url, data | {"password": LOGIN})
         self.assertEqual(answer.content.decode(), self.router.answers[EXPORT])

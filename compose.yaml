@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 19 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# EveSystem chạy bằng 21 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
 # nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
@@ -94,6 +94,7 @@ services:
     volumes:
       - static:/srv/static:ro
       - tep-cong:/srv/cong
+      - cuu-ho:/srv/cuu-ho:ro
     networks: [web, du-lieu, kho, ra-lan]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -106,8 +107,8 @@ services:
       start_period: 30s
       start_interval: 2s
 
-  # Đọc cấu hình, bảng ARP của thiết bị mỗi đêm. Trong kho chỉ đọc được tài khoản Đọc cấu hình,
-  # không đọc được tài khoản quản trị.
+  # Đọc cấu hình, bảng ARP của thiết bị mỗi đêm, đóng bản cứu hộ. Trong kho chỉ đọc được tài khoản Backup, Đọc cấu
+  # hình, không đọc được tài khoản quản trị.
   doc-cau-hinh:
     <<: *ung-dung
     command: ["python", "manage.py", "doc_cau_hinh"]
@@ -118,6 +119,7 @@ services:
     mem_limit: 512m
     volumes:
       - tep-cong:/srv/cong
+      - cuu-ho:/srv/cuu-ho
     networks: [du-lieu, kho, ra-lan]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -175,6 +177,54 @@ services:
       start_period: 60s
       start_interval: 2s
 
+  # Chép bản cứu hộ, kho backup hằng ngày sang Synology bằng SFTP. Chỉ đọc được nguồn. Chạy bằng tài khoản sở hữu
+  # kho backup trên VM vì file của restic chỉ chủ sở hữu mới đọc được.
+  chep-nas:
+    <<: &chep
+      <<: *ung-dung
+      build: {context: app, dockerfile: ../docker/app/Dockerfile, target: chep}
+      image: evesystem-chep:${EVE_TAG:-dev}
+      mem_limit: 768m
+      volumes:
+        - cuu-ho:/srv/cuu-ho:ro
+        - trang-thai:/trang-thai:ro
+        - type: bind
+          source: ${EVE_BACKUP_DIR:?Thiếu EVE_BACKUP_DIR trong .env}
+          target: /kho
+          read_only: true
+          bind: {create_host_path: false}
+      depends_on:
+        khoi-tao: {condition: service_completed_successfully}
+        kho-cau-hinh: {condition: service_completed_successfully}
+        postgres: {condition: service_healthy}
+      healthcheck:
+        # Lúc đang chép cũng chạm vào file này mỗi 20 giây.
+        test: ["CMD-SHELL", "test -n \"$$(find /tmp/chep_ra_ngoai -mmin -5)\""]
+        interval: 60s
+        timeout: 5s
+        start_period: 60s
+        start_interval: 2s
+    command: ["python", "manage.py", "chep_ra_ngoai", "nas"]
+    user: "${EVE_UID:-1000}:${EVE_GID:-1000}"
+    environment:
+      <<: *moi-truong
+      VAULT_ROLE: chep-nas
+      VAULT_SECRET: ${BAO_CHEP_NAS_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    networks: [du-lieu, kho, ra-lan]
+
+  # Chép ra Google Drive. Chỉ ra được Internet ở cổng 443, không tới được máy nào trong mạng nội bộ.
+  chep-drive:
+    <<: [*hang-rao, *chep]
+    command: ["python", "fence.py", "python", "manage.py", "chep_ra_ngoai", "drive"]
+    environment:
+      <<: *moi-truong
+      VAULT_ROLE: chep-drive
+      VAULT_SECRET: ${BAO_CHEP_DRIVE_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      FENCE_USER: "${EVE_UID:-1000}:${EVE_GID:-1000}"
+      FENCE_PORTS: "443"
+      FENCE_ALLOW: postgres:5432 openbao:8200
+    networks: [du-lieu, kho, ra-internet]
+
   # Kho mật khẩu thiết bị. Tự mở khoá bằng BAO_SEAL_KEY mỗi lần khởi động.
   openbao:
     <<: *chung
@@ -210,6 +260,8 @@ services:
       BAO_DOC_SECRET: ${BAO_DOC_SECRET}
       BAO_CHAY_SECRET: ${BAO_CHAY_SECRET}
       BAO_BACKUP_SECRET: ${BAO_BACKUP_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      BAO_CHEP_NAS_SECRET: ${BAO_CHEP_NAS_SECRET}
+      BAO_CHEP_DRIVE_SECRET: ${BAO_CHEP_DRIVE_SECRET}
     networks: [kho]
     depends_on:
       openbao: {condition: service_healthy}
@@ -531,6 +583,8 @@ volumes:
   kho-data:
   # Bản ghi phiên SSH, cấu hình thiết bị, đã mã hoá bằng khoá nằm trong kho mật khẩu.
   tep-cong:
+  # Bản cứu hộ 7z, đã khoá bằng mật khẩu cứu hộ. Không nằm trong backup vì đóng lại được.
+  cuu-ho:
   muc-tieu:
   # Mật khẩu SNMP đã giải mã chỉ nằm trong RAM, không ghi xuống ổ đĩa. canh-bao ghi lại mỗi lần khởi động.
   mat-khau-snmp: &trong-ram

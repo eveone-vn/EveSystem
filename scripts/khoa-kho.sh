@@ -21,7 +21,7 @@ write() { # $1: khoá
   {
     echo "BAO_SEAL_KEY=$1"
     echo "BAO_KEY_ID=$(derive "$1" ma-khoa 16)"
-    for part in cau-hinh:SETUP web:WEB cong:CONG canh-bao:CANH_BAO doc:DOC chay:CHAY backup:BACKUP; do
+    for part in cau-hinh:SETUP web:WEB cong:CONG canh-bao:CANH_BAO doc:DOC chay:CHAY backup:BACKUP chep-nas:CHEP_NAS chep-drive:CHEP_DRIVE; do
       name="${part#*:}"
       echo "BAO_${name}_SECRET=$(derive "$1" "${part%:*}" 64)"
     done

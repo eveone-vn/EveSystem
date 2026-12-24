@@ -13,9 +13,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends nftables libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
  && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin eve \
- && install -d -o eve -g eve /srv/static /srv/media /srv/cong /srv/yeu-cau /srv/muc-tieu /ket-noi
+ && install -d -o eve -g eve /srv/static /srv/media /srv/cong /srv/cuu-ho /srv/yeu-cau /srv/muc-tieu /ket-noi
 COPY --from=thu-vien /venv /venv
-ENV PATH=/venv/bin:$PATH STATIC_ROOT=/srv/static MEDIA_ROOT=/srv/media RECORDING_ROOT=/srv/cong/phien CONFIG_ROOT=/srv/cong/cau-hinh XDG_CACHE_HOME=/tmp
+ENV PATH=/venv/bin:$PATH STATIC_ROOT=/srv/static MEDIA_ROOT=/srv/media RECORDING_ROOT=/srv/cong/phien CONFIG_ROOT=/srv/cong/cau-hinh RESCUE_ROOT=/srv/cuu-ho XDG_CACHE_HOME=/tmp
 WORKDIR /app
 COPY . /app
 RUN python -m compileall -q /app
@@ -33,3 +33,9 @@ FROM ung-dung AS chay
 USER root
 RUN rm -rf /usr/local/bin/pip* /usr/local/lib/python3.13/site-packages/pip* /usr/local/lib/python3.13/ensurepip
 USER eve
+
+# Bản chạy thật kèm rclone, chỉ cho hai container chép backup ra Synology, Google Drive.
+FROM rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134 AS rclone
+
+FROM chay AS chep
+COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone

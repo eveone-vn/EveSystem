@@ -15,6 +15,7 @@ from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, query_without_page
 from inventory.models import Device
+from rescue.models import warning
 
 from . import runner
 from .forms import PinForm
@@ -81,6 +82,7 @@ def device_list(request):
         "tabs": [("", "Tất cả", len(rows)), ("can-xem", "Cần xử lý", bad)]
         + [("dat", "Đạt", len(rows) - bad)],
         "can_ask": bool(readers),
+        "outside": warning(),
     }
     return render(request, "configs/device_list.html", context)
 
@@ -91,7 +93,7 @@ def device_page(request, device_pk):
     device = get_object_or_404(_devices(), pk=device_pk)
     can_read = runner.accounts().filter(device=device).exists()
     chip, state, _ = _state(device, can_read, timezone.now())
-    copies = device.configs.select_related("change")
+    copies = device.configs.select_related("change", "restore")
     runs = device.config_runs.filter(what=ConfigRun.What.CONFIG)
     context = {
         "device": device,

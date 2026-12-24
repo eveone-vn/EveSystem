@@ -5,6 +5,7 @@ Trang web chỉ gọi ask() để ghi yêu cầu, xem kết quả trong ConfigRu
 
 import logging
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 
 from django.db import transaction
@@ -19,8 +20,8 @@ from journal import write as journal
 from vault.client import SecretLost, VaultProblem
 from vault.signals import host_key_changed
 
-from . import compare, devices, files
-from .models import ConfigCopy, ConfigRun, ConfigText
+from . import compare, devices, files, restore
+from .models import ConfigCopy, ConfigRun, ConfigText, RestoreFile
 from .signals import config_failed
 
 log = logging.getLogger("eve.configs")
@@ -183,11 +184,48 @@ def _share(copy, text):
     )
 
 
-def _read(run_what, target):
-    """Chạy ở luồng riêng, không đụng cơ sở dữ liệu."""
+def _digest(platform, text):
+    return files.digest(devices.comparable(platform, text).encode())
+
+
+@dataclass
+class Found:
+    text: str
+    file: restore.File | None = None
+    problem: str = ""
+
+
+def _read(run_what, target, has_restore):
+    """Chạy ở luồng riêng, không đụng cơ sở dữ liệu.
+
+    has_restore: mã băm của bản đã có file khôi phục, cấu hình còn đúng bản đó thì không lấy lại vì
+    thiết bị phải ghi file vào bộ nhớ flash. None là tài khoản không đủ quyền, không lấy.
+    """
     if run_what == What.ARP:
         return devices.read_arp(target)
-    return devices.read_config(target)
+    found = Found(devices.read_config(target))
+    if has_restore is None or target.platform not in restore.KINDS:
+        return found
+    if _digest(target.platform, found.text) != has_restore:
+        try:
+            found.file = restore.fetch(target)
+        except SshProblem as problem:
+            found.problem = str(problem)[:300]
+    return found
+
+
+def _has_restore(run, account):
+    if account.purpose != DeviceAccount.Purpose.BACKUP:
+        return None
+    last = run.device.configs.select_related("restore").first()
+    return last.digest if last and hasattr(last, "restore") else ""
+
+
+def _keep_restore(copy, file):
+    files.write_restore(copy, file.data, file.password)
+    facts = {"model": file.facts.model, "firmware": file.facts.firmware}
+    facts |= {"serial": file.facts.serial, "size": len(file.data), "taken_at": timezone.now()}
+    RestoreFile.objects.update_or_create(copy=copy, defaults=facts)
 
 
 def _finish(run, account, found, now=None):
@@ -200,11 +238,14 @@ def _finish(run, account, found, now=None):
     if run.why == Why.AFTER:
         change = run.change or (run.session and run.session.change)
     copy, is_new = keep(
-        run.device, found.encode(), platform=account.platform, change=change, now=now
+        run.device, found.text.encode(), platform=account.platform, change=change, now=now
     )
     run.copy, run.result = copy, Result.NEW if is_new else Result.SAME
+    run.restore_error = found.problem
+    if found.file:
+        _keep_restore(copy, found.file)
     journal.after_read(run, copy, is_new, now)
-    check(run.device, account.platform, found, now)
+    check(run.device, account.platform, found.text, now)
 
 
 def _fail(run, problem):
@@ -251,7 +292,9 @@ class Desk:
                     raise SshProblem(
                         "Thiết bị chưa có tài khoản Backup, Đọc cấu hình hoặc thiếu IP quản trị"
                     )
-                job = self.pool.submit(_read, run.what, target_of(account))
+                job = self.pool.submit(
+                    _read, run.what, target_of(account), _has_restore(run, account)
+                )
             except (SshProblem, VaultProblem) as problem:
                 _fail(run, problem)
                 _close(run)

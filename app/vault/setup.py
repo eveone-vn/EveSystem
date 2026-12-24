@@ -19,6 +19,11 @@ path "{MOUNT}/data/snmp/*" {{ capabilities = ["create", "update"] }}
 path "{MOUNT}/data/thiet-bi/*" {{ capabilities = ["create", "update"] }}
 path "{MOUNT}/metadata/snmp/*" {{ capabilities = ["delete"] }}
 path "{MOUNT}/metadata/thiet-bi/*" {{ capabilities = ["delete"] }}
+path "{MOUNT}/data/he-thong/cuu-ho" {{ capabilities = ["create", "update"] }}
+path "{MOUNT}/data/he-thong/chep-nas" {{ capabilities = ["create", "update"] }}
+path "{MOUNT}/data/he-thong/chep-drive" {{ capabilities = ["create", "update"] }}
+path "{MOUNT}/metadata/he-thong/chep-nas" {{ capabilities = ["delete"] }}
+path "{MOUNT}/metadata/he-thong/chep-drive" {{ capabilities = ["delete"] }}
 """,
     # Đọc mật khẩu SNMP cho snmp_exporter, chuyển mật khẩu SNMP cũ vào kho.
     "canh-bao": f"""
@@ -34,6 +39,17 @@ path "auth/token/create/quyen" {{ capabilities = ["create", "update"] }}
 path "{MOUNT}/data/thiet-bi/+/read/*" {{ capabilities = ["read"] }}
 path "{MOUNT}/data/thiet-bi/+/backup/*" {{ capabilities = ["read"] }}
 path "{MOUNT}/data/he-thong/khoa-file" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/he-thong/cuu-ho" {{ capabilities = ["read"] }}
+""",
+    # Hai nơi chép ra ngoài, mỗi nơi chỉ đọc được mật khẩu của chính nó.
+    "chep-nas": f"""
+path "{MOUNT}/data/he-thong/chep-nas" {{ capabilities = ["read"] }}
+""",
+    # Mã kết nối Google do chính container này lấy, trang web không đọc, không ghi được.
+    "chep-drive": f"""
+path "{MOUNT}/data/he-thong/chep-drive" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/he-thong/ma-google" {{ capabilities = ["create", "update", "read"] }}
+path "{MOUNT}/metadata/he-thong/ma-google" {{ capabilities = ["delete"] }}
 """,
     # Bộ chạy lệnh tự nó chỉ đọc được tài khoản Đọc cấu hình. Mật khẩu quản trị nằm trong ngăn
     # riêng của từng phiên cấp quyền, phải có phiếu do cong tạo mới mở được.

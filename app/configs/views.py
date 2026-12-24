@@ -28,7 +28,7 @@ from inventory.models import Device
 from vault.client import SecretLost, VaultProblem
 from vault.signals import secret_revealed
 
-from . import compare, devices, files, runner
+from . import bundle, compare, devices, files, guides, runner
 from .forms import ConfigUploadForm, DownloadForm
 from .models import ConfigCopy, ConfigRun
 
@@ -36,10 +36,6 @@ SHOWN = 5
 BROKEN = "Không đọc được file cấu hình này. File bị hỏng, bị mất hoặc khoá mã hoá đã đổi."
 TOO_BIG = "File lớn hơn 2 MB nên không so sánh trên trang. Tải hai bản về máy để so sánh."
 NOT_READY = "Kho mật khẩu chưa sẵn sàng, thử lại sau một phút."
-SUFFIX = {
-    DeviceAccount.Platform.MIKROTIK: "rsc",
-    DeviceAccount.Platform.FORTIGATE: "conf",
-}
 
 
 def device_context(device):
@@ -162,25 +158,28 @@ def download(request, pk):
     copy = get_object_or_404(ConfigCopy.objects.select_related("device"), pk=pk)
     form = DownloadForm(request, request.user)
     if request.method == "POST" and is_confirmed(form, f"tải {copy}"):
-        reason = form.cleaned_data["reason"]
+        reason, whole = form.cleaned_data["reason"], form.cleaned_data["what"] == form.WHOLE
         try:
-            data = files.read(copy)
+            data = bundle.as_zip(copy) if whole else files.read(copy)
         except files.FileBroken:
             form.add_error(None, BROKEN)
         except (VaultProblem, SecretLost):
             form.add_error(None, NOT_READY)
         else:
-            text = f"Tải {copy}, lý do: {reason}"
+            what = f"{'bộ khôi phục' if whole else 'file'} {copy}"
+            text = f"Tải {what}, lý do: {reason}"
             record(AuditEvent.Action.REVEAL, text, obj=copy.device)
-            secret_revealed.send(sender=ConfigCopy, what=f"file {copy}", reason=reason)
-            return _attachment(copy, data)
+            secret_revealed.send(sender=ConfigCopy, what=what, reason=reason)
+            return _attachment(copy, data, whole)
     return render(request, "configs/download.html", {"copy": copy, "form": form})
 
 
-def _attachment(copy, data):
+def _attachment(copy, data, whole):
     day = timezone.localtime(copy.taken_at)
-    ending = SUFFIX.get(copy.platform, "txt")
-    name = copy.file_name or f"{slugify(copy.device.name)}_{day:%Y-%m-%d_%H%M}.{ending}"
+    ending = "zip" if whole else guides.ending(copy)
+    name = f"{slugify(copy.device.name)}_{day:%Y-%m-%d_%H%M}.{ending}"
+    if copy.file_name and not whole:
+        name = copy.file_name
     response = HttpResponse(data, content_type="application/octet-stream")
     response.headers["Content-Disposition"] = content_disposition_header(True, name)
     return response

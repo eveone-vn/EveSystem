@@ -1,9 +1,10 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Backup thiết bị{% endblock %}
 {% block heading %}Backup thiết bị{% endblock %}
-{% block actions %}{% if can_ask %}<form method="post" action="{% url 'backup-tb-tat-ca' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "backup" %}Backup tất cả ngay</button></form>{% endif %}{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'chep-ra-ngoai' %}">{% icon "upload" %}Bản cứu hộ, chép ra ngoài</a>{% if can_ask %}<form method="post" action="{% url 'backup-tb-tat-ca' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "backup" %}Backup tất cả ngay</button></form>{% endif %}{% endblock %}
 {% block content %}
 {% if bad %}<div class="note note-warning">{% icon "warning" %}<span><strong>{{ bad }} trên {{ total }} thiết bị cần xử lý.</strong> Chưa backup được thì EveSystem không cho mở phiên kết nối, trừ khi mở khẩn cấp kèm lý do.</span></div>{% endif %}
+{% if outside %}<div class="note note-warning">{% icon "warning" %}<span>{{ outside }} <a href="{% url 'chep-ra-ngoai' %}">Mở trang Chép ra ngoài</a></span></div>{% endif %}
 <section class="card">
   <nav class="tabs" aria-label="Lọc thiết bị">{% for key, label, count in tabs %}<a href="?xem={{ key }}"{% if key == shown %} aria-current="page"{% endif %}>{{ label }}: {{ count }}</a>{% endfor %}</nav>
   {% if rows %}<table class="table">

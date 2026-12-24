@@ -29,6 +29,7 @@ from monitor import views as monitor
 from plans import views as plans
 from playbooks import views as playbooks
 from reports import views as reports
+from rescue import views as rescue
 from runs import pages as run_pages
 from runs import views as runs
 from scans import views as scans
@@ -79,7 +80,7 @@ urlpatterns = [
     path(
         "thiet-bi/<int:pk>/giam-sat/trang-thai", monitor.monitor_toggle, name="giam-sat-trang-thai"
     ),
-    path("thiet-bi/<int:pk>/tinh-trang", pages.device_now, name="tinh-trang"),
+    path("thiet-bi/<int:pk>/xem", pages.device_now, name="tinh-trang"),
     path("thiet-bi/<int:pk>/bieu-do/<slug:key>", pages.chart_data, name="bieu-do"),
     path("thiet-bi/nhap", inventory.import_upload, name="nhap-excel"),
     path("thiet-bi/nhap/mau.xlsx", inventory.import_template, name="nhap-excel-mau"),
@@ -173,6 +174,12 @@ urlpatterns = [
     path("backup-thiet-bi/tat-ca", config_pages.ask_all, name="backup-tb-tat-ca"),
     path("backup-thiet-bi/<int:device_pk>", config_pages.device_page, name="backup-tb"),
     path("backup-thiet-bi/ban/<uuid:pk>/ghim", config_pages.pin, name="backup-tb-ghim"),
+    path("backup-thiet-bi/chep-ra-ngoai", rescue.places, name="chep-ra-ngoai"),
+    path("backup-thiet-bi/cuu-ho/mat-khau", rescue.password, name="cuu-ho-mat-khau"),
+    path("backup-thiet-bi/chep-ra-ngoai/<slug:kind>", rescue.place_edit, name="chep-sua"),
+    path("backup-thiet-bi/chep-ra-ngoai/<slug:kind>/lam", rescue.place_do, name="chep-lam"),
+    path("backup-thiet-bi/chep-ra-ngoai/<slug:kind>/xem", rescue.place_state, name="chep-xem"),
+    path("cong/cuu-ho/<int:pk>", rescue.download, name="cuu-ho-tai"),
     path("cau-hinh/lan/<int:pk>", configs.run_status, name="cau-hinh-lan"),
     path("cau-hinh/ban/<uuid:pk>/da-xem", configs.reviewed, name="cau-hinh-da-xem"),
     path("nhat-ky-thay-doi", journal.entry_list, name="nhat-ky-thay-doi"),

@@ -4,6 +4,8 @@ Docker Compose không chặn được đường từ container ra mạng nội b
 Internet: chương trình bên trong có bị chiếm thì cũng không tới được thiết bị, máy chủ, máy tính nào
 trong công ty. Không đặt được luật thì không chạy.
 
+FENCE_USER là "uid:gid" khi chương trình phải chạy bằng tài khoản khác 10001.
+
     FENCE_PORTS="443 465" FENCE_ALLOW="postgres:5432" python fence.py python -m chuong_trinh
 """
 
@@ -15,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-USER = "10001"
+USER = "10001:10001"
 # IP nội bộ, IP dành riêng. Gồm cả địa chỉ của chính VM trong mạng Docker.
 INSIDE = (
     "0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, "
@@ -77,18 +79,27 @@ def rules(ports, allow, routes):
     return TABLE.format(allowed="\n".join(allowed), inside=INSIDE, ports=out)
 
 
+def owner(text):
+    """(uid, gid). Không nhận root, chương trình bên trong phải là tài khoản thường."""
+    uid, _, gid = text.partition(":")
+    if not all(item.isascii() and item.isdigit() and int(item) > 0 for item in (uid, gid)):
+        raise ValueError(text)
+    return uid, gid
+
+
 def main(command):
     environ = os.environ
     try:
+        uid, gid = owner(environ.get("FENCE_USER", USER))
         text = rules(
             environ.get("FENCE_PORTS", ""),
             environ.get("FENCE_ALLOW", ""),
             Path("/proc/net/route").read_text(),
         )
     except (ValueError, OSError) as problem:
-        sys.exit(f"Không đặt được hàng rào mạng, xem FENCE_ALLOW, EVE_OLLAMA: {problem!r}")
+        sys.exit(f"Không đặt được hàng rào mạng, xem FENCE_*, EVE_OLLAMA: {problem!r}")
     subprocess.run(["/usr/sbin/nft", "-f", "-"], input=text.encode(), check=True)
-    drop = ["--reuid", USER, "--regid", USER, "--clear-groups", "--no-new-privs"]
+    drop = ["--reuid", uid, "--regid", gid, "--clear-groups", "--no-new-privs"]
     drop += ["--inh-caps=-all", "--bounding-set=-all"]
     os.execv("/usr/bin/setpriv", ["setpriv", *drop, *command])  # noqa: S606
 

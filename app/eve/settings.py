@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "connect",
     "changes",
     "configs",
+    "rescue",
     "journal",
     "hardening",
 ]
@@ -150,6 +151,9 @@ MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 RECORDING_ROOT = Path(os.environ.get("RECORDING_ROOT", BASE_DIR / "phien"))
 CONFIG_ROOT = Path(os.environ.get("CONFIG_ROOT", BASE_DIR / "cau-hinh"))
 # Hai ổ dùng chung với container backup: một để đọc trạng thái, một để gửi yêu cầu.
+RESCUE_ROOT = Path(os.environ.get("RESCUE_ROOT", BASE_DIR / "cuu-ho"))
+# Kho restic, chỉ gắn vào hai container chép ra ngoài.
+REPO_ROOT = Path(os.environ.get("REPO_ROOT", "/kho"))
 BACKUP_STATE_DIR = Path(os.environ.get("BACKUP_STATE_DIR", "/trang-thai"))
 BACKUP_REQUEST_DIR = Path(os.environ.get("BACKUP_REQUEST_DIR", "/srv/yeu-cau"))
 # Nơi ghi danh sách thiết bị, mật khẩu SNMP, địa chỉ hỏi số liệu trong mạng nội bộ của Docker.
