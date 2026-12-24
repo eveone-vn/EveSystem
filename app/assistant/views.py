@@ -20,7 +20,7 @@ from gateway.net import AiError
 from monitor.pages import data_page
 from playbooks.rules import Platform
 
-from . import client, gather, prices
+from . import calling, client, gather, prices
 from .forms import (
     DraftForm,
     EditForm,
@@ -32,7 +32,7 @@ from .forms import (
     QuestionForm,
     UseForm,
 )
-from .models import BUSY, PAID, AiSettings, Ask, Job, State, Way
+from .models import PAID, AiSettings, Ask, Job, State, Way
 
 PER_PAGE = 15
 # Các việc bắt đầu từ trang Trợ lý AI. Giải thích kết quả kiểm tra thì bấm ở trang Bảo mật.
@@ -265,22 +265,9 @@ def ask_drop(request, pk):
     return redirect(origin["url"], origin["pk"]) if origin else redirect("hoi-ai")
 
 
-def _halt(**where):
-    """Dừng câu đang xếp hàng, đang trả lời. Gọi được cả khi cổng AI không trả lời."""
-    stopped = Ask.objects.filter(state__in=BUSY, **where).update(
-        state=State.FAILED, error="Đã dừng theo yêu cầu", done_at=timezone.now()
-    )
-    if stopped:
-        try:
-            client.call("stop", timeout=5)
-        except AiError:
-            pass
-    return stopped
-
-
 @require_POST
 def ask_stop(request, pk):
-    _halt(pk=pk)
+    calling.halt(Ask, pk=pk)
     return redirect("hoi-ai-xem", pk)
 
 
@@ -422,7 +409,7 @@ def sign_in_cancel(request):
 @require_POST
 def disconnect(request):
     if _do(request, "disconnect", "Đã ngắt ChatGPT, xoá mã đăng nhập", "Ngắt kết nối ChatGPT"):
-        _halt()
+        calling.halt()
         setup = AiSettings.load()
         setup.listed, setup.chatgpt_model = [], ""
         setup.save()
@@ -459,7 +446,7 @@ def save_key(request):
         form.add_error("key", problem.text)
         return _connection(request, key=form)
     if is_removing:
-        _halt(way=way)
+        calling.halt(way=way)
     record(AuditEvent.Action.UPDATE, f"{'Xoá' if is_removing else 'Lưu'} {way.label}")
     said = "." if is_removing else ". Muốn dùng thì chọn ở Cách dùng AI"
     messages.success(request, f"Đã {'xoá' if is_removing else 'lưu'} {way.label}{said}")
@@ -473,7 +460,7 @@ def save_ollama(request):
     if "xoa" in request.POST:
         setup.ollama_url, setup.ollama_model, setup.ollama_listed = "", "", []
         setup.save()
-        _halt(way=Way.OLLAMA)
+        calling.halt(way=Way.OLLAMA)
         messages.success(request, "Đã xoá địa chỉ Ollama")
         return redirect("hoi-ai-ket-noi")
     form = OllamaForm(request.POST)
@@ -505,7 +492,7 @@ def switch(request):
     setup.is_on = request.POST.get("bat") == "1"
     setup.save()
     if not setup.is_on:
-        _halt()
+        calling.halt()
     messages.success(request, "Đã bật AI" if setup.is_on else "Đã tắt AI, không gửi gì đi nữa")
     return redirect("hoi-ai-ket-noi")
 

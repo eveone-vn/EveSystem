@@ -256,7 +256,7 @@ Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, 
 
 ## Trợ lý AI (v0.1.3, đang phát triển)
 
-AI chỉ đọc bản đã che mà anh bấm Gửi, chỉ trả lời bằng chữ. AI không chạy lệnh, không đăng nhập thiết bị, không thấy mật khẩu.
+AI chỉ đọc bản đã che. AI không chạy lệnh, không đăng nhập thiết bị, không thấy mật khẩu. Các trang Hỏi AI chỉ trả lời bằng chữ, muốn trợ lý tra cứu nhiều bước, tạo việc, ghi chú thì dùng [Trò chuyện](#trò-chuyện-v013-đang-phát-triển).
 
 ### Kết nối lần đầu
 
@@ -308,6 +308,38 @@ Câu trả lời của AI có thể sai. Đối chiếu lệnh, menu với tài 
 - Dùng API key: trần 20 USD mỗi tháng, tính chung cả ba hãng, sửa được. Tới 80% thì gửi tin qua kênh cảnh báo, tới 100% thì ngừng gọi AI. Số tiền là ước tính theo bảng giá, chưa gồm thuế.
 - **Tắt AI**: câu đang hỏi dừng lại, không có gì được gửi đi. Second Brain, các trang khác vẫn dùng bình thường.
 - **Ngắt kết nối**: xoá mã đăng nhập khỏi EveSystem.
+
+## Trò chuyện (v0.1.3, đang phát triển)
+
+Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm link trang đã đọc. Không thấy thì trợ lý nói là không có. Mở bằng mục **Trò chuyện** trong menu, hoặc nút **Hỏi trợ lý** ở đầu mọi trang. Mở từ trang nào thì hỏi được ngay về trang đó.
+
+1. Gõ câu hỏi hoặc việc cần làm, bấm **Gửi** (hoặc Ctrl + Enter). Tên, IP, mật khẩu trong câu được che trước khi gửi.
+2. Trợ lý cần đọc trang nào lần đầu thì hiện thẻ **Xem bản đã che**. Đọc lại, còn chỗ cần giấu thì **Che thêm**, xong bấm **Cho gửi bản đã che**. Trang không đổi thì lần sau không hỏi lại. Bấm **Không gửi trang này** thì trợ lý trả lời bằng phần còn lại.
+3. Mở **Đã gửi gì cho AI** dưới câu trả lời để xem đúng chữ đã gửi.
+
+### Trợ lý được làm gì
+
+| Mức | Gồm | Trợ lý làm thế nào |
+| --- | --- | --- |
+| Đọc | Second Brain, số liệu, trạng thái | Tự làm |
+| Việc nhỏ | Tạo ghi chú, tạo việc, nhắc hạn | Làm ngay, có nút **Hoàn tác** |
+| Sửa, xoá | Sửa, xoá ghi chú, chốt việc | Hiện thẻ, anh bấm **Đồng ý** từng lần |
+| Lệnh trên thiết bị | Kịch bản đã duyệt | Chỉ điền sẵn. Anh xem, duyệt ở trang **Chạy lệnh** |
+| Không bao giờ | Gõ lệnh tự do, xem mật khẩu, tự duyệt, đổi quyền, tắt nhật ký | Bị từ chối, ghi vào Nhật ký kiểm toán |
+
+- Cuộc nào trợ lý đã đọc sự cố, tài liệu tải lên, phát hiện, kết quả backup, hoặc anh đã dán đoạn dài, gửi ảnh, thì **việc nhỏ cũng phải hỏi trước**. Vì sao: những chỗ đó do người ngoài hoặc thiết bị viết ra, có thể chứa câu cài bẫy.
+- **Hoàn tác** chỉ dùng được khi mục đó chưa ai sửa thêm. Chốt việc không hoàn tác được.
+- Việc trợ lý làm ghi vào nhật ký là "tên của anh, qua trợ lý AI".
+
+### Các cách dùng khác
+
+- **Chỉ lập kế hoạch, không làm gì**: trợ lý chỉ đọc rồi viết các bước, rủi ro, cách quay lại.
+- **Gửi ảnh**: chọn ảnh hoặc dán bằng Ctrl + V, kéo để **Bôi kín**, dùng **Cắt ảnh** nếu cần. EveSystem không tự che được chữ trong ảnh nên lần nào cũng phải tự xem lại, đánh dấu xác nhận. Ảnh gốc không rời máy anh, vị trí GPS bị bỏ.
+- **Lưu thành ghi chú**: mở sẵn trang viết ghi chú với câu trả lời, sửa xong mới lưu.
+- **Rút bài học**: hiện ở trang việc đã chốt, nhờ trợ lý viết ghi chú nguyên nhân, cách xử lý.
+- Trang đánh dấu **Không gửi trang này cho AI** thì trợ lý không đọc. Khi có trang như vậy khớp câu hỏi, chỉ mình anh thấy tên trang.
+- Cuộc trò chuyện tự xoá sau 12 tháng không dùng. Bấm **Ghim cuộc này** để giữ.
+- Mỗi câu trợ lý dùng tối đa 8 lượt. Dùng API key thì tính tiền chung trong trần tháng. Tắt AI thì chỉ Trò chuyện, Hỏi AI dừng.
 
 ## Chạy lệnh: thư viện kịch bản (v0.1.3, đang phát triển)
 

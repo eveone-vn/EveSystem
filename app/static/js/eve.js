@@ -290,3 +290,9 @@ document.addEventListener("change", (event) => {
     form.querySelector("[name=method][value=snmp3]").checked = true;
   }
 });
+
+// Trò chuyện: Ctrl + Enter để gửi.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+  event.target.closest(".composer")?.requestSubmit();
+});

@@ -24,7 +24,7 @@
 <div class="stack">
   <section class="card">
     <h2>Xem thử lệnh</h2>
-    {% if from_ai %}<p>{% if from_ai.result.filled %}AI đã điền sẵn vài ô{% else %}AI gợi ý kịch bản này, chưa điền ô nào{% endif %}, <a class="row-link" href="{{ from_ai.get_absolute_url }}">xem lý do</a>. Kiểm tra lại từng giá trị.</p>{% endif %}
+    {% if from_ai %}<p>{% if from_ai.values %}AI đã điền sẵn vài ô{% else %}AI gợi ý kịch bản này, chưa điền ô nào{% endif %}, <a class="row-link" href="{{ from_ai.url }}">xem lý do</a>. Kiểm tra lại từng giá trị.</p>{% endif %}
     <form class="stack-small" method="post" action="{% url 'kb-thu' playbook.pk version.number %}#xem-thu" novalidate>{% csrf_token %}
       {% for error in form.non_field_errors %}<span class="field-error" role="alert">{% icon "warning" %}{{ error }}</span>{% endfor %}
       {% for field in form %}{% include "parts/field.html" %}{% endfor %}

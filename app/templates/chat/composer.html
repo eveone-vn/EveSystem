@@ -1,0 +1,10 @@
+{% load eve %}<form class="card composer" method="post" novalidate>{% csrf_token %}
+  {% if about %}<input type="hidden" name="ve" value="{{ about.key }}"><div class="note">{% icon "brain" %}<span>Hỏi về trang: <strong>{{ about.title }}</strong>. <a href="{% url 'tro-chuyen' %}">Hỏi chung</a></span></div>{% endif %}
+  {% include "parts/field.html" with field=form.text %}
+  <div class="composer-row">
+    <label class="check">{{ form.planning }}<span>{{ form.planning.label }}</span></label>
+    <a class="btn" href="{% url 'tro-chuyen-anh' %}{% if chat %}?cuoc={{ chat.pk }}{% endif %}">{% icon "camera" %}Gửi ảnh</a>
+    <button class="btn btn-primary" type="submit">{% icon "send" %}Gửi</button>
+  </div>
+  <p class="muted">Tên, IP, mật khẩu trong câu hỏi được che trước khi gửi. Ctrl + Enter để gửi nhanh.</p>
+</form>

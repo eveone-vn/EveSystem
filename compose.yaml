@@ -206,7 +206,7 @@ services:
       start_period: 60s
       start_interval: 2s
 
-  # Cổng AI: nơi duy nhất gọi OpenAI. Không có đường tới cơ sở dữ liệu, thiết bị, không có khoá nào trong biến môi trường.
+  # Cổng AI: nơi duy nhất gọi các hãng AI. Không có đường tới cơ sở dữ liệu, thiết bị, không có khoá nào trong biến môi trường.
   cong-ai:
     <<: *chung
     image: evesystem-app:${EVE_TAG:-dev}

@@ -1,0 +1,2 @@
+{% load eve tro_chuyen %}{% pages_read turn as pages %}{% if pages %}<div class="talk-sources"><span class="muted">Đã đọc:</span>{% for page in pages %}<a class="row-link" href="{{ page.url }}">{{ page.title }}</a>{% endfor %}</div>{% endif %}
+{% pages_closed turn as closed %}{% if closed %}<div class="note">{% icon "hide" %}<span>Có trang khớp nhưng đang đánh dấu Không gửi AI, trợ lý không biết có trang này: {% for page in closed %}<a href="{{ page.url }}">{{ page.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span></div>{% endif %}

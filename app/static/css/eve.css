@@ -82,6 +82,7 @@ a { color: var(--primary); }
 .btn-primary:hover { background: var(--primary); filter: brightness(0.92); }
 .btn-link { border-color: transparent; background: transparent; color: var(--primary); }
 .btn-wide { width: 100%; }
+.btn:disabled, .btn:disabled:hover { background: var(--surface-2); border-color: var(--border); color: var(--muted); filter: none; cursor: not-allowed; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Biểu mẫu */
@@ -445,6 +446,27 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
 .points { padding-left: 24px; display: flex; flex-direction: column; gap: 8px; }
 .big-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .big-code strong { padding: 8px 20px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface-2); font: 600 30px/44px ui-monospace, Consolas, monospace; letter-spacing: 3px; user-select: all; }
+/* Trò chuyện */
+.talk { gap: 24px; }
+.talk-me { align-self: flex-end; max-width: 85%; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 16px; border-radius: 12px; background: var(--primary-soft); }
+.talk-me img { display: block; max-width: 100%; max-height: 240px; border: 1px solid var(--border); border-radius: 8px; }
+.talk-ai { display: flex; gap: 12px; align-items: flex-start; }
+.talk-ai > .icon { margin-top: 1px; color: var(--primary); }
+.talk-ai .stack { gap: 14px; }
+.talk-sources { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.talk .note { flex-wrap: wrap; align-items: center; }
+.talk .note > .grow, .talk .note > span:only-of-type { flex: 1 1 200px; }
+.talk h3, .ask-box h3 { margin: 0; }
+.ask-box { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 2px solid var(--warn); border-radius: 12px; }
+.talk-facts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.composer { gap: 12px; }
+.composer textarea { min-height: 84px; }
+.composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.composer-row .check { flex: 1 1 260px; }
+.composer-row .btn-primary { min-width: 96px; }
+#cuoi { scroll-margin-top: 24px; margin-bottom: -24px; }
+.cover-canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--control); border-radius: 8px; cursor: crosshair; touch-action: none; }
+[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 
 @media (min-width: 768px) { .phone { display: none !important; } }
 
@@ -470,6 +492,11 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
   .week { grid-template-columns: minmax(0, 1fr); }
   .week li { flex-direction: row; justify-content: space-between; }
   .top { padding: 8px 16px; }
+  .ask-top { width: 44px; padding: 0; justify-content: center; }
+  .ask-top span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .talk-me { max-width: 100%; }
+  .composer { padding: 16px; }
+  .composer-row .btn { flex: 1 1 120px; }
   .find { max-width: none; }
   .history li { grid-template-columns: minmax(0, 1fr); }
   .segments { display: flex; width: 100%; }

@@ -50,6 +50,11 @@ def cut(text, limit):
     return text if len(text) <= limit else text[: limit - len(CUT)].rstrip() + CUT
 
 
+def unfence(text):
+    """Chữ trong dữ liệu không được tự đóng phần <du-lieu> để giả làm lời dặn."""
+    return _FENCE.sub("(du-lieu", text)
+
+
 def known_names():
     """Tên có trong danh mục, để che cả khi không đứng cạnh từ khoá nào."""
     devices = list(Device.objects.values_list("name", "serial"))
@@ -70,8 +75,7 @@ def known_names():
 def cover(ask):
     """Che lại từ đầu từ chữ gốc. Chữ gốc cũng bỏ luôn mật khẩu, khoá trước khi lưu."""
     masker = Masker(known=known_names())
-    question = masker.mask(_FENCE.sub("(du-lieu", ask.question))
-    data = masker.mask(_FENCE.sub("(du-lieu", ask.data))
+    question, data = masker.mask(unfence(ask.question)), masker.mask(unfence(ask.data))
     ask.masked_question, ask.masked_data = question.text, data.text
     ask.question, ask.data = masker.reveal(question.text), masker.reveal(data.text)
     ask.labels = masker.labels

@@ -1,0 +1,5 @@
+{% load eve tro_chuyen %}<div hx-get="{% url 'tro-chuyen-song' chat.pk %}" hx-trigger="load delay:1000ms" hx-swap="outerHTML" class="stack">
+  {% include "chat/steps.html" %}
+  {% if turn.answer %}<p class="document-text">{% answer_text chat turn.answer %}</p>{% endif %}
+  <p class="muted">{% icon "wait" %} {% if turn.state == "waiting" %}Đang xếp hàng, chờ bộ trợ lý…{% elif turn.answer %}Đang viết…{% elif turn.rounds > 1 %}Đang đọc, đang nghĩ, lượt {{ turn.rounds }}…{% else %}Đang nghĩ…{% endif %}</p>
+</div>

@@ -1,0 +1,1 @@
+<dl class="facts talk-facts">{% for name, value in step.result.facts %}<div><dt>{{ name }}</dt><dd class="document-text prose-short" {% if value|length > 300 %}tabindex="0"{% endif %}>{{ value }}</dd></div>{% endfor %}</dl>

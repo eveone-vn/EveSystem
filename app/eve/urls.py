@@ -6,6 +6,7 @@ from assistant import views as assistant
 from audit import views as audit
 from backups import views as backups
 from brain import views as brain
+from chat import views as chat
 from core import views as core
 from delivery import views as delivery
 from expiry import views as expiry
@@ -123,6 +124,17 @@ urlpatterns = [
         playbooks.playbook_approve,
         name="kb-duyet",
     ),
+    path("tro-chuyen", chat.home, name="tro-chuyen"),
+    path("tro-chuyen/anh", chat.photo, name="tro-chuyen-anh"),
+    path("tro-chuyen/<int:pk>", chat.home, name="tro-chuyen-xem"),
+    path("tro-chuyen/<int:pk>/song", chat.live, name="tro-chuyen-song"),
+    path("tro-chuyen/<int:pk>/dung", chat.stop, name="tro-chuyen-dung"),
+    path("tro-chuyen/<int:pk>/ghim", chat.pin, name="tro-chuyen-ghim"),
+    path("tro-chuyen/buoc/<int:pk>/xem", chat.look, name="tro-chuyen-xem-trang"),
+    path("tro-chuyen/buoc/<int:pk>/<slug:choice>", chat.answer, name="tro-chuyen-buoc"),
+    path("tro-chuyen/cau/<int:pk>/anh", chat.photo_view, name="tro-chuyen-anh-xem"),
+    path("tro-chuyen/cau/<int:pk>/luu", chat.keep, name="tro-chuyen-luu"),
+    path("tro-chuyen/bai-hoc/<int:pk>", chat.lesson, name="tro-chuyen-bai-hoc"),
     path("hoi-ai", assistant.home, name="hoi-ai"),
     path("hoi-ai/ket-noi", assistant.connection, name="hoi-ai-ket-noi"),
     path("hoi-ai/ket-noi/cho", assistant.connection_live, name="hoi-ai-cho"),

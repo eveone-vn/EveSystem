@@ -2,7 +2,8 @@
 
 Mỗi tin nhận được ghi một dòng JSON ra màn hình. Có file /tmp/hong-chat thì chat báo lỗi.
 Có file /tmp/da-nhap-ma thì OpenAI coi như anh đã nhập mã. Có file /tmp/tra-loi thì AI trả lời
-đúng nội dung file đó, không có thì trả lời một câu có sẵn.
+đúng nội dung file đó, không có thì trả lời một câu có sẵn. File /tmp/cong-cu là danh sách JSON,
+mỗi lần hỏi OpenAI lấy một phần tử đầu, dạng [[tên công cụ, tham số], ...], làm công cụ AI xin.
 """
 
 import json
@@ -88,19 +89,40 @@ class Web(BaseHTTPRequestHandler):
             self._answer(200, answer | {"refresh_token": "MA-LAM-MOI-THU"})
         elif way:
             show(kenh="ai", duong_dan=path, noi_dung=json.loads(body))
-            self._stream(*way)
+            self._stream(*way, self._calls() if path.endswith("/responses") else [])
         else:
             return False
         return True
 
-    def _stream(self, piece, end, start):
+    @staticmethod
+    def _calls():
+        file = Path("/tmp/cong-cu")
+        rounds = json.loads(file.read_text()) if file.exists() else []
+        if not rounds:
+            return []
+        file.write_text(json.dumps(rounds[1:]))
+        kept = {"type": "response.output_item.done"}
+        return [
+            kept
+            | {
+                "item": {
+                    "type": "function_call",
+                    "call_id": f"goi-{number}",
+                    "name": name,
+                    "arguments": json.dumps(arguments),
+                }
+            }
+            for number, (name, arguments) in enumerate(rounds[0])
+        ]
+
+    def _stream(self, piece, end, start, calls=()):
         file = Path("/tmp/tra-loi")
         text = file.read_text() if file.exists() else "Đây là câu trả lời giả để chạy thử."
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("x-codex-primary-used-percent", "12")
         self.end_headers()
-        rows = [piece(text[at : at + 40]) for at in range(0, len(text), 40)]
+        rows = calls or [piece(text[at : at + 40]) for at in range(0, len(text), 40)]
         for row in [*rows, *end]:
             self.wfile.write(f"{start}{json.dumps(row)}\n".encode())
             self.wfile.flush()

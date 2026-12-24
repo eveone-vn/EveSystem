@@ -176,13 +176,15 @@ def allowed_for_ai(entries):
     return entries
 
 
-def closest(terms, kinds=None):
-    """Mục có bất kỳ từ nào trong câu hỏi, khớp nhiều đứng trước. Chỉ gồm trang được gửi cho AI."""
+def closest(terms, kinds=None, for_ai=True, among=None):
+    """Mục có bất kỳ từ nào trong câu hỏi, khớp nhiều đứng trước. among: chỉ tìm trong số này."""
     raw = " | ".join(filter(None, map(_quoted, terms)))
     if not raw:
         return []
     query = SearchQuery(raw, search_type="raw", config="simple")
-    found = allowed_for_ai(Entry.objects.filter(vector=query))
+    found = (Entry.objects.all() if among is None else among).filter(vector=query)
+    if for_ai:
+        found = allowed_for_ai(found)
     if kinds:
         found = found.filter(kind__in=kinds)
     return _best(

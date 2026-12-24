@@ -1,0 +1,45 @@
+{% extends "app.html" %}{% load eve tro_ly %}
+{% block heading_title %}Xem bản đã che{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ chat.get_absolute_url }}">{{ chat.title }}</a>{% endblock %}
+{% block heading %}Xem bản đã che{% endblock %}
+{% block actions %}{% if count > 1 %}<span class="chip">Trang {{ number }} trên {{ count }}</span>{% endif %}{% endblock %}
+{% block content %}
+{% if masked.blocked %}<div class="note note-error" role="alert">{% icon "warning" %}<span>Còn chỗ giống mật khẩu nên chưa gửi được. Che thêm chỗ đó, hoặc chọn không gửi.</span></div>
+{% else %}<div class="note">{% icon "shield" %}<span>Trợ lý cần đọc trang này để trả lời. Anh xem một lần, nội dung không đổi thì lần sau không hỏi lại.</span></div>{% endif %}
+<div class="columns columns-wide">
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>{{ link.title }}</h2><span class="chip{% if masked.hidden %} chip-warning{% endif %}">Đã che {{ masked.hidden }} chỗ</span></div>
+    <pre class="command scroll-tall" tabindex="0" aria-label="Bản đã che">{{ masked.text|marked }}</pre>
+    <details class="more"><summary>So với bản gốc, chỉ anh thấy</summary><pre class="command scroll-tall" tabindex="0" aria-label="Bản gốc">{{ original }}</pre></details>
+    <p class="muted">Trang dài thì trợ lý chỉ nhận đoạn liên quan, không bao giờ nhiều hơn phần trên.</p>
+  </section>
+  <form class="buttons" method="post">{% csrf_token %}<input type="hidden" name="trang" value="{{ key }}"><input type="hidden" name="ban" value="{{ digest }}">
+    <button class="btn btn-primary" type="submit" name="gui" value="1"{% if masked.blocked %} disabled{% endif %}>{% icon "send" %}Cho gửi bản đã che</button>
+    <button class="btn" type="submit" name="khong" value="1">Không gửi trang này</button>
+  </form>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>Câu anh hỏi</h2>
+    <p class="document-text">{{ step.turn.text }}</p>
+  </section>
+  <section class="card">
+    <h2>Che thêm</h2>
+    <form class="stack-small" method="post" novalidate>{% csrf_token %}<input type="hidden" name="trang" value="{{ key }}">
+      {% include "parts/field.html" with field=form.text %}
+      <div class="buttons"><button class="btn" type="submit" name="che" value="1">{% icon "hide" %}Che thêm</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Khi nào phải hỏi anh</h2>
+    <ul class="rows signs">
+      <li class="sign-warn">{% icon "shield" %}<span>Trang gửi lần đầu, trang đã đổi nội dung</span></li>
+      <li class="sign-warn">{% icon "camera" %}<span>Mọi ảnh chụp màn hình</span></li>
+      <li class="sign-ok">{% icon "check" %}<span>Số liệu, trạng thái không có chữ tự do thì tự gửi sau khi che</span></li>
+    </ul>
+    <p class="muted">Gửi qua {{ setup.get_way_display }}. Không muốn AI đọc trang này nữa thì mở trang, bấm Không gửi trang này cho AI.</p>
+  </section>
+</div>
+</div>
+{% endblock %}

@@ -159,6 +159,9 @@ def version_view(request, pk, number):
 
 def _new_page(request):
     page = Page(title=text_param(request, "ten", 150))
+    if "nhap" in request.GET and (draft := request.session.get("tro-chuyen-nhap")):
+        # Câu trả lời của trợ lý, anh vừa bấm Lưu thành ghi chú.
+        page.title, page.body = draft["title"], draft["body"]
     if (pk := id_param(request, "thiet-bi")) and (device := Device.objects.filter(pk=pk).first()):
         page.device, page.title = device, page.title or f"Ghi chú {device.name}"
     elif (pk := id_param(request, "dia-diem")) and (site := Site.objects.filter(pk=pk).first()):

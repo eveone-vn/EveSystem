@@ -70,6 +70,14 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | Bản AI trả về sai khuôn thì bỏ hẳn, không cố đọc. Kịch bản AI chọn phải có thật, đã duyệt | Nội dung cài bẫy trong nhật ký không tạo ra được nút bấm nào |
 | 24/12/2026 | Hỏi đáp chỉ gửi trang khớp ít nhất bằng nửa trang khớp nhất, bỏ trang mẫu chưa ai sửa | Gửi ra ngoài càng ít càng tốt, AI cũng đỡ nhiễu |
 | 24/12/2026 | Bộ chấm AI dùng quy tắc cố định, không nhờ AI chấm AI | Kết quả lặp lại được, so hai model công bằng |
+| 24/12/2026 | Mức quyền của trợ lý trò chuyện ghi cứng trong code, AI chỉ nói tên công cụ kèm tham số, EveSystem kiểm tra rồi tự làm | Câu cài bẫy trong nhật ký, tài liệu không đổi được bảng này, không có trang nào để nới nhầm |
+| 24/12/2026 | Cuộc đã đọc sự cố, tài liệu, phát hiện, kết quả backup, đoạn dán dài hoặc ảnh thì việc nhỏ cũng phải hỏi trước, tính tới hết cuộc | Những nội dung này do bên ngoài viết ra. Tính tới hết cuộc vì AI vẫn nhớ phần đã đọc |
+| 24/12/2026 | Danh sách thiết bị tự gửi gồm loại, hãng, model, firmware, tên với IP đã che. Danh sách việc chỉ gửi loại, hạn, trạng thái, muốn biết nội dung thì phải đọc trang | Trường có khuôn sẵn thì che chắc chắn. Tiêu đề việc là chữ tự do nên phải qua bước xem bản đã che |
+| 24/12/2026 | AI ghi mã trang như `device:12`, EveSystem đổi thành tên có link. Mã không có thật thì để nguyên chữ, không thành link | AI không tự đặt được địa chỉ link |
+| 24/12/2026 | Hoàn tác chỉ chạy khi từ lúc trợ lý làm chưa ai sửa thêm. Chốt việc không có Hoàn tác | Không ghi đè phần người khác vừa sửa. Việc đã chốt là dữ liệu báo cáo, cơ sở dữ liệu chặn sửa |
+| 24/12/2026 | Rút bài học là nút ở trang việc đã chốt, không tự chạy khi chốt | Tự chạy thì mỗi lần chốt việc đều gửi dữ liệu, tốn tiền mà anh chưa xem bản đã che |
+| 24/12/2026 | Không có nút xoá cuộc trò chuyện, quá 12 tháng tự xoá, trừ cuộc đã ghim | Số tiền từng câu phải còn để tính trần tháng, việc trợ lý đã làm còn đối chiếu được với nhật ký |
+| 24/12/2026 | Bộ chấm Trò chuyện chạy trên hệ thống bịa trong một transaction rồi bỏ hết, chỉ giữ câu trả lời, số tiền | Chấm ngay trên máy thật mà không gửi dữ liệu công ty, không để lại rác |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 

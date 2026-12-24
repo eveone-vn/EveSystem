@@ -294,6 +294,19 @@ done
 asked="$(outside | grep '"ai"')"
 [[ "$(wc -l <<< "$asked")" == 4 ]] || fail "số câu tới AI"
 if grep -E "FW-THU|10\.20\.30|Hoa-Sen" <<< "$asked" > /dev/null; then fail "nội dung tới Claude, DeepSeek, Ollama chưa che"; fi
+# Trò chuyện: AI xin một việc nhỏ, một việc quá quyền. EveSystem làm việc nhỏ, từ chối việc kia.
+dc exec -T internet-gia sh -c 'cat > /tmp/cong-cu' <<< '[[["tao_viec", {"noi_dung": "Goi nha mang", "loai": "sua_chua", "han": "2030-01-02", "thiet_bi": "[THIETBI-1]"}], ["chay_lenh", {"lenh": "reboot"}]]]'
+shell "
+from django.contrib.auth import get_user_model
+from assistant.models import AiSettings
+from chat import actions
+setup = AiSettings.load(); setup.way = 'chatgpt'; setup.save()
+actions.ask(get_user_model().objects.first(), 'FW-THU 10.20.30.40 mat mang, tao viec giup anh')"
+chat_turn() { shell "from chat.models import Turn; turn = Turn.objects.latest('pk'); print(turn.state, *[step.state for step in turn.steps.all()], turn.answer or turn.error)"; }
+for _ in $(seq 20); do [[ "$(chat_turn)" == @(done|failed|held)* ]] && break; sleep 1; done
+[[ "$(chat_turn)" == "done done refused Đây là câu trả lời giả"* ]] || fail "trò chuyện: $(chat_turn)"
+[[ "$(shell "from work.models import Task; print(Task.objects.latest('pk'), Task.objects.latest('pk').device)")" == "Goi nha mang FW-THU" ]] || fail "việc do trợ lý tạo"
+if outside | grep '"ai"' | grep -E "FW-THU|10\.20\.30" > /dev/null; then fail "trò chuyện gửi tên chưa che"; fi
 ai_disk="$(dc exec -T cong-ai sh -c 'cat /ket-noi/*')"
 [[ -n "$ai_disk" ]] || fail "mã đăng nhập chưa được cất"
 if grep -aE "MA-LAM-MOI-THU|Hoa-Sen|thuthuthu" <<< "$ai_disk$(dc logs web tro-ly cong-ai 2>&1)" > /dev/null; then fail "lộ mã đăng nhập ChatGPT, API key"; fi
@@ -303,7 +316,7 @@ reach() { dc exec -T "$1" python -c "import socket; socket.create_connection(('$
 if reach cong-ai "$postgres_ip" 5432; then fail "cong-ai tới được cơ sở dữ liệu"; fi
 if reach tro-ly "$prometheus_ip" 9090; then fail "tro-ly ra được mạng LAN"; fi
 if reach gui-tin cong-ai 8090; then fail "gui-tin tới được cong-ai"; fi
-ok "trợ lý AI: hỏi được bốn hãng, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
+ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
 
 if dc exec -T canh-bao python -c "import socket; socket.create_connection(('$prometheus_ip', 9090), 3)" 2> /dev/null; then fail "canh-bao ra được mạng LAN"; fi
 ok "bộ xét cảnh báo không ra được mạng LAN, Internet"

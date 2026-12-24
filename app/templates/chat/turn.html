@@ -1,0 +1,20 @@
+{% load eve tro_ly tro_chuyen %}<div class="talk-me"><span class="hidden-text">Anh hỏi:</span>
+  <p class="document-text">{{ turn.text }}</p>
+  {% if turn.has_image %}<a href="{% url 'tro-chuyen-anh-xem' turn.pk %}"><img src="{% url 'tro-chuyen-anh-xem' turn.pk %}" alt="Ảnh đã gửi kèm" loading="lazy"></a>{% endif %}
+  {% if turn.is_planning %}<span class="chip">Chỉ lập kế hoạch</span>{% endif %}
+</div>
+<div class="talk-ai">{% icon "ai" %}<div class="stack grow">
+  {% if turn.is_busy %}{% include "chat/live.html" %}
+  {% else %}{% include "chat/steps.html" %}
+  {% if turn.answer %}<p class="document-text" id="tra-loi-{{ turn.pk }}">{% answer_text chat turn.answer %}</p>{% endif %}
+  {% if turn.state == "failed" %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ turn.error }}</span></div>{% endif %}
+  {% include "chat/sources.html" %}
+  {% if turn.state == "done" and turn.answer %}<div class="buttons">
+    <button class="btn" type="button" data-copy="tra-loi-{{ turn.pk }}">Sao chép</button>
+    <form method="post" action="{% url 'tro-chuyen-luu' turn.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "brain" %}Lưu thành ghi chú</button></form>
+  </div>{% endif %}
+  {% if turn.way %}<details class="more"><summary>Đã gửi gì cho AI</summary>
+    <pre class="command scroll-tall" tabindex="0" aria-label="Câu hỏi đã che">{{ turn.masked|marked }}</pre>
+    <p class="muted">{{ turn.get_way_display }}, {{ turn.model }}, {{ turn.rounds }} lượt hỏi, {{ turn.tokens_in }} token vào, {{ turn.tokens_out }} token ra{% if turn.is_paid %}, {{ turn.cost|usd }} USD{% endif %}. Các trang đã đọc cũng gửi bản đã che. AI viết, có thể sai.</p>
+  </details>{% endif %}{% endif %}
+</div></div>

@@ -14,10 +14,11 @@ from delivery import outbox
 from gateway.net import AiError
 
 from . import client, prices
-from .models import AiSettings, Way
+from .models import BUSY, AiSettings, AiUse, Way
 
 SAVE_EVERY = 0.7
 LONGEST = timedelta(minutes=8)
+STOPPED = "Đã dừng theo yêu cầu"
 OFF = "AI đang tắt nên không gửi gì đi"
 
 
@@ -33,6 +34,24 @@ class Heard:
     calls: list = field(default_factory=list)
     tokens_in: int = 0
     tokens_out: int = 0
+
+
+def halt(kind=None, **where):
+    """Dừng câu đang xếp hàng, đang trả lời. Gọi được cả khi cổng AI không trả lời.
+
+    kind bỏ trống là mọi nơi có gọi AI. Lớp kế thừa AiUse nào có câu chờ thì đều có state,
+    error, done_at như nhau.
+    """
+    now, stopped = timezone.now(), 0
+    for use in [kind] if kind else AiUse.__subclasses__():
+        rows = use.objects.filter(state__in=BUSY, **where)
+        stopped += rows.update(state="failed", error=STOPPED, done_at=now)
+    if stopped:
+        try:
+            client.call("stop", timeout=5)
+        except AiError:
+            pass
+    return stopped
 
 
 def _choose(setup):

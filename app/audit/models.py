@@ -19,6 +19,7 @@ class AuditEvent(models.Model):
         EXPORT = "export", "Xuất dữ liệu"
         BACKUP = "backup", "Backup, khôi phục"
         REVEAL = "reveal", "Xem mật khẩu"
+        BLOCKED = "blocked", "Từ chối"
 
     at = models.DateTimeField("thời gian", default=timezone.now, db_index=True)
     actor = models.ForeignKey(

@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "playbooks",
     "security",
     "assistant",
+    "chat",
 ]
 
 MIDDLEWARE = [

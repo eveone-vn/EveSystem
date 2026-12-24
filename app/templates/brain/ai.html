@@ -1,4 +1,4 @@
-{% load eve tro_ly %}{% ai_is_on as with_ai %}{% if with_ai and not not_for_ai %}<a class="btn" href="{% url 'hoi-ai' %}?ve={{ kind }}:{{ pk }}">{% icon "ai" %}Hỏi về trang này</a>{% endif %}
+{% load eve tro_ly %}{% ai_is_on as with_ai %}{% if with_ai and not not_for_ai %}<a class="btn" href="{% url 'tro-chuyen' %}?ve={{ kind }}:{{ pk }}">{% icon "ai" %}Hỏi về trang này</a>{% endif %}
 <form method="post" action="{% url 'sb-ai' kind pk %}">{% csrf_token %}
   <input type="hidden" name="chan" value="{% if not_for_ai %}0{% else %}1{% endif %}">
   <button class="btn" type="submit">{% if not_for_ai %}Cho phép gửi trang này cho AI{% else %}Không gửi trang này cho AI{% endif %}</button>

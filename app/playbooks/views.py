@@ -11,6 +11,7 @@ from accounts.views import confirm_code
 from assistant.models import Ask, Job, State
 from audit.log import record
 from audit.models import AuditEvent
+from chat.models import Step
 from core.params import choice_param, id_param
 
 from . import content as contents
@@ -115,6 +116,21 @@ def _asked(request, job):
     return Ask.objects.filter(pk=pk, job=job, state=State.DONE).first()
 
 
+def _filled(request, playbook):
+    """Giá trị AI điền sẵn cho đúng kịch bản này, từ một gợi ý hoặc từ trò chuyện."""
+    if ask := _asked(request, Job.SUGGEST):
+        found, url = ask.result, ask.get_absolute_url()
+    elif pk := id_param(request, "tu-chat"):
+        mine = Step.objects.filter(turn__chat__user=request.user, state=Step.State.DONE)
+        step = mine.select_related("turn__chat").filter(pk=pk, name="dien_san_kich_ban").first()
+        if step is None:
+            return None
+        found, url = step.result, f"{step.turn.chat.get_absolute_url()}#buoc-{pk}"
+    else:
+        return None
+    return {"values": found["values"], "url": url} if found.get("playbook") == playbook else None
+
+
 def _version(pk, number=None):
     playbook = get_object_or_404(Playbook, pk=pk)
     versions = PlaybookVersion.objects.select_related("author", "approved_by", "playbook")
@@ -127,11 +143,11 @@ def _version(pk, number=None):
 @require_safe
 def playbook_view(request, pk, number=None):
     playbook, version = _version(pk, number)
-    form, ask = None, _asked(request, Job.SUGGEST)
-    if ask and ask.result.get("playbook") == pk:
+    form, filled = None, _filled(request, pk)
+    if filled:
         form = ValuesForm(version.content, contents.platforms(version.content))
-        form.initial = {f"o-{key}": value for key, value in ask.result["values"].items()}
-    return _show(request, playbook, version, form, from_ai=ask if form else None)
+        form.initial = {f"o-{key}": value for key, value in filled["values"].items()}
+    return _show(request, playbook, version, form, from_ai=filled)
 
 
 @never_cache

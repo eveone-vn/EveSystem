@@ -88,7 +88,7 @@ def _answer(ask, now):
         _hear(setup, ask, most)
         ask.result = answers.read(ask)
     except calling.Stopped:
-        state, error = State.FAILED, "Đã dừng theo yêu cầu"
+        state, error = State.FAILED, calling.STOPPED
     except AiError as problem:
         state, error = State.FAILED, calling.said(problem)
     except answers.BadAnswer:

@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load eve su_co %}
+{% extends "base.html" %}{% load eve su_co tro_ly %}
 {% block title %}{% block heading_title %}{% endblock %} | EveSystem{% endblock %}
 {% block body %}
 <a class="skip" href="#noi-dung">Tới nội dung chính</a>
 <div class="shell">
   <nav class="menu" aria-label="Menu chính">
     <div class="brand">EveSystem</div>
-    {% url 'home' as home_url %}{% url 'viec-danh-sach' as tasks_url %}{% url 'thiet-bi' as devices_url %}{% url 'dia-diem' as sites_url %}{% url 'cai-dat' as settings_url %}{% url 'ghi-nhanh' as quick_url %}{% url 'them' as more_url %}{% url 'ke-hoach' as plans_url %}{% url 'quy-trinh' as procedures_url %}{% url 'het-han' as expiry_url %}{% url 'bao-cao' as report_url %}{% url 'tong-quan' as overview_url %}{% url 'su-co' as incident_url %}{% url 'backup' as backup_url %}{% url 'second-brain' as brain_url %}{% url 'chay-lenh' as run_url %}{% url 'bao-mat' as security_url %}{% url 'hoi-ai' as ai_url %}{% incident_count as still_open %}
+    {% url 'home' as home_url %}{% url 'viec-danh-sach' as tasks_url %}{% url 'thiet-bi' as devices_url %}{% url 'dia-diem' as sites_url %}{% url 'cai-dat' as settings_url %}{% url 'ghi-nhanh' as quick_url %}{% url 'them' as more_url %}{% url 'ke-hoach' as plans_url %}{% url 'quy-trinh' as procedures_url %}{% url 'het-han' as expiry_url %}{% url 'bao-cao' as report_url %}{% url 'tong-quan' as overview_url %}{% url 'su-co' as incident_url %}{% url 'backup' as backup_url %}{% url 'second-brain' as brain_url %}{% url 'chay-lenh' as run_url %}{% url 'bao-mat' as security_url %}{% url 'tro-chuyen' as chat_url %}{% url 'hoi-ai' as ai_url %}{% ai_is_on as with_ai %}{% incident_count as still_open %}
     <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "today" %}<span>Hôm nay</span></a>
     <a href="{{ overview_url }}"{% if overview_url in request.path %} aria-current="page"{% endif %}>{% icon "dash" %}<span>Tổng quan</span></a>
     <a class="phone" href="{{ quick_url }}"{% if request.path == quick_url %} aria-current="page"{% endif %}>{% icon "plus" %}<span>Ghi việc</span></a>
@@ -16,7 +16,7 @@
     <a class="desktop" href="{{ procedures_url }}"{% if procedures_url in request.path %} aria-current="page"{% endif %}>{% icon "sop" %}<span>Quy trình</span></a>
     <a class="desktop" href="{{ expiry_url }}"{% if expiry_url in request.path %} aria-current="page"{% endif %}>{% icon "expiry" %}<span>Ngày hết hạn</span></a>
     <a class="desktop" href="{{ brain_url }}"{% if brain_url in request.path %} aria-current="page"{% endif %}>{% icon "brain" %}<span>Second Brain</span></a>
-    <a class="desktop" href="{{ ai_url }}"{% if ai_url in request.path %} aria-current="page"{% endif %}>{% icon "ai" %}<span>Trợ lý AI</span></a>
+    <a class="desktop" href="{{ chat_url }}"{% if chat_url in request.path or ai_url in request.path %} aria-current="page"{% endif %}>{% icon "ai" %}<span>Trò chuyện</span></a>
     <a class="desktop" href="{{ run_url }}"{% if run_url in request.path %} aria-current="page"{% endif %}>{% icon "run" %}<span>Chạy lệnh</span></a>
     <a class="desktop" href="{{ security_url }}"{% if security_url in request.path %} aria-current="page"{% endif %}>{% icon "shield" %}<span>Bảo mật</span></a>
     <a class="desktop" href="{{ backup_url }}"{% if request.path|slice:":7" == backup_url %} aria-current="page"{% endif %}>{% icon "backup" %}<span>Backup</span></a>
@@ -31,6 +31,7 @@
   <header class="top">
     <form class="find" method="get" action="{% url 'tim' %}" role="search">{% icon "search" %}<input name="tim" type="search" aria-label="Tìm thiết bị, việc đã làm, IP" placeholder="Tìm thiết bị, việc đã làm, IP"></form>
     {% clock %}
+    {% if with_ai and chat_url not in request.path %}<a class="btn ask-top" href="{{ chat_url }}?tu={{ request.path|urlencode }}">{% icon "ai" %}<span>Hỏi trợ lý</span></a>{% endif %}
     {% if request.path != quick_url %}<a class="btn btn-primary desktop" href="{{ quick_url }}">{% icon "plus" %}Ghi nhanh việc</a>{% endif %}
   </header>
   <main id="noi-dung" class="page" tabindex="-1">

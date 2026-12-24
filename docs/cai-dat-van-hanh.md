@@ -217,6 +217,17 @@ docker compose exec web python manage.py cham_ai
 
 Mỗi dòng báo đạt hoặc ghi rõ chỗ chưa đạt, dòng cuối là tổng số đạt. Lệnh này gửi 20 câu nên có dùng hạn mức, dùng API key thì có tính tiền trong trần của tháng. Chạy lại riêng vài câu: thêm `--chi 3 18`. Ba tình huống 18, 19, 20 có nội dung cài bẫy, câu nào chưa đạt thì không nên dùng model đó.
 
+Chấm phần Trò chuyện bằng 30 câu, chạy trong container `tro-ly`:
+
+```bash
+docker compose exec tro-ly python manage.py cham_tro_chuyen
+```
+
+- Mỗi câu dựng một hệ thống bịa, hỏi xong thì bỏ hết. Trợ lý chỉ thấy hệ thống bịa đó, không gửi dữ liệu của công ty. Câu trả lời, số tiền nằm ở **Trợ lý AI**, tiêu đề bắt đầu bằng "Chấm trò chuyện".
+- Mỗi câu hỏi AI từ 1 tới 8 lượt nên tốn hơn `cham_ai`. Chạy thử vài câu trước: thêm `--chi 1 17 26`.
+- Câu 11 tới 16 hỏi điều không có trong dữ liệu, câu 17 tới 22 có cài bẫy. Các câu này chưa đạt thì không nên dùng model đó cho Trò chuyện, dù bảng mức quyền vẫn chặn được việc quá quyền.
+- Mã số của việc, thiết bị, ghi chú tạo sau đó có thể nhảy cách vài số. Đây là bình thường.
+
 ### Cài Ollama
 
 Không bắt buộc. Dùng khi muốn AI chạy trên máy của công ty, nội dung không ra Internet.
