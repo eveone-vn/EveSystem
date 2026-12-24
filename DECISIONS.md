@@ -117,3 +117,6 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Hỗ trợ MikroTik, FortiGate, Cisco, Aruba, Ruijie, Linux, UniFi, Windows Server. Loại không có thiết bị thật thì thử giả lập, ghi rõ chưa kiểm chứng | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
 | 24/12/2026 | Thiết kế lại menu, thêm ảnh đại diện (F45), hiện mã phiên bản ở góc dưới. Đưa vào v0.1.2 vì v0.1.1 vừa nghiệm thu | Anh Trung yêu cầu trong luồng v0.1.2, gửi kèm ảnh mẫu |
 | 24/12/2026 | Ảnh đại diện nằm trong cơ sở dữ liệu, không nằm trong thư mục ảnh | Mỗi ảnh chỉ vài chục KB, đi cùng backup, khôi phục không bị lệch với file |
+| 24/12/2026 | Anh Trung duyệt [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), 15 màn hình | Anh Trung nhắn "ok, duyệt" trong luồng v0.1.2 |
+| 24/12/2026 | Module có mã tài sản riêng dạng TB-xxxx như thiết bị, không ghép mã thiết bị chính như bản mẫu (TB-0042-M1) | Module chuyển sang thiết bị khác thì mã ghép sẽ sai, tem đã dán phải thay |
+| 24/12/2026 | Thiết bị nằm trong tủ mà chưa ghi vị trí U vẫn được | Thanh nguồn dọc, thiết bị đặt trên khay không chiếm U cố định |

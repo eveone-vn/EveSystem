@@ -1,7 +1,8 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, ProtectedError, Q
+from django.db.models import Count, ProtectedError, Q, Sum
+from django.db.models.functions import Coalesce
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -17,8 +18,8 @@ from monitor.models import Monitor
 from monitor.pages import device_context
 
 from . import excel
-from .forms import DeviceForm, SiteForm, UploadForm
-from .models import Device, ImportDraft, Site
+from .forms import DeviceForm, ModuleForm, RackForm, SiteForm, UploadForm
+from .models import Device, ImportDraft, ModuleMove, Rack, Site
 
 PER_PAGE = 50
 HISTORY = 10
@@ -32,13 +33,18 @@ def device_list(request):
         "dia_diem": id_param(request, "dia-diem"),
         "loai": choice_param(request, "loai", Device.Kind.values),
         "bao_hanh": choice_param(request, "bao-hanh", ("sap", "het")),
+        "tu_rack": id_param(request, "tu-rack"),
         "ngung": request.GET.get("ngung") == "1",
     }
-    devices = Device.objects.select_related("site").search(text).warranty(chosen["bao_hanh"])
+    devices = (
+        Device.objects.select_related("site", "parent").search(text).warranty(chosen["bao_hanh"])
+    )
     if chosen["dia_diem"] is not None:
         devices = devices.filter(site=chosen["dia_diem"])
     if chosen["loai"]:
         devices = devices.filter(kind=chosen["loai"])
+    if chosen["tu_rack"] is not None:
+        devices = devices.filter(rack=chosen["tu_rack"]).order_by("-rack_unit", "name")
     devices = devices.filter(is_active=not chosen["ngung"])
     filter_count = sum(value not in ("", None, False) for value in chosen.values())
     return render(
@@ -47,6 +53,7 @@ def device_list(request):
         {
             "page": Paginator(devices, PER_PAGE).get_page(request.GET.get("trang")),
             "sites": Site.objects.all(),
+            "racks": Rack.objects.select_related("site"),
             "kinds": Device.Kind.choices,
             "text": text,
             "chosen": chosen,
@@ -60,7 +67,7 @@ def device_list(request):
 @never_cache
 @require_safe
 def device_detail(request, pk):
-    device = get_object_or_404(Device.objects.select_related("site"), pk=pk)
+    device = get_object_or_404(Device.objects.select_related("site", "rack", "parent"), pk=pk)
     history = device.tasks.with_day().kept().order_by("-day", "-id")
     monitor = Monitor.objects.select_related("account", "device").filter(device=device).first()
     return render(
@@ -68,6 +75,8 @@ def device_detail(request, pk):
         "inventory/device_detail.html",
         {
             "device": device,
+            "modules": device.modules.all(),
+            "moves": device.moves.select_related("before", "after", "by")[:HISTORY],
             "history": history[:HISTORY],
             "history_count": history.count(),
             "plans": device.plans.filter(is_active=True) if device.is_active else [],
@@ -86,27 +95,93 @@ def device_detail(request, pk):
 @require_http_methods(["GET", "POST"])
 def device_edit(request, pk=None):
     device = get_object_or_404(Device, pk=pk) if pk else None
+    parent = None
+    if device is None and (parent_id := id_param(request, "gan-vao")) is not None:
+        parent = get_object_or_404(Device, pk=parent_id, parent=None, is_active=True)
     if device is None and not Site.objects.exists():
         messages.warning(request, "Thêm địa điểm trước, sau đó mới thêm được thiết bị.")
         return redirect("dia-diem-them")
-    form = DeviceForm(request.POST or None, instance=device)
+    if parent:
+        blank = Device(parent=parent, site=parent.site, kind=Device.Kind.MODULE)
+        form = DeviceForm(request.POST or None, instance=blank)
+    else:
+        form = DeviceForm(request.POST or None, instance=device)
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
                 saved = form.save()
+                if parent:
+                    ModuleMove.objects.create(module=saved, after=parent, by=request.user)
         except IntegrityError:
-            # Hai lần bấm lưu cùng lúc đều qua được bước kiểm tra tên.
-            form.add_error("name", "Tên này đã có")
+            # Hai lần bấm lưu cùng lúc đều qua được bước kiểm tra tên, mã, chỗ trong tủ.
+            form.add_error(None, "Tên, mã tài sản hoặc vị trí U vừa có thiết bị khác dùng")
         else:
             messages.success(request, f"Đã lưu {saved.name}")
-            return redirect(saved)
-    return render(request, "inventory/device_form.html", {"form": form, "device": device})
+            return redirect(parent or saved)
+    return render(
+        request,
+        "inventory/device_form.html",
+        {"form": form, "device": device, "parent": parent},
+    )
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def module_attach(request, pk):
+    """Mở từ thiết bị chính thì chọn module để gắn, mở từ module thì chọn thiết bị chính mới."""
+    device = get_object_or_404(Device.objects.select_related("parent"), pk=pk, is_active=True)
+    moving = device.parent_id is not None
+    form = ModuleForm(
+        request.POST or None,
+        module=device if moving else None,
+        parent=None if moving else device,
+    )
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        module, parent = (device, data["parent"]) if moving else (data["module"], device)
+        _move_module(request, module, parent, data["note"])
+        messages.success(request, f"Đã gắn {module.name} vào {parent.name}")
+        return redirect(device)
+    return render(
+        request, "inventory/module_form.html", {"form": form, "device": device, "moving": moving}
+    )
+
+
+@require_POST
+def module_detach(request, pk):
+    module = get_object_or_404(Device, pk=pk, parent__isnull=False)
+    before = module.parent
+    _move_module(request, module, None, "")
+    messages.success(request, f"Đã tháo {module.name} khỏi {before.name}")
+    return redirect(module)
+
+
+def _move_module(request, module, parent, note):
+    with transaction.atomic():
+        module = Device.objects.select_for_update(of=("self",)).get(pk=module.pk)
+        before = module.parent
+        module.parent = parent
+        if parent:
+            module.site = parent.site
+            module.place = ""
+            module.rack = module.rack_unit = None
+        module.save()
+        ModuleMove.objects.create(
+            module=module, before=before, after=parent, by=request.user, note=note
+        )
 
 
 @require_POST
 def device_retire(request, pk):
     device = get_object_or_404(Device, pk=pk)
     device.is_active = request.POST.get("dang-dung") == "1"
+    if device.is_active and (taken := device.unit_clashes().first()):
+        messages.warning(
+            request,
+            f"{device.units_text} của tủ {device.rack} đã có {taken}. "
+            f"Xếp lại chỗ cho {device.name}.",
+        )
+        device.rack_unit = None
     device.save()
     if device.is_active:
         messages.success(request, f"{device.name} đã dùng trở lại")
@@ -149,12 +224,62 @@ def site_delete(request, pk):
     except ProtectedError:
         messages.error(
             request,
-            f"{site.name} đang được dùng ở thiết bị, việc, kế hoạch, ngày hết hạn hoặc báo cáo "
-            "nên chưa xoá được",
+            f"{site.name} đang được dùng ở thiết bị, tủ rack, việc, kế hoạch, ngày hết hạn "
+            "hoặc báo cáo nên chưa xoá được",
         )
     else:
         messages.success(request, f"Đã xoá {site.name}")
     return redirect("dia-diem")
+
+
+@never_cache
+@require_safe
+def rack_list(request):
+    active = Q(devices__is_active=True)
+    racks = Rack.objects.select_related("site").annotate(
+        active=Count("devices", filter=active),
+        used=Coalesce(
+            Sum("devices__rack_height", filter=active & Q(devices__rack_unit__isnull=False)), 0
+        ),
+        total=Count("devices"),
+    )
+    return render(
+        request,
+        "inventory/rack_list.html",
+        {"racks": racks, "has_site": Site.objects.exists()},
+    )
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def rack_edit(request, pk=None):
+    rack = get_object_or_404(Rack, pk=pk) if pk else None
+    if rack is None and not Site.objects.exists():
+        messages.warning(request, "Thêm địa điểm trước, sau đó mới thêm được tủ rack.")
+        return redirect("dia-diem-them")
+    form = RackForm(request.POST or None, instance=rack)
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                saved = form.save()
+        except IntegrityError:
+            form.add_error("name", "Địa điểm này đã có tủ cùng tên")
+        else:
+            messages.success(request, f"Đã lưu {saved.name}")
+            return redirect("tu-rack")
+    return render(request, "inventory/rack_form.html", {"form": form, "rack": rack})
+
+
+@require_POST
+def rack_delete(request, pk):
+    rack = get_object_or_404(Rack, pk=pk)
+    try:
+        rack.delete()
+    except ProtectedError:
+        messages.error(request, f"{rack.name} còn thiết bị, kể cả thiết bị đã ngừng dùng")
+    else:
+        messages.success(request, f"Đã xoá {rack.name}")
+    return redirect("tu-rack")
 
 
 @never_cache

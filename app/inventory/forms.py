@@ -1,8 +1,9 @@
 from django import forms
+from django.utils.choices import CallableChoiceIterator
 
 from core.forms import NfcMixin
 
-from .models import Device, Site
+from .models import Device, Rack, Site
 
 MAX_MB = 5
 
@@ -25,6 +26,53 @@ class SiteForm(NfcMixin, forms.ModelForm):
         return name
 
 
+class RackForm(NfcMixin, forms.ModelForm):
+    class Meta:
+        model = Rack
+        fields = ["name", "site", "room", "units", "note"]
+        widgets = {"note": forms.Textarea(attrs={"rows": 3})}
+        help_texts = {"units": "Tủ thông dụng: 42, 27, 20, 15, 10, 6. U1 ở dưới cùng."}
+        error_messages = {
+            "name": {"required": "Nhập tên tủ"},
+            "site": {"required": "Chọn địa điểm", "invalid_choice": "Địa điểm này không có"},
+            "units": {"required": "Nhập số U của tủ", "invalid": "Số U phải là số nguyên"},
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["site"].empty_label = "Chọn địa điểm"
+        if self.instance.pk and self.instance.devices.exists():
+            self.fields["site"].disabled = True
+            self.fields["site"].help_text = "Tủ đang có thiết bị nên không đổi được địa điểm."
+
+    def clean_units(self):
+        units = self.cleaned_data["units"]
+        if self.instance.pk:
+            for device in self.instance.devices.filter(is_active=True, rack_unit__isnull=False):
+                if device.top_unit > units:
+                    raise forms.ValidationError(f"{device} đang nằm ở {device.units_text}")
+        return units
+
+    def clean(self):
+        data = super().clean()
+        name = " ".join(data.get("name", "").split())
+        if name and data.get("site"):
+            data["name"] = name
+            same = Rack.objects.filter(site=data["site"], name__iexact=name)
+            if same.exclude(pk=self.instance.pk).exists():
+                self.add_error("name", "Địa điểm này đã có tủ cùng tên")
+        return data
+
+
+def rack_choices():
+    """Tủ gom theo địa điểm để chọn không nhầm nơi."""
+    groups = {}
+    for rack in Rack.objects.select_related("site"):
+        room = f", {rack.room}" if rack.room else ""
+        groups.setdefault(rack.site.name, []).append((rack.pk, f"{rack.name}{room}"))
+    return [("", "Không nằm trong tủ"), *groups.items()]
+
+
 class DeviceForm(NfcMixin, forms.ModelForm):
     warranty_until = forms.DateField(
         label="Bảo hành tới",
@@ -38,9 +86,14 @@ class DeviceForm(NfcMixin, forms.ModelForm):
         model = Device
         fields = [
             "name",
+            "asset_code",
             "kind",
             "site",
+            "rack",
             "place",
+            "rack_unit",
+            "rack_height",
+            "holder",
             "vendor",
             "model",
             "serial",
@@ -55,6 +108,10 @@ class DeviceForm(NfcMixin, forms.ModelForm):
             "mgmt_ip": forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "10.10.0.1"}),
         }
         help_texts = {
+            "asset_code": "Để trống thì EveSystem tự đặt, ví dụ TB-0042.",
+            "rack_unit": "Vạch U dưới cùng mà thiết bị chiếm. Để trống nếu chưa xếp chỗ.",
+            "place": "Ghi khi không nằm trong tủ, ví dụ Trần tầng 1.",
+            "holder": "Người hoặc bộ phận chịu trách nhiệm.",
             "mgmt_url": "Để trống thì mở https cùng IP quản trị.",
             "note": "Không ghi mật khẩu vào đây.",
         }
@@ -62,6 +119,9 @@ class DeviceForm(NfcMixin, forms.ModelForm):
             "name": {"required": "Nhập tên thiết bị"},
             "kind": {"required": "Chọn loại thiết bị", "invalid_choice": "Loại này không có"},
             "site": {"required": "Chọn địa điểm", "invalid_choice": "Địa điểm này không có"},
+            "rack": {"invalid_choice": "Tủ này không có"},
+            "rack_unit": {"invalid": "Vị trí U phải là số nguyên"},
+            "rack_height": {"invalid": "Số U chiếm phải là số nguyên"},
             "mgmt_ip": {"invalid": "Không phải địa chỉ IP. Ví dụ đúng: 10.10.0.1"},
         }
 
@@ -69,6 +129,12 @@ class DeviceForm(NfcMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["kind"].choices = [("", "Chọn loại"), *Device.Kind.choices]
         self.fields["site"].empty_label = "Chọn địa điểm"
+        self.fields["rack"].widget.choices = CallableChoiceIterator(rack_choices)
+        self.fields["rack_height"].required = False
+        if self.instance.parent_id:
+            # Module luôn ở cùng chỗ với thiết bị chính.
+            for name in ("site", "rack", "rack_unit", "rack_height", "place"):
+                del self.fields[name]
         for field in self.fields.values():
             limit = getattr(field, "max_length", None)
             if limit:
@@ -82,6 +148,73 @@ class DeviceForm(NfcMixin, forms.ModelForm):
         if _same_name(Device, name, self.instance):
             raise forms.ValidationError("Tên này đã có")
         return name
+
+    def clean_asset_code(self):
+        # Xoá trắng mã đang có thì giữ mã cũ, tem đã dán vẫn đúng.
+        code = "".join(self.cleaned_data["asset_code"].split()).upper()
+        code = code or self.instance.asset_code
+        same = Device.objects.filter(asset_code__iexact=code).exclude(pk=self.instance.pk).first()
+        if code and same:
+            raise forms.ValidationError(f"Mã này đang dùng cho {same}")
+        return code
+
+    def clean_rack_height(self):
+        return self.cleaned_data["rack_height"] or 1
+
+    def clean(self):
+        data = super().clean()
+        rack, unit = data.get("rack"), data.get("rack_unit")
+        if "rack" not in self.fields or self.errors.keys() & {"rack", "rack_unit", "rack_height"}:
+            return data
+        if rack is None:
+            if unit:
+                self.add_error("rack", "Chọn tủ rack hoặc bỏ trống vị trí U")
+            return data
+        if data.get("site") and rack.site_id != data["site"].pk:
+            self.add_error("rack", f"Tủ này ở {rack.site}, thiết bị ở {data['site']}")
+            return data
+        if unit:
+            spot = Device(
+                pk=self.instance.pk, rack=rack, rack_unit=unit, rack_height=data["rack_height"]
+            )
+            if spot.top_unit > rack.units:
+                self.add_error("rack_unit", f"{rack} chỉ có {rack.units}U")
+            elif self.instance.is_active and (taken := spot.unit_clashes().first()):
+                self.add_error("rack_unit", f"{taken} đang nằm ở {taken.units_text}")
+        return data
+
+
+class ModuleForm(NfcMixin, forms.Form):
+    """Gắn module có sẵn vào một thiết bị chính, hoặc chuyển module sang thiết bị khác."""
+
+    note = forms.CharField(label="Ghi chú", required=False, max_length=255)
+
+    def __init__(self, *args, module=None, parent=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        free = Device.objects.filter(is_active=True).select_related("site")
+        if module is None:
+            # Thiết bị đang mang module khác thì không gắn tiếp vào thiết bị nữa.
+            name, label = "module", "Module"
+            free = free.filter(modules__isnull=True).exclude(pk=parent.pk)
+            free = free.exclude(parent=parent)
+            missing = "Chọn module"
+        else:
+            name, label = "parent", "Gắn vào"
+            free = free.filter(parent__isnull=True).exclude(pk__in=[module.pk, module.parent_id])
+            missing = "Chọn thiết bị chính"
+        self.fields[name] = forms.ModelChoiceField(
+            label=label,
+            queryset=free.distinct(),
+            empty_label=missing,
+            error_messages={"required": missing, "invalid_choice": "Thiết bị này không chọn được"},
+        )
+        self.fields[name].label_from_instance = self._name
+        self.order_fields([name, "note"])
+
+    @staticmethod
+    def _name(device):
+        where = f"đang gắn vào {device.parent}" if device.parent_id else device.site.name
+        return f"{device.name}, {device.asset_code}, {where}"
 
 
 class UploadForm(forms.Form):
