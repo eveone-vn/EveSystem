@@ -1,0 +1,70 @@
+{% extends "app.html" %}{% load eve so_lieu %}
+{% block heading_title %}{{ change }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'thay-doi' %}">Phiếu thay đổi</a>{% endblock %}
+{% block heading %}{{ change }}{% endblock %}
+{% block actions %}{% if not change.started_at and not change.is_over %}<a class="btn" href="{% url 'thay-doi-sua' change.pk %}">{% icon "edit" %}Sửa nội dung</a>{% endif %}{% endblock %}
+{% block content %}
+{% if change.cancel_reason %}<div class="note">{% icon "warning" %}<span>Phiếu đã huỷ: {{ change.cancel_reason }}</span></div>
+{% else %}<ol class="stages" aria-label="Các bước của phiếu">{% for step in steps %}<li class="stage-{{ step.state }}"{% if step.state == "dang" %} aria-current="step"{% endif %}>{% if step.state == "xong" %}{% icon "check" %}{% endif %}<span>{{ forloop.counter }}. {{ step.name }}{% if step.state == "xong" %}<span class="sr-only">, đã xong</span>{% endif %}</span></li>{% endfor %}</ol>{% endif %}
+<div class="columns columns-even">
+<div class="stack">
+<section class="card">
+  <div class="card-head"><h2>Nội dung</h2><span class="chip{% if change.is_urgent %} chip-danger{% endif %}">{{ change.get_kind_display }}</span></div>
+  <dl class="facts">
+    <div><dt>Thiết bị</dt><dd>{% for device in devices %}<a href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>
+    <div><dt>Lý do</dt><dd class="plain">{{ change.reason|linebreaksbr }}</dd></div>
+    <div><dt>Ảnh hưởng</dt><dd class="plain">{{ change.impact|linebreaksbr }}</dd></div>
+    <div><dt>Giờ làm</dt><dd>{{ change.plan_start|date:"H:i d/m/Y" }} tới {{ change.plan_end|date:"H:i d/m/Y" }}</dd></div>
+    <div><dt>Người yêu cầu</dt><dd>{{ change.requester }}</dd></div>
+    <div><dt>Người duyệt</dt><dd>{{ change.approver }}{% if change.approver_id == change.requester_id %}, tự duyệt{% endif %}{% if change.approved_at %}<span class="muted block">Duyệt lúc {{ change.approved_at|date:"H:i d/m/Y" }}</span>{% endif %}</dd></div>
+    <div><dt>Người thực hiện</dt><dd>{{ change.performer }}{% if change.started_at %}<span class="muted block">Làm từ {{ change.started_at|date:"H:i d/m/Y" }}{% if change.finished_at %} tới {{ change.finished_at|date:"H:i d/m/Y" }}{% endif %}</span>{% endif %}</dd></div>
+    <div><dt>Đã xin ý kiến</dt><dd>{{ change.consulted|default:"Chưa ghi" }}</dd></div>
+    {% if change.task %}<div><dt>Việc</dt><dd><a href="{{ change.task.get_absolute_url }}">{{ change.task.title }}</a></dd></div>{% endif %}
+  </dl>
+</section>
+{% if configs %}<section class="card">
+  <h2>Cấu hình đã đổi trong phiếu này</h2>
+  <ul class="rows">{% for copy in configs %}<li><span class="grow"><strong>{{ copy.device.name }}</strong><span class="block">{{ copy.what_changed }}</span><span class="muted block">{{ copy.taken_at|date:"H:i d/m/Y" }}</span></span><a class="btn" href="{{ copy.get_absolute_url }}" aria-label="Xem thay đổi của {{ copy.device.name }}">{% icon "eye" %}Xem</a></li>{% endfor %}</ul>
+</section>{% endif %}
+{% if sessions or change.started_at and not change.is_over %}<section class="card">
+  <h2>Phiên kết nối</h2>
+  {% if sessions %}<ul class="rows">{% for session in sessions %}<li><span class="grow"><strong>{{ session }}</strong><span class="muted block">{{ session.user }}, {{ session.asked_at|date:"H:i d/m/Y" }}{% if session.ended_at %}, {{ session.lasted_seconds|khoang }}{% endif %}</span></span>{% if session.has_recording and session.ended_at %}<a class="btn" href="{% url 'phien-xem' session.pk %}">Xem bản ghi</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if change.started_at and not change.is_over %}<div class="buttons">{% for device in devices %}{% if device.is_active and device.mgmt_ip %}<a class="btn" href="{% url 'ssh-mo' device.pk %}?phieu={{ change.pk }}">{% icon "term" %}Mở SSH {{ device.name }}</a>{% endif %}{% endfor %}</div>{% endif %}
+</section>{% endif %}
+</div>
+<div class="stack">
+<section class="card">
+  <div class="card-head"><h2>{% if change.started_at %}Đã chuẩn bị{% else %}Phải đủ trước khi duyệt{% endif %}</h2><span class="chip{% if ready == checks|length %} chip-ok{% else %} chip-warning{% endif %}">{{ ready }}/{{ checks|length }}</span></div>
+  <ul class="rows signs">{% for check in checks %}<li class="{% if check.is_ok %}sign-ok{% else %}sign-bad{% endif %}">{% if check.is_ok %}{% icon "check" %}{% else %}{% icon "warning" %}{% endif %}<span class="grow"><strong>{{ check.name }}</strong><span class="block plain">{{ check.text|linebreaksbr }}</span></span></li>{% endfor %}</ul>
+  {% if change.missing %}<div class="note note-warning">{% icon "warning" %}<span>Lúc bắt đầu còn thiếu: {{ change.missing }}</span></div>{% endif %}
+  {% if runs %}<details{% if waiting %} open{% endif %}><summary>Các lần đọc cấu hình theo phiếu</summary><ul class="rows">{% for run in runs %}<li><span class="grow"><strong>{{ run.device.name }}, {{ run.get_why_display|lower }}</strong><span data-result class="block">{% if run.done_at %}<span class="muted">{{ run.done_at|date:"H:i d/m" }}, {{ run.get_result_display|lower }}{% if run.error %}: {{ run.error }}{% endif %}</span>{% else %}{% include "configs/run.html" %}{% endif %}</span></span></li>{% endfor %}</ul></details>{% endif %}
+  {% if can_backup and not change.is_over and not waiting %}<form method="post" action="{% url 'thay-doi-sao-luu' change.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "download" %}Lấy lại bản sao lưu ngay</button></form>{% endif %}
+</section>
+{% if not change.is_over %}<section class="card">
+  {% if change.finished_at %}<h2>Kiểm tra lại, đóng phiếu</h2>
+  <form class="stack" method="post" action="{% url 'thay-doi-dong' change.pk %}" novalidate>{% csrf_token %}
+    {% include "connect/choices.html" with field=close_form.outcome %}
+    {% include "parts/field.html" with field=close_form.result %}
+    <button class="btn btn-primary" type="submit">{% icon "check" %}Đóng phiếu</button>
+  </form>
+  {% elif change.started_at %}<h2>Đang làm</h2>
+  <p>Làm xong hoặc đã quay về như cũ thì bấm nút dưới. EveSystem đọc lại cấu hình để so trước, sau.</p>
+  <form method="post" action="{% url 'thay-doi-xong' change.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "check" %}Đã làm xong</button></form>
+  {% else %}<h2>Bước tiếp theo</h2>
+  {% if change.approved_at %}<p>Đã duyệt. Tới giờ làm thì bấm Bắt đầu, bản sao lưu phải lấy trong 24 giờ gần đây.</p>
+  {% elif change.is_urgent %}<p>Phiếu khẩn cấp được bắt đầu ngay. Mục nào còn thiếu thì phiếu ghi lại.</p>
+  {% elif ready < checks|length %}<p>Bấm Sửa nội dung để ghi nốt các mục còn thiếu, đủ thì mới duyệt được.</p>{% endif %}
+  <div class="buttons">
+    {% if not change.approved_at %}<form method="post" action="{% url 'thay-doi-duyet' change.pk %}">{% csrf_token %}<button class="btn{% if not change.is_urgent %} btn-primary{% endif %}" type="submit"{% if ready < checks|length %} disabled{% endif %}>{% icon "check" %}{% if change.requester_id == request.user.pk %}Tự duyệt{% else %}Duyệt{% endif %}</button></form>{% endif %}
+    {% if change.approved_at or change.is_urgent %}<form method="post" action="{% url 'thay-doi-bat-dau' change.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Bắt đầu làm</button></form>{% endif %}
+  </div>
+  <details{% if cancel_form.errors %} open{% endif %}><summary>Huỷ phiếu này</summary><form class="stack" method="post" action="{% url 'thay-doi-huy' change.pk %}" novalidate>{% csrf_token %}{% include "parts/form.html" with form=cancel_form %}<button class="btn" type="submit">Huỷ phiếu</button></form></details>
+  {% endif %}
+</section>{% elif change.closed_at %}<section class="card">
+  <div class="card-head"><h2>Kết quả</h2><span class="chip chip-{{ change.state.0 }}">{{ change.get_outcome_display }}</span></div>
+  <p class="plain">{{ change.result|linebreaksbr }}</p>
+  <p class="muted">Đóng lúc {{ change.closed_at|date:"H:i d/m/Y" }}.</p>
+</section>{% endif %}
+</div>
+</div>
+{% endblock %}

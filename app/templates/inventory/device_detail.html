@@ -39,6 +39,11 @@
 </section>
 <div class="stack">
 {% if accounts or device.is_active and request.user.is_superuser and not device.parent %}{% include "connect/device_accounts.html" %}{% endif %}
+{% if request.user.is_superuser %}{% if configs or accounts %}{% include "configs/device_card.html" %}{% endif %}
+{% if changes %}<section class="card">
+  <div class="card-head"><h2>Phiếu thay đổi</h2><a class="btn" href="{% url 'thay-doi-them' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Lập phiếu</a></div>
+  <ul class="rows">{% for change in changes %}<li><span class="grow"><a class="row-link" href="{{ change.get_absolute_url }}"><strong>{{ change }}</strong></a><span class="muted block">{{ change.plan_start|date:"H:i d/m/Y" }}</span></span><span class="chip{% if change.state.0 %} chip-{{ change.state.0 }}{% endif %}">{{ change.state.1 }}</span></li>{% endfor %}</ul>
+</section>{% endif %}{% endif %}
 <section class="card">
   <div class="card-head"><h2>Giám sát</h2>{% if monitor.is_on %}<span class="chip chip-primary">Đang giám sát</span>{% endif %}</div>
   {% if not device.is_active %}<p>Thiết bị ngừng dùng thì không giám sát.</p>

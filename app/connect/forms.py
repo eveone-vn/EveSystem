@@ -1,3 +1,5 @@
+import re
+
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives.serialization import load_ssh_private_key
 from django import forms
@@ -6,12 +8,14 @@ from django.utils import timezone
 from accounts.confirm import ConfirmForm
 from accounts.proof import ProofForm
 from core.forms import NfcMixin, nfc
+from inventory.models import Device
 from vault.client import vault
 from work.models import Task
 
 from .models import ConnectSettings, DeviceAccount, Session
 
-Kind = DeviceAccount.Kind
+Kind, Platform = DeviceAccount.Kind, DeviceAccount.Platform
+FILE_PATH = re.compile(r"/[A-Za-z0-9._*/-]+")
 KEEP = "Để trống thì giữ như cũ."
 REASONS = [
     "Cắm dây console tại chỗ",
@@ -26,6 +30,20 @@ def _password(label, help_text=""):
     return forms.CharField(
         label=label, max_length=128, strip=False, required=False, help_text=help_text, widget=widget
     )
+
+
+def guess_platform(device):
+    """Đoán từ hãng ghi trong hồ sơ. Hãng có nhiều dòng máy thì để người dùng chọn."""
+    vendor = f"{device.vendor} {device.model}".lower()
+    known = {
+        "mikrotik": Platform.MIKROTIK,
+        "forti": Platform.FORTIGATE,
+        "ruijie": Platform.RUIJIE,
+        "ubuntu": Platform.LINUX,
+        "linux": Platform.LINUX,
+        "debian": Platform.LINUX,
+    }
+    return next((platform for name, platform in known.items() if name in vendor), "")
 
 
 class RevealForm(ConfirmForm):
@@ -50,8 +68,21 @@ class DeviceAccountForm(forms.ModelForm):
 
     class Meta:
         model = DeviceAccount
-        fields = ["purpose", "username", "kind", "has_enable", "port", "old_crypto"]
+        fields = [
+            "purpose",
+            "username",
+            "kind",
+            "has_enable",
+            "port",
+            "old_crypto",
+            "platform",
+            "files",
+            "reads_arp",
+        ]
         widgets = {
+            "files": forms.Textarea(
+                attrs={"rows": 4, "autocapitalize": "none", "spellcheck": "false"}
+            ),
             "purpose": forms.RadioSelect,
             "kind": forms.RadioSelect,
             "username": forms.TextInput(
@@ -61,10 +92,15 @@ class DeviceAccountForm(forms.ModelForm):
         labels = {
             "has_enable": "Thiết bị cần enable password",
             "old_crypto": "Cho phép thuật toán mã hoá cũ (SHA-1)",
+            "platform": "Loại thiết bị",
+            "reads_arp": "Đọc bảng ARP mỗi đêm để so với trang IP, VLAN",
         }
         help_texts = {
+            "platform": "Chọn loại thì EveSystem đọc cấu hình lúc 02:10 mỗi đêm.",
+            "files": "Mỗi dòng một đường dẫn, dùng được dấu *. "
+            "Ví dụ: /etc/ssh/sshd_config, /etc/netplan/*.yaml",
             "old_crypto": "Chỉ bật cho switch, router đời cũ không nâng firmware được. "
-            "Mã hoá yếu hơn nên chỉ dùng trong mạng quản trị riêng."
+            "Mã hoá yếu hơn nên chỉ dùng trong mạng quản trị riêng.",
         }
         error_messages = {"username": {"required": "Nhập tên đăng nhập trên thiết bị"}}
 
@@ -75,6 +111,11 @@ class DeviceAccountForm(forms.ModelForm):
         if not self.instance._state.adding:
             # Loại nằm trong đường dẫn của kho, đổi thì phải tạo tài khoản khác.
             self.fields["purpose"].disabled = True
+        self.fields["platform"].choices = [("", "Không tự sao lưu"), *Platform.choices]
+        if self.instance._state.adding:
+            device = self.instance.device
+            self.initial["platform"] = guess_platform(device)
+            self.initial["reads_arp"] = device.kind in (Device.Kind.FIREWALL, Device.Kind.ROUTER)
         # Kho mất dữ liệu thì phải nhập lại, không giữ được bản cũ.
         self.stored = set()
         if not self.instance._state.adding and not self.instance.is_lost:
@@ -110,8 +151,33 @@ class DeviceAccountForm(forms.ModelForm):
             ) from None
         return text
 
+    def clean_files(self):
+        lines = self.cleaned_data["files"].split()
+        if bad := [line for line in lines if not FILE_PATH.fullmatch(line)]:
+            raise forms.ValidationError(
+                f"Đường dẫn {bad[0]} phải bắt đầu bằng / và chỉ gồm chữ không dấu, số, . _ - *"
+            )
+        return "\n".join(lines)
+
+    def _clean_reading(self, data):
+        """Ba ô chỉ có nghĩa với tài khoản Đọc cấu hình."""
+        platform = data.get("platform", "")
+        if data.get("purpose") != DeviceAccount.Purpose.READ:
+            data |= {"platform": "", "files": "", "reads_arp": False}
+            self.errors.pop("files", None)
+            return
+        if platform != Platform.LINUX:
+            data["files"] = ""
+        elif not data.get("files") and "files" not in self.errors:
+            self.add_error("files", "Ghi ít nhất một file cần lưu")
+        if not platform:
+            data["reads_arp"] = False
+        elif data.get("kind") == Kind.ASK:
+            self.add_error("kind", "Muốn tự sao lưu mỗi đêm thì phải lưu mật khẩu hoặc khoá SSH")
+
     def clean(self):
         data = super().clean()
+        self._clean_reading(data)
         kind = data.get("kind")
         needed = {Kind.PASSWORD: "Nhập mật khẩu", Kind.KEY: "Dán khoá riêng SSH"}
         # Đã báo sai định dạng thì không báo thiếu thêm lần nữa.
@@ -157,8 +223,11 @@ class OpenForm(ProofForm):
         label="Lý do", choices=Session.Reason.choices, widget=forms.RadioSelect
     )
     task = TaskChoice(label="Việc", queryset=None, required=False, empty_label="Chọn việc")
+    change = forms.ModelChoiceField(
+        label="Phiếu thay đổi", queryset=None, required=False, empty_label="Chọn phiếu"
+    )
     reason_text = forms.CharField(label="Ghi rõ lý do", max_length=200, required=False)
-    field_order = ("account", "reason", "task", "reason_text", "code", "passkey")
+    field_order = ("account", "reason", "task", "change", "reason_text", "code", "passkey")
 
     def __init__(self, request, device, *, skip_proof, initial):
         accounts = device.accounts.all()
@@ -171,6 +240,7 @@ class OpenForm(ProofForm):
             f"{account.get_purpose_display()}: {account.username}"
         )
         self.fields["task"].queryset = tasks.order_by("due_on", "id")
+        self.fields["change"].queryset = device.changes.open()
         if skip_proof:
             del self.fields["code"], self.fields["passkey"]
             self.passkey_ready = False
@@ -183,8 +253,13 @@ class OpenForm(ProofForm):
         reason = data.get("reason")
         if reason == Session.Reason.TASK and not data.get("task") and "task" not in self.errors:
             self.add_error("task", "Chọn việc đang xử lý, hoặc chọn lý do khác")
+        if reason == Session.Reason.CHANGE and not data.get("change"):
+            if "change" not in self.errors:
+                self.add_error("change", "Chọn phiếu đang làm, chưa có phiếu thì chọn lý do khác")
         if reason != Session.Reason.TASK:
             data["task"] = None
+        if reason != Session.Reason.CHANGE:
+            data["change"] = None
         if reason == Session.Reason.OTHER and not data.get("reason_text"):
             self.add_error("reason_text", "Ghi rõ lý do")
         if reason != Session.Reason.OTHER:

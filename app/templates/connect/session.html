@@ -46,6 +46,7 @@
         <button class="btn" type="submit">{% icon "check" %}Lưu ghi chú</button>
         <div id="da-ghi" role="status"></div>
       </form>
+      <div class="stack"><h2>Cấu hình</h2><div class="buttons">{% if can_read %}<form hx-post="{% url 'cau-hinh-luu' session.device_id %}" hx-target="#ket-qua-doc" hx-disabled-elt="find button">{% csrf_token %}<button class="btn" type="submit">{% icon "download" %}Lưu cấu hình ngay</button></form>{% endif %}{% if session.change %}<a class="btn" href="{{ session.change.get_absolute_url }}" target="_blank">Mở phiếu {{ session.change.code }}</a>{% else %}<a class="btn" href="{% url 'thay-doi-them' %}?thiet-bi={{ session.device_id }}{% if session.task_id %}&amp;viec={{ session.task_id }}{% endif %}" target="_blank">{% icon "change" %}Tạo phiếu thay đổi</a>{% endif %}</div><div id="ket-qua-doc" data-result role="status"></div></div>
       {% if session.account.has_enable %}<div class="stack"><h2>Enable password</h2><p class="muted">EveSystem gõ lệnh enable rồi tự điền mật khẩu, không hiện ra màn hình.</p><button class="btn" type="button" data-ssh-enable disabled>Gõ enable</button></div>{% endif %}
       <p class="muted">Phiên tự ngắt sau 15 phút không gõ. Nội dung màn hình được ghi lại, mã hoá, giữ {{ days }} ngày. Đăng xuất EveSystem thì phiên đóng theo.</p>
     </aside>

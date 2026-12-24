@@ -62,7 +62,9 @@ a { color: var(--primary); }
 .today li { flex-wrap: wrap; }
 .today .grow { flex: 1 1 220px; overflow-wrap: anywhere; }
 .rows li + li { border-top: 1px solid var(--border); }
-.rows > li > .btn, .rows > li > form > .btn { flex: none; white-space: nowrap; }
+.rows > li > .btn, .rows > li > form > .btn, .advice .btn { flex: none; white-space: nowrap; }
+.advice > li { flex-wrap: wrap; }
+.advice .grow { flex: 1 1 260px; }
 .muted { color: var(--muted); }
 .block { display: block; }
 .chip { padding: 2px 10px; border-radius: 4px; font-weight: 600; white-space: nowrap; background: var(--neutral-soft); color: var(--neutral); }
@@ -206,6 +208,7 @@ details > p, details > dl, details > form { padding-top: 8px; }
 @media (scripting: none) { .clock { display: none; } }
 .stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
+.columns-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .columns-side { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .columns .stack { gap: 24px; }
 .row-link, .table .first > a { text-wrap: pretty; }
@@ -276,7 +279,10 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .snmp-form:not(:has([name=version][value="2"]:checked)) .only-snmp2,
 .login-form:not(:has([value=password]:checked)) .only-password,
 .login-form:not(:has([value=key]:checked)) .only-key,
-.login-form:not(:has([name=has_enable]:checked)) .only-enable { display: none; }
+.login-form:not(:has([name=has_enable]:checked)) .only-enable,
+.login-form:not(:has([value=read]:checked)) .only-read,
+.login-form:not(:has([value=linux]:checked)) .only-linux,
+.login-form:has(#id_platform [value=""]:checked) .only-platform { display: none; }
 
 /* Biểu đồ, trang Tổng quan */
 .ink-1 { color: var(--chart-1); }
@@ -585,6 +591,30 @@ form:has(#id_kind option[value=ssl]:checked) .field:has(#id_ssl_address) { displ
 .recording { margin: 0; max-height: 70vh; overflow: auto; padding: 16px; border-radius: 8px; background: var(--surface-2); font: 15px/22px ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; white-space: pre-wrap; }
 
 /* Mở SSH: chỉ hiện ô của lý do đang chọn. */
-.open-form .field:has(#id_task), .open-form .field:has(#id_reason_text) { display: none; }
+.open-form .field:has(#id_task), .open-form .field:has(#id_change), .open-form .field:has(#id_reason_text) { display: none; }
 .open-form:has([name=reason][value=viec]:checked) .field:has(#id_task),
+.open-form:has([name=reason][value=phieu]:checked) .field:has(#id_change),
 .open-form:has([name=reason][value=khac]:checked) .field:has(#id_reason_text) { display: flex; }
+
+/* So sánh cấu hình. Màu luôn đi kèm chữ Bỏ, Thêm, Đổi bí mật. */
+.chips-left { display: flex; flex-wrap: wrap; gap: 8px; }
+.diff { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.diff table { width: 100%; border-collapse: collapse; }
+.diff td { padding: 2px 8px; vertical-align: top; }
+.diff code { font: 14px/22px ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff-number { width: 1%; white-space: nowrap; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; user-select: none; }
+.diff-what { width: 1%; white-space: nowrap; font-weight: 600; user-select: none; }
+.diff-bo { background: var(--danger-soft); color: var(--danger); }
+.diff-them { background: var(--ok-soft); color: var(--ok); }
+.diff-bi-mat { background: var(--warn-soft); color: var(--warn); }
+.diff-gap td { padding: 6px 12px; background: var(--surface-2); color: var(--muted); }
+
+/* Phiếu thay đổi. */
+.stages { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.stages li { flex: 1 1 150px; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); }
+.stage-xong { color: var(--ok); }
+.stages li.stage-dang { border: 2px solid var(--primary); padding: 9px 13px; color: var(--primary); font-weight: 600; }
+.pick-list > div { display: flex; flex-direction: column; max-height: 264px; overflow-y: auto; border: 1px solid var(--control); border-radius: 8px; }
+.pick-list label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; font-weight: 400; }
+.pick-list div > div + div { border-top: 1px solid var(--border); }
+.pick-list input { flex: none; width: 20px; height: 20px; min-height: 0; accent-color: var(--primary); }

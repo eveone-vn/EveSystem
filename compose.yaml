@@ -99,6 +99,31 @@ services:
       start_period: 30s
       start_interval: 2s
 
+  # Đọc cấu hình, bảng ARP của thiết bị mỗi đêm. Trong kho chỉ đọc được tài khoản Đọc cấu hình,
+  # không đọc được tài khoản quản trị.
+  doc-cau-hinh:
+    <<: *ung-dung
+    command: ["python", "manage.py", "doc_cau_hinh"]
+    environment:
+      <<: *moi-truong
+      VAULT_ROLE: doc
+      VAULT_SECRET: ${BAO_DOC_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    mem_limit: 512m
+    volumes:
+      - tep-cong:/srv/cong
+    networks: [du-lieu, kho, ra-lan]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      kho-cau-hinh: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      # Mỗi vài giây chạm vào file này một lần, một lượt đọc chậm nhất là vài phút.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/doc_cau_hinh -mmin -12)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
   # Kho mật khẩu thiết bị. Tự mở khoá bằng BAO_SEAL_KEY mỗi lần khởi động.
   openbao:
     <<: *chung
@@ -131,6 +156,7 @@ services:
       BAO_WEB_SECRET: ${BAO_WEB_SECRET}
       BAO_CONG_SECRET: ${BAO_CONG_SECRET}
       BAO_CANH_BAO_SECRET: ${BAO_CANH_BAO_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      BAO_DOC_SECRET: ${BAO_DOC_SECRET}
       BAO_BACKUP_SECRET: ${BAO_BACKUP_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     networks: [kho]
     depends_on:
@@ -322,7 +348,7 @@ networks:
   du-lieu: {internal: true}
   giam-sat: {internal: true}
   kho: {internal: true}
-  # Để cổng kết nối, ba container thu số liệu tới được thiết bị trong LAN, qua VPN.
+  # Để cổng kết nối, bộ đọc cấu hình, ba container thu số liệu tới được thiết bị trong LAN, qua VPN.
   ra-lan: {}
   ra-internet: {}
 
@@ -336,7 +362,7 @@ volumes:
   yeu-cau:
   prometheus-data:
   kho-data:
-  # Bản ghi phiên SSH, đã mã hoá bằng khoá nằm trong kho mật khẩu.
+  # Bản ghi phiên SSH, cấu hình thiết bị, đã mã hoá bằng khoá nằm trong kho mật khẩu.
   tep-cong:
   muc-tieu:
   # Mật khẩu SNMP đã giải mã chỉ nằm trong RAM, không ghi xuống ổ đĩa. canh-bao ghi lại mỗi lần khởi động.

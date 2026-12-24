@@ -27,6 +27,18 @@
       {% else %}<span class="muted">Đã ghi {{ item.usage.used }} IP</span>{% endif %}</a></li>
   {% endfor %}</ul>
 </section>
+{% if arp_readers or advice_total %}<section class="card">
+  <div class="card-head"><h2>So với bảng ARP: {% if advice_total %}{{ advice_total }} khuyến nghị{% elif arp_covers %}khớp{% else %}chưa có số liệu{% endif %}</h2>{% if arp_readers %}<form hx-post="{% url 'arp-doc' site.pk %}" hx-target="#ket-qua-doc" hx-disabled-elt="find button">{% csrf_token %}<button class="btn" type="submit">{% icon "maintenance" %}So lại ngay</button></form>{% endif %}</div>
+  <div id="ket-qua-doc" data-result role="status"></div>
+  {% if advice %}<ul class="rows advice">{% for item in advice %}<li>
+    <span class="grow"><strong class="mono">{{ item.address }}</strong><span class="block">{{ item.title }}</span><span class="muted block">{{ item.detail }}</span></span>
+    <span class="buttons">{% if item.kind == "la" %}<a class="btn" href="{% url 'ip-them' item.subnet.pk %}?ip={{ item.address }}" aria-label="Khai báo {{ item.address }}">Khai báo</a><form method="post" action="{% url 'arp-bo-qua' item.seen.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ qua {{ item.address }}">Bỏ qua</button></form>
+    {% elif item.kind == "doi-mac" %}<form method="post" action="{% url 'arp-da-xem' item.seen.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Đã kiểm tra {{ item.address }}">{% icon "check" %}Đã kiểm tra</button></form>
+    {% elif item.row.is_mgmt %}<a class="btn" href="{{ item.row.device.get_absolute_url }}" aria-label="Xem thiết bị {{ item.row.device.name }}">Xem thiết bị</a>
+    {% else %}<form method="post" action="{% url 'ip-thu-hoi' item.row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Thu hồi {{ item.address }}">Thu hồi IP</button></form>{% endif %}</span>
+  </li>{% endfor %}</ul>{% endif %}
+  <p class="muted">{% if arp_last %}Đọc từ {{ arp_last.device.name }} lúc {{ arp_last.done_at|date:"H:i d/m/Y" }}{% if arp_last.result == "loi" %}, bị lỗi: {{ arp_last.error }}{% endif %}. {% else %}EveSystem đọc bảng ARP lúc 02:10 mỗi đêm. {% endif %}{% if arp_last and not arp_covers %}Trong 7 ngày qua chưa thấy IP nào thuộc các dải ở trên, chọn thiết bị làm gateway của dải để đọc. {% endif %}EveSystem chỉ khuyến nghị, không tự xoá IP nào. IP không thấy dùng thì theo dõi đủ 30 ngày mới nêu.</p>
+</section>{% endif %}
 <section class="card">
   <div class="card-head"><h2>IP đã ghi: {{ row_count }}</h2></div>
   {% if row_count > 5 %}<form class="filters" method="get"><input type="hidden" name="dai" value="{{ current.pk }}"><div class="field grow"><label for="tim-ip">Tìm trong dải này</label><input id="tim-ip" name="tim" type="search" value="{{ text }}" placeholder="IP, thiết bị, dùng cho"></div><div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button>{% if text %}<a class="btn btn-link" href="?dai={{ current.pk }}">Bỏ lọc</a>{% endif %}</div></form>{% endif %}

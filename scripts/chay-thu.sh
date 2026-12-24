@@ -153,7 +153,7 @@ photos.store(task.photos, photos.clean_all([out]))
 task.close()"
 
 # Kho mật khẩu: mỗi container đúng quyền của mình, trang web không đọc được mật khẩu nào.
-for name in canh-bao cong web; do
+for name in canh-bao cong doc-cau-hinh web; do
   [[ "$(dc exec -T "$name" python manage.py shell -v 0 -c "$(cat scripts/gia-lap/quyen-kho.py)")" == DUNG ]] || fail "quyền của $name trong kho mật khẩu"
 done
 device_secret() { dc exec -T cong python manage.py shell -v 0 -c "from connect.models import DeviceAccount; print(DeviceAccount.objects.get().secret('password'))"; }
@@ -170,6 +170,15 @@ recorded() { in_gateway "print(*(data.decode() for kind, _, data in recording.re
 [[ "$(recorded)" == noi-dung-phien-thu ]] || fail "đọc lại bản ghi phiên"
 if dc exec -T cong grep -rq noi-dung-phien-thu /srv/cong; then fail "bản ghi phiên chưa mã hoá"; fi
 ok "WebSocket chỉ nhận đúng trang, bản ghi phiên có mã hoá"
+
+# Cấu hình thiết bị: file mã hoá, trang web không mở được, đi cùng backup.
+in_reader() { dc exec -T doc-cau-hinh python manage.py shell -v 0 -c "from configs import files, runner; from configs.models import ConfigCopy; from inventory.models import Device; $1"; }
+in_reader "runner.keep(Device.objects.get(name='FW-THU'), b'hostname FW-THU\nsnmp-server community cau-hinh-thu\n')"
+config() { in_reader "print(files.read(ConfigCopy.objects.get()).decode().split()[-1])"; }
+[[ "$(config)" == cau-hinh-thu ]] || fail "đọc lại bản cấu hình"
+if dc exec -T doc-cau-hinh grep -rq cau-hinh-thu /srv/cong; then fail "bản cấu hình chưa mã hoá"; fi
+if dc exec -T web sh -c 'ls /srv/cong/cau-hinh/*' > /dev/null 2>&1; then fail "trang web thấy file cấu hình"; fi
+ok "bản cấu hình có mã hoá, trang web không mở được"
 key_check() { EVE_ENV_FILE="$ENV" scripts/khoa-kho.sh kiem-tra <<< "$1" 2> /dev/null; }
 [[ "$(key_check "$(fold -w 4 <<< "${BAO_SEAL_KEY^^}" | paste -sd ' ')")" == "ĐÚNG"* ]] || fail "lệnh kiểm tra bản cất khoá mở kho"
 if key_check "$(openssl rand -hex 32)" > /dev/null; then fail "nhận khoá mở kho sai"; fi
@@ -222,6 +231,7 @@ new_machine() {
   [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu trên máy mới"
   [[ "$(device_secret)" == "$device_password" ]] || fail "kho mật khẩu trên máy mới"
   [[ "$(recorded)" == noi-dung-phien-thu ]] || fail "bản ghi phiên trên máy mới"
+  [[ "$(config)" == cau-hinh-thu ]] || fail "bản cấu hình trên máy mới"
   page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "trang đăng nhập trên máy mới"
   ok "khôi phục trên máy mới chỉ với kho backup, khoá mở kho"
 }
@@ -240,12 +250,13 @@ restore --thu | grep "ĐẠT:" > /dev/null || fail "thử khôi phục"
 ok "thử khôi phục không đụng dữ liệu đang dùng"
 
 dc exec -T web sh -c 'rm -r /srv/media/anh'
-dc exec -T cong sh -c 'rm -r /srv/cong/phien'
+dc exec -T cong sh -c 'rm -r /srv/cong/phien /srv/cong/cau-hinh'
 if restore --dong-y ffffffff > /dev/null 2>&1; then fail "nhận mã bản backup không có"; fi
 restore --dong-y > "$WORK/khoi-phuc.log" 2>&1 || { cat "$WORK/khoi-phuc.log"; fail "khôi phục"; }
 [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu sau khi khôi phục"
 [[ "$(device_secret)" == "$device_password" ]] || fail "kho mật khẩu sau khi khôi phục"
 [[ "$(recorded)" == noi-dung-phien-thu ]] || fail "bản ghi phiên sau khi khôi phục"
+[[ "$(config)" == cau-hinh-thu ]] || fail "bản cấu hình sau khi khôi phục"
 [[ "$(dc exec -T backup eve-backup danh-sach)" == *"trước khi khôi phục"* ]] || fail "giữ lại dữ liệu trước khi khôi phục"
 if sql eve_app "$DB_APP_PASSWORD" "UPDATE audit_auditevent SET summary = ''" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
 if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi

@@ -25,6 +25,18 @@ class DeviceAccount(models.Model):
         KEY = "key", "Khoá SSH"
         ASK = "ask", "Hỏi mỗi lần, không lưu"
 
+    class Platform(models.TextChoices):
+        """Tên trùng tên loại thiết bị của Netmiko."""
+
+        MIKROTIK = "mikrotik_routeros", "MikroTik RouterOS"
+        FORTIGATE = "fortinet", "FortiGate"
+        CISCO_IOS = "cisco_ios", "Cisco IOS, IOS XE"
+        CISCO_SB = "cisco_s300", "Cisco Business, SG, CBS"
+        ARUBA_SWITCH = "aruba_osswitch", "Aruba, HP (ArubaOS-Switch)"
+        ARUBA_CX = "aruba_aoscx", "Aruba CX"
+        RUIJIE = "ruijie_os", "Ruijie RGOS"
+        LINUX = "linux", "Linux"
+
     # Tên từng phần bí mật trong kho, tên hiện trên màn hình.
     LABELS = {"password": "Mật khẩu", "key": "Khoá SSH", "enable": "Enable password"}
 
@@ -44,6 +56,12 @@ class DeviceAccount(models.Model):
         "cổng SSH", default=22, validators=[MinValueValidator(1), MaxValueValidator(65535)]
     )
     old_crypto = models.BooleanField("cho phép thuật toán cũ", default=False)
+    # Ba cột dưới chỉ dùng cho tài khoản Đọc cấu hình. platform rỗng là không tự sao lưu.
+    platform = models.CharField(
+        "tự sao lưu cấu hình", max_length=20, choices=Platform.choices, blank=True
+    )
+    files = models.TextField("file cần lưu", max_length=2000, blank=True)
+    reads_arp = models.BooleanField("đọc bảng ARP", default=False)
     changed_at = models.DateTimeField("mật khẩu", default=timezone.now)
     # Kho được khôi phục mà thiếu mục này. Phải nhập lại mật khẩu.
     is_lost = models.BooleanField("mất mật khẩu", default=False)
@@ -126,6 +144,7 @@ class Session(models.Model):
 
     class Reason(models.TextChoices):
         TASK = "viec", "Xử lý một việc trong Sổ việc"
+        CHANGE = "phieu", "Làm theo phiếu thay đổi"
         ROUTINE = "dinh-ky", "Kiểm tra định kỳ"
         OTHER = "khac", "Lý do khác"
 
@@ -151,6 +170,14 @@ class Session(models.Model):
     task = models.ForeignKey(
         "work.Task",
         verbose_name="việc",
+        on_delete=models.PROTECT,
+        related_name="sessions",
+        null=True,
+        blank=True,
+    )
+    change = models.ForeignKey(
+        "changes.Change",
+        verbose_name="phiếu thay đổi",
         on_delete=models.PROTECT,
         related_name="sessions",
         null=True,
@@ -189,6 +216,8 @@ class Session(models.Model):
 
     @property
     def why(self):
+        if self.change_id:
+            return f"Phiếu {self.change}"
         if self.task_id:
             return f"Việc: {self.task.title}"
         return self.reason_text or self.get_reason_display()

@@ -1,0 +1,7 @@
+{% load eve %}{% if not run %}<div class="note note-warning">{% icon "warning" %}<span>Chưa có thiết bị nào ở đây bật Đọc bảng ARP trong tài khoản Đọc cấu hình.</span></div>
+{% elif run.is_late %}<div class="note note-error">{% icon "warning" %}<span>Chờ quá lâu, container doc-cau-hinh có thể đang dừng.</span></div>
+{% elif not run.done_at %}<p class="muted" hx-get="{% url 'cau-hinh-lan' run.pk %}" hx-trigger="load delay:2s" hx-target="closest [data-result]">{% icon "wait" %} Đang đọc thiết bị, thường mất vài giây tới một phút…</p>
+{% elif run.result == "loi" %}<div class="note note-error">{% icon "warning" %}<span>{{ run.error }}</span></div>
+{% elif run.what == "arp" %}<div class="note note-success">{% icon "check" %}<span>Đã đọc xong bảng ARP. <a href="">Tải lại trang</a> để xem khuyến nghị mới.</span></div>
+{% elif run.result == "moi" %}<div class="note note-success">{% icon "check" %}<span>Đã lưu bản mới lúc {{ run.done_at|date:"H:i" }}. {{ run.copy.what_changed }}. <a href="{{ run.copy.get_absolute_url }}">Xem</a></span></div>
+{% else %}<div class="note note-success">{% icon "check" %}<span>Đã đọc lúc {{ run.done_at|date:"H:i" }}, cấu hình không đổi so với bản đang có.</span></div>{% endif %}

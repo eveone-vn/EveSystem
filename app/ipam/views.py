@@ -13,16 +13,20 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from audit.log import record
 from audit.models import AuditEvent
+from configs import runner
+from configs.models import ConfigRun
+from connect.sessions import super_admin_only
 from core.params import id_param, text_param
 from core.sheets import FileProblem
 from inventory.forms import UploadForm
 from inventory.models import ImportDraft, Site
 
-from . import excel, rules
+from . import arp, excel, rules
 from .forms import AddressForm, SubnetForm, VlanForm
-from .models import IpAddress, Subnet, Vlan
+from .models import ArpSeen, IpAddress, Subnet, Vlan
 
 PER_PAGE = 100
+ADVICE = 50
 DRAFT = ImportDraft.Kind.IP
 
 
@@ -44,6 +48,22 @@ def _panel(request, subnet, rows):
         "blocks": names,
         "block": block,
         "next_free": rules.next_free(subnet, {row.address for row in rows}),
+    }
+
+
+def _arp(site, subnets):
+    """Khuyến nghị sau khi so với bảng ARP của các thiết bị ở địa điểm này."""
+    found = arp.advice(site, subnets)
+    readers = runner.accounts().filter(device__site=site, reads_arp=True)
+    last = ConfigRun.objects.filter(
+        device__site=site, what=ConfigRun.What.ARP, done_at__isnull=False
+    ).select_related("device")
+    return {
+        "advice": found[:ADVICE],
+        "advice_total": len(found),
+        "arp_covers": arp.covers(site, subnets),
+        "arp_readers": [account.device for account in readers],
+        "arp_last": last.first(),
     }
 
 
@@ -73,6 +93,8 @@ def ip_home(request):
         "current": current,
         "clashes": rules.clashes(site) if site else [],
     }
+    if site and request.user.is_superuser:
+        context |= _arp(site, subnets)
     if current:
         rows = list(current.addresses.select_related("device"))
         text = text_param(request, "tim")
@@ -291,3 +313,40 @@ def import_confirm(request, pk):
         return redirect("ip-nhap-xem", pk)
     messages.success(request, f"Đã nhập {len(good)} IP")
     return redirect("ip")
+
+
+@require_POST
+@super_admin_only
+def arp_read(request, site_pk):
+    """Nút So lại ngay: nhờ doc-cau-hinh đọc bảng ARP của địa điểm này."""
+    site = get_object_or_404(Site, pk=site_pk)
+    readers = runner.accounts().filter(device__site=site, reads_arp=True)
+    asked = [
+        runner.ask(account.device, ConfigRun.Why.HAND, what=ConfigRun.What.ARP, user=request.user)
+        for account in readers
+    ]
+    if not asked:
+        return render(request, "configs/run.html", {"run": None})
+    return render(request, "configs/run.html", {"run": asked[-1]})
+
+
+def _arp_done(request, pk, summary, **values):
+    row = get_object_or_404(ArpSeen.objects.select_related("site"), pk=pk)
+    with transaction.atomic():
+        ArpSeen.objects.filter(pk=pk).update(**values)
+        record(AuditEvent.Action.UPDATE, summary.format(row), obj=row.site)
+    messages.success(request, summary.format(row))
+    return redirect(f"{reverse('ip')}?dia-diem={row.site_id}")
+
+
+@require_POST
+@super_admin_only
+def arp_ignore(request, pk):
+    return _arp_done(request, pk, "Bỏ qua IP lạ {}", is_ignored=True)
+
+
+@require_POST
+@super_admin_only
+def arp_checked(request, pk):
+    """Đã biết vì sao đổi MAC, ví dụ vừa thay máy. Lần đổi sau vẫn báo."""
+    return _arp_done(request, pk, "Đã kiểm tra IP {} đổi MAC", mac_changed_at=None)

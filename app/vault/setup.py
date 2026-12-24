@@ -24,9 +24,14 @@ path "{MOUNT}/metadata/thiet-bi/*" {{ capabilities = ["delete"] }}
     "canh-bao": f"""
 path "{MOUNT}/data/snmp/*" {{ capabilities = ["create", "update", "read"] }}
 """,
-    # Nơi duy nhất đọc được mật khẩu thiết bị. Không ghi, không xoá được.
+    # Nơi duy nhất đọc được mọi mật khẩu thiết bị. Không ghi, không xoá được.
     "cong": f"""
 path "{MOUNT}/data/*" {{ capabilities = ["read"] }}
+""",
+    # Đọc cấu hình mỗi đêm. Dấu + là mã thiết bị, chỉ mở nhánh read, không thấy tài khoản quản trị.
+    "doc": f"""
+path "{MOUNT}/data/thiet-bi/+/read/*" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/he-thong/khoa-file" {{ capabilities = ["read"] }}
 """,
     # Chỉ lấy bản chụp đã mã hoá, không đọc được mục nào.
     "backup": """

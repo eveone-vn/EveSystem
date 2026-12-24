@@ -20,6 +20,7 @@ from audit.models import AuditEvent
 from connect import gateway, recording, ssh, tickets
 from connect.models import ConnectSettings, DeviceAccount, HostKey, Session
 from eve.asgi import application
+from vault import filekey
 from work.models import Task
 
 from .device import ENABLE, PASSWORD, USER, FakeDevice
@@ -37,10 +38,10 @@ class SessionTestCase(ConnectTestCase):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
         self.enterContext(override_settings(RECORDING_ROOT=root.name))
-        recording._cipher.cache_clear()
+        filekey.forget()
         # Bài thử chạy trong một giao dịch, đóng kết nối là mất hết dữ liệu.
         self.enterContext(mock.patch.object(gateway, "close_old_connections"))
-        self.vault.data[recording.KEY_PATH] = b64encode(b"k" * 32).decode()
+        self.vault.data[filekey.KEY_PATH] = b64encode(b"k" * 32).decode()
         self.new = f"/thiet-bi/{self.fw.pk}/ssh"
 
     def add_admin(self, **data):
@@ -343,7 +344,7 @@ class GatewayTests(SessionTestCase):
     def test_no_recording_no_session(self):
         self.add_admin()
         self.knows_key()
-        del self.vault.data[recording.KEY_PATH]
+        del self.vault.data[filekey.KEY_PATH]
 
         async def nothing(browser):
             pass

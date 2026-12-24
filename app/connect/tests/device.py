@@ -2,6 +2,7 @@
 
 import socket
 import threading
+import time
 
 import paramiko
 
@@ -41,6 +42,21 @@ class _Rules(paramiko.ServerInterface):
         self.ready.set()
         return True
 
+    def check_channel_exec_request(self, channel, command):
+        """MikroTik, Linux: chạy một lệnh, in kết quả rồi đóng kênh."""
+        command = command.decode()
+        self.device.commands.append(command)
+        text = self.device.answers.get(command)
+
+        def answer():
+            time.sleep(0.05)  # để phần nhận lệnh kịp báo thành công trước
+            channel.sendall((text if text is not None else "bad command name").encode())
+            channel.send_exit_status(0 if text is not None else 1)
+            channel.close()
+
+        threading.Thread(target=answer, daemon=True).start()
+        return True
+
 
 class FakeDevice:
     """old: chỉ biết thuật toán SHA-1 như switch đời cũ."""
@@ -49,6 +65,8 @@ class FakeDevice:
         self.host_key = paramiko.RSAKey.generate(2048) if old else paramiko.ECDSAKey.generate()
         self.old, self.client_key = old, None
         self.tried, self.sizes, self.typed = [], [], b""
+        # Lệnh nào trả lời gì. pages: chia trang kiểu --More--, mỗi trang ngần ấy dòng.
+        self.answers, self.commands, self.pages, self.prompt = {}, [], 0, "sw1>"
         self.server = socket.create_server(("127.0.0.1", 0))
         self.port = self.server.getsockname()[1]
         self.links = []
@@ -89,13 +107,25 @@ class FakeDevice:
         rules = _Rules(self)
         try:
             transport.start_server(server=rules)
-            channel = transport.accept(20)
+            while (channel := transport.accept(20)) is not None:
+                if rules.ready.wait(0.3):
+                    channel.sendall(f"Chào anh\r\n{self.prompt}".encode())
+                    self._shell(channel)
+                    return
         except (paramiko.SSHException, EOFError, OSError):
             return
-        if channel is None or not rules.ready.wait(5):
-            return
-        channel.sendall("Chào anh\r\nsw1>".encode())
-        self._shell(channel)
+
+    def _print(self, channel, text):
+        lines = text.split("\n")
+        for start in range(0, len(lines), self.pages or len(lines)):
+            if start:
+                channel.sendall(b"--More-- ")
+                while channel.recv(1) != b" ":
+                    pass
+                channel.sendall(b"\r         \r")
+            part = lines[start : start + (self.pages or len(lines))]
+            channel.sendall("".join(f"{line}\r\n" for line in part).encode())
+        channel.sendall(self.prompt.encode())
 
     def _shell(self, channel):
         line, silent = b"", False
@@ -103,7 +133,7 @@ class FakeDevice:
             self.typed += data
             for byte in data:
                 char = bytes([byte])
-                if char != b"\r":
+                if char not in b"\r\n":
                     line += char
                     if not silent:
                         channel.sendall(char)
@@ -117,6 +147,10 @@ class FakeDevice:
                 elif line == b"exit":
                     channel.close()
                     return
+                elif (text := self.answers.get(line.decode())) is not None:
+                    channel.sendall(b"\r\n")
+                    self._print(channel, text)
                 else:
-                    channel.sendall(b"\r\nsw1>")
+                    self.commands.append(line.decode())
+                    channel.sendall(f"\r\n{self.prompt}".encode())
                 line = b""

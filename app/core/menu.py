@@ -28,6 +28,7 @@ GROUPS = [
             ("ket-noi", "term", "Phiên kết nối", ()),
             ("so-do", "map", "Sơ đồ", ()),
             ("ip", "ip", "IP, VLAN", ()),
+            ("thay-doi", "change", "Thay đổi", ()),
             ("kho", "box", "Kho vật tư", ("ban-giao",)),
             ("backup", "backup", "Backup", ()),
             ("het-han", "expiry", "Ngày hết hạn", ()),

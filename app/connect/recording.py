@@ -10,17 +10,13 @@ buộc vào phần mã hoá, vì vậy cắt bớt, đổi chỗ khung giữa fi
 import os
 import struct
 import time
-from base64 import b64decode
-from functools import cache
 from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.conf import settings
 
-from vault.client import SecretLost, vault
+from vault import filekey
 
-KEY_PATH = "he-thong/khoa-file"  # kho-cau-hinh tạo, xem app/vault/setup.py
 KEEP_DAYS = 90
 # Lệnh in chữ liên tục, ví dụ theo dõi gói tin, không được làm đầy ổ đĩa của VM.
 MAX_FILE = 64 * 1024 * 1024
@@ -32,14 +28,6 @@ OUTPUT, SIZE, END = b"o", b"s", b"e"
 
 class RecordingBroken(Exception):
     """File bị sửa, bị cắt hoặc không đúng khoá."""
-
-
-@cache
-def _cipher():
-    text = vault().get(KEY_PATH)
-    if text is None:
-        raise SecretLost
-    return AESGCM(b64decode(text))
 
 
 def folder():
@@ -60,7 +48,7 @@ class Writer:
     FULL = 32 * 1024
 
     def __init__(self, session, columns, rows):
-        self.id, self.cipher = session.pk, _cipher()
+        self.id, self.cipher = session.pk, filekey.cipher()
         path = path_of(session)
         path.parent.mkdir(parents=True, exist_ok=True)
         self.file = path.open("xb")
@@ -104,7 +92,7 @@ class Writer:
 
 def read(session):
     """Trả về từng khung (loại, giây, dữ liệu). Không có khung END nghĩa là bản ghi bị cụt."""
-    cipher, number = _cipher(), 0
+    cipher, number = filekey.cipher(), 0
     with path_of(session).open("rb") as file:
         while head := file.read(4):
             size = struct.unpack(">I", head)[0] if len(head) == 4 else 0

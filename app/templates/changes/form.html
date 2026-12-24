@@ -1,0 +1,37 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if change %}Sửa {{ change.code }}{% else %}Lập phiếu thay đổi{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% if change %}{{ change.get_absolute_url }}{% else %}{% url 'thay-doi' %}{% endif %}">{% if change %}{{ change.code }}{% else %}Phiếu thay đổi{% endif %}</a>{% endblock %}
+{% block heading %}{% if change %}Sửa {{ change.code }}{% else %}Lập phiếu thay đổi{% endif %}{% endblock %}
+{% block content %}
+{% if copy %}<div class="note">{% icon "change" %}<span>Phiếu bổ sung cho bản cấu hình {{ copy.device.name }} lúc {{ copy.taken_at|date:"H:i d/m/Y" }}.</span></div>{% endif %}
+{% if change.approved_at %}<div class="note note-warning">{% icon "warning" %}<span>Phiếu đã duyệt. Sửa nội dung thì phải duyệt lại.</span></div>{% endif %}
+<form class="stack" method="post" novalidate>{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <div class="columns columns-even">
+  <section class="card">
+    <h2>Nội dung</h2>
+    {% include "parts/field.html" with field=form.title %}
+    {% include "connect/choices.html" with field=form.kind %}
+    <p class="muted">Khẩn cấp: được bắt đầu khi chưa đủ các mục bên cạnh, phiếu ghi lại đã thiếu gì.</p>
+    <fieldset class="choices pick-list"><legend>Thiết bị</legend>{{ form.devices }}{% for error in form.devices.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}</fieldset>
+    {% include "parts/field.html" with field=form.reason %}
+    {% include "parts/field.html" with field=form.impact %}
+    <div class="grid">{% include "parts/field.html" with field=form.plan_start %}{% include "parts/field.html" with field=form.plan_end %}</div>
+    {% include "parts/field.html" with field=form.task %}
+  </section>
+  <section class="card">
+    <h2>Phải đủ trước khi duyệt</h2>
+    <p class="muted">Bản sao lưu cấu hình: lưu phiếu xong EveSystem tự lấy của các thiết bị đã khai tài khoản đọc.</p>
+    {% include "parts/field.html" with field=form.rollback %}
+    {% include "parts/field.html" with field=form.notified %}
+    {% include "parts/field.html" with field=form.way_in %}
+    {% include "parts/field.html" with field=form.backup_note %}
+    <h2>Người liên quan</h2>
+    {% if form.alone %}<p class="muted">Người yêu cầu, người duyệt, người thực hiện: {{ request.user }}. Có thêm nhân viên thì chọn được từng người.</p>
+    {% else %}{% include "parts/field.html" with field=form.requester %}{% include "parts/field.html" with field=form.approver %}{% include "parts/field.html" with field=form.performer %}{% endif %}
+    {% include "parts/field.html" with field=form.consulted %}
+  </section>
+  </div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu phiếu</button><a class="btn" href="{% if change %}{{ change.get_absolute_url }}{% else %}{% url 'thay-doi' %}{% endif %}">Huỷ</a></div>
+</form>
+{% endblock %}

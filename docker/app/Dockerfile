@@ -15,7 +15,7 @@ RUN apt-get update \
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin eve \
  && install -d -o eve -g eve /srv/static /srv/media /srv/cong /srv/yeu-cau /srv/muc-tieu
 COPY --from=thu-vien /venv /venv
-ENV PATH=/venv/bin:$PATH STATIC_ROOT=/srv/static MEDIA_ROOT=/srv/media RECORDING_ROOT=/srv/cong/phien XDG_CACHE_HOME=/tmp
+ENV PATH=/venv/bin:$PATH STATIC_ROOT=/srv/static MEDIA_ROOT=/srv/media RECORDING_ROOT=/srv/cong/phien CONFIG_ROOT=/srv/cong/cau-hinh XDG_CACHE_HOME=/tmp
 WORKDIR /app
 COPY . /app
 RUN python -m compileall -q /app

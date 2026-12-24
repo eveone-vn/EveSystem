@@ -4,15 +4,17 @@ import os
 
 from vault.client import VaultProblem, vault
 
+READ, ADMIN = "thiet-bi/0/read/thu", "thiet-bi/0/admin/thu"
 # Đường dẫn mẫu, việc phải làm được. Không có trong danh sách thì phải bị từ chối.
 ALLOWED = {
-    "web": {"put snmp/thu", "put thiet-bi/thu", "drop snmp/thu", "drop thiet-bi/thu"},
+    "web": {f"{name} {path}" for name in ("put", "drop") for path in ("snmp/thu", READ, ADMIN)},
     "canh-bao": {"put snmp/thu", "get snmp/thu"},
-    "cong": {"get snmp/thu", "get thiet-bi/thu", "get he-thong/thu"},
+    "cong": {"get snmp/thu", f"get {READ}", f"get {ADMIN}", "get he-thong/thu"},
+    "doc": {f"get {READ}"},
 }
 role = os.environ["VAULT_ROLE"]
 wrong = []
-for path in ("snmp/thu", "thiet-bi/thu", "he-thong/thu"):
+for path in ("snmp/thu", READ, ADMIN, "he-thong/thu"):
     for name in ("put", "get", "drop"):
         step = f"{name} {path}"
         try:

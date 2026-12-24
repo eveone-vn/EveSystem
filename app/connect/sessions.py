@@ -66,6 +66,8 @@ def session_new(request, device_pk):
     skip = not always and is_fresh(request)
     task = id_param(request, "viec")
     initial = {"reason": Session.Reason.TASK, "task": task} if task else {}
+    if change := id_param(request, "phieu"):
+        initial = {"reason": Session.Reason.CHANGE, "change": change}
     form = OpenForm(request, device, skip_proof=skip, initial=initial)
     if request.method == "POST" and form.is_valid():
         if skip or prove(form, f"mở SSH tới {device}"):
@@ -79,7 +81,8 @@ def session_new(request, device_pk):
                 user=request.user,
                 reason=data["reason"],
                 reason_text=data["reason_text"],
-                task=data["task"],
+                task=data["task"] or (data["change"] and data["change"].task),
+                change=data["change"],
                 ip=client_ip(request),
             )
             return redirect(session)
@@ -104,7 +107,7 @@ def host_key_forget(request, device_pk, pk):
 @require_safe
 @super_admin_only
 def session_list(request):
-    rows = Session.objects.select_related("device", "user", "task")
+    rows = Session.objects.select_related("device", "user", "task", "change")
     done, query = rows.filter(ended_at__isnull=False), ""
     device = Device.objects.filter(pk=id_param(request, "thiet-bi")).first()
     if device:
@@ -143,6 +146,12 @@ def stop_all(request):
     return _ask_stop(request, Session.objects.live().select_related("device"))
 
 
+def _task_title(session):
+    if session.change:
+        return str(session.change)[:200]
+    return session.reason_text or f"{session.get_reason_display()} {session.device}"
+
+
 @require_POST
 @super_admin_only
 def note(request, pk):
@@ -158,7 +167,7 @@ def note(request, pk):
             checking = session.reason == Session.Reason.ROUTINE
             session.task = Task.objects.create(
                 kind=Kind.CHECK if checking else Kind.MAINTENANCE,
-                title=session.reason_text or f"{session.get_reason_display()} {session.device}",
+                title=_task_title(session),
                 device=session.device,
                 site=session.device.site,
                 assignee=request.user,
@@ -167,6 +176,10 @@ def note(request, pk):
                 start_time=timezone.localtime(session.asked_at).time().replace(second=0),
             )
             session.save(update_fields=["task"])
+            # Các phiên sau của cùng phiếu ghi tiếp vào việc này.
+            if session.change and session.change.task_id is None:
+                session.change.task = session.task
+                session.change.save()
         task = Task.objects.select_for_update(of=("self",)).get(pk=session.task_id)
         result = f"{task.result}\n{text}".strip()
         if task.is_closed or len(result) > Task._meta.get_field("result").max_length:
@@ -190,7 +203,7 @@ def settings_edit(request):
 
 
 def _mine(request, pk):
-    rows = Session.objects.select_related("device", "account", "task")
+    rows = Session.objects.select_related("device", "account", "task", "change")
     return get_object_or_404(rows, pk=pk, user=request.user)
 
 
@@ -203,6 +216,8 @@ def session_page(request, pk):
     # Ký tự điều khiển không nằm được trong thuộc tính HTML nên viết dạng số.
     keys = [(name, code.encode().hex()) for name, code in KEYS]
     context = {"session": session, "nonce": nonce, "days": recording.KEEP_DAYS, "keys": keys}
+    reading = session.device.accounts.filter(purpose="read").exclude(platform="")
+    context["can_read"] = reading.exists()
     response = render(request, "connect/session.html", context)
     # Màn hình dòng lệnh tự tạo thẻ style. Chỉ thẻ có đúng mã này được nhận, chỉ ở trang này.
     response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY.replace(
@@ -232,7 +247,7 @@ def session_keep(request, pk):
 
 
 def _recorded(pk):
-    rows = Session.objects.select_related("device", "user", "task")
+    rows = Session.objects.select_related("device", "user", "task", "change")
     return get_object_or_404(rows, pk=pk, has_recording=True, ended_at__isnull=False)
 
 
