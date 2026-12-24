@@ -215,3 +215,4 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Riêng trang Remote Desktop cho chạy WebAssembly (`wasm-unsafe-eval`, `connect-src data:`). Vẫn cấm eval, script ngoài | IronRDP là WebAssembly nhúng sẵn trong file js. Từ khoá này không cho chạy JavaScript từ chuỗi chữ |
 | 24/12/2026 | Bộ nhớ tạm của Remote Desktop chỉ chuyển chữ khi bấm nút. Không chuyển file, không nối ổ đĩa | Máy chủ không tự đọc được thứ vừa chép ở máy quản trị, ví dụ mật khẩu |
 | 24/12/2026 | Remote Desktop không quay màn hình, chỉ lưu người mở, giờ, lý do, ghi chú | Video chiếm nhiều dung lượng, có thể chứa dữ liệu nghiệp vụ. Windows đã có Event Viewer |
+| 24/12/2026 | Gộp v0.1.2 vào `main` trước khi anh Trung dùng thử. Lỗi gặp khi dùng thử tổng hợp, sửa ở v0.1.4 | Anh Trung yêu cầu. QA, Security đã đạt, v0.1.3 cần nền này để làm tiếp |

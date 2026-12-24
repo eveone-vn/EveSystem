@@ -2,8 +2,9 @@
 
 Cập nhật: 24/12/2026
 
-- Phiên bản đã nghiệm thu: v0.1.1 ngày 24/12/2026, nằm trên nhánh `main`, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.1 xong, v0.1.2 đã qua QA, Security, đang chạy trên VM, chờ anh Trung dùng thử. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
+- Phiên bản mới nhất trên `main`: v0.1.2 ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
+- Phiên bản trước: v0.1.1 ngày 24/12/2026, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.2 xong, v0.1.3 đang viết code. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -35,7 +36,7 @@ Cập nhật: 24/12/2026
 ## Đang chờ anh Trung
 
 - v0.1.1 không còn việc chờ anh.
-- v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM, dùng thử, nghiệm thu.
+- v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -89,11 +90,11 @@ Cập nhật: 24/12/2026
 
 ## Bước tiếp theo
 
-1. Làm tiếp v0.1.2, v0.1.3, v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. Làm tiếp v0.1.3, sau đó v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
-- Giai đoạn: QA, Security đã kiểm tra lại đạt ngày 24/12/2026, chờ anh Trung dùng thử, nghiệm thu. Anh Trung duyệt kế hoạch kỹ thuật, 15 màn hình cùng ngày.
+- Giai đoạn: QA, Security đã kiểm tra lại đạt, gộp vào `main` ngày 24/12/2026 theo yêu cầu của anh Trung. Anh Trung duyệt kế hoạch kỹ thuật, 15 màn hình cùng ngày.
 - Đủ 10 phần code, đã gộp vào `dev/v0.1.2`. QA, Security tìm được 4 lỗi mức Low, đã sửa hết, không có lỗi Critical, High, Medium.
 - Phần 1 (F42): tủ rack, vị trí U, mã tài sản, người giữ, module gắn kèm. Đã gộp vào `dev/v0.1.2`, GitHub kiểm tra đạt.
 - Phần 2 (F34): dải IP, VLAN, IP đã dùng, IP trống, nhập xuất Excel, chặn trùng IP. Tự kiểm thử đạt.
