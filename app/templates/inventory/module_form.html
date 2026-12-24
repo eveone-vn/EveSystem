@@ -1,0 +1,12 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if moving %}Chuyển {{ device.name }}{% else %}Gắn module vào {{ device.name }}{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% endblock %}
+{% block heading %}{% if moving %}Chuyển sang thiết bị khác{% else %}Gắn module{% endif %}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  {% if moving %}<p>{{ device.name }} đang gắn vào <strong>{{ device.parent.name }}</strong>.</p>{% endif %}
+  {% include "parts/form.html" with mark_required=True %}
+  <p class="muted">Module theo địa điểm của thiết bị chính. Lần chuyển này được lưu vào lịch sử.</p>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% if moving %}Chuyển{% else %}Gắn vào {{ device.name }}{% endif %}</button><a class="btn" href="{{ device.get_absolute_url }}">Huỷ</a></div>
+</form>
+{% endblock %}

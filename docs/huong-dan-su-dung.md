@@ -57,6 +57,25 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Trùng tên với thiết bị đã có thì báo lỗi, trừ khi chọn **Cập nhật thiết bị đã có cùng tên**. Ô để trống thì giữ thông tin cũ.
 - Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
 - Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.1.2.
+- **Mã tài sản** để trống thì EveSystem tự đặt, ví dụ `TB-0042`. Mã đã có thì xoá trắng cũng không mất, tem đã dán vẫn đúng.
+
+### Tủ rack, vị trí U
+
+1. Vào **Thiết bị**, bấm **Tủ rack** để thêm tủ: tên, địa điểm, phòng, số U.
+2. Ở trang sửa thiết bị, chọn **Tủ rack**, ghi **U thấp nhất** là vạch U dưới cùng mà thiết bị chiếm, **Số U chiếm** là chiều cao.
+
+- U1 ở dưới cùng. Hai thiết bị đang dùng không xếp chồng được lên nhau, màn hình báo tên thiết bị đang chiếm chỗ.
+- Thiết bị nằm trong tủ mà chưa rõ U, như thanh nguồn gắn dọc, thì để trống **U thấp nhất**.
+- Thiết bị **Ngừng dùng** nhả chỗ trong tủ. Dùng trở lại mà chỗ cũ đã có thiết bị khác thì EveSystem báo để xếp lại.
+- Tủ đang có thiết bị thì không đổi được địa điểm, không thu nhỏ được xuống dưới chỗ thiết bị đang nằm.
+
+### Module gắn kèm
+
+- Module rời như SFP, card mạng, nguồn phụ là một thiết bị có mã tài sản, ghi chú riêng, gắn vào một thiết bị chính.
+- Mở thiết bị chính: **Thêm module** để tạo mới, **Gắn module có sẵn** để chọn module đã khai báo.
+- Module luôn theo địa điểm của thiết bị chính. Chuyển thiết bị chính sang nơi khác thì module đi theo.
+- Mở module: **Chuyển sang thiết bị khác** hoặc **Tháo ra**. Mỗi lần gắn, chuyển, tháo đều có ngày giờ, người làm trong mục **Gắn, tháo module**.
+- Module không mang tiếp module khác.
 
 ## Bật giám sát cho thiết bị
 

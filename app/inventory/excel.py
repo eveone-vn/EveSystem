@@ -13,7 +13,7 @@ from python_calamine import CalamineError, load_workbook
 from core.forms import nfc
 
 from .forms import MAX_MB, DeviceForm
-from .models import Device, Site
+from .models import Device, Rack, Site
 
 MAX_BYTES = MAX_MB * 1024 * 1024
 MAX_ROWS = 1000
@@ -27,9 +27,14 @@ CELL = re.compile(rb'<(?:\w+:)?(?:c|row)\b[^>]*?\sr\s*=\s*["\']([A-Za-z]*)(\d+)[
 
 COLUMNS = [
     ("name", "Tên thiết bị", True, 24),
+    ("asset_code", "Mã tài sản", False, 14),
     ("kind", "Loại", True, 16),
     ("site", "Địa điểm", True, 20),
+    ("rack", "Tủ rack", False, 16),
+    ("rack_unit", "Vị trí U", False, 10),
+    ("rack_height", "Số U chiếm", False, 12),
     ("place", "Vị trí đặt", False, 24),
+    ("holder", "Người giữ", False, 20),
     ("vendor", "Hãng", False, 16),
     ("model", "Model", False, 20),
     ("serial", "Serial", False, 22),
@@ -162,7 +167,8 @@ def check(raw_rows, update=False):
     kinds = {_key(label): value for value, label in Device.Kind.choices} | KIND_ALIASES
     sites = {_key(s.name): s for s in Site.objects.all()}
     existing = {_key(d.name): d for d in Device.objects.select_related("site")}
-    seen = {}
+    racks = {(r.site_id, _key(r.name)): r for r in Rack.objects.all()}
+    seen, codes, units = {}, {}, {}
     rows = []
     for raw in raw_rows:
         values = {k: v for k, v in raw.items() if k != "so"}
@@ -182,14 +188,21 @@ def check(raw_rows, update=False):
         data |= {"site": site.pk if site else "", "kind": kind}
         if site and not values.get("site"):
             data["site"] = ""
+        if values.get("rack"):
+            rack = racks.get((site.pk if site else None, _key(values["rack"])))
+            data["rack"] = rack.pk if rack else "0"
         row.form = DeviceForm(data, instance=old if old and update else None)
-        row.form.fields["site"].queryset = Site.objects.all()
+        if row.updates and old.parent_id and site != old.site:
+            message = f"Module này gắn vào {old.parent}, muốn đổi địa điểm thì chuyển thiết bị đó"
+            row.errors.append((TITLES["site"], values["site"], message))
         for key, messages in row.form.errors.items():
             message = messages[0]
             if key == "site" and values.get("site"):
                 message = "Chưa có địa điểm này. Thêm địa điểm trước hoặc sửa tên cho khớp"
             elif key == "kind" and values.get("kind"):
                 message = f"Loại phải là một trong: {', '.join(Device.Kind.labels)}"
+            elif key == "rack" and data["rack"] == "0":
+                message = "Địa điểm này chưa có tủ đó. Thêm tủ trước hoặc sửa tên cho khớp"
             elif key == "name" and old:
                 message = "Tên đã có. Đổi tên hoặc chọn cập nhật thiết bị cũ"
             row.errors.append((TITLES.get(key, ""), values.get(key, ""), message))
@@ -198,7 +211,28 @@ def check(raw_rows, update=False):
             row.errors.append((TITLES["name"], values["name"], message))
         elif name:
             seen[name] = row.number
+        if not row.errors:
+            _check_same_file(row, codes, units)
     return rows
+
+
+def _check_same_file(row, codes, units):
+    """Hai dòng trong cùng một file giành nhau một mã tài sản hoặc một chỗ trong tủ."""
+    data = row.form.cleaned_data
+    code = data["asset_code"]
+    if code and codes.setdefault(code, row.number) != row.number:
+        message = f"Trùng mã tài sản với dòng {codes[code]}"
+        row.errors.append((TITLES["asset_code"], code, message))
+        return
+    if not data.get("rack") or not data.get("rack_unit") or not row.form.instance.is_active:
+        return
+    mine = [(data["rack"].pk, data["rack_unit"] + i) for i in range(data["rack_height"])]
+    taken = next((spot for spot in mine if spot in units), None)
+    if taken:
+        message = f"U{taken[1]} đã xếp cho dòng {units[taken]}"
+        row.errors.append((TITLES["rack_unit"], str(data["rack_unit"]), message))
+    else:
+        units.update(dict.fromkeys(mine, row.number))
 
 
 def _workbook(sheets):
@@ -250,6 +284,8 @@ def template_file():
             "Mỗi dòng ở trang Thiết bị là một thiết bị. Cột có dấu * là bắt buộc.",
             "Loại: chọn trong danh sách có sẵn ở từng ô.",
             "Địa điểm: gõ đúng tên đã khai báo trong EveSystem.",
+            "Tủ rack: gõ đúng tên tủ đã khai báo ở địa điểm đó. Vị trí U là vạch dưới cùng.",
+            "Mã tài sản: để trống thì EveSystem tự đặt.",
             "Bảo hành tới: dạng ngày/tháng/năm, ví dụ 31/12/2027.",
             "Không ghi mật khẩu thiết bị vào file này.",
             "",
