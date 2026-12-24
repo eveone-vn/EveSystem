@@ -37,6 +37,7 @@ Cập nhật: 24/12/2026
 
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
+- v0.1.3: xem báo cáo kiểm thử, đồng ý cho gộp, đưa lên VM.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -91,7 +92,7 @@ Cập nhật: 24/12/2026
 - Chạy lệnh chưa thử: FortiGate, Cisco, Ruijie, Aruba, Windows, MikroTik thật. Các hãng ngoài MikroTik, Linux đang khoá phần thay đổi.
 - Active Directory chưa thử: Windows Server thật (tài khoản ảo, WinRM HTTPS, quyền trên OU, đọc trạng thái đồng bộ), domain đã tắt NTLM.
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
-- Viết xong toàn bộ chức năng F401 tới F427. QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, tìm được 2 lỗi, đã sửa, kiểm tra lại đạt. Chưa gộp vào `dev/v0.1.3`, chưa đưa lên VM.
+- Viết xong toàn bộ chức năng F401 tới F427. QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, tìm được 2 lỗi, đã sửa, kiểm tra lại đạt, xem [Báo cáo kiểm thử EveSystem v0.1.3](https://claude.ai/artifact/HGvSZof5Cjgyp6Z1ytP36W). Chưa gộp vào `dev/v0.1.3`, chưa đưa lên VM.
 
 ## Bước tiếp theo
 

@@ -83,6 +83,31 @@ docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt | opens
 
 Hai mã khác nhau thì không cài: có máy khác đang giả làm EveSystem.
 
+## Dải IP của Docker
+
+Từ v0.1.3, EveSystem có 13 mạng Docker. Docker mặc định lấy mỗi mạng một dải lớn trong `172.17.0.0/12`, `192.168.0.0/16`, chỉ đủ khoảng 30 mạng. Hai hậu quả có thể gặp:
+
+- Công ty có dải trùng, ví dụ `172.20.x.x`, thì EveSystem không tới được thiết bị trong dải đó.
+- Khôi phục thử lên thêm hệ thống thứ hai trên cùng máy có thể báo `all predefined address pools have been fully subnetted`.
+
+Nên cho Docker dùng một dải nhỏ mà công ty không dùng. Ví dụ dưới lấy `10.213.0.0/16`, đổi số khác nếu trùng.
+
+> **Cảnh báo:** EveSystem dừng khoảng 2 phút, dữ liệu giữ nguyên. Đang có file `/etc/docker/daemon.json` thì thêm dòng vào file đó, không ghi đè.
+
+```bash
+cat /etc/docker/daemon.json
+echo '{"default-address-pools":[{"base":"10.213.0.0/16","size":24}]}' | sudo tee /etc/docker/daemon.json
+sudo dockerd --validate --config-file /etc/docker/daemon.json
+docker compose down
+sudo systemctl restart docker
+docker compose up -d --wait
+```
+
+- Lệnh đầu báo không có file thì làm tiếp được. Lệnh kiểm tra phải báo `configuration OK`.
+- Không thêm `-v` vào `docker compose down`, tham số đó xoá dữ liệu.
+- Kiểm tra: `docker network inspect evesystem_ra-lan | grep Subnet` ra dải bắt đầu bằng `10.213`.
+- Quay về: `docker compose down`, `sudo rm /etc/docker/daemon.json`, `sudo systemctl restart docker`, `docker compose up -d --wait`.
+
 ## Khoá mở kho mật khẩu
 
 Mật khẩu thiết bị, mật khẩu SNMP nằm trong kho OpenBao, mã hoá bằng khoá `BAO_SEAL_KEY` trong `.env`. Kho tự mở sau khi khởi động lại VM, không cần gõ gì.
@@ -234,6 +259,7 @@ scripts/khoa-kho.sh tao
 - Các kịch bản có sẵn vào thư viện ở trạng thái Chờ duyệt, chưa chạy gì trên thiết bị.
 - Second Brain tự gom thiết bị, công việc, quy trình đã có trong vài phút đầu. Nội dung cấu hình thiết bị chỉ có sau lần đọc cấu hình kế tiếp, thường là đêm đó.
 - Cổng 514 mở thêm để nhận nhật ký thiết bị. Trên VM có chương trình khác giữ cổng này, ví dụ `rsyslog`, thì `nhat-ky` không khởi động được. Kiểm tra trước: `sudo ss -lntup | grep :514`.
+- Số mạng Docker tăng lên 13. Công ty có dùng dải `172.18.x.x` tới `172.31.x.x` thì đọc mục [Dải IP của Docker](#dải-ip-của-docker) trước.
 - Quay về v0.1.2: chạy `docker compose rm -sf chay-lenh tro-ly cong-ai bo-quet nhat-ky` trước khi `git checkout`, sau đó làm như phần Rollback.
 
 ### Quay về v0.1.0 từ v0.1.1
@@ -283,7 +309,7 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Từ v0.1.3, `cong-ai`, `gui-tin` chỉ ra được Internet, không tới được máy nào trong mạng nội bộ, trừ máy Ollama khai ở `EVE_OLLAMA`. `nhat-ky` chỉ nhận vào, không tự gọi ra đâu. Ba container này tự đặt luật chặn lúc khởi động, cách làm giống `bo-quet`. Không đặt được luật thì container không chạy, xem lý do bằng `docker compose logs cong-ai gui-tin nhat-ky`.
 - Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao gui-tin prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
 
-> **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
+> **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì đổi theo mục [Dải IP của Docker](#dải-ip-của-docker).
 
 - Mật khẩu SNMP nằm trong kho OpenBao. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
 - Agent trên Windows Server dùng cổng TCP 9182, trên Linux dùng TCP 9100, hai bên kiểm tra chứng chỉ của nhau. Chứng chỉ gốc nằm trong cơ sở dữ liệu, khoá riêng lưu dạng mã hoá, có trong backup.
@@ -495,6 +521,7 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | --- | --- |
 | Không mở được trang | `docker compose ps`. Container không `Up` thì xem `docker compose logs --tail 50 <tên>` |
 | Báo `port is already allocated` | Cổng 80, 443 hoặc 514 đang bị chương trình khác dùng, xem bằng `sudo ss -ltnp` |
+| Báo `all predefined address pools have been fully subnetted` | Docker hết dải IP để cấp, làm theo mục [Dải IP của Docker](#dải-ip-của-docker) |
 | Trình duyệt báo mã 403 hoặc bị ngắt kết nối | Máy đang mở không có IP riêng. EveSystem chỉ nhận máy trong LAN, VPN |
 | Trang Hôm nay báo bộ chạy nền chưa sẵn sàng | Chờ 1 phút sau khi bật máy. Vẫn còn thì `docker compose restart worker` |
 | Backup báo không mở được kho | Ổ chứa kho có kết nối không, đã chạy `khoi-tao` chưa, `RESTIC_PASSWORD` có bị đổi không |
