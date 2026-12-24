@@ -6,12 +6,12 @@ from unittest import TestCase, mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from gateway import chatgpt, net, openai_key, responses
+from gateway import chatgpt, hearing, net, ollama
 from gateway.net import AiError
 from gateway.server import Gateway, make_server
 from gateway.vault import Vault
 
-from .fake import FakeOpenAI, jwt, said
+from .fake import FakeOpenAI, claude_said, deepseek_said, jwt, ollama_said, said
 
 KEY, OTHER = b"k" * 32, b"o" * 32
 ABOUT = {chatgpt.AUTH_CLAIM: {"chatgpt_account_id": "acc-1", "chatgpt_plan_type": "plus"}}
@@ -168,6 +168,58 @@ class AskTests(Base):
         self.assertIs(sent["store"], False)
         self.assertEqual(sent["instructions"], "Trả lời ngắn")
 
+    def test_tools_and_images(self):
+        self.save()
+        self.openai.will("/codex/responses", 200, said(calls=[("tim", {"cau": "VPN"})]))
+        tool = {"name": "tim", "description": "Tìm", "parameters": {"type": "object"}}
+        image = "data:image/jpeg;base64,AAAA"
+        turns = [
+            {"role": "user", "text": "Xem ảnh", "image": image, "la": 1},
+            {"role": "call", "id": "goi-0", "name": "tim", "arguments": "{}"},
+            {"role": "result", "id": "goi-0", "text": "Không thấy"},
+        ]
+        call, _ = self.ask(turns=turns, tools=[tool | {"la": 1}])
+        self.assertEqual(
+            call, {"call": {"id": "goi-1", "name": "tim", "arguments": '{"cau": "VPN"}'}}
+        )
+        sent = self.openai.calls[-1][2]
+        self.assertEqual(sent["tools"], [{"type": "function", "strict": False} | tool])
+        self.assertIs(sent["parallel_tool_calls"], False)
+        self.assertEqual(
+            sent["input"],
+            [
+                {
+                    "type": "message",
+                    "role": "user",
+                    "content": [
+                        {"type": "input_text", "text": "Xem ảnh"},
+                        {"type": "input_image", "image_url": image},
+                    ],
+                },
+                {
+                    "type": "function_call",
+                    "call_id": "goi-0",
+                    "name": "tim",
+                    "arguments": "{}",
+                },
+                {"type": "function_call_output", "call_id": "goi-0", "output": "Không thấy"},
+            ],
+        )
+
+    def test_odd_calls_are_refused(self):
+        self.save()
+        many = [("tim", "{}")] * (hearing.MOST_CALLS + 1)
+        long = [("tim", "a" * hearing.LONGEST_ANSWER), ("tim", "a")]
+        for body in (said(calls=many), said(calls=long)):
+            self.openai.answers.clear()
+            self.openai.will("/codex/responses", 200, body)
+            self.fails("refused")
+        item = {"type": "function_call", "call_id": 5, "name": "tim", "arguments": "{}"}
+        row = {"type": "response.output_item.done", "item": item}
+        self.openai.answers.clear()
+        self.openai.will("/codex/responses", 200, b"data: " + json.dumps(row).encode() + b"\n\n")
+        self.fails("refused")
+
     def test_old_token_is_renewed_once_for_everyone(self):
         self.save("cu", life=10)
         self.openai.will("/oauth/token", 200, tokens("moi"))
@@ -250,7 +302,7 @@ class AskTests(Base):
 
     def test_too_long_answer_is_cut(self):
         self.save()
-        self.openai.will("/codex/responses", 200, said("a" * (responses.LONGEST_ANSWER + 1)))
+        self.openai.will("/codex/responses", 200, said("a" * (hearing.LONGEST_ANSWER + 1)))
         self.fails("refused")
 
     def test_models(self):
@@ -269,16 +321,176 @@ class AskTests(Base):
         key = "sk-proj-" + "a" * 30
         for bad in ("abc", "sk-ngan", key + "\n", 5, None):
             with self.subTest(bad), self.assertRaises(AiError):
-                self.gateway.save_key(KEY, {"value": bad})
+                self.gateway.save_key(KEY, {"way": "openai", "value": bad})
         self.fails("auth", way="openai")
-        state = self.gateway.save_key(KEY, {"value": key})
-        self.assertEqual(state["openai"], {"state": "on"})
+        state = self.gateway.save_key(KEY, {"way": "openai", "value": key})
+        self.assertEqual(state["keys"], ["openai"])
         self.openai.will("api.openai.com/v1/responses", 200, said("ừ"))
         self.assertEqual(self.ask(way="openai")[0], {"text": "ừ"})
         _, headers, sent = self.openai.calls[-1]
         self.assertEqual(headers["Authorization"], f"Bearer {key}")
-        self.assertEqual(sent["max_output_tokens"], openai_key.MOST_TOKENS)
-        self.assertEqual(self.gateway.save_key(KEY, {"value": ""})["openai"], {"state": "off"})
+        self.assertEqual(sent["max_output_tokens"], net.MOST_TOKENS)
+        state = self.gateway.save_key(KEY, {"way": "openai", "value": ""})
+        self.assertEqual(state["keys"], [])
+
+
+TOOL = {"name": "tim", "description": "Tìm", "parameters": {"type": "object"}}
+IMAGE = "data:image/jpeg;base64,AAAA"
+TURNS = [
+    {"role": "user", "text": "Xem ảnh", "image": IMAGE},
+    {"role": "assistant", "text": "Để em tìm"},
+    {"role": "call", "id": "b1", "name": "tim", "arguments": '{"cau": "VPN"}'},
+    {"role": "result", "id": "b1", "text": "Không thấy"},
+]
+ADDRESS = "http://10.0.0.5:11434"
+
+
+class OtherMakerTests(Base):
+    """Claude, DeepSeek, Ollama: cùng một câu hỏi, cùng một kiểu trả lời về EveSystem."""
+
+    PATHS = {
+        "claude": ("api.anthropic.com/v1/messages", claude_said),
+        "deepseek": ("api.deepseek.com/chat/completions", deepseek_said),
+        "ollama": (f"{ADDRESS}/api/chat", ollama_said),
+    }
+    KEYS = {"claude": "sk-ant-" + "a" * 30, "deepseek": "sk-" + "b" * 32}
+
+    def setUp(self):
+        super().setUp()
+        for way, value in self.KEYS.items():
+            self.gateway.save_key(KEY, {"way": way, "value": value})
+
+    def will(self, way, status, body, **more):
+        self.openai.answers.clear()
+        self.openai.will(self.PATHS[way][0], status, body, **more)
+
+    def try_it(self, way, **changes):
+        return self.ask(**{"way": way, "address": ADDRESS} | changes)
+
+    def problem(self, way, **changes):
+        with self.assertRaises(AiError) as caught:
+            self.try_it(way, **changes)
+        return caught.exception
+
+    def test_all_speak_alike(self):
+        for way, (_, answers) in self.PATHS.items():
+            with self.subTest(way):
+                self.will(way, 200, answers("Để ", "xem", calls=[("tim", {"cau": "Đà"})]))
+                one, two, call, done = self.try_it(way, turns=TURNS, tools=[TOOL])
+                self.assertEqual(one["text"] + two["text"], "Để xem")
+                self.assertEqual(call["call"]["name"], "tim")
+                self.assertTrue(call["call"]["id"])
+                self.assertEqual(json.loads(call["call"]["arguments"]), {"cau": "Đà"})
+                self.assertEqual(done, {"done": {"in": 100, "out": 20, "used": None}})
+
+    def test_what_claude_gets(self):
+        self.will("claude", 200, claude_said("ừ"))
+        self.try_it("claude", turns=TURNS, tools=[TOOL])
+        _, headers, sent = self.openai.calls[-1]
+        self.assertEqual(headers["X-api-key"], self.KEYS["claude"])
+        self.assertNotIn("Authorization", headers)
+        self.assertEqual((sent["system"], sent["max_tokens"]), ("Trả lời ngắn", net.MOST_TOKENS))
+        self.assertEqual(sent["tools"][0]["input_schema"], TOOL["parameters"])
+        user, said, wanted, result = sent["messages"]
+        self.assertEqual(
+            user["content"][0]["source"],
+            {"type": "base64", "media_type": "image/jpeg", "data": "AAAA"},
+        )
+        self.assertEqual((said["role"], wanted["role"]), ("assistant", "assistant"))
+        self.assertEqual(wanted["content"][0]["input"], {"cau": "VPN"})
+        self.assertEqual((result["role"], result["content"][0]["tool_use_id"]), ("user", "b1"))
+
+    def test_what_deepseek_gets(self):
+        self.will("deepseek", 200, deepseek_said("ừ"))
+        self.try_it("deepseek", turns=TURNS, tools=[TOOL])
+        _, headers, sent = self.openai.calls[-1]
+        self.assertEqual(headers["Authorization"], f"Bearer {self.KEYS['deepseek']}")
+        self.assertEqual(sent["thinking"], {"type": "disabled"})
+        roles = [message["role"] for message in sent["messages"]]
+        self.assertEqual(roles, ["system", "user", "assistant", "tool"])
+        self.assertEqual(sent["messages"][2]["tool_calls"][0]["id"], "b1")
+        self.assertEqual(sent["messages"][1]["content"][1]["image_url"]["url"], IMAGE)
+
+    def test_what_ollama_gets(self):
+        self.will("ollama", 200, ollama_said("ừ"))
+        self.try_it("ollama", turns=TURNS, tools=[TOOL])
+        _, headers, sent = self.openai.calls[-1]
+        self.assertNotIn("Authorization", headers)
+        self.assertEqual(sent["messages"][1]["images"], ["AAAA"])
+        function = sent["messages"][3]["tool_calls"][0]["function"]
+        self.assertEqual(function, {"name": "tim", "arguments": {"cau": "VPN"}})
+        self.assertEqual(sent["messages"][4]["tool_name"], "tim")
+
+    def test_problems_are_explained(self):
+        low = {"error": {"type": "invalid_request_error", "message": "Your credit balance is low"}}
+        for way, status, body, kind, words in (
+            ("claude", 401, {}, "auth", "Claude không nhận API key"),
+            ("claude", 400, low, "limit", "Claude đã hết tiền"),
+            ("claude", 529, {}, "down", "529"),
+            ("claude", 404, {}, "model", ""),
+            ("claude", 200, claude_said("a", stop="refusal"), "refused", "từ chối"),
+            ("claude", 200, claude_said("a").rsplit(b"data:", 1)[0], "down", "giữa chừng"),
+            ("claude", 200, claude_said(stop="max_tokens", calls=[("tim", {})]), "refused", "cắt"),
+            ("deepseek", 401, {}, "auth", "DeepSeek không nhận API key"),
+            ("deepseek", 402, {}, "limit", "DeepSeek đã hết tiền"),
+            ("deepseek", 200, deepseek_said("a").split(b"data:")[1], "down", ""),
+            ("deepseek", 200, deepseek_said(stop="length", calls=[("t", {})]), "refused", "cắt"),
+            ("ollama", 404, {}, "model", "chưa có model"),
+            ("ollama", 500, {}, "down", "bộ nhớ"),
+            ("ollama", 200, b'{"error": "het bo nho"}', "down", "Ollama báo lỗi"),
+            ("ollama", 200, ConnectionRefusedError(), "down", "Không tới được Ollama"),
+            ("ollama", 200, ollama_said(), "refused", "không trả lời"),
+        ):
+            with self.subTest(way=way, status=status, words=words):
+                self.will(way, status, body)
+                problem = self.problem(way)
+                self.assertEqual(problem.kind, kind, problem.text)
+                self.assertIn(words, problem.text)
+
+    def test_missing_or_odd_key(self):
+        for way in self.KEYS:
+            self.gateway.save_key(KEY, {"way": way, "value": ""})
+            self.assertEqual(self.problem(way).kind, "auth")
+        for way, value in (
+            ("claude", self.KEYS["deepseek"]),
+            ("deepseek", self.KEYS["claude"]),
+            ("openai", self.KEYS["claude"]),
+        ):
+            with self.subTest(way), self.assertRaises(AiError):
+                self.gateway.save_key(KEY, {"way": way, "value": value})
+        self.assertEqual(self.openai.calls, [])
+
+    def test_ollama_only_inside_the_network(self):
+        for bad in (
+            None,
+            5,
+            "",
+            "http://8.8.8.8:11434",
+            "http://127.0.0.1:11434",
+            "http://169.254.169.254:80",
+            "http://10.0.0.5:11434/x",
+            "http://10.0.0.5:11434?x=",
+            "http://a:b@10.0.0.5:11434",
+            "http://10.0.0.5",
+            "http://10.0.0.5:99999",
+            "http://10.0.0.999:80",
+            "http://may-chu:11434",
+            "file:///etc/passwd",
+            "http://10.0.0.5:11434\n",
+        ):
+            with self.subTest(bad):
+                self.assertEqual(self.problem("ollama", address=bad).kind, "refused")
+                with self.assertRaises(AiError):
+                    self.gateway.models(KEY, {"way": "ollama", "address": bad})
+        self.assertEqual(self.openai.calls, [])
+
+    def test_ollama_models_and_size(self):
+        rows = [{"name": "qwen3:8b"}, {"name": "llama3.2:3b"}, {"name": "a b"}, 5]
+        self.openai.will("/api/tags", 200, {"models": rows})
+        listed = self.gateway.models(KEY, {"way": "ollama", "address": ADDRESS})
+        self.assertEqual(listed, {"models": ["llama3.2:3b", "qwen3:8b"]})
+        long = [{"role": "user", "text": "a" * (ollama.MOST_LETTERS + 1)}]
+        self.assertIn("quá sức", self.problem("ollama", turns=long).text)
 
 
 class NetTests(TestCase):
@@ -332,6 +544,14 @@ class ServerTests(Base):
             QUESTION | {"turns": []},
             QUESTION | {"turns": [turn | {"role": "system"}]},
             QUESTION | {"turns": [turn | {"text": "a" * 200_001}]},
+            QUESTION | {"turns": ["x"]},
+            QUESTION | {"turns": [turn | {"image": "https://x.example/a.jpg"}]},
+            QUESTION | {"turns": [turn | {"image": "data:image/svg+xml;base64,AAAA"}]},
+            QUESTION | {"turns": [turn | {"image": "data:image/jpeg;base64,AAAA"}] * 4},
+            QUESTION | {"turns": [{"role": "call", "id": "a b", "name": "x", "arguments": "{}"}]},
+            QUESTION | {"turns": [{"role": "result", "id": "a", "text": 5}]},
+            QUESTION | {"tools": [{"name": "x", "description": "y"}]},
+            QUESTION | {"tools": [{"name": "x y", "description": "y", "parameters": {}}]},
         ):
             with self.subTest(str(data)[:60]):
                 self.assertEqual(self.post("/ask", data)[0], 400)

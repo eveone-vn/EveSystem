@@ -11,8 +11,6 @@ from django.utils import timezone
 from audit.tracking import audited
 from masking.mask import Masker
 
-from . import prices
-
 KEEP = timedelta(days=365)
 # Bản đã che mà không gửi thì không giữ lâu.
 KEEP_UNSENT = timedelta(days=7)
@@ -22,6 +20,13 @@ WARN_AT = Decimal("0.8")
 class Way(models.TextChoices):
     CHATGPT = "chatgpt", "Gói ChatGPT"
     OPENAI = "openai", "API key của OpenAI"
+    CLAUDE = "claude", "API key của Claude"
+    DEEPSEEK = "deepseek", "API key của DeepSeek"
+    OLLAMA = "ollama", "Ollama trong mạng nội bộ"
+
+
+# Các cách tính tiền theo lượng dùng, chung một trần mỗi tháng.
+PAID = (Way.OPENAI, Way.CLAUDE, Way.DEEPSEEK)
 
 
 class Job(models.TextChoices):
@@ -47,19 +52,18 @@ class State(models.TextChoices):
 BUSY = (State.WAITING, State.RUNNING)
 
 
-@audited(ignore=("listed", "warned_month"))
+@audited(ignore=("listed", "ollama_listed", "warned_month"))
 class AiSettings(models.Model):
     """Cách dùng AI, chỉ có một dòng. Mã đăng nhập, API key không ở đây, chúng nằm trong cổng AI."""
 
     is_on = models.BooleanField("bật AI", default=True)
     way = models.CharField("cách kết nối", max_length=10, choices=Way.choices, default=Way.CHATGPT)
     chatgpt_model = models.CharField("model khi dùng gói ChatGPT", max_length=80, blank=True)
-    openai_model = models.CharField(
-        "model khi dùng API key",
-        max_length=80,
-        choices=[(name, name) for name in prices.PRICES],
-        default=prices.DEFAULT_MODEL,
-    )
+    openai_model = models.CharField("model của OpenAI", max_length=80, default="gpt-6.2-sol")
+    claude_model = models.CharField("model của Claude", max_length=80, default="claude-opus-5-6")
+    deepseek_model = models.CharField("model của DeepSeek", max_length=80, default="deepseek-flash")
+    ollama_url = models.CharField("địa chỉ Ollama", max_length=60, blank=True)
+    ollama_model = models.CharField("model trong Ollama", max_length=80, blank=True)
     monthly_usd = models.DecimalField(
         "trần mỗi tháng (USD)",
         max_digits=6,
@@ -69,6 +73,8 @@ class AiSettings(models.Model):
     )
     # Danh sách OpenAI cho gói đang đăng nhập, lấy lại khi kết nối.
     listed = models.JSONField(default=list, editable=False)
+    # Danh sách model đã tải về máy chạy Ollama.
+    ollama_listed = models.JSONField(default=list, editable=False)
     # Tháng đã báo mức 80%, dạng "2026-12", để mỗi tháng chỉ báo một lần.
     warned_month = models.CharField(max_length=7, blank=True, editable=False)
 
@@ -85,23 +91,50 @@ class AiSettings(models.Model):
 
     @property
     def model(self):
-        """Model sẽ dùng. Rỗng khi chưa có danh sách của gói ChatGPT."""
-        if self.way == Way.OPENAI:
-            return self.openai_model
-        return self.chatgpt_model or next(iter(self.listed), "")
+        """Model sẽ dùng. Rỗng khi chưa có danh sách của gói ChatGPT, của Ollama."""
+        if self.way == Way.CHATGPT:
+            return self.chatgpt_model or next(iter(self.listed), "")
+        if self.way == Way.OLLAMA:
+            return self.ollama_model or next(iter(self.ollama_listed), "")
+        return getattr(self, f"{self.way}_model")
+
+    @property
+    def is_paid(self):
+        return self.way in PAID
 
     @staticmethod
     def spent():
         """USD đã dùng trong tháng này, theo giờ Việt Nam."""
         start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        asked = Ask.objects.filter(way=Way.OPENAI, started_at__gte=start)
-        return asked.aggregate(total=Sum("cost"))["total"] or Decimal(0)
+        asked = [
+            use.objects.filter(way__in=PAID, started_at__gte=start).aggregate(total=Sum("cost"))
+            for use in AiUse.__subclasses__()
+        ]
+        return sum((row["total"] or Decimal(0) for row in asked), Decimal(0))
 
     def is_near_limit(self, spent):
-        return self.way == Way.OPENAI and spent >= self.monthly_usd * WARN_AT
+        return self.is_paid and spent >= self.monthly_usd * WARN_AT
 
 
-class Ask(models.Model):
+class AiUse(models.Model):
+    """Phần chung của mọi thứ có gọi AI. Trần tiền cộng tất cả các bảng kế thừa lớp này."""
+
+    way = models.CharField("gửi qua", max_length=10, choices=Way.choices, blank=True)
+    model = models.CharField(max_length=80, blank=True)
+    tokens_in = models.PositiveIntegerField(default=0)
+    tokens_out = models.PositiveIntegerField(default=0)
+    cost = models.DecimalField("USD", max_digits=10, decimal_places=6, default=0)
+    started_at = models.DateTimeField("bắt đầu gọi AI", null=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def is_paid(self):
+        return self.way in PAID
+
+
+class Ask(AiUse):
     """Một lần hỏi AI. Chữ gốc lưu ở đây đã bỏ mật khẩu, khoá.
 
     labels đổi nhãn về tên thật, không bao giờ rời EveSystem.
@@ -135,18 +168,12 @@ class Ask(models.Model):
     # Phần đã đọc ra từ câu trả lời theo khuôn, đã đổi nhãn về tên thật.
     result = models.JSONField(default=dict)
     error = models.CharField("lỗi", max_length=300, blank=True)
-    way = models.CharField("gửi qua", max_length=10, choices=Way.choices, blank=True)
-    model = models.CharField(max_length=80, blank=True)
-    tokens_in = models.PositiveIntegerField(default=0)
-    tokens_out = models.PositiveIntegerField(default=0)
-    cost = models.DecimalField("USD", max_digits=10, decimal_places=6, default=0)
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
     )
     created_at = models.DateTimeField("tạo lúc", default=timezone.now, db_index=True)
     sent_at = models.DateTimeField("bấm Gửi lúc", null=True)
-    started_at = models.DateTimeField("bắt đầu gọi AI", null=True)
     done_at = models.DateTimeField("xong lúc", null=True)
 
     class Meta:

@@ -16,8 +16,8 @@ import time
 from dataclasses import dataclass, field
 from urllib.parse import urlencode
 
-from . import responses
-from .net import AiError, call, read_json
+from . import errors, responses
+from .net import MODEL, AiError, call, read_json
 
 log = logging.getLogger("eve.cong-ai")
 
@@ -40,7 +40,6 @@ SHORTEST_WAIT, LONGEST_WAIT = 3, 30
 EARLY = 5 * 60
 UNKNOWN_LIFE = 60 * 60
 USER_CODE = re.compile(r"[A-Z0-9-]{4,32}")
-MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
 EXPIRED = "Đăng nhập ChatGPT đã hết hiệu lực, kết nối lại"
 
 
@@ -244,7 +243,7 @@ class ChatGPT:
         def ask(headers):
             answer = call(f"{BACKEND}/models?client_version={CLIENT_VERSION}", headers)
             if answer.status != 200:
-                raise responses.failure(answer)
+                raise errors.of(answer, responses.WHO)
             return read_json(answer)
 
         rows = self._twice(key, ask).get("models")

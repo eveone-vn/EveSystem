@@ -20,18 +20,19 @@ from gateway.net import AiError
 from monitor.pages import data_page
 from playbooks.rules import Platform
 
-from . import client, gather
+from . import client, gather, prices
 from .forms import (
     DraftForm,
     EditForm,
     HideForm,
     KeyForm,
+    OllamaForm,
     PasteForm,
     PeriodForm,
     QuestionForm,
     UseForm,
 )
-from .models import BUSY, AiSettings, Ask, Job, State, Way
+from .models import BUSY, PAID, AiSettings, Ask, Job, State, Way
 
 PER_PAGE = 15
 # Các việc bắt đầu từ trang Trợ lý AI. Giải thích kết quả kiểm tra thì bấm ở trang Bảo mật.
@@ -176,8 +177,6 @@ def _show(request, ask, hide=None, edit=None):
         "hide": hide or HideForm(),
         "edit": edit or EditForm(initial={"question": ask.question, "data": ask.data}),
         "platform": Platform(ask.platform).label if ask.platform else "",
-        "is_paid": setup.way == Way.OPENAI,
-        "paid_ask": ask.way == Way.OPENAI,
     }
     return render(request, "assistant/ask.html", context)
 
@@ -297,13 +296,15 @@ def ask_again(request, pk):
 
 # Kết nối
 
+NAMES = {Way.OPENAI: "OpenAI", Way.CLAUDE: "Claude", Way.DEEPSEEK: "DeepSeek"}
+
 
 def _gateway_state():
     try:
         return client.call("state", timeout=5)
     except AiError as problem:
         off = {"state": "down", "reason": problem.text}
-        return {"chatgpt": off, "openai": {"state": "down"}}
+        return {"chatgpt": off, "keys": []}
 
 
 def _list_models(setup):
@@ -318,25 +319,45 @@ def _list_models(setup):
     return ""
 
 
-def _connection(request, key=None, use=None):
+def _connection(request, key=None, use=None, ollama=None):
     setup, state = AiSettings.load(), _gateway_state()
     if state["chatgpt"]["state"] == "on" and not setup.listed:
         _list_models(setup)
-    has_key = state["openai"]["state"] == "on"
+    keys = [
+        {
+            "form": key if key and key.way == way else KeyForm(way),
+            "way": way.value,
+            "name": NAMES[way],
+            "is_saved": way in state["keys"],
+            "is_open": bool(key and key.way == way),
+        }
+        for way in PAID
+    ]
     spent = setup.spent()
     context = {
         "setup": setup,
         "chatgpt": _readable(state["chatgpt"]),
-        "has_key": has_key,
-        "is_down": state["openai"]["state"] == "down",
-        "key": key or KeyForm(),
-        "use": use or UseForm(instance=setup, has_key=has_key),
+        "keys": keys,
+        "is_down": state["chatgpt"]["state"] == "down",
+        "ollama": ollama or OllamaForm(initial={"url": setup.ollama_url}),
+        "use": use or UseForm(instance=setup, keys=state["keys"]),
         "spent": spent,
         "percent": min(100, round(spent * 100 / setup.monthly_usd)),
         "is_near": setup.is_near_limit(spent),
-        "is_paid": setup.way == Way.OPENAI,
+        "checked_on": prices.CHECKED_ON,
+        "can_try": setup.is_on and setup.way in _ready(setup, state),
     }
     return render(request, "assistant/connection.html", context)
+
+
+def _ready(setup, state):
+    """Các cách đã nhập đủ để dùng được."""
+    ready = set(state["keys"])
+    if state["chatgpt"]["state"] == "on":
+        ready.add(Way.CHATGPT)
+    if setup.ollama_url:
+        ready.add(Way.OLLAMA)
+    return ready
 
 
 def _readable(state):
@@ -355,8 +376,7 @@ def connection(request):
     """Trang kết nối. POST là lưu cách dùng, model, trần tiền."""
     if request.method == "GET":
         return _connection(request)
-    has_key = _gateway_state()["openai"]["state"] == "on"
-    form = UseForm(request.POST, instance=AiSettings.load(), has_key=has_key)
+    form = UseForm(request.POST, instance=AiSettings.load(), keys=_gateway_state()["keys"])
     if not form.is_valid():
         return _connection(request, use=form)
     form.save()
@@ -420,17 +440,18 @@ def refresh_models(request):
 
 @require_POST
 def save_key(request):
-    """Lưu hoặc xoá API key. Xoá khi đang dùng API key thì AI dừng, không tự đổi cách kết nối."""
+    """Lưu hoặc xoá API key của một hãng. Xoá cái đang dùng thì AI dừng, không tự đổi cách khác."""
+    way = request.POST.get("hang")
+    if way not in PAID:
+        raise Http404
+    way = Way(way)
     is_removing = "xoa" in request.POST
-    form = KeyForm(request.POST)
-    if not is_removing:
-        if not form.is_valid():
-            return _connection(request, key=form)
-        if not form.cleaned_data["key"]:
-            form.add_error("key", "Nhập API key")
-            return _connection(request, key=form)
+    form = KeyForm(way, request.POST)
+    if not is_removing and not form.is_valid():
+        return _connection(request, key=form)
+    value = "" if is_removing else form.cleaned_data["key"]
     try:
-        client.call("save_key", value="" if is_removing else form.cleaned_data["key"])
+        client.call("save_key", way=way, value=value)
     except AiError as problem:
         if is_removing or problem.kind != "refused":
             messages.error(request, problem.text)
@@ -438,10 +459,42 @@ def save_key(request):
         form.add_error("key", problem.text)
         return _connection(request, key=form)
     if is_removing:
-        _halt(way=Way.OPENAI)
-    said = "Đã xoá API key" if is_removing else "Đã lưu API key. Muốn dùng thì chọn ở Cách dùng AI"
-    record(AuditEvent.Action.UPDATE, f"{'Xoá' if is_removing else 'Lưu'} API key của OpenAI")
-    messages.success(request, said)
+        _halt(way=way)
+    record(AuditEvent.Action.UPDATE, f"{'Xoá' if is_removing else 'Lưu'} {way.label}")
+    said = "." if is_removing else ". Muốn dùng thì chọn ở Cách dùng AI"
+    messages.success(request, f"Đã {'xoá' if is_removing else 'lưu'} {way.label}{said}")
+    return redirect("hoi-ai-ket-noi")
+
+
+@require_POST
+def save_ollama(request):
+    """Chỉ lưu địa chỉ khi đã nối thử được, để lúc hỏi không phải đoán sai ở đâu."""
+    setup = AiSettings.load()
+    if "xoa" in request.POST:
+        setup.ollama_url, setup.ollama_model, setup.ollama_listed = "", "", []
+        setup.save()
+        _halt(way=Way.OLLAMA)
+        messages.success(request, "Đã xoá địa chỉ Ollama")
+        return redirect("hoi-ai-ket-noi")
+    form = OllamaForm(request.POST)
+    if not form.is_valid():
+        return _connection(request, ollama=form)
+    url = form.cleaned_data["url"]
+    try:
+        names = client.call("models", way=Way.OLLAMA, address=url)["models"]
+    except AiError as problem:
+        form.add_error("url", problem.text)
+        return _connection(request, ollama=form)
+    if not names:
+        form.add_error(
+            "url", "Tới được Ollama nhưng máy đó chưa tải model nào. Tải một model trước"
+        )
+        return _connection(request, ollama=form)
+    setup.ollama_url, setup.ollama_listed = url, names
+    if setup.ollama_model not in names:
+        setup.ollama_model = ""
+    setup.save()
+    messages.success(request, f"Đã nối Ollama, thấy {len(names)} model")
     return redirect("hoi-ai-ket-noi")
 
 

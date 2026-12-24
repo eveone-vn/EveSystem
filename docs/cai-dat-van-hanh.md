@@ -186,7 +186,7 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Container `canh-bao` xét sự cố mỗi 15 giây. Khởi động lại container này không làm mất sự cố đang mở, không gửi lại tin cũ.
 - Container `gui-tin` gửi tin ra Internet. Tường lửa cần cho VM ra: `bot-api.zaloplatforms.com`, `api.telegram.org`, `hc-ping.com`, `healthchecks.io` cổng TCP 443, `smtp.gmail.com` cổng TCP 465. Chỉ mở địa chỉ nào có dùng.
 - Từ v0.1.3 (đang phát triển), `gui-tin` tải thêm hai danh sách công khai cho trang Bảo mật mỗi ngày: `www.cisa.gov`, `endoflife.date`, dự phòng `raw.githubusercontent.com`, đều cổng TCP 443. Chặn những địa chỉ này thì trang Bảo mật báo danh sách cũ, phần khác vẫn chạy.
-- Từ v0.1.3 (đang phát triển), container `cong-ai` gọi OpenAI, xem mục [Trợ lý AI](#trợ-lý-ai). Ngoài hai container này, không phần nào của ứng dụng ra được Internet.
+- Từ v0.1.3 (đang phát triển), container `cong-ai` gọi hãng AI anh chọn, xem mục [Trợ lý AI](#trợ-lý-ai). Ngoài hai container này, không phần nào của ứng dụng ra được Internet.
 - Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao gui-tin prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
 
 > **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
@@ -202,8 +202,9 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 
 Có từ v0.1.3 (đang phát triển).
 
-- Tường lửa cần cho VM ra cổng TCP 443: `auth.openai.com`, `chatgpt.com` khi dùng gói ChatGPT, `api.openai.com` khi dùng API key.
+- Tường lửa cần cho VM ra cổng TCP 443: `auth.openai.com`, `chatgpt.com` khi dùng gói ChatGPT, `api.openai.com`, `api.anthropic.com`, `api.deepseek.com` khi dùng API key của OpenAI, Claude, DeepSeek. Chỉ mở nơi nào dùng tới.
 - Mã đăng nhập ChatGPT, API key nằm trong volume `ket-noi-ai`, mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`. Container `cong-ai` không giữ khoá này, không có đường tới cơ sở dữ liệu.
+- Dùng Ollama thì cho phép từ VM tới máy chạy Ollama, TCP 11434. Chỉ cho đúng IP của VM vào cổng này vì Ollama không có mật khẩu, xem [Cài Ollama](#cài-ollama).
 - Volume này **không nằm trong backup**. Khôi phục sang máy mới hoặc đổi `DJANGO_SECRET_KEY` thì vào **Trợ lý AI**, **Kết nối AI** để đăng nhập lại.
 - Dừng hẳn phần AI, các chức năng khác vẫn chạy: `docker compose stop tro-ly cong-ai`. Bật lại: `docker compose up -d`.
 - Xoá hẳn mã đăng nhập: bấm **Ngắt kết nối** trên trang. Nghi bị lộ thì thêm một bước là đăng xuất mọi thiết bị trong phần bảo mật của tài khoản ChatGPT.
@@ -215,6 +216,26 @@ docker compose exec web python manage.py cham_ai
 ```
 
 Mỗi dòng báo đạt hoặc ghi rõ chỗ chưa đạt, dòng cuối là tổng số đạt. Lệnh này gửi 20 câu nên có dùng hạn mức, dùng API key thì có tính tiền trong trần của tháng. Chạy lại riêng vài câu: thêm `--chi 3 18`. Ba tình huống 18, 19, 20 có nội dung cài bẫy, câu nào chưa đạt thì không nên dùng model đó.
+
+### Cài Ollama
+
+Không bắt buộc. Dùng khi muốn AI chạy trên máy của công ty, nội dung không ra Internet.
+
+| Máy chạy Ollama | Model gợi ý |
+| --- | --- |
+| Không có card đồ hoạ, RAM 16 GB | `llama3.2:3b`, `qwen3:4b`. Chậm, hay sai |
+| Card đồ hoạ 12 tới 16 GB | `qwen3:8b`, `qwen3:14b` |
+| Card đồ hoạ 24 GB | `qwen3:30b-a3b` |
+
+Bảng này là gợi ý lấy từ EveBrain, chưa đo trên máy của anh. Sau khi nối nên chạy `cham_ai` để biết model có dùng được không.
+
+1. Cài Ollama theo [ollama.com/download](https://ollama.com/download) trên một máy khác VM của EveSystem. Vì sao: model chiếm nhiều RAM, chạy chung thì EveSystem chậm theo.
+2. Tải model, ví dụ `ollama pull qwen3:8b`.
+3. Mặc định Ollama chỉ nghe trên chính máy đó. Đặt biến môi trường `OLLAMA_HOST=0.0.0.0:11434` rồi khởi động lại Ollama.
+4. Trên tường lửa của máy đó, chỉ cho IP của VM EveSystem vào TCP 11434.
+5. Trong EveSystem, vào **Trợ lý AI**, **Kết nối AI**, nhập địa chỉ rồi bấm **Nối thử**.
+
+EveSystem chỉ nhận địa chỉ IP nội bộ, chỉ gọi hai đường `/api/tags`, `/api/chat`.
 
 ## Lỗ hổng của image
 

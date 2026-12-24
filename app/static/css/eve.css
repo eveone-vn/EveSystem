@@ -186,6 +186,16 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .choice:has([aria-invalid=true]) { border-color: var(--danger); }
 .choice:has(:checked) { border-color: var(--primary); background: var(--primary-soft); }
 .choice:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Trang Kết nối AI: chỉ hiện ô chọn model của cách đang chọn. */
+.per-way { display: none; }
+.per-way:has(.field-error),
+.ways:has([value=chatgpt]:checked) .way-chatgpt,
+.ways:has([value=openai]:checked) .way-openai,
+.ways:has([value=claude]:checked) .way-claude,
+.ways:has([value=deepseek]:checked) .way-deepseek,
+.ways:has([value=ollama]:checked) .way-ollama { display: block; }
+.more summary > .chip { float: right; }
+.more[open] { padding-bottom: 14px; }
 .more { padding: 4px 14px; border: 1px solid var(--border); border-radius: 8px; }
 .more .grid { padding-top: 12px; }
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

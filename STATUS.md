@@ -70,10 +70,10 @@ Cập nhật: 24/12/2026
   - Phần lõi Second Brain (F426, `app/brain`): tìm, trang tự viết, trang tự sinh, tài liệu, xuất Markdown.
   - Thư viện kịch bản, phân mức lệnh (F401, F402, `app/playbooks`): soạn, duyệt bằng MFA, xem thử. Chưa gửi lệnh tới thiết bị.
   - Phạm vi được quét, danh sách phát hiện, theo dõi bản vá (F412, F416, F417, `app/security`). Bộ quét chưa có.
-  - Trợ lý AI (F410, F411, F421, F423, `app/assistant`, `app/gateway`): đăng nhập ChatGPT bằng mã ngắn, API key dự phòng, xem bản đã che rồi mới gửi, bảy việc của AI, trần tiền, nút tắt. Thêm container `tro-ly`, `cong-ai`. Có bộ chấm 20 tình huống, lệnh `cham_ai`.
+  - Trợ lý AI (F410, F411, F421, F423, `app/assistant`, `app/gateway`): đăng nhập ChatGPT bằng mã ngắn, API key của OpenAI, Claude, DeepSeek, Ollama trong mạng nội bộ, xem bản đã che rồi mới gửi, bảy việc của AI, trần tiền, nút tắt. Thêm container `tro-ly`, `cong-ai`. Có bộ chấm 20 tình huống, lệnh `cham_ai`.
 - Chưa thử: tải thật từ `www.cisa.gov`, `endoflife.date` (đã thử bằng dữ liệu thật lấy từ kho GitHub chính thức của hai nơi đó), lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba, Windows trên thiết bị thật.
-- Giới hạn đã biết của `cong-ai`, `gui-tin`: code chỉ gọi địa chỉ cố định, nhưng Docker Compose không chặn được đường từ hai container này tới mạng LAN. Trước khi phát hành phải thêm luật chặn trên VM, cùng lúc với bộ chạy lệnh.
-- Trợ lý AI mới chạy với OpenAI giả lập. Chờ anh Trung đăng nhập ChatGPT thật lần đầu, sau đó chạy `cham_ai` để chấm model.
+- Giới hạn đã biết của `cong-ai`, `gui-tin`: code chỉ gọi địa chỉ cố định, nhưng Docker Compose không chặn được đường từ hai container này tới mạng LAN. Trước khi phát hành phải thêm luật chặn trên VM, cùng lúc với bộ chạy lệnh. Dùng Ollama thì luật đó phải chừa đúng IP, cổng của máy chạy Ollama.
+- Trợ lý AI mới chạy với máy giả lập của các hãng, chưa hỏi OpenAI, Claude, DeepSeek, Ollama thật. Chờ anh Trung đăng nhập ChatGPT thật lần đầu, sau đó chạy `cham_ai` để chấm model.
 - Phần tiếp theo: Trò chuyện (F427), rồi quét, kiểm tra cấu hình (F413, F414). Phiên cấp quyền, bộ chạy lệnh cần OpenBao của v0.1.2.
 - Chưa làm trong F426: sơ đồ, IP, VLAN, cấu hình đã sao lưu (cần v0.1.2), phần trợ lý đọc trang (F427).
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.

@@ -61,7 +61,7 @@ class AssistantTestCase(InventoryTestCase):
 
     def pay(self, **values):
         """Chuyển sang dùng API key."""
-        client.call("save_key", value=API_KEY)
+        client.call("save_key", way="openai", value=API_KEY)
         setup = AiSettings.load()
         setup.way = Way.OPENAI
         for name, value in values.items():

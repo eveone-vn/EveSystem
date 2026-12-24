@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.utils.crypto import salted_hmac
 
-from gateway.net import QUIET, AiError
+from gateway.net import AiError
+from gateway.ollama import QUIET
 from gateway.server import KEY_HEADER
 
 MOST_LINE = 1_000_000
@@ -65,7 +66,7 @@ def call(name, timeout=40, **data):
 
 def ask(**question):
     """Từng mẩu trả lời. Đóng bộ sinh này thì cổng AI ngừng luôn câu đang hỏi."""
-    line, answer = _open("ask", question, QUIET + 40)
+    line, answer = _open("ask", question, QUIET + 20)
     try:
         while raw := answer.readline(MOST_LINE):
             yield _value(raw)

@@ -37,7 +37,7 @@
     <h2>Gửi đi đâu</h2>
     <dl class="facts">
       <div><dt>Việc</dt><dd>{{ ask.get_job_display }}{% if platform %}, {{ platform }}{% endif %}</dd></div>
-      <div><dt>Gửi qua</dt><dd>{{ setup.get_way_display }}{% if is_paid %}, tính tiền{% endif %}</dd></div>
+      <div><dt>Gửi qua</dt><dd>{{ setup.get_way_display }}{% if setup.is_paid %}, tính tiền{% endif %}</dd></div>
       {% if setup.model %}<div><dt>Model</dt><dd>{{ setup.model }}</dd></div>{% endif %}
     </dl>
     <p class="muted">Bảng đối chiếu nhãn với tên thật ở lại EveSystem. AI trả lời bằng nhãn, EveSystem đổi lại thành tên thật khi hiện cho anh.</p>

@@ -3,11 +3,9 @@
 import os
 
 from . import responses
-from .net import AiError
+from .net import MOST_TOKENS, AiError
 
 URL = os.environ.get("OPENAI_API_URL", "https://api.openai.com") + "/v1/responses"
-# Gồm cả phần model tự suy nghĩ. Trần này giữ cho một câu hỏi không tốn quá khoảng 0,1 USD.
-MOST_TOKENS = 8000
 
 
 def ask(key, question):

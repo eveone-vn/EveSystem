@@ -58,6 +58,12 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
 | 24/12/2026 | v0.1.3 thêm container `tro-ly` ngoài `cong-ai` đã nêu trong kế hoạch | `tro-ly` đọc cơ sở dữ liệu nhưng không ra Internet, `cong-ai` ra Internet nhưng không tới được cơ sở dữ liệu. Gộp chung thì một phần có cả hai đường |
 | 24/12/2026 | Gọi OpenAI bằng thư viện có sẵn của Python, chưa thêm SDK. API key hỗ trợ OpenAI trước, hãng khác thêm khi anh có key | Ít thư viện thì ít lỗ hổng phải theo dõi, chưa có key thì không thử được |
+| 24/12/2026 | Thêm kết nối Claude, DeepSeek, Ollama, lấy cách gọi từ mã nguồn EveBrain. Dòng trên về việc chỉ hỗ trợ OpenAI không còn áp dụng | Anh Trung yêu cầu. Cổng AI của EveSystem chỉ dùng thư viện có sẵn của Python nên phải chuyển từ SDK, httpx sang, không thêm thư viện |
+| 24/12/2026 | Claude chỉ dùng được API key, không có đăng nhập gói Pro, Max | Anthropic không cho phần mềm khác đăng nhập bằng gói |
+| 24/12/2026 | Claude từ chối trả lời thì báo lỗi, không tự hỏi lại bằng model khác như EveBrain | Model khác có giá khác, trần tiền sẽ tính sai. Anh tự đổi model khi cần |
+| 24/12/2026 | Lưu key DeepSeek phải đánh dấu xác nhận | Hãng xử lý nội dung tại Trung Quốc, có thể trái quy định của công ty |
+| 24/12/2026 | OpenAI, Claude, DeepSeek chung một trần tiền mỗi tháng. DeepSeek tính theo giá giờ cao điểm | Đổi hãng không làm vượt mức đã đặt. Số ước tính cao hơn thật thì an toàn hơn thấp hơn |
+| 24/12/2026 | Ollama chỉ nhận IP nội bộ, chỉ lưu khi nối thử được, vẫn gửi bản đã che | Cổng AI không bị lợi dụng để gọi đi nơi khác. Đổi hãng lúc nào cũng không lộ tên thật |
 | 24/12/2026 | Khoá mở mã đăng nhập ChatGPT sinh từ `DJANGO_SECRET_KEY`, gửi kèm từng yêu cầu, `cong-ai` không lưu | Lấy được ổ đĩa của `cong-ai` cũng không đọc được mã. Không thêm biến vào `.env` |
 | 24/12/2026 | Mã đăng nhập ChatGPT không nằm trong backup | Lộ kho backup không lộ tài khoản ChatGPT. Đổi lại khôi phục xong phải đăng nhập lại |
 | 24/12/2026 | Dùng API key thì ghi trước mức tốn nhất của câu hỏi rồi mới gọi | Không câu nào làm vượt trần tháng, kể cả khi mất điện giữa chừng |

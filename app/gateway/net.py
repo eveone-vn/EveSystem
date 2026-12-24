@@ -1,10 +1,11 @@
 """Gọi ra ngoài. Địa chỉ cố định trong code, không theo chuyển hướng. Chỉ khi chạy thử mới đổi được
-sang OpenAI giả, bằng biến môi trường của container.
+sang máy chủ giả, bằng biến môi trường của container. Riêng Ollama do anh nhập, xem ollama.py.
 
 Nội dung lỗi của hãng có thể chứa lại câu hỏi, nên không đưa vào nhật ký, không trả về nguyên văn.
 """
 
 import json
+import re
 from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -13,6 +14,9 @@ AGENT = "EveSystem"
 MOST_BYTES = 2_000_000
 # Khoảng im lặng dài nhất giữa hai dòng trả lời.
 QUIET = 120
+# Trần chữ ra của một lượt tính tiền, gồm cả phần model tự suy nghĩ.
+MOST_TOKENS = 8000
+MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}")
 
 
 class AiError(Exception):
@@ -57,17 +61,27 @@ def read_json(answer):
     return value if isinstance(value, dict) else {}
 
 
+def _objects(rows):
+    for row in rows:
+        try:
+            value = json.loads(row)
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(value, dict):
+            yield value
+
+
+def lines(answer):
+    """Mỗi dòng một đối tượng JSON, kiểu trả lời của Ollama."""
+    try:
+        yield from _objects(answer)
+    except (OSError, HTTPException):
+        raise AiError("down", "Mất kết nối giữa lúc AI đang trả lời") from None
+
+
 def events(answer):
     """Các sự kiện JSON trong dòng trả lời kiểu server-sent events."""
     try:
-        for line in answer:
-            if not line.startswith(b"data:"):
-                continue
-            try:
-                value = json.loads(line[5:])
-            except (ValueError, RecursionError):
-                continue
-            if isinstance(value, dict):
-                yield value
+        yield from _objects(row[5:] for row in answer if row.startswith(b"data:"))
     except (OSError, HTTPException):
         raise AiError("down", "Mất kết nối giữa lúc AI đang trả lời") from None

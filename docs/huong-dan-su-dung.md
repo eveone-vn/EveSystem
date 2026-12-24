@@ -265,7 +265,22 @@ AI chỉ đọc bản đã che mà anh bấm Gửi, chỉ trả lời bằng ch�
 3. Bấm **Mở trang OpenAI**, đăng nhập rồi nhập mã ngắn đang hiện. Mã dùng được khoảng 15 phút.
 4. Trang tự đổi sang **Đã kết nối**. Bấm **Thử một câu**.
 
-> **Lưu ý:** Đây không phải cách kết nối chính thức của OpenAI nên có thể bị chặn bất cứ lúc nào. Khi đó trang báo rõ, các chức năng khác vẫn chạy. EveSystem không tự chuyển sang API key. Muốn dùng API key thì nhập ở **API key dự phòng**, rồi chọn **API key của OpenAI** ở **Cách dùng AI**.
+> **Lưu ý:** Đây không phải cách kết nối chính thức của OpenAI nên có thể bị chặn bất cứ lúc nào. Khi đó trang báo rõ, các chức năng khác vẫn chạy. EveSystem không tự chuyển sang cách khác.
+
+### Chọn hãng khác
+
+Trang **Kết nối AI** có năm cách. Nhập key hoặc địa chỉ trước, sau đó chọn ở **Cách dùng AI**, chọn model, bấm **Lưu cách dùng**, bấm **Thử một câu**.
+
+| Cách | Trả tiền | Nội dung đi đâu | Cần có |
+| --- | --- | --- | --- |
+| Gói ChatGPT | Theo gói đang có | OpenAI | Tài khoản ChatGPT |
+| API key của OpenAI | Theo lượng dùng | OpenAI | Key lấy ở platform.openai.com |
+| API key của Claude | Theo lượng dùng | Anthropic | Key lấy ở platform.claude.com. Gói Claude Pro, Max không dùng được ở đây |
+| API key của DeepSeek | Theo lượng dùng, rẻ hơn | Máy chủ tại Trung Quốc | Key lấy ở platform.deepseek.com, đánh dấu xác nhận khi lưu |
+| Ollama trong mạng nội bộ | Không | Không ra khỏi mạng công ty | Một máy đã [cài Ollama](cai-dat-van-hanh.md#cài-ollama) |
+
+- Mọi cách đều gửi bản đã che, kể cả Ollama. Vì sao: anh đổi cách kết nối lúc nào cũng được mà không phải nhớ cách nào an toàn hơn.
+- Xoá key hoặc địa chỉ đang dùng thì AI dừng, không tự đổi sang cách khác.
 
 ### Hỏi AI
 
@@ -290,7 +305,7 @@ Câu trả lời của AI có thể sai. Đối chiếu lệnh, menu với tài 
 ### Hạn mức, tắt AI
 
 - Dùng gói ChatGPT: trang **Kết nối AI** hiện phần trăm hạn mức đã dùng, giờ dùng lại được khi hết.
-- Dùng API key: trần 20 USD mỗi tháng, sửa được. Tới 80% thì gửi tin qua kênh cảnh báo, tới 100% thì ngừng gọi AI. Số tiền là ước tính theo bảng giá, chưa gồm thuế.
+- Dùng API key: trần 20 USD mỗi tháng, tính chung cả ba hãng, sửa được. Tới 80% thì gửi tin qua kênh cảnh báo, tới 100% thì ngừng gọi AI. Số tiền là ước tính theo bảng giá, chưa gồm thuế.
 - **Tắt AI**: câu đang hỏi dừng lại, không có gì được gửi đi. Second Brain, các trang khác vẫn dùng bình thường.
 - **Ngắt kết nối**: xoá mã đăng nhập khỏi EveSystem.
 

@@ -131,6 +131,7 @@ urlpatterns = [
     path("hoi-ai/ket-noi/ngat", assistant.disconnect, name="hoi-ai-ngat"),
     path("hoi-ai/ket-noi/model", assistant.refresh_models, name="hoi-ai-model"),
     path("hoi-ai/ket-noi/khoa", assistant.save_key, name="hoi-ai-khoa"),
+    path("hoi-ai/ket-noi/ollama", assistant.save_ollama, name="hoi-ai-ollama"),
     path("hoi-ai/ket-noi/bat-tat", assistant.switch, name="hoi-ai-bat-tat"),
     path("hoi-ai/ket-noi/thu", assistant.try_out, name="hoi-ai-thu"),
     path("hoi-ai/tu/<str:job>/<str:kind>/<str:pk>", assistant.ask_from, name="hoi-ai-tu"),

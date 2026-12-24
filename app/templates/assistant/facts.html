@@ -11,7 +11,7 @@
       {% if ask.way %}<div><dt>Gửi qua</dt><dd>{{ ask.get_way_display }}</dd></div><div><dt>Model</dt><dd>{{ ask.model }}</dd></div>{% endif %}
       {% if ask.sent_at %}<div><dt>Gửi lúc</dt><dd>{{ ask.sent_at|date:"H:i d/m/Y" }}</dd></div>{% endif %}
       {% if ask.tokens_out %}<div><dt>Token</dt><dd>{{ ask.tokens_in }} vào, {{ ask.tokens_out }} ra</dd></div>{% endif %}
-      {% if paid_ask %}<div><dt>Chi phí</dt><dd>{{ ask.cost|usd }} USD</dd></div>{% endif %}
+      {% if ask.is_paid %}<div><dt>Chi phí</dt><dd>{{ ask.cost|usd }} USD</dd></div>{% endif %}
     </dl>
     {% if origin %}<a class="btn" href="{% url origin.url origin.pk %}">{% icon "back" %}Về trang gốc</a>{% endif %}
     {% if not ask.is_busy and setup.is_on and ask.job != "test" %}<form method="post" action="{% url 'hoi-ai-lai' ask.pk %}">{% csrf_token %}<button class="btn" type="submit">Hỏi lại</button></form>{% endif %}

@@ -12,43 +12,99 @@ import signal
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import openai_key
-from .chatgpt import MODEL, ChatGPT
-from .net import AiError
+from . import claude, deepseek, ollama, openai_key
+from .chatgpt import ChatGPT
+from .net import MODEL, AiError
 from .vault import Vault
 
 log = logging.getLogger("eve.cong-ai")
 PORT = 8090
 KEY_HEADER = "X-Eve-Key"
-MOST_BYTES = 2_000_000
+# Đủ cho vài ảnh chụp màn hình đã thu nhỏ.
+MOST_BYTES = 8_000_000
 MOST_TEXT = 200_000
-OPENAI_KEY = re.compile(r"sk-[A-Za-z0-9_-]{20,300}")
+MOST_TOOLS = 30
+MOST_IMAGES = 3
+NAME = re.compile(r"[A-Za-z0-9_-]{1,100}")
+JPEG = re.compile(r"data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}")
+# Hãng tính tiền theo API key: cách hỏi, khuôn của key, chữ đầu của key.
+PAID = {
+    "openai": (openai_key, re.compile(r"sk-(?!ant-)[A-Za-z0-9_-]{20,300}"), "sk-"),
+    "claude": (claude, re.compile(r"sk-ant-[A-Za-z0-9_-]{20,300}"), "sk-ant-"),
+    "deepseek": (deepseek, re.compile(r"sk-(?!ant-)[A-Za-z0-9_-]{20,300}"), "sk-"),
+}
 
 
 class BadRequest(Exception):
     pass
 
 
+def _text(value, pattern=None):
+    if not isinstance(value, str) or not value or pattern and not pattern.fullmatch(value):
+        raise BadRequest
+    return value
+
+
+def _user(turn):
+    said = {"role": "user", "text": _text(turn.get("text"))}
+    if turn.get("image") is not None:
+        said["image"] = _text(turn["image"], JPEG)
+    return said
+
+
+# Mỗi loại lượt chỉ có đúng các trường này. call là AI xin dùng công cụ, result là kết quả trả lại.
+TURNS = {
+    "user": _user,
+    "assistant": lambda turn: {"role": "assistant", "text": _text(turn.get("text"))},
+    "call": lambda turn: {
+        "role": "call",
+        "id": _text(turn.get("id"), NAME),
+        "name": _text(turn.get("name"), NAME),
+        "arguments": _text(turn.get("arguments")),
+    },
+    "result": lambda turn: {
+        "role": "result",
+        "id": _text(turn.get("id"), NAME),
+        "text": _text(turn.get("text")),
+    },
+}
+
+
+def _list(value, least, most):
+    if not isinstance(value, list) or not least <= len(value) <= most:
+        raise BadRequest
+    if not all(isinstance(item, dict) for item in value):
+        raise BadRequest
+    return value
+
+
+def _turn(turn):
+    if turn.get("role") not in TURNS:
+        raise BadRequest
+    return TURNS[turn["role"]](turn)
+
+
+def _tool(tool):
+    if not isinstance(tool.get("parameters"), dict):
+        raise BadRequest
+    return {
+        "name": _text(tool.get("name"), NAME),
+        "description": _text(tool.get("description")),
+        "parameters": tool["parameters"],
+    }
+
+
 def _question(data):
     """Chỉ nhận đúng khuôn, bỏ mọi trường lạ."""
-    turns = data.get("turns")
-    if not isinstance(turns, list) or not 1 <= len(turns) <= 100:
+    turns = [_turn(turn) for turn in _list(data.get("turns"), 1, 400)]
+    tools = [_tool(tool) for tool in _list(data.get("tools", []), 0, MOST_TOOLS)]
+    model, rules = _text(data.get("model"), MODEL), _text(data.get("rules"))
+    words = [turn.get("text") or turn["arguments"] for turn in turns]
+    if len(rules) + sum(map(len, words)) + len(json.dumps(tools)) > MOST_TEXT:
         raise BadRequest
-    clean = []
-    for turn in turns:
-        if not isinstance(turn, dict) or turn.get("role") not in ("user", "assistant"):
-            raise BadRequest
-        if not isinstance(turn.get("text"), str) or not turn["text"]:
-            raise BadRequest
-        clean.append({"role": turn["role"], "text": turn["text"]})
-    model, rules = data.get("model"), data.get("rules")
-    if not isinstance(model, str) or not MODEL.fullmatch(model):
+    if sum("image" in turn for turn in turns) > MOST_IMAGES:
         raise BadRequest
-    if not isinstance(rules, str) or not rules:
-        raise BadRequest
-    if len(rules) + sum(len(turn["text"]) for turn in clean) > MOST_TEXT:
-        raise BadRequest
-    return {"model": model, "rules": rules, "turns": clean}
+    return {"model": model, "rules": rules, "turns": turns, "tools": tools}
 
 
 class Gateway:
@@ -59,9 +115,10 @@ class Gateway:
         self.turn = 0
 
     def state(self, key, data):
+        saved = self.vault.load(key)
         return {
             "chatgpt": self.chatgpt.state(key),
-            "openai": {"state": "on" if self.vault.load(key).get("openai") else "off"},
+            "keys": [name for name in PAID if saved.get(name)],
         }
 
     def connect(self, key, data):
@@ -78,14 +135,19 @@ class Gateway:
         return self.state(key, data)
 
     def models(self, key, data):
+        if data.get("way") == "ollama":
+            return {"models": ollama.models(data.get("address"))}
         return {"models": self.chatgpt.models(key)}
 
     def save_key(self, key, data):
         """Chuỗi rỗng là xoá."""
-        value = data.get("value")
-        if value != "" and not (isinstance(value, str) and OPENAI_KEY.fullmatch(value)):
-            raise AiError("refused", "API key của OpenAI bắt đầu bằng sk-, kiểm tra lại")
-        self.vault.change(key, openai=value or None)
+        name, value = data.get("way"), data.get("value")
+        if not isinstance(name, str) or name not in PAID:
+            raise BadRequest
+        _, pattern, start = PAID[name]
+        if value != "" and not (isinstance(value, str) and pattern.fullmatch(value)):
+            raise AiError("refused", f"API key của hãng này bắt đầu bằng {start}, kiểm tra lại")
+        self.vault.change(key, **{name: value or None})
         return self.state(key, data)
 
     def stop(self, key, data):
@@ -93,11 +155,13 @@ class Gateway:
         return {}
 
     def ask(self, key, data):
-        question, turn = _question(data), self.turn
-        if data.get("way") == "chatgpt":
+        question, turn, way = _question(data), self.turn, data.get("way")
+        if way == "chatgpt":
             answer = self.chatgpt.ask(key, question)
-        elif data.get("way") == "openai":
-            answer = openai_key.ask(self.vault.load(key).get("openai"), question)
+        elif way == "ollama":
+            answer = ollama.ask(data.get("address"), question)
+        elif isinstance(way, str) and way in PAID:
+            answer = PAID[way][0].ask(self.vault.load(key).get(way), question)
         else:
             raise BadRequest
         for piece in answer:

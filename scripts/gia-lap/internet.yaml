@@ -1,5 +1,5 @@
 # Chỉ dùng khi chạy thử: gui-tin gọi máy giả lập thay cho Zalo, Telegram, Gmail, Healthchecks.io,
-# cong-ai gọi máy giả lập thay cho OpenAI.
+# cong-ai gọi máy giả lập thay cho các hãng AI. Máy giả lập cũng đóng vai máy chạy Ollama.
 services:
   gui-tin:
     environment:
@@ -15,6 +15,8 @@ services:
       OPENAI_AUTH_URL: http://internet-gia:8080
       CHATGPT_URL: http://internet-gia:8080
       OPENAI_API_URL: http://internet-gia:8080
+      CLAUDE_API_URL: http://internet-gia:8080
+      DEEPSEEK_API_URL: http://internet-gia:8080
     depends_on:
       internet-gia: {condition: service_started}
   internet-gia:
