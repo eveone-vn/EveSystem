@@ -41,9 +41,12 @@ INSTALLED_APPS = [
     "alerts",
     "delivery",
     "backups",
+    "vault",
+    "connect",
 ]
 
 MIDDLEWARE = [
+    "core.middleware.RoleMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "core.middleware.BrowserPolicyMiddleware",
     "core.middleware.EveSessionMiddleware",
@@ -139,6 +142,12 @@ SNMP_SECRET_DIR = Path(os.environ.get("SNMP_SECRET_DIR", "/srv/mat-khau-snmp"))
 AGENT_CERT_DIR = Path(os.environ.get("AGENT_CERT_DIR", "/srv/chung-chi"))
 SNMP_EXPORTER_URL = "http://snmp_exporter:9116"
 BLACKBOX_URL = "http://blackbox_exporter:9115"
+# Kho mật khẩu thiết bị. Mỗi container có tài khoản riêng, container không cần thì để trống.
+VAULT_URL = os.environ.get("VAULT_URL", "http://openbao:8200")
+VAULT_ROLE = os.environ.get("VAULT_ROLE", "")
+VAULT_SECRET = os.environ.get("VAULT_SECRET", "")
+# "cong": chỉ phục vụ /cong/, đọc được kho. "web": mọi trang còn lại. Để trống khi kiểm thử.
+EVE_ROLE = os.environ.get("EVE_ROLE", "")
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
 # Chỉ container gui-tin ra được Internet để gọi các địa chỉ này. Biến môi trường dành cho chạy thử.
 ZALO_URL = os.environ.get("ZALO_URL", "https://bot-api.zaloplatforms.com")

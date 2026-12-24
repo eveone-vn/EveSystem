@@ -47,9 +47,9 @@ finish() {
 }
 trap finish EXIT
 
-echo "1/5 Tìm bản backup"
+echo "1/6 Tìm bản backup"
 dc build --quiet
-read -r data photos when < <(one_off backup chon "$wanted") || true
+read -r data photos secrets when < <(one_off backup chon "$wanted") || true
 [[ -n "${when:-}" ]] || { echo "Không mở được kho backup hoặc không có bản này. Kiểm tra EVE_BACKUP_DIR, RESTIC_PASSWORD trong $ENV_FILE." >&2; exit 1; }
 echo "    Bản $data, lúc $when"
 
@@ -61,7 +61,7 @@ if (( ! trial && ! agreed )); then
   [[ "$answer" == "KHOI PHUC" ]] || { echo "Đã huỷ, chưa thay đổi gì."; exit 1; }
 fi
 
-echo "2/5 Chuẩn bị cơ sở dữ liệu"
+echo "2/6 Chuẩn bị cơ sở dữ liệu"
 dc up -d --wait --quiet-pull postgres > /dev/null 2>&1
 if (( ! trial )); then
   has_data="$(dc exec -T postgres psql -U postgres -d evesystem -tAc "SELECT to_regclass('public.audit_auditevent') IS NOT NULL")"
@@ -70,31 +70,45 @@ if (( ! trial )); then
     one_off backup truoc-khoi-phuc || { echo "Chưa giữ lại được dữ liệu hiện tại nên dừng ở đây, chưa thay đổi gì." >&2; exit 1; }
   fi
   stopped=1
-  dc stop caddy web worker canh-bao gui-tin backup > /dev/null 2>&1
+  dc stop caddy web cong worker canh-bao gui-tin backup > /dev/null 2>&1
 else
   one_off backup kiem-tra-kho
 fi
 
-echo "3/5 Nạp ảnh"
+echo "3/6 Nạp ảnh"
 if [[ "$photos" != "-" ]]; then
   one_off backup xuat-anh "$photos" | from_pipe web tar --extract --no-same-owner --strip-components=1 --directory /srv/media
 fi
 
-echo "4/5 Nạp cơ sở dữ liệu"
+echo "4/6 Nạp cơ sở dữ liệu"
 # shellcheck disable=SC1090
 owner_password="$(source "$ENV_FILE" && echo "$DB_OWNER_PASSWORD")"
 PGPASSWORD="$owner_password" one_off -e PGUSER=eve_owner -e PGPASSWORD backup nap-du-lieu "$data"
 one_off khoi-tao > /dev/null
 
-echo "5/5 Kiểm tra"
+echo "5/6 Nạp kho mật khẩu thiết bị"
+dc up -d --wait --quiet-pull openbao > /dev/null 2>&1 || { echo "Kho mật khẩu không mở được, kiểm tra BAO_SEAL_KEY trong $ENV_FILE." >&2; exit 1; }
+case "$secrets" in
+  -) echo "    Bản backup này chưa có kho mật khẩu" ;;
+  khac-khoa)
+    echo "    CẢNH BÁO: kho mật khẩu trong backup dùng khoá khác với BAO_SEAL_KEY trên máy này nên chưa nạp."
+    echo "    Có khoá cũ thì chạy scripts/khoa-kho.sh nap rồi khôi phục lại. Mất khoá thì nhập lại mật khẩu từng thiết bị."
+    ;;
+  *) one_off backup xuat-kho "$secrets" | from_pipe kho-cau-hinh python -m vault.setup nap > /dev/null ;;
+esac
+one_off kho-cau-hinh > /dev/null
+
+echo "6/6 Kiểm tra"
 if (( trial )); then
   manage sau_khoi_phuc
+  [[ "$secrets" == khac-khoa ]] || one_off cong python manage.py kiem_tra_kho
   if grep -qx web <<< "$(compose "$PROJECT" ps --status running --services)"; then
     compose "$PROJECT" exec -T web python manage.py ghi_khoi_phuc --thu "$data" "$when"
   fi
   echo "ĐẠT: bản backup lúc $when khôi phục được. Dữ liệu đang dùng không thay đổi."
 else
   manage sau_khoi_phuc --xoa-phien
+  one_off cong python manage.py kiem_tra_kho --danh-dau
   manage ghi_khoi_phuc "$data" "$when"
   # Docker đôi khi chưa kịp trả cổng 443 vừa dùng, thử lại một lần trước khi coi là lỗi.
   dc up -d --wait || { echo "    Chưa mở được hệ thống, thử lại sau 5 giây"; sleep 5; dc up -d --wait; }

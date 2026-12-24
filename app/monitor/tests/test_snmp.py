@@ -1,17 +1,20 @@
 import json
 import tempfile
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError, URLError
 
 from django.test import override_settings
+from django.utils import timezone
 
-from accounts.tests.helpers import PASSWORD, code_for
+from accounts.seal import seal
 from audit.models import AuditEvent
 from inventory.tests.test_devices import InventoryTestCase
-from monitor import snmp, targets
-from monitor.models import Monitor, SnmpAccount
+from monitor import moving, snmp, targets
+from monitor.models import SNMP_KEY, Monitor, SnmpAccount
+from vault.tests.fake import FakeVault
 
 V3 = {
     "name": "SNMP-MANG",
@@ -34,6 +37,7 @@ V2 = {
 class SnmpTestCase(InventoryTestCase):
     def setUp(self):
         super().setUp()
+        self.vault = FakeVault(self)
         self.fw = self.add_device(mgmt_ip="10.0.0.1")
 
     def add_account(self, data=V3, **extra):
@@ -43,7 +47,7 @@ class SnmpTestCase(InventoryTestCase):
 
 
 class AccountTests(SnmpTestCase):
-    def test_passwords_are_sealed_and_never_shown_on_normal_pages(self):
+    def test_passwords_go_to_the_vault_and_never_show_on_normal_pages(self):
         account = self.add_account()
         self.assertEqual(account.secret("auth"), V3["auth"])
         self.assertEqual(account.secret("priv"), V3["priv"])
@@ -54,12 +58,14 @@ class AccountTests(SnmpTestCase):
         logs = json.dumps(list(AuditEvent.objects.values("summary", "changes")), ensure_ascii=False)
         self.assertNotIn("khau: 1", logs)
 
-    def test_sealed_text_cannot_be_moved_to_another_row_or_field(self):
-        first, second = self.add_account(), self.add_account(name="SNMP-NAS")
-        second.sealed_auth = first.sealed_auth
-        self.assertTrue(second.is_broken)
-        first.sealed_priv = first.sealed_auth
-        self.assertTrue(first.is_broken)
+    def test_vault_down_saves_and_deletes_nothing(self):
+        account = self.add_account()
+        self.vault.is_down = True
+        page = self.client.post(account.get_absolute_url(), V3 | {"name": "MOI"})
+        self.assertContains(page, "Kho mật khẩu chưa sẵn sàng")
+        page = self.client.post(f"{account.get_absolute_url()}/xoa", follow=True)
+        self.assertContains(page, "nên chưa xoá")
+        self.assertEqual(SnmpAccount.objects.get().name, V3["name"])
 
     def test_empty_password_keeps_the_old_one(self):
         account = self.add_account()
@@ -88,8 +94,8 @@ class AccountTests(SnmpTestCase):
         account = self.add_account()
         self.client.post(account.get_absolute_url(), V2)
         account.refresh_from_db()
-        self.assertEqual((account.username, account.sealed_auth, account.sealed_priv), ("", "", ""))
-        self.assertEqual(account.secret("community"), "chi-doc")
+        self.assertEqual((account.username, account.auth_at, account.priv_at), ("", None, None))
+        self.assertEqual(self.vault.data, {account.path("community"): "chi-doc"})
 
     def test_account_in_use_keeps_version_and_cannot_be_deleted(self):
         account = self.add_account()
@@ -100,63 +106,7 @@ class AccountTests(SnmpTestCase):
         Monitor.objects.all().delete()
         self.client.post(f"{account.get_absolute_url()}/xoa")
         self.assertFalse(SnmpAccount.objects.exists())
-
-
-class RevealTests(SnmpTestCase):
-    def setUp(self):
-        super().setUp()
-        self.user.is_superuser = True
-        self.user.save()
-        self.account = self.add_account()
-        self.url = f"{self.account.get_absolute_url()}/xem"
-
-    def reveal(self, password=PASSWORD, code=None):
-        return self.client.post(
-            self.url, {"password": password, "code": code or code_for(self.device)}
-        )
-
-    def revealed(self):
-        return AuditEvent.objects.filter(action="reveal").count()
-
-    def test_needs_password_and_fresh_code_then_is_logged(self):
-        self.assertNotContains(self.client.get(self.url), "mat-khau")
-        page = self.reveal(password="sai")
-        self.assertContains(page, "Mật khẩu chưa đúng")
-        self.assertNotContains(page, "mat-khau-ê-2")
-        page = self.reveal(code="000000")
-        self.assertContains(page, "Mã chưa đúng")
-        self.assertEqual(self.revealed(), 0)
-        self.clear_wait()
-        page = self.reveal()
-        self.assertContains(page, "mat-khau-ê-2")
-        self.assertIn("no-store", page.headers["Cache-Control"])
-        self.assertEqual(self.revealed(), 1)
-        # Mã đã dùng thì không dùng lại được.
-        self.assertNotContains(self.reveal(), "mat-khau-ê-2")
-        self.assertEqual(self.revealed(), 1)
-
-    def test_five_wrong_passwords_lock(self):
-        for _ in range(5):
-            self.reveal(password="sai")
-        self.assertContains(self.reveal(), "Chờ 15 phút")
-        self.assertEqual(self.revealed(), 0)
-        self.assertTrue(AuditEvent.objects.filter(action="locked").exists())
-
-    def test_only_super_admin(self):
-        self.user.is_superuser = False
-        self.user.save()
-        self.assertEqual(self.client.get(self.url).status_code, 403)
-        self.assertEqual(self.reveal().status_code, 403)
-        self.assertNotContains(self.client.get("/cai-dat/snmp"), "/xem")
-
-    def test_restored_with_another_key(self):
-        SnmpAccount.objects.update(sealed_auth="v1:aGVsbG8gaGVsbG8gaGVsbG8gaGVsbG8=")
-        self.assertContains(self.client.get(self.url), "DJANGO_SECRET_KEY đã đổi")
-        self.assertContains(self.client.get("/cai-dat/snmp"), "Không đọc được, nhập lại mật khẩu")
-        page = self.client.post(self.account.get_absolute_url(), V3 | {"auth": ""})
-        self.assertContains(page, "Nhập mật khẩu")
-        with self.assertLogs("eve.monitor", "WARNING"):
-            self.assertEqual(json.loads(snmp.auth_text()), {"auths": {}})
+        self.assertEqual(self.vault.data, {})
 
 
 class AuthFileTests(SnmpTestCase):
@@ -173,7 +123,7 @@ class AuthFileTests(SnmpTestCase):
         with mock.patch("monitor.snmp.urlopen") as opened:
             self.assertTrue(file.sync())
             self.assertFalse(file.sync())
-        self.assertEqual(opened.call_count, 1)
+        self.assertEqual((opened.call_count, self.vault.reads), (1, 2))
         path = self.folder / snmp.AUTH_FILE
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         auth = json.loads(path.read_text())["auths"][account.export_name]
@@ -199,6 +149,94 @@ class AuthFileTests(SnmpTestCase):
         [entry] = json.loads((self.folder / targets.SNMP).read_text())
         self.assertEqual(entry["labels"]["__param_auth"], account.export_name)
         self.assertEqual(len(json.loads((self.folder / targets.REACH).read_text())), 2)
+
+    def test_vault_down_keeps_the_loaded_passwords(self):
+        account = self.add_account()
+        file = snmp.AuthFile()
+        with mock.patch("monitor.snmp.urlopen"):
+            self.assertTrue(file.sync())
+            self.add_account(V2)
+            self.vault.is_down = True
+            with self.assertLogs("eve.monitor", "WARNING"):
+                self.assertFalse(file.sync())
+        self.assertIn(account.export_name, (self.folder / snmp.AUTH_FILE).read_text())
+
+    def test_secret_missing_from_the_vault_must_be_typed_again(self):
+        account = self.add_account()
+        self.vault.data.clear()
+        with self.assertLogs("eve.monitor", "WARNING"):
+            self.assertEqual(json.loads(snmp.auth_text()), {"auths": {}})
+        self.assertContains(self.client.get("/cai-dat/snmp"), "Không đọc được, nhập lại mật khẩu")
+        page = self.client.post(account.get_absolute_url(), V3 | {"auth": ""})
+        self.assertContains(page, "Nhập mật khẩu")
+        self.client.post(account.get_absolute_url(), V3)
+        auth = json.loads(snmp.auth_text())["auths"][account.export_name]
+        self.assertEqual(auth["priv_password"], V3["priv"])
+
+
+class MovingTests(SnmpTestCase):
+    """Mật khẩu SNMP của v0.1.1 nằm trong cơ sở dữ liệu, tự chuyển vào kho sau khi cập nhật."""
+
+    def setUp(self):
+        super().setUp()
+        self.now = timezone.now()
+        self.account = SnmpAccount(name="CU", version="2")
+        self.old = seal(b"cu-1", f"{self.account.pk}:community", SNMP_KEY)
+        self.account.sealed_community = self.old
+        self.account.save()
+        self.path = self.account.path("community")
+
+    def run_at(self, days=0):
+        moving.run(self.now + timedelta(days=days))
+        self.account.refresh_from_db()
+
+    def test_moved_then_old_copy_dropped_after_seven_days(self):
+        self.assertEqual(self.account.secret("community"), "cu-1")
+        self.run_at()
+        self.assertEqual(self.vault.data, {self.path: "cu-1"})
+        self.assertEqual(self.account.community_at, self.now)
+        self.vault.is_down = True
+        self.assertEqual(self.account.secret("community"), "cu-1")
+        with self.assertLogs("eve.monitor", "WARNING"):
+            self.run_at(days=8)
+        self.vault.is_down = False
+        self.run_at(days=6)
+        self.assertEqual(self.account.sealed_community, self.old)
+        self.run_at(days=8)
+        self.assertEqual(self.account.sealed_community, "")
+        self.assertEqual(self.account.secret("community"), "cu-1")
+
+    def test_vault_down_is_retried_and_old_copy_never_dropped_blindly(self):
+        self.vault.is_down = True
+        with self.assertLogs("eve.monitor", "WARNING"):
+            self.run_at()
+        self.assertIsNone(self.account.community_at)
+        self.vault.is_down = False
+        self.run_at()
+        self.vault.data.clear()
+        self.run_at(days=8)
+        self.assertEqual(self.account.secret("community"), "cu-1")
+
+    def test_password_typed_at_the_same_moment_wins(self):
+        self.vault.data[self.path] = "moi-nhap"
+        self.run_at()
+        self.assertEqual(self.vault.data[self.path], "moi-nhap")
+        self.assertIsNone(self.account.community_at)
+        # Lượt sau vẫn chưa ai lưu: kho đang giữ bản thừa từ trước khi khôi phục.
+        self.run_at()
+        self.assertEqual(self.vault.data[self.path], "cu-1")
+        self.assertEqual(self.account.community_at, self.now)
+
+    def test_edit_after_moving_removes_the_old_copy(self):
+        self.run_at()
+        self.client.post(self.account.get_absolute_url(), V2 | {"name": "CU", "community": "moi"})
+        self.account.refresh_from_db()
+        self.assertEqual((self.account.sealed_community, self.vault.data[self.path]), ("", "moi"))
+
+    def test_sealed_text_cannot_be_moved_to_another_row(self):
+        other = SnmpAccount(name="KHAC", version="2", sealed_community=self.old)
+        self.assertTrue(other.is_broken)
+        self.assertFalse(self.account.is_broken)
 
 
 class DeclareTests(SnmpTestCase):

@@ -35,6 +35,7 @@ new_env() { # $1: thư mục kho backup, $2: mật khẩu của kho
       echo "$name=$(openssl rand -hex 32)"
     done
   } > "$ENV"
+  EVE_ENV_FILE="$ENV" scripts/khoa-kho.sh tao > /dev/null
   # shellcheck disable=SC1090
   source "$ENV"
 }
@@ -125,7 +126,7 @@ if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy 
 dc exec -T backup eve-backup khoi-tao > /dev/null
 shell() { dc exec -T web python manage.py shell -v 0 -c "$1"; }
 prometheus_ip="$(docker inspect "$(dc ps -q prometheus)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
-snmp_password="$(openssl rand -hex 16)"
+snmp_password="$(openssl rand -hex 16)" device_password="$(openssl rand -hex 16)"
 shell "
 from io import BytesIO
 from PIL import Image
@@ -140,15 +141,38 @@ off = Device.objects.create(name='SW-TAT', kind='switch', site=site, mgmt_ip='${
 snmp = SnmpAccount(name='SNMP-THU', username='eve')
 for name in ('auth', 'priv'): snmp.set_secret(name, '$snmp_password')
 snmp.save()
+from connect.models import DeviceAccount
+from vault.client import vault
+account = DeviceAccount.objects.create(device=fw, purpose='admin', username='eve')
+vault().put(account.path('password'), '$device_password')
 Monitor.objects.create(device=fw, method='snmp3', account=snmp)
 Monitor.objects.create(device=off, method='ping')
 task = Task.objects.create(title='Việc có ảnh', kind='check', device=fw, site=site, assignee=User.objects.get())
 out = BytesIO(); Image.new('RGB', (900, 600), 'red').save(out, 'JPEG'); out.size = out.tell(); out.seek(0)
 photos.store(task.photos, photos.clean_all([out]))
 task.close()"
+
+# Kho mật khẩu: mỗi container đúng quyền của mình, trang web không đọc được mật khẩu nào.
+for name in canh-bao cong web; do
+  [[ "$(dc exec -T "$name" python manage.py shell -v 0 -c "$(cat scripts/gia-lap/quyen-kho.py)")" == DUNG ]] || fail "quyền của $name trong kho mật khẩu"
+done
+device_secret() { dc exec -T cong python manage.py shell -v 0 -c "from connect.models import DeviceAccount; print(DeviceAccount.objects.get().secret('password'))"; }
+[[ "$(device_secret)" == "$device_password" ]] || fail "đọc mật khẩu thiết bị trong kho"
+[[ "$(page -o /dev/null -w '%{http_code} %{redirect_url}' https://eve.internal/cong/snmp/00000000-0000-0000-0000-000000000000/xem)" == "302 https://eve.internal/dang-nhap"* ]] || fail "cổng kết nối phải đòi đăng nhập"
+key_check() { EVE_ENV_FILE="$ENV" scripts/khoa-kho.sh kiem-tra <<< "$1" 2> /dev/null; }
+[[ "$(key_check "$(fold -w 4 <<< "${BAO_SEAL_KEY^^}" | paste -sd ' ')")" == "ĐÚNG"* ]] || fail "lệnh kiểm tra bản cất khoá mở kho"
+if key_check "$(openssl rand -hex 32)" > /dev/null; then fail "nhận khoá mở kho sai"; fi
+ok "kho mật khẩu tự mở, mỗi container đúng quyền"
+
 dc exec -T backup eve-backup chay
 dc exec -T backup bash -c 'restic --no-cache dump --tag du-lieu latest evesystem.dump | pg_restore --list | grep -q core_jobrun' || fail "đọc lại bản backup"
 [[ -z "$(grep -rl core_jobrun "$WORK/kho" || true)" ]] || fail "bản backup chưa mã hoá"
+read -r _ _ secrets _ < <(dc exec -T backup eve-backup chon "")
+dc exec -T backup eve-backup xuat-kho "$secrets" > "$WORK/kho.snap"
+gunzip -c "$WORK/kho.snap" > "$WORK/kho.tho"
+for value in "$device_password" "$BAO_SEAL_KEY" "$BAO_WEB_SECRET"; do
+  if grep -aqF "$value" "$WORK/kho.snap" "$WORK/kho.tho"; then fail "bản chụp kho có mật khẩu chưa mã hoá"; fi
+done
 ok "backup có mã hoá, đọc lại được"
 
 state() { shell "from core.backup import status; print(status().label)"; }
@@ -171,11 +195,13 @@ photo_sum() { dc exec -T web sh -c 'cat $(find /srv/media -name "*.jpg") | sha25
 before="$(photo_sum)"
 [[ "$(dc exec -T web sh -c 'find /srv/media -name "*.jpg" | wc -l')" == 1 ]] || fail "chưa có ảnh để thử"
 
-# Như trên VM mới: ổ dữ liệu trống, mật khẩu cơ sở dữ liệu mới, chỉ còn bản sao kho backup với mật khẩu của kho.
+# Như trên VM mới: ổ dữ liệu trống, mật khẩu cơ sở dữ liệu mới, chỉ còn bản sao kho backup, mật khẩu của kho, khoá mở kho.
 new_machine() {
   # Không dùng 127.0.0.2: máy kiểm tra của GitHub có sẵn chương trình giữ cổng 443 ở địa chỉ đó (QA-28).
   PROJECT=evesystem-thu-moi ENV="$WORK/env-moi" IP=127.44.0.3
+  local old_key="$BAO_SEAL_KEY"
   new_env "$WORK/kho-moi" "$RESTIC_PASSWORD"
+  EVE_PROJECT="$PROJECT" EVE_ENV_FILE="$ENV" scripts/khoa-kho.sh nap <<< "$old_key" > /dev/null 2>&1 || fail "nạp khoá mở kho trên máy mới"
   restore --dong-y > "$WORK/moi.log" 2>&1 || {
     cat "$WORK/moi.log"
     # Cổng 443 bị chương trình khác giữ thì ghi lại tên chương trình đó.
@@ -183,15 +209,21 @@ new_machine() {
     fail "khôi phục trên máy mới"
   }
   [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu trên máy mới"
+  [[ "$(device_secret)" == "$device_password" ]] || fail "kho mật khẩu trên máy mới"
   page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "trang đăng nhập trên máy mới"
-  ok "khôi phục trên máy mới chỉ với kho backup"
+  ok "khôi phục trên máy mới chỉ với kho backup, khoá mở kho"
 }
 cp -R "$WORK/kho" "$WORK/kho-moi"
 (trap - EXIT; new_machine) & new_pid=$!
 
 shell "from inventory.models import Site; Site.objects.create(name='Sau backup')"
+shell "
+from connect.models import DeviceAccount
+from vault.client import vault
+vault().put(DeviceAccount.objects.get().path('password'), 'sau-backup')"
 restore --thu | grep "ĐẠT:" > /dev/null || fail "thử khôi phục"
 [[ "$(names)" == "Sau backup Trụ sở" ]] || fail "thử khôi phục làm đổi dữ liệu đang dùng"
+[[ "$(device_secret)" == sau-backup ]] || fail "thử khôi phục làm đổi kho mật khẩu đang dùng"
 [[ -z "$(docker volume ls -q --filter name=thu-khoi-phuc)" ]] || fail "thử khôi phục chưa dọn chỗ tạm"
 ok "thử khôi phục không đụng dữ liệu đang dùng"
 
@@ -199,6 +231,7 @@ dc exec -T web sh -c 'rm -r /srv/media/anh'
 if restore --dong-y ffffffff > /dev/null 2>&1; then fail "nhận mã bản backup không có"; fi
 restore --dong-y > "$WORK/khoi-phuc.log" 2>&1 || { cat "$WORK/khoi-phuc.log"; fail "khôi phục"; }
 [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu sau khi khôi phục"
+[[ "$(device_secret)" == "$device_password" ]] || fail "kho mật khẩu sau khi khôi phục"
 [[ "$(dc exec -T backup eve-backup danh-sach)" == *"trước khi khôi phục"* ]] || fail "giữ lại dữ liệu trước khi khôi phục"
 if sql eve_app "$DB_APP_PASSWORD" "UPDATE audit_auditevent SET summary = ''" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
 if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
@@ -251,6 +284,9 @@ print(*(line.title for line in trial.run(Device.objects.get(name='FW-THU'), 'oth
 snmp_config="$(shell "from urllib.request import urlopen; print(urlopen('http://snmp_exporter:9116/config').read().decode())")"
 [[ "$snmp_config" == *"username: eve"* ]] || fail "đọc cấu hình snmp_exporter"
 if grep -qF "$snmp_password" <<< "$snmp_config$(dc logs 2>&1)$(sql eve_app "$DB_APP_PASSWORD" "SELECT * FROM monitor_snmpaccount")"; then fail "lộ mật khẩu SNMP"; fi
+for value in "$device_password" "$BAO_SEAL_KEY" "$BAO_WEB_SECRET" "$BAO_CONG_SECRET"; do
+  if grep -qF "$value" <<< "$(dc logs 2>&1)"; then fail "lộ mật khẩu, khoá của kho trong nhật ký"; fi
+done
 ok "mật khẩu SNMP tới được snmp_exporter, không nằm trong nhật ký, cơ sở dữ liệu"
 
 # NAS gọi vào từ ngoài Docker nên đi qua caddy. Lần đầu sai IP phải bị từ chối, địa chỉ có mã không nằm trong nhật ký.
@@ -277,7 +313,9 @@ ok "bộ xét cảnh báo không ra được mạng LAN, Internet"
 dc restart --timeout 20 > /dev/null 2>&1
 for _ in $(seq 40); do page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null && break; sleep 1; done
 page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "khởi động lại"
-ok "chạy lại bình thường sau khi khởi động lại"
+for _ in $(seq 20); do [[ "$(device_secret 2> /dev/null)" == "$device_password" ]] && break; sleep 1; done
+[[ "$(device_secret)" == "$device_password" ]] || fail "kho mật khẩu tự mở sau khi khởi động lại"
+ok "chạy lại bình thường sau khi khởi động lại, kho mật khẩu tự mở"
 for _ in $(seq 10); do now="$(ask 'sum(count_over_time(probe_success[1h]))' 2> /dev/null || true)"; (( ${now:-0} >= kept )) && break; sleep 3; done
 (( ${now:-0} >= kept )) || fail "mất số liệu sau khi khởi động lại"
 ok "số liệu cũ còn đủ sau khi khởi động lại"

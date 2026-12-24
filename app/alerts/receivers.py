@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from accounts.signals import passkey_added
 from delivery import outbox
+from vault.signals import secret_revealed
 
 from .models import Message
 from .words import link
@@ -69,3 +70,21 @@ def on_passkey_added(passkey, **_):
             _send(lines, reverse("xac-minh"), now)
     except Exception:
         log.exception("Chưa xếp được tin báo máy mới đăng ký")
+
+
+@receiver(secret_revealed)
+def on_secret_revealed(what, reason, **_):
+    """Mỗi lần xem một tin, không giới hạn. Tin không có mật khẩu, địa chỉ IP."""
+    now = timezone.now()
+    lines = [
+        "Bảo mật: vừa có người xem mật khẩu trong EveSystem",
+        f"Lúc: {timezone.localtime(now):%H:%M, %d/%m/%Y}",
+        f"Đã xem: {what}",
+        f"Lý do: {reason}",
+        "Không phải mình thì đổi mật khẩu thiết bị, đổi mật khẩu EveSystem ngay.",
+    ]
+    try:
+        with transaction.atomic():
+            _send(lines, f"{reverse('cai-dat')}?hanh-dong=reveal#nhat-ky", now)
+    except Exception:
+        log.exception("Chưa xếp được tin báo xem mật khẩu")

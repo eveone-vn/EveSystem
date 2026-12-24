@@ -6,6 +6,8 @@ FROM postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87
 COPY --from=restic /usr/bin/restic /usr/local/bin/restic
 COPY --chmod=755 backup.sh /usr/local/bin/eve-backup
 # gosu là chương trình có sẵn của PostgreSQL, ở đây không dùng.
+# curl để lấy bản chụp kho mật khẩu.
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 RUN rm /usr/local/bin/gosu && install -d -m 1777 /trang-thai
 ENTRYPOINT ["/usr/local/bin/eve-backup"]
 CMD ["lich"]

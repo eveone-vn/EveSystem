@@ -134,3 +134,11 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Face ID, vân tay chỉ thay mã 6 số, vẫn phải nhập mật khẩu | Điện thoại đang mở khoá bị người khác cầm cũng chưa vào được EveSystem |
 | 24/12/2026 | Đăng ký máy mới phải nhập lại mật khẩu kèm mã, có tin báo ra mọi kênh | Phiên bị chiếm không thể tự thêm máy để vào lại về sau |
 | 24/12/2026 | Chỉ nhận phần bảo mật có sẵn trong máy, không nhận khoá USB | Đúng nhu cầu Face ID, vân tay. Cần khoá USB thì thêm sau |
+| 24/12/2026 | Mật khẩu thiết bị, SNMP nằm trong OpenBao 2.7.4 (MPL 2.0), chạy riêng một container. Web chỉ ghi, chỉ container `cong` đọc được mật khẩu thiết bị | Trang web bị chiếm quyền thì kẻ tấn công vẫn không đọc được mật khẩu |
+| 24/12/2026 | Gọi OpenBao bằng khoảng 100 dòng code tự viết, không thêm thư viện hvac như kế hoạch | Chỉ cần 4 lệnh, bớt một thư viện phải theo dõi lỗ hổng |
+| 24/12/2026 | Khoá mở kho nằm trong `.env`, mật khẩu của từng container sinh ra từ khoá đó | Kho tự mở sau khi khởi động lại, chuyển VM chỉ cần đúng một khoá. Đổi lại người có quyền root trên VM mở được kho |
+| 24/12/2026 | Khoá mở kho không nằm trong backup, cất 3 bản, có lệnh kiểm tra không hiện khoá, tự tạo việc nhắc mỗi quý | Lộ kho backup thì vẫn chưa đọc được mật khẩu |
+| 24/12/2026 | Xem lại mật khẩu có tin báo mỗi lần, không giới hạn số tin | Phiên Super Admin bị chiếm thì anh biết ngay |
+| 24/12/2026 | Chỉ Super Admin thêm, sửa, xoá tài khoản thiết bị | Tài khoản này quyết định EveSystem vào thiết bị bằng quyền gì |
+| 24/12/2026 | Container `cong` dùng worker `asgi` có sẵn trong gunicorn 27 | Giữ được kết nối WebSocket lâu, không phải thêm máy chủ web thứ hai |
+| 24/12/2026 | SSH do container `cong` mở thẳng bằng paramiko, trình duyệt hiện bằng xterm.js 6.0.0 (MIT). Không dùng guacd cho SSH như kế hoạch đã duyệt, guacd chỉ còn cân nhắc cho RDP | paramiko có sẵn theo Netmiko nên cả phiên SSH, sao lưu cấu hình đi chung một lớp kiểm tra khoá máy chủ. Lưu được chữ của phiên để đọc lại, bớt một container có 60 lỗ hổng HIGH chưa có bản vá |
