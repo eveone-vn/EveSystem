@@ -1,0 +1,9 @@
+{% load eve %}<section class="card">
+  <div class="card-head"><h2>Tài khoản EveSystem dùng</h2>{% if request.user.is_superuser and device.is_active and accounts|length < 2 %}<a class="btn" href="{% url 'tai-khoan-tb-them' device.pk %}">{% icon "plus" %}Thêm tài khoản</a>{% endif %}</div>
+  {% if accounts %}<ul class="rows">{% for account in accounts %}<li>
+    <span class="grow"><strong>{{ account.get_purpose_display }}: {{ account.username }}</strong><span class="muted block">{% if account.kind == "ask" %}Hỏi mật khẩu mỗi lần, không lưu{% else %}{{ account.get_kind_display }}, đổi ngày {{ account.changed_at|date:"d/m/Y" }}{% endif %}</span>{% if account.is_lost %}<span class="chip chip-danger">Không đọc được, nhập lại mật khẩu</span>{% endif %}</span>
+    {% if request.user.is_superuser %}<span class="buttons">{% if device.is_active %}<a class="btn" href="{{ account.get_absolute_url }}" aria-label="Sửa tài khoản {{ account.username }}">Sửa</a>{% endif %}{% if account.names %}<a class="btn" href="{% url 'tai-khoan-tb-xem' account.pk %}" aria-label="Xem mật khẩu {{ account.username }}">{% icon "eye" %}Xem</a>{% endif %}</span>{% endif %}
+  </li>{% endfor %}</ul>
+  <p class="muted">Mật khẩu nằm trong kho OpenBao, không nằm trong cơ sở dữ liệu.</p>
+  {% else %}<p>Chưa có. Tạo trên thiết bị một tài khoản chỉ đọc để sao lưu cấu hình, một tài khoản quản trị để mở SSH, sau đó thêm vào đây.</p>{% endif %}
+</section>

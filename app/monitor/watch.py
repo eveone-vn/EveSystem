@@ -10,7 +10,7 @@ from core.models import JobRun
 from diagram import lldp
 from expiry import ssl_dates
 
-from . import targets
+from . import moving, targets
 from .agent import CertificateFiles
 from .snmp import AuthFile
 
@@ -25,6 +25,7 @@ engine = Engine()
 
 def tick(now=None):
     now = now or timezone.now()
+    moving.run(now)
     # Mật khẩu trước, danh sách sau, để thiết bị mới có mật khẩu ngay từ lần hỏi đầu.
     if auth_file.sync():
         log.info("snmp_exporter đã nạp mật khẩu SNMP mới")

@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TRIVY=aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
-IMAGES=(app backup caddy postgres prometheus snmp-exporter blackbox-exporter)
+IMAGES=(app backup caddy postgres prometheus snmp-exporter blackbox-exporter openbao)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 FILES=(-f compose.yaml)
@@ -15,7 +15,7 @@ FILES=(-f compose.yaml)
 read -ra RUN_OPTS <<< "${EVE_RUN_OPTS:-}"
 
 # Dựng image không cần giá trị thật trong .env.
-grep -oE '\$\{[A-Z_]+:\?' compose.yaml | grep -oE '[A-Z_]+' | sort -u | sed 's/$/=khong-dung/' > "$WORK/env"
+grep -oE '\$\{[A-Z_]+(:\?|\})' compose.yaml | grep -oE '[A-Z_]+' | sort -u | sed 's/$/=khong-dung/' > "$WORK/env"
 docker compose --progress quiet --env-file "$WORK/env" "${FILES[@]}" build
 
 mkdir "$WORK/cache" "$WORK/image"

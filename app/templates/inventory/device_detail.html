@@ -38,6 +38,7 @@
   </form>
 </section>
 <div class="stack">
+{% if accounts or device.is_active and request.user.is_superuser and not device.parent %}{% include "connect/device_accounts.html" %}{% endif %}
 <section class="card">
   <div class="card-head"><h2>Giám sát</h2>{% if monitor.is_on %}<span class="chip chip-primary">Đang giám sát</span>{% endif %}</div>
   {% if not device.is_active %}<p>Thiết bị ngừng dùng thì không giám sát.</p>

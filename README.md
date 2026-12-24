@@ -17,9 +17,11 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | snmp_exporter | Đọc SNMP từ thiết bị |
 | blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
+| openbao | Kho mật khẩu thiết bị, tự mở khoá khi khởi động |
+| cong | Cổng kết nối tới thiết bị, nơi duy nhất đọc được mật khẩu trong kho |
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
 
-Container `khoi-tao` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
+Container `khoi-tao`, `kho-cau-hinh` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
 
 ## Tài liệu
 
@@ -38,11 +40,11 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 ```
 
 - Lệnh 1 tạo file `.env` chứa mật khẩu ngẫu nhiên. File này chỉ nằm trên VM, không đưa lên GitHub.
-- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 9 container phải là `Up`.
+- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 12 container phải là `Up`.
 - Lệnh 3 tạo kho backup, chỉ chạy một lần.
 - Lệnh 4 tạo tài khoản quản trị, hỏi mật khẩu từ 12 ký tự. Lần đăng nhập đầu tiên sẽ hướng dẫn cài MFA rồi hiện 8 mã dự phòng.
 
-> **Cảnh báo:** chép dòng `RESTIC_PASSWORD` trong `.env` cất ở nơi khác VM. Mất mật khẩu này thì không khôi phục được backup.
+> **Cảnh báo:** chép dòng `RESTIC_PASSWORD` trong `.env` cất ở nơi khác VM. Mất mật khẩu này thì không khôi phục được backup. Cất thêm khoá mở kho mật khẩu bằng `scripts/khoa-kho.sh hien`.
 
 Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏng VM. Đổi sang ổ đĩa khác trước khi nhập dữ liệu thật, cách làm nằm trong [Cài đặt, vận hành](docs/cai-dat-van-hanh.md#đưa-kho-backup-ra-khỏi-vm).
 
@@ -52,7 +54,8 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Sai mật khẩu hoặc mã MFA 5 lần từ cùng một máy thì khoá 15 phút.
 - Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập. Đổi mật khẩu thì các máy khác bị đăng xuất.
 - Nhật ký kiểm toán chỉ thêm được. Cơ sở dữ liệu chặn cả sửa lẫn xoá.
-- Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`. Mật khẩu SNMP cũng vậy, đổi thì phải nhập lại.
+- Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`.
+- Mật khẩu thiết bị nằm trong kho OpenBao. Trang web chỉ ghi vào kho, không đọc lại được. Super Admin xem lại phải nhập lý do, mật khẩu, mã MFA hoặc Face ID, có tin báo mỗi lần xem.
 
 ## Phát triển
 

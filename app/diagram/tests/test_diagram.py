@@ -26,6 +26,7 @@ from ipam.models import Vlan
 from monitor.models import Monitor, SnmpAccount
 from monitor.tests.helpers import FakePrometheus
 from monitor.trial import NotReady
+from vault.tests.fake import FakeVault
 from work.tests.helpers import jpeg, upload
 
 
@@ -255,6 +256,7 @@ ANSWER = Path(__file__).with_name("lldp.txt").read_text()
 class LldpTests(DiagramTestCase):
     def setUp(self):
         super().setUp()
+        FakeVault(self)
         self.account = SnmpAccount(name="CHI-DOC", version="2")
         self.account.set_secret("community", "thu-nghiem")
         self.account.save()

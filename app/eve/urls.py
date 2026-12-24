@@ -4,6 +4,7 @@ from accounts import views as accounts
 from alerts import views as alerts
 from audit import views as audit
 from backups import views as backups
+from connect import views as connect
 from core import views as core
 from delivery import views as delivery
 from diagram import views as diagram
@@ -110,6 +111,20 @@ urlpatterns = [
     path("so-do/policy/them", diagram.policy_edit, name="policy-them"),
     path("so-do/policy/<int:pk>", diagram.policy_edit, name="policy-sua"),
     path("so-do/policy/<int:pk>/xoa", diagram.policy_delete, name="policy-xoa"),
+    path("thiet-bi/<int:device_pk>/tai-khoan/them", connect.account_edit, name="tai-khoan-tb-them"),
+    path(
+        "thiet-bi/<int:device_pk>/tai-khoan/<uuid:pk>",
+        connect.account_edit,
+        name="tai-khoan-tb-sua",
+    ),
+    path(
+        "thiet-bi/<int:device_pk>/tai-khoan/<uuid:pk>/xoa",
+        connect.account_delete,
+        name="tai-khoan-tb-xoa",
+    ),
+    # Địa chỉ bắt đầu bằng cong/ do container cong trả lời, nơi duy nhất đọc được kho mật khẩu.
+    path("cong/tai-khoan/<uuid:pk>/xem", connect.device_reveal, name="tai-khoan-tb-xem"),
+    path("cong/snmp/<uuid:pk>/xem", connect.snmp_reveal, name="snmp-xem"),
     path("ip", ipam.ip_home, name="ip"),
     path("ip/dai/them", ipam.subnet_edit, name="ip-dai-them"),
     path("ip/dai/<int:pk>/sua", ipam.subnet_edit, name="ip-dai-sua"),
@@ -183,7 +198,6 @@ urlpatterns = [
     path("cai-dat/snmp", monitor.account_list, name="snmp"),
     path("cai-dat/snmp/them", monitor.account_edit, name="snmp-them"),
     path("cai-dat/snmp/<uuid:pk>", monitor.account_edit, name="snmp-sua"),
-    path("cai-dat/snmp/<uuid:pk>/xem", monitor.account_reveal, name="snmp-xem"),
     path("cai-dat/snmp/<uuid:pk>/xoa", monitor.account_delete, name="snmp-xoa"),
     path("cai-dat/nguong", alerts.threshold_list, name="nguong"),
     path("cai-dat/nguong/goc", alerts.threshold_reset, name="nguong-goc"),

@@ -1,6 +1,8 @@
 from functools import wraps
 
+from django.conf import settings
 from django.contrib.sessions.middleware import SessionMiddleware
+from django.http import HttpResponseNotFound
 
 CONTENT_SECURITY_POLICY = "; ".join(
     [
@@ -35,6 +37,24 @@ PERMISSIONS_POLICY = ", ".join(
         "usb",
     )
 )
+
+
+class RoleMiddleware:
+    """Container cong đọc được kho mật khẩu nên chỉ trả lời /cong/, bớt đường vào."""
+
+    PREFIX = "/cong/"
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        role = settings.EVE_ROLE
+        inside = request.path_info.startswith(self.PREFIX) or request.path_info == "/healthz"
+        if (role == "cong" and not inside) or (
+            role == "web" and request.path_info.startswith(self.PREFIX)
+        ):
+            return HttpResponseNotFound()
+        return self.get_response(request)
 
 
 class BrowserPolicyMiddleware:

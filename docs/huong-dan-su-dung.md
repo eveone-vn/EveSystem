@@ -91,6 +91,22 @@ Dùng khuôn mặt, vân tay hoặc Windows Hello thay cho mã 6 số. Mật kh�
 - Mở module: **Chuyển sang thiết bị khác** hoặc **Tháo ra**. Mỗi lần gắn, chuyển, tháo đều có ngày giờ, người làm trong mục **Gắn, tháo module**.
 - Module không mang tiếp module khác.
 
+### Tài khoản EveSystem dùng trên thiết bị
+
+Chỉ Super Admin thêm, sửa, xem lại được. Trên trang thiết bị, thẻ **Tài khoản EveSystem dùng**, bấm **Thêm tài khoản**:
+
+| Loại | Dùng để | Quyền cần cấp trên thiết bị |
+| --- | --- | --- |
+| Đọc cấu hình | EveSystem tự sao lưu cấu hình, đọc bảng ARP | Chỉ đọc |
+| Quản trị | Mở phiên SSH, RDP khi có người bấm | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
+
+- Mật khẩu nằm trong kho OpenBao, không hiện lại ở trang sửa. Để trống ô mật khẩu là giữ như cũ.
+- Khoá SSH: dán khoá riêng dạng OpenSSH, không đặt passphrase.
+- **Hỏi mỗi lần, không lưu:** dùng cho thiết bị anh không muốn cất mật khẩu trong EveSystem.
+- **Enable password:** chỉ Cisco, Ruijie, Aruba cần, khi đăng nhập xong còn phải gõ `enable`.
+
+Xem lại mật khẩu, ví dụ để cắm dây console tại chỗ: bấm **Xem**, chọn lý do, nhập mật khẩu EveSystem kèm mã 6 số hoặc Face ID. Mật khẩu hiện 30 giây rồi ẩn, lần xem được ghi nhật ký kiểm toán, có tin báo qua kênh gửi cảnh báo.
+
 ### In tem QR
 
 1. Ở **Thiết bị**, lọc danh sách cần in rồi bấm **In tem QR**. In một thiết bị thì bấm nút này ở trang của thiết bị đó.

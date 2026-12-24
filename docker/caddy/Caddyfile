@@ -58,6 +58,10 @@ https:// {
 			file_server
 		}
 
+		handle /cong/* {
+			reverse_proxy cong:8000
+		}
+
 		handle {
 			reverse_proxy web:8000
 		}

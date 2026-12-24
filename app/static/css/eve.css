@@ -272,7 +272,10 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .monitor-form:not(:has([value=snmp2]:checked)) .only-snmp2,
 .monitor-form:not(:has([value=snmp3]:checked, [value=snmp2]:checked)) .only-snmp,
 .snmp-form:not(:has([name=version][value="3"]:checked)) .only-snmp3,
-.snmp-form:not(:has([name=version][value="2"]:checked)) .only-snmp2 { display: none; }
+.snmp-form:not(:has([name=version][value="2"]:checked)) .only-snmp2,
+.login-form:not(:has([value=password]:checked)) .only-password,
+.login-form:not(:has([value=key]:checked)) .only-key,
+.login-form:not(:has([name=has_enable]:checked)) .only-enable { display: none; }
 
 /* Biểu đồ, trang Tổng quan */
 .ink-1 { color: var(--chart-1); }

@@ -27,11 +27,11 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 9 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 12 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
-> **Cảnh báo:** chép dòng `RESTIC_PASSWORD` trong `.env` cất ở nơi khác VM. Mất mật khẩu này thì không khôi phục được backup.
+> **Cảnh báo:** chép dòng `RESTIC_PASSWORD` trong `.env` cất ở nơi khác VM. Mất mật khẩu này thì không khôi phục được backup. Cất thêm khoá mở kho mật khẩu, xem mục [Khoá mở kho mật khẩu](#khoá-mở-kho-mật-khẩu).
 
 ## Cảnh báo chứng chỉ trên trình duyệt
 
@@ -83,6 +83,32 @@ docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt | opens
 
 Hai mã khác nhau thì không cài: có máy khác đang giả làm EveSystem.
 
+## Khoá mở kho mật khẩu
+
+Mật khẩu thiết bị, mật khẩu SNMP nằm trong kho OpenBao, mã hoá bằng khoá `BAO_SEAL_KEY` trong `.env`. Kho tự mở sau khi khởi động lại VM, không cần gõ gì.
+
+Cất khoá thành 3 bản: trong `.env` của VM, trong trình quản lý mật khẩu, một bản in để tủ khoá. Làm ngay sau khi cài:
+
+```bash
+scripts/khoa-kho.sh hien
+```
+
+Kiểm tra bản đang cất, chữ gõ vào không hiện ra, lệnh chỉ trả lời ĐÚNG hoặc SAI. EveSystem tự tạo việc nhắc mỗi quý:
+
+```bash
+scripts/khoa-kho.sh kiem-tra
+```
+
+| Tình huống | Hậu quả, cách làm |
+| --- | --- |
+| Hỏng VM, còn khoá, còn backup | Khôi phục đủ, xem mục [Khôi phục sang VM mới](#khôi-phục-sang-vm-mới) |
+| Hỏng VM, mất cả ba bản khoá | Không lấy lại được mật khẩu trong kho. Dữ liệu khác vẫn khôi phục được, nhập lại mật khẩu từng thiết bị |
+| Lộ khoá | Người có khoá phải có thêm bản backup hoặc ổ đĩa của VM mới đọc được. Đổi mật khẩu trên các thiết bị rồi nhập lại vào EveSystem |
+
+> **Cảnh báo:** đừng sửa tay `BAO_SEAL_KEY`. Đổi khoá là không mở được kho đang có.
+
+Quyền trong kho: trang web chỉ ghi, không đọc được. `canh-bao` chỉ đọc mật khẩu SNMP. `cong` đọc để kết nối thiết bị, để Super Admin xem lại. `backup` chỉ lấy bản chụp đã mã hoá. Người có quyền root trên VM vẫn mở được kho, vì vậy giữ tài khoản root, tài khoản trong nhóm `docker` như giữ khoá.
+
 ## Lệnh hay dùng
 
 | Việc | Lệnh |
@@ -102,11 +128,11 @@ Hai mã khác nhau thì không cài: có máy khác đang giả làm EveSystem.
 ## Backup
 
 - Chạy lúc 02:00 hằng ngày. Máy tắt lúc đó thì chạy bù khi bật lại.
-- Mỗi lần gồm cơ sở dữ liệu, ảnh. Dữ liệu được mã hoá trước khi ghi ra đích.
+- Mỗi lần gồm cơ sở dữ liệu, ảnh, bản chụp kho mật khẩu. Dữ liệu được mã hoá trước khi ghi ra đích.
 - Giữ 7 bản ngày, 4 bản tuần, 6 bản tháng. Backup nhiều lần trong ngày thì giữ bản mới nhất của ngày.
 - Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng: 5 bản gần nhất mỗi loại, lượt backup hằng ngày không xoá.
 - Trạng thái hiện ở trang **Hôm nay**, trang **Cài đặt**.
-- File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA, mật khẩu SNMP khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
+- File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`, `BAO_SEAL_KEY`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
 
 ### Đưa kho backup ra khỏi VM
 
@@ -139,7 +165,7 @@ Khi chạy trên hệ thống thật, thay Shared Folders bằng thư mục NFS 
 scripts/khoi-phuc.sh --thu
 ```
 
-Lệnh này nạp bản mới nhất vào chỗ tạm, đối chiếu ảnh với sổ việc rồi xoá chỗ tạm. Dữ liệu đang dùng không thay đổi. Kết quả đúng là dòng `ĐẠT`, lần thử được ghi vào nhật ký kiểm toán.
+Lệnh này nạp bản mới nhất vào chỗ tạm, đối chiếu ảnh với sổ việc, mật khẩu trong kho với danh sách thiết bị rồi xoá chỗ tạm. Dữ liệu đang dùng không thay đổi. Kết quả đúng là dòng `ĐẠT`, lần thử được ghi vào nhật ký kiểm toán.
 
 ### Khôi phục trên VM đang chạy
 
@@ -158,10 +184,11 @@ scripts/khoi-phuc.sh <mã bản backup>
 1. Cài Docker, lấy mã nguồn EveSystem đúng phiên bản đang dùng hoặc mới hơn.
 2. Chạy `scripts/tao-env.sh <IP của VM mới>`.
 3. Sửa `.env`: `RESTIC_PASSWORD` là mật khẩu đã cất riêng, `EVE_BACKUP_DIR` là thư mục chứa kho backup. Có cất `DJANGO_SECRET_KEY` của máy cũ thì điền vào luôn.
-4. Chạy `scripts/khoi-phuc.sh`. Không chạy lệnh `khoi-tao` vì kho đã có.
-5. Đăng nhập bằng tài khoản, mật khẩu cũ:
+4. Chạy `scripts/khoa-kho.sh nap`, nhập khoá mở kho mật khẩu đã cất. Không còn khoá thì bỏ qua bước này, sau đó nhập lại mật khẩu từng thiết bị.
+5. Chạy `scripts/khoi-phuc.sh`. Không chạy lệnh `khoi-tao` vì kho đã có.
+6. Đăng nhập bằng tài khoản, mật khẩu cũ:
    - `DJANGO_SECRET_KEY` giống máy cũ: ứng dụng xác thực, mã dự phòng cũ dùng tiếp.
-   - `DJANGO_SECRET_KEY` mới: khoá MFA không giải mã được. Chạy `docker compose exec web python manage.py dat_lai_mfa <tên>`, đăng nhập lại để quét mã QR mới. Mật khẩu SNMP cũng phải nhập lại trong **Cài đặt**, **Mật khẩu SNMP**.
+   - `DJANGO_SECRET_KEY` mới: khoá MFA không giải mã được. Chạy `docker compose exec web python manage.py dat_lai_mfa <tên>`, đăng nhập lại để quét mã QR mới.
 
 ## Cập nhật phiên bản
 
@@ -181,6 +208,19 @@ scripts/khoi-phuc.sh <mã bản backup ở lệnh 1>
 ```
 
 Phải khôi phục cả dữ liệu vì phiên bản mới có thể đã đổi cấu trúc bảng.
+
+### Từ v0.1.1 lên v0.1.2
+
+Bản này thêm kho mật khẩu nên phải tạo khoá trước khi dựng, làm như trên, chèn thêm lệnh sau vào trước `docker compose up`:
+
+```bash
+scripts/khoa-kho.sh tao
+```
+
+- Kết quả đúng: `Đã tạo khoá mở kho`. Quên lệnh này thì `docker compose` báo `Chưa có khoá mở kho`, không thay đổi gì.
+- Mật khẩu SNMP tự chuyển vào kho trong 15 giây sau khi cập nhật. Bản cũ còn giữ 7 ngày trong cơ sở dữ liệu, kho lỗi thì EveSystem tự dùng bản cũ.
+- Cập nhật xong thì cất khoá theo mục [Khoá mở kho mật khẩu](#khoá-mở-kho-mật-khẩu).
+- Quay về v0.1.1: chạy `docker compose rm -sf cong openbao kho-cau-hinh` trước khi `git checkout`, sau đó làm như phần Rollback.
 
 ### Quay về v0.1.0 từ v0.1.1
 
@@ -227,9 +267,9 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 
 > **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
 
-- Mật khẩu SNMP lưu có mã hoá trong cơ sở dữ liệu. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
+- Mật khẩu SNMP nằm trong kho OpenBao. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
 - Agent trên Windows Server dùng cổng TCP 9182, trên Linux dùng TCP 9100, hai bên kiểm tra chứng chỉ của nhau. Chứng chỉ gốc nằm trong cơ sở dữ liệu, khoá riêng lưu dạng mã hoá, có trong backup.
-- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, mật khẩu SNMP, tải, cài lại bộ cài agent trên từng máy chủ.
+- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, tải, cài lại bộ cài agent trên từng máy chủ.
 - Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1` hoặc `cai-dat.sh`.
 - Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
 - Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
@@ -253,6 +293,9 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Backup báo không mở được kho | Ổ chứa kho có kết nối không, đã chạy `khoi-tao` chưa, `RESTIC_PASSWORD` có bị đổi không |
 | Báo không đọc được khoá MFA | `DJANGO_SECRET_KEY` trong `.env` đã đổi. Trả lại giá trị cũ hoặc chạy `dat_lai_mfa` |
 | Trình duyệt báo kết nối bị ngắt khi mở bằng tên khác | Chỉ mở được bằng đúng địa chỉ ghi ở `EVE_HOST` |
+| `docker compose` báo `Chưa có khoá mở kho` | Chạy `scripts/khoa-kho.sh tao` |
+| Báo "Kho mật khẩu chưa sẵn sàng" | `docker compose ps openbao`, `docker compose logs --tail 30 openbao`. Có dòng `cipher: message authentication failed` là `BAO_SEAL_KEY` đã bị sửa, trả lại giá trị cũ rồi `docker compose up -d` |
+| Chip "Không đọc được, nhập lại mật khẩu" | Khôi phục mà thiếu khoá mở kho cũ. Bấm vào tài khoản đó, nhập lại mật khẩu |
 | Mã MFA luôn sai | Giờ trên VM, trên điện thoại có lệch không: `timedatectl` |
 | Thiết bị vẫn mở được từ máy khác nhưng EveSystem báo mất kết nối | Thiết bị có chặn ping không. IP của thiết bị có trùng dải mạng của Docker không, xem mục [Giám sát](#giám-sát) |
 | Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |

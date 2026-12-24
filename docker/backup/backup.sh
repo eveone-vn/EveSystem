@@ -12,6 +12,9 @@ STATE=/trang-thai
 REQUEST=/yeu-cau/backup
 HOUR="${BACKUP_HOUR:-02:00}"
 DUMP=/evesystem.dump
+VAULT=http://openbao:8200/v1
+# Mã của khoá nằm trong tên file, lúc khôi phục biết ngay khoá đang có mở được bản chụp này hay không.
+VAULT_COPY="/kho-mat-khau-$BAO_KEY_ID.snap"
 # Lệnh khác đang giữ kho, ví dụ thử khôi phục, thì chờ tối đa 2 phút rồi mới báo lỗi.
 restic() { command restic --no-cache --quiet --retry-lock 2m "$@"; }
 
@@ -29,16 +32,27 @@ publish() {
   mv "$STATE/backup.json.tmp" "$STATE/backup.json"
 }
 
-store() { # $1: nhãn của cơ sở dữ liệu, $2: nhãn của ảnh
+# Bản chụp do OpenBao mã hoá sẵn bằng khoá mở kho, khoá không nằm trong backup.
+# Mật khẩu, token đi qua ống dẫn nên không hiện trong danh sách tiến trình.
+vault_copy() {
+  local token
+  token="$(printf '{"role_id":"backup","secret_id":"%s"}' "$BAO_BACKUP_SECRET" \
+    | curl -sf --max-time 20 --data @- "$VAULT/auth/approle/login" | grep -oE '"client_token":"[^"]+"' | cut -d'"' -f4)"
+  printf 'X-Vault-Token: %s\n' "$token" | curl -sf --max-time 120 -H @- "$VAULT/sys/storage/raft/snapshot"
+}
+
+store() { # $1: nhãn của cơ sở dữ liệu, $2: nhãn của ảnh, kho mật khẩu
   restic backup --host evesystem --tag "$1" --stdin-from-command --stdin-filename evesystem.dump \
     -- pg_dump --format=custom --no-password \
-    && restic backup --host evesystem --tag "$2" /anh
+    && restic backup --host evesystem --tag "$2" /anh \
+    && restic backup --host evesystem --tag "$2" --stdin-from-command --stdin-filename "${VAULT_COPY#/}" \
+      -- "$0" chup-kho
 }
 
 # Mỗi ngày chỉ giữ bản mới nhất. Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng,
 # nếu không thì lượt backup kế tiếp trong ngày sẽ xoá mất đường quay về.
 clean_up() {
-  restic forget --host evesystem --tag du-lieu --tag anh --group-by host,tags \
+  restic forget --host evesystem --tag du-lieu --tag anh --group-by host,tags,paths \
     --keep-daily 7 --keep-weekly 4 --keep-monthly 6 \
     && restic forget --host evesystem --tag truoc-khoi-phuc --tag truoc-cap-nhat --group-by host,tags,paths \
       --keep-last 5 --prune
@@ -134,12 +148,22 @@ find_photos() { # $1: thời gian của bản cơ sở dữ liệu
   [[ -n "$last" ]] && echo "$last"
 }
 
-# In ra: mã cơ sở dữ liệu, mã ảnh, thời gian.
+# Bản chụp kho lưu ngay sau ảnh. In ra mã, hoặc "khac-khoa" khi bản đó dùng khoá khác, "-" khi chưa có.
+find_vault() { # $1: thời gian của bản cơ sở dữ liệu
+  local from time id
+  from="$(date -d "$1" +%s)"
+  while read -r time id; do
+    (( $(date -d "$time" +%s) >= from )) && { echo "$id"; return; }
+  done < <(snapshots --path "$VAULT_COPY")
+  if restic snapshots --host evesystem --json | grep -q '"/kho-mat-khau-'; then echo khac-khoa; else echo -; fi
+}
+
+# In ra: mã cơ sở dữ liệu, mã ảnh, mã bản chụp kho, thời gian.
 choose() {
   local time id photos
   read -r time id < <(find_data "$1") || { echo "Không tìm thấy bản backup" >&2; return 1; }
   photos="$(find_photos "$time" || true)"
-  echo "$id ${photos:--} $(date -d "$time" '+%d/%m/%Y %H:%M')"
+  echo "$id ${photos:--} $(find_vault "$time") $(date -d "$time" '+%d/%m/%Y %H:%M')"
 }
 
 # Nạp trong một giao dịch. Lỗi ở bất kỳ đâu thì chưa COMMIT nên dữ liệu cũ còn nguyên.
@@ -161,6 +185,8 @@ case "${1:-lich}" in
   chon) choose "${2:-}" ;;
   truoc-khoi-phuc) store truoc-khoi-phuc truoc-khoi-phuc ;;
   nap-du-lieu) restore_data "$2" ;;
+  chup-kho) vault_copy ;;
+  xuat-kho) restic dump "$2" "$VAULT_COPY" ;;
   xuat-anh) restic dump "$2" /anh ;;
   kiem-tra-kho) restic check ;;
   *) echo "Lệnh không có: $1" >&2; exit 2 ;;
