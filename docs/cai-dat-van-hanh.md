@@ -45,6 +45,44 @@ Chép `eve-root.crt` về Windows, mở file, bấm **Install Certificate**, ch�
 
 > **Cảnh báo:** chỉ cài chứng chỉ lấy trực tiếp từ VM của mình. Không gửi file này cho người ngoài.
 
+## Tên miền nội bộ
+
+Face ID, vân tay, tem QR cần mở EveSystem bằng tên miền. Khuyến nghị `eve.internal`: đuôi `.internal` dành riêng cho mạng nội bộ, không ai đăng ký được trên Internet.
+
+> **Cảnh báo:** đổi xong thì không mở được bằng IP nữa. Làm bước 1, 2 cho đạt rồi mới sang bước 3. Bộ cài agent, thiết bị đang giám sát không bị ảnh hưởng.
+
+1. Thêm bản ghi DNS trỏ `eve.internal` về IP của VM, tại nơi đang cấp DNS cho máy trong công ty:
+
+| Nơi cấp DNS | Thao tác |
+| --- | --- |
+| MikroTik, Winbox | **IP > DNS > Static > New**, Name `eve.internal`, Address là IP của VM. Bật **Allow Remote Requests** nếu router đang cấp DNS cho máy trạm, chặn cổng 53 từ Internet |
+| FortiGate, Web GUI | **Network > DNS Servers > DNS Database > Create New**, Domain Name `eve.internal`, bản ghi Address (A) trỏ về IP của VM. Mục **DNS Service on Interface** phải có cổng LAN |
+| Windows Server | **DNS Manager > Forward Lookup Zones > New Zone**, đặt tên `eve.internal`, thêm bản ghi **A** để trống tên, trỏ về IP của VM |
+| Chỉ thử trên một máy Windows | Mở Notepad bằng quyền Administrator, thêm dòng `<IP của VM> eve.internal` vào `C:\Windows\System32\drivers\etc\hosts` |
+
+2. Kiểm tra trên máy tính: `nslookup eve.internal` trả về đúng IP của VM. Dùng file hosts thì kiểm tra bằng `ping eve.internal`. Điện thoại phải nối Wi-Fi công ty hoặc VPN, tắt Private DNS (Android), iCloud Private Relay (iPhone) nếu không phân giải được tên.
+3. Trên VM, giữ lại bản cũ rồi đổi địa chỉ:
+
+```bash
+cp -p .env .env.truoc-doi-ten
+sed -i 's/^EVE_HOST=.*/EVE_HOST=eve.internal/' .env
+docker compose up -d --wait
+```
+
+4. Mở `https://eve.internal`, đăng nhập lại.
+
+**Quay về dùng IP:** `cp -p .env.truoc-doi-ten .env` rồi `docker compose up -d --wait`. Máy đã đăng ký Face ID, vân tay vẫn còn trong danh sách, dùng lại được khi mở bằng tên miền.
+
+## Chứng chỉ trên điện thoại
+
+Mở **Cài đặt > Face ID, vân tay, mã MFA**, bấm **Tải chứng chỉ gốc**, làm theo hướng dẫn trên trang. Trước khi bấm cài, so mã SHA-256 điện thoại đang hiện với kết quả lệnh này:
+
+```bash
+docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt | openssl x509 -noout -fingerprint -sha256
+```
+
+Hai mã khác nhau thì không cài: có máy khác đang giả làm EveSystem.
+
 ## Lệnh hay dùng
 
 | Việc | Lệnh |

@@ -82,6 +82,8 @@ a { color: var(--primary); }
 .btn-primary:hover { background: var(--primary); filter: brightness(0.92); }
 .btn-link { border-color: transparent; background: transparent; color: var(--primary); }
 .btn-wide { width: 100%; }
+.passkey { display: grid; gap: 8px; }
+.passkey p { margin: 0; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Biểu mẫu */

@@ -130,3 +130,7 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | LLDP chỉ gợi ý, người dùng xác nhận mới thành đường nối | Tên thiết bị, cổng do thiết bị bên kia tự báo, có thể sai hoặc bị giả |
 | 24/12/2026 | Tab Máy chủ không kéo thả, vẽ theo thẻ | Quan hệ máy chủ, máy ảo, NAS chỉ có một cách xếp hợp lý, xem trên điện thoại dễ hơn |
 | 24/12/2026 | Trình duyệt vẽ hình, máy chủ chỉ đặt hình JPEG vào PDF | Không phải thêm trình duyệt chạy ngầm trên máy chủ |
+| 24/12/2026 | Thêm webauthn 3.1.0, giấy phép BSD, chạy ngay trên máy chủ EveSystem | Thư viện chuẩn để kiểm chữ ký Face ID, vân tay, không gửi gì ra ngoài |
+| 24/12/2026 | Face ID, vân tay chỉ thay mã 6 số, vẫn phải nhập mật khẩu | Điện thoại đang mở khoá bị người khác cầm cũng chưa vào được EveSystem |
+| 24/12/2026 | Đăng ký máy mới phải nhập lại mật khẩu kèm mã, có tin báo ra mọi kênh | Phiên bị chiếm không thể tự thêm máy để vào lại về sau |
+| 24/12/2026 | Chỉ nhận phần bảo mật có sẵn trong máy, không nhận khoá USB | Đúng nhu cầu Face ID, vân tay. Cần khoá USB thì thêm sau |

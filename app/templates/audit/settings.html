@@ -31,7 +31,7 @@
   <p>Tài khoản <strong>{{ request.user.username }}</strong>. Còn {{ codes_left }} mã dự phòng chưa dùng. Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập.</p>
   <div class="buttons">
     <a class="btn" href="{% url 'doi-mat-khau' %}">Đổi mật khẩu</a>
-    <a class="btn" href="{% url 'ma-du-phong' %}">Tạo lại mã dự phòng</a>
+    <a class="btn" href="{% url 'xac-minh' %}">{% icon "finger" %}Face ID, vân tay, mã MFA</a>
   </div>
 </section>
 <section class="card">

@@ -8,6 +8,7 @@ from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.signals import passkey_added
 from delivery import outbox
 
 from .models import Message
@@ -16,6 +17,14 @@ from .words import link
 log = logging.getLogger("eve.alerts")
 # Có người dò mật khẩu liên tục thì không để họ làm hết hạn mức tin Zalo.
 MAX_PER_HOUR = 5
+
+
+def _send(lines, path, now):
+    text = "\n".join([*lines, f"Xem: {link(path)}"])
+    message = Message.objects.create(
+        kind=Message.Kind.SECURITY, due_at=now, released_at=now, subject=lines[0], text=text
+    )
+    outbox.queue(lines[0], text, message)
 
 
 @receiver(user_locked_out)
@@ -31,21 +40,32 @@ def on_locked_out(username, **_):
             ).count()
             if recent >= MAX_PER_HOUR:
                 return
-            subject = "KHẨN CẤP: tài khoản EveSystem bị tạm khoá 15 phút"
             lines = [
-                subject,
+                "KHẨN CẤP: tài khoản EveSystem bị tạm khoá 15 phút",
                 f"Lúc: {timezone.localtime(now):%H:%M, %d/%m/%Y}",
                 "Nhập sai mật khẩu hoặc mã MFA 5 lần liên tiếp.",
                 "Không phải mình thì xem ai đang thử, đổi mật khẩu.",
             ]
             if recent == MAX_PER_HOUR - 1:
                 lines.append("Đang có nhiều lần khoá, trong 1 giờ tới EveSystem không gửi thêm.")
-            path = f"{reverse('cai-dat')}?hanh-dong=locked#nhat-ky"
-            text = "\n".join([*lines, f"Xem: {link(path)}"])
-            message = Message.objects.create(
-                kind=Message.Kind.SECURITY, due_at=now, released_at=now, subject=subject, text=text
-            )
-            outbox.queue(subject, text, message)
+            _send(lines, f"{reverse('cai-dat')}?hanh-dong=locked#nhat-ky", now)
     except Exception:
         # Không gửi được tin thì vẫn phải trả lời trang đăng nhập như thường.
         log.exception("Chưa xếp được tin báo khoá tài khoản")
+
+
+@receiver(passkey_added)
+def on_passkey_added(passkey, **_):
+    """Có thêm một máy đăng nhập được thì luôn báo, không tính vào giới hạn mỗi giờ ở trên."""
+    now = timezone.now()
+    lines = [
+        "Bảo mật: có máy mới đăng ký xác minh vào EveSystem",
+        f"Lúc: {timezone.localtime(now):%H:%M, %d/%m/%Y}",
+        f"Máy: {passkey.name}, {passkey.how}",
+        "Không phải mình thì gỡ máy đó, đổi mật khẩu ngay.",
+    ]
+    try:
+        with transaction.atomic():
+            _send(lines, reverse("xac-minh"), now)
+    except Exception:
+        log.exception("Chưa xếp được tin báo máy mới đăng ký")

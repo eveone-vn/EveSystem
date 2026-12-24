@@ -191,11 +191,11 @@ def account_reveal(request, pk):
     if not request.user.is_superuser:
         raise PermissionDenied
     account = get_object_or_404(SnmpAccount, pk=pk)
-    form = ConfirmForm(request.POST or None)
+    form = ConfirmForm(request, request.user)
     secrets = []
     if account.is_broken:
         form = None
-    elif request.method == "POST" and is_confirmed(request, form, f"xem bộ {account}"):
+    elif request.method == "POST" and is_confirmed(form, f"xem bộ {account}"):
         # Ghi trước khi hiện: không ghi được nhật ký thì cũng không hiện mật khẩu.
         record(AuditEvent.Action.REVEAL, f"Xem bộ mật khẩu SNMP {account}", obj=account)
         if account.is_v3:

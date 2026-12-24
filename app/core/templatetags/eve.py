@@ -69,6 +69,9 @@ ICONS = {
     ),
     "panel": ('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>'),
     "link": ('<path d="M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>'),
+    "finger": (
+        '<path d="M6 11a6 6 0 0 1 12 0v2M12 11v4a6 6 0 0 1-1 4M9 11a3 3 0 0 1 6 0v3a10 10 0 0 1-1 6M6 14v1a4 4 0 0 1-1 3M18 16v2"/>'
+    ),
     "eye": (
         '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
     ),

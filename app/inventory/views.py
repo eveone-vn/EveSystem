@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from audit.log import record
 from audit.models import AuditEvent
 from core.look import ONE_YEAR
+from core.net import host_is_ip
 from core.params import choice_param, id_param, query_without_page, text_param
 from core.sheets import FileProblem
 from expiry.items import of_device
@@ -402,7 +403,7 @@ def _label_page(request, form, chosen=None):
         ],
         "total": devices.count(),
         "query": request.GET.urlencode(),
-        "host_is_ip": labels.host_is_ip(),
+        "host_is_ip": host_is_ip(),
         "domain": labels.DOMAIN,
     }
     return render(request, "inventory/labels.html", context)

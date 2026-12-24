@@ -1,0 +1,42 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Face ID, vân tay{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'cai-dat' %}">Cài đặt</a>{% endblock %}
+{% block heading %}Face ID, vân tay, mã MFA{% endblock %}
+{% block actions %}{% if not by_ip %}<a class="btn btn-primary" href="{% url 'xac-minh-them' %}">{% icon "finger" %}Đăng ký máy này</a>{% endif %}{% endblock %}
+{% block content %}
+{% if by_ip %}<div class="note note-warning">{% icon "warning" %}<span>EveSystem đang mở bằng địa chỉ IP. Trình duyệt chỉ cho dùng Face ID, vân tay khi mở bằng tên miền, ví dụ <strong>eve.internal</strong>. Cách chuyển nằm trong tài liệu Cài đặt, vận hành, mục Tên miền nội bộ.</span></div>{% endif %}
+<section class="card">
+  <h2>Máy đã đăng ký: {{ passkeys|length }}</h2>
+  <p>Dùng khuôn mặt, vân tay hoặc Windows Hello thay cho mã 6 số khi đăng nhập, khi xem mật khẩu. Ảnh khuôn mặt, dấu vân tay nằm trong máy, không gửi về EveSystem.</p>
+  {% if passkeys %}<table class="table">
+    <thead><tr><th scope="col">Máy</th><th scope="col">Cách xác minh</th><th scope="col">Đăng ký</th><th scope="col">Dùng lần cuối</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>{% for passkey in passkeys %}
+      <tr>
+        <td class="first"><strong>{{ passkey.name }}</strong>{% if passkey.persistent_id == current %} <span class="chip chip-ok">Phiên này</span>{% endif %}{% if not passkey.is_usable %} <span class="chip chip-warning">Đăng ký ở {{ passkey.host }}, không dùng được ở đây</span>{% endif %}</td>
+        <td data-label="Cách xác minh">{{ passkey.how }}{% if passkey.is_synced %}<span class="muted block">Đồng bộ sang các máy khác cùng tài khoản hãng</span>{% endif %}</td>
+        <td data-label="Đăng ký" class="nowrap">{{ passkey.added_at|date:"d/m/Y" }}</td>
+        <td data-label="Dùng lần cuối" class="nowrap">{{ passkey.last_used_at|date:"d/m/Y H:i"|default:"Chưa dùng" }}</td>
+        <td class="action"><a class="btn" href="{% url 'xac-minh-go' passkey.pk %}" aria-label="Gỡ {{ passkey.name }}">Gỡ máy</a></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">Gỡ máy nào thì máy đó không xác minh được nữa, các máy khác không ảnh hưởng.</p>
+  {% elif not by_ip %}<p>Chưa có máy nào. Mở trang này trên chính điện thoại hoặc máy tính cần dùng rồi bấm <strong>Đăng ký máy này</strong>.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Mã MFA</h2>
+  <p>Ứng dụng xác thực đang dùng, còn <strong>{{ codes_left }}</strong> mã dự phòng. Hai cách này vẫn dùng được khi mất điện thoại hoặc máy không có vân tay.</p>
+  <div class="buttons"><a class="btn" href="{% url 'ma-du-phong' %}">Tạo lại mã dự phòng</a></div>
+</section>
+{% if not by_ip %}<section class="card" id="chung-chi">
+  <h2>Điện thoại báo chứng chỉ không tin cậy</h2>
+  <p>Face ID, vân tay chỉ chạy khi máy đã tin chứng chỉ của EveSystem. Tải chứng chỉ gốc rồi cài trên chính máy đó.</p>
+  <ul>
+    <li><strong>iPhone, iPad:</strong> mở bằng Safari, tải về, vào Cài đặt, bấm Đã tải về hồ sơ, bấm Cài đặt. Sau đó vào Cài đặt chung, Giới thiệu, Cài đặt tin cậy chứng nhận rồi bật cho chứng chỉ vừa cài.</li>
+    <li><strong>Android:</strong> tải về, vào Cài đặt, Bảo mật, Cài đặt chứng chỉ, Chứng chỉ CA rồi chọn file vừa tải. Tên mục khác nhau tuỳ hãng.</li>
+    <li><strong>Windows:</strong> mở file, bấm Install Certificate, chọn Local Machine, chọn Trusted Root Certification Authorities.</li>
+  </ul>
+  <div class="buttons"><a class="btn" href="/chung-chi.crt" download="eve-root.crt">{% icon "download" %}Tải chứng chỉ gốc</a></div>
+  <p class="muted">Chỉ tải khi đang ở mạng công ty. So mã SHA-256 của chứng chỉ với kết quả lệnh xem trên VM trước khi bấm cài, lệnh nằm trong tài liệu Cài đặt, vận hành.</p>
+</section>{% endif %}
+{% endblock %}

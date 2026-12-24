@@ -76,6 +76,13 @@ ok "file giao diện"
 ok "HTTP tự chuyển sang HTTPS"
 [[ "$(page -o /dev/null -w '%{http_code}' https://eve.internal/healthz)" == 404 ]] || fail "chặn healthz"
 ok "địa chỉ kiểm tra nội bộ bị chặn từ ngoài"
+page https://eve.internal/chung-chi.crt > "$WORK/goc.crt"
+dc exec -T caddy cat /data/caddy/pki/authorities/local/root.crt | cmp - "$WORK/goc.crt" || fail "tải chứng chỉ gốc"
+curl -s --noproxy '*' --cacert "$WORK/goc.crt" --resolve "eve.internal:443:$IP" -o /dev/null "$LOGIN" || fail "chứng chỉ gốc không khớp trang web"
+for path in /chung-chi.crt/../root.key /chung-chi.crt/root.key /root.key /chung-chi.crt/; do
+  if page --path-as-is "https://eve.internal$path" | grep "PRIVATE" > /dev/null; then fail "lộ khoá riêng của chứng chỉ gốc qua $path"; fi
+done
+ok "tải được chứng chỉ gốc, không tải được khoá riêng"
 for scheme in http https; do
   if page -o /dev/null -H "Host: la.example" "$scheme://eve.internal/"; then fail "trả lời cho tên máy lạ qua $scheme"; fi
 done

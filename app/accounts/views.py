@@ -12,7 +12,7 @@ from django.contrib.auth import (
 )
 from django.contrib.auth.decorators import login_not_required
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render, resolve_url
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
@@ -21,16 +21,23 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from audit.log import record
 from audit.models import AuditEvent
+from core.net import host_is_ip
 from core.pictures import PhotoProblem
 
-from . import avatars, mfa
-from .forms import BackupCodeForm, ChangePasswordForm, CodeForm, LoginForm
+from . import avatars, mfa, passkeys
+from .confirm import is_confirmed
+from .forms import BackupCodeForm, ChangePasswordForm, CodeForm, LoginForm, NewPasskeyForm
 from .lock import LOCKED, fail, is_locked
 from .middleware import SIGNED_IN_AT
-from .models import Avatar
+from .models import Avatar, Passkey
+from .proof import ProofForm, prove
+from .signals import passkey_added
 
 PENDING = "cho_mfa"
 PENDING_SECONDS = 10 * 60
+# Đã nhập đúng mật khẩu kèm mã, đang chờ máy quét khuôn mặt, vân tay để đăng ký.
+NEW_PASSKEY = "dang_ky_may"
+NEW_PASSKEY_SECONDS = 5 * 60
 
 
 def _safe_next(request, url):
@@ -87,12 +94,20 @@ def code_view(request):
     user = _pending_user(request)
     if user is None:
         return redirect("dang-nhap")
-    totp = mfa.totp_device(user)
-    if totp is None:
+    if mfa.totp_device(user) is None:
         return redirect("cai-mfa")
-    backup = (request.POST.get("cach") or request.GET.get("cach")) == "du-phong"
-    device = mfa.backup_device(user) if backup else totp
-    form = (BackupCodeForm if backup else CodeForm)(request.POST or None)
+    if (request.POST.get("cach") or request.GET.get("cach")) == "du-phong":
+        return _backup_code(request, user)
+    form = ProofForm(request, user)
+    if request.method == "POST" and form.is_valid() and (device := prove(form)):
+        response = redirect(_finish(request, user, device))
+        return passkeys.remember(response) if isinstance(device, Passkey) else response
+    return render(request, "accounts/code.html", {"form": form})
+
+
+def _backup_code(request, user):
+    device = mfa.backup_device(user)
+    form = BackupCodeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         if is_locked(request, user.get_username()):
             form.add_error(None, LOCKED)
@@ -100,16 +115,15 @@ def code_view(request):
             form.add_error("code", problem)
         elif mfa.check(user, device, form.cleaned_data["code"]):
             next_url = _finish(request, user, device)
-            if backup:
-                left = mfa.codes_left(user)
-                record(AuditEvent.Action.MFA, f"Dùng một mã dự phòng, còn {left} mã")
-                messages.warning(request, f"Còn {left} mã dự phòng. Tạo bộ mới trong Cài đặt.")
+            left = mfa.codes_left(user)
+            record(AuditEvent.Action.MFA, f"Dùng một mã dự phòng, còn {left} mã")
+            messages.warning(request, f"Còn {left} mã dự phòng. Tạo bộ mới trong Cài đặt.")
             return redirect(next_url)
         else:
-            fail(request, user, "Sai mã dự phòng" if backup else "Sai mã MFA")
+            fail(request, user, "Sai mã dự phòng")
             locked = is_locked(request, user.get_username())
             form.add_error(None if locked else "code", LOCKED if locked else "Mã chưa đúng")
-    return render(request, "accounts/code.html", {"form": form, "backup": backup})
+    return render(request, "accounts/code.html", {"form": form, "backup": True})
 
 
 @login_not_required
@@ -177,23 +191,109 @@ def password_view(request):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def backup_codes_view(request):
-    device = mfa.totp_device(request.user)
-    form = CodeForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        if is_locked(request, request.user.get_username()):
-            form.add_error(None, LOCKED)
-        elif problem := mfa.refusal(request.user, device):
-            form.add_error("code", problem)
-        elif mfa.check(request.user, device, form.cleaned_data["code"]):
-            codes = mfa.new_backup_codes(request.user)
-            record(AuditEvent.Action.MFA, "Tạo lại 8 mã dự phòng, bộ cũ hết hiệu lực")
-            return render(
-                request, "accounts/codes.html", {"codes": codes, "next": resolve_url("cai-dat")}
-            )
-        else:
-            fail(request, request.user, "Sai mã MFA khi tạo mã dự phòng")
-            form.add_error("code", "Mã chưa đúng")
+    form = ProofForm(request, request.user)
+    if request.method == "POST" and form.is_valid() and prove(form, "tạo mã dự phòng"):
+        codes = mfa.new_backup_codes(request.user)
+        record(AuditEvent.Action.MFA, "Tạo lại 8 mã dự phòng, bộ cũ hết hiệu lực")
+        context = {"codes": codes, "next": resolve_url("xac-minh")}
+        return render(request, "accounts/codes.html", context)
     return render(request, "accounts/backup_codes.html", {"form": form})
+
+
+@login_not_required
+@never_cache
+@require_POST
+def passkey_ask(request):
+    """Nút Face ID, vân tay gọi vào đây, dùng chung cho lúc đăng nhập, lúc xác minh lại."""
+    user = request.user if request.user.is_authenticated else _pending_user(request)
+    options = passkeys.ask(request, user) if user else None
+    if options is None:
+        return JsonResponse({"loi": "Phiên đã hết. Tải lại trang rồi thử lại."}, status=403)
+    return JsonResponse(options)
+
+
+@never_cache
+@require_safe
+def passkey_list(request):
+    context = {
+        "passkeys": Passkey.objects.filter(user=request.user),
+        "codes_left": mfa.codes_left(request.user),
+        "by_ip": host_is_ip(),
+        "current": getattr(request.user.otp_device, "persistent_id", ""),
+    }
+    return render(request, "accounts/passkeys.html", context)
+
+
+@never_cache
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def passkey_new(request):
+    """Bước 1: đặt tên máy, nhập mật khẩu kèm mã. Có phiên mở sẵn cũng không tự thêm được máy."""
+    if host_is_ip():
+        return redirect("xac-minh")
+    if Passkey.objects.filter(user=request.user).count() >= passkeys.MAX_PER_USER:
+        messages.error(request, f"Đã đủ {passkeys.MAX_PER_USER} máy. Gỡ máy không dùng nữa trước.")
+        return redirect("xac-minh")
+    name = passkeys.guess_name(request.headers.get("User-Agent", ""))
+    form = NewPasskeyForm(request, request.user, initial={"name": name})
+    if request.method == "POST" and is_confirmed(form, "đăng ký máy xác minh"):
+        request.session[NEW_PASSKEY] = {"name": form.cleaned_data["name"], "at": time.time()}
+        return redirect("xac-minh-quet")
+    return render(request, "accounts/passkey_new.html", {"form": form})
+
+
+def _new_passkey(request):
+    state = request.session.get(NEW_PASSKEY)
+    if not state or time.time() - state["at"] > NEW_PASSKEY_SECONDS:
+        return None
+    return state["name"]
+
+
+@never_cache
+@require_POST
+def passkey_new_ask(request):
+    if _new_passkey(request) is None:
+        return JsonResponse({"loi": "Đã quá 5 phút. Quay lại nhập mật khẩu từ đầu."}, status=403)
+    return JsonResponse(passkeys.ask_new(request, request.user))
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def passkey_scan(request):
+    """Bước 2: máy hỏi khuôn mặt, vân tay rồi gửi khoá công khai lên."""
+    name = _new_passkey(request)
+    if name is None:
+        messages.warning(request, "Đã quá 5 phút. Nhập lại mật khẩu để đăng ký.")
+        return redirect("xac-minh-them")
+    problem = ""
+    if request.method == "POST":
+        answer = request.POST.get("passkey", "")[: passkeys.MAX_ANSWER]
+        try:
+            passkey = passkeys.add(request, request.user, name, answer)
+        except passkeys.PasskeyProblem as error:
+            problem = str(error)
+        else:
+            del request.session[NEW_PASSKEY]
+            record(AuditEvent.Action.MFA, f"Đăng ký máy xác minh {name}, {passkey.how}")
+            passkey_added.send(sender=Passkey, passkey=passkey)
+            messages.success(request, f"Đã đăng ký {name}. Lần đăng nhập tới dùng được ngay.")
+            return passkeys.remember(redirect("xac-minh"))
+    return render(request, "accounts/passkey_scan.html", {"name": name, "problem": problem})
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def passkey_delete(request, pk):
+    passkey = get_object_or_404(Passkey, pk=pk, user=request.user)
+    is_current = getattr(request.user.otp_device, "persistent_id", "") == passkey.persistent_id
+    if request.method == "POST":
+        with transaction.atomic():
+            record(AuditEvent.Action.MFA, f"Gỡ máy xác minh {passkey.name}, {passkey.how}")
+            passkey.delete()
+        messages.success(request, f"Đã gỡ {passkey.name}, máy đó không xác minh được nữa")
+        return redirect("xac-minh")
+    context = {"passkey": passkey, "is_current": is_current}
+    return render(request, "accounts/passkey_delete.html", context)
 
 
 @never_cache
