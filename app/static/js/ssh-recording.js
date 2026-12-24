@@ -53,7 +53,7 @@
       if (line.isWrapped && lines.length) lines[lines.length - 1] += text;
       else lines.push(text);
     }
-    box.textContent = lines.join("\n").trimEnd() || "Phiên này không có chữ nào.";
+    box.textContent = lines.join("\n").replace(/\n{4,}/g, "\n\n").trim() || "Phiên này không có chữ nào.";
     document.querySelector("[data-copy=ban-ghi]").hidden = false;
   })();
 }
