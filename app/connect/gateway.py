@@ -9,7 +9,7 @@ from http.cookies import CookieError, SimpleCookie
 from django.conf import settings
 from django.utils import timezone
 
-from . import recording, tickets
+from . import gate, recording, tickets
 from .live import RESTARTED, SIGNED_OUT, Ended, finish, in_database, log, login_of, parse
 from .live_rdp import RdpLive, attach
 from .live_ssh import SshLive
@@ -48,7 +48,9 @@ def start(session_id, user_id, session_key):
 @in_database
 def close_leftovers():
     """Cổng vừa khởi động thì chưa giữ phiên nào. Phiên còn ghi là đang mở đều đã đứt."""
-    Session.objects.live().update(ended_at=timezone.now(), end_reason=RESTARTED)
+    for session in Session.objects.live().select_related("device", "user"):
+        Session.objects.filter(pk=session.pk).update(ended_at=timezone.now(), end_reason=RESTARTED)
+        gate.after(session)
 
 
 @in_database
@@ -90,7 +92,7 @@ async def websocket(scope, receive, send):
     await send({"type": "websocket.accept"})
     if match[2] == "man-hinh":
         return await attach(match[1], session_key, receive, send)
-    session = None
+    session = live = None
     try:
         try:
             async with asyncio.timeout(10):
@@ -119,7 +121,7 @@ async def websocket(scope, receive, send):
         raise
     finally:
         if session:
-            await finish(session, reason)
+            await finish(session, reason, bool(live and live.was_in))
     try:
         text = json.dumps({"t": "end", "text": reason}, ensure_ascii=False)
         await send({"type": "websocket.send", "text": text})

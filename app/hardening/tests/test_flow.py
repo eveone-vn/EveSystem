@@ -65,7 +65,7 @@ class FlowTests(ConfigTestCase):
 
     def test_pages(self):
         page = self.client.get(PAGE)
-        self.assertContains(page, "Chưa có tài khoản Đọc cấu hình")
+        self.assertContains(page, "Chưa có tài khoản Backup")
         self.assertContains(self.client.get(f"{PAGE}/{self.fw.pk}"), "Chưa có kết quả")
         check(self.fw, P.MIKROTIK, mikrotik())
         self.assertContains(self.client.get(PAGE), "Đã kiểm tra: 1 thiết bị")

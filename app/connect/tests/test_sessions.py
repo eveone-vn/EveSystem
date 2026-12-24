@@ -34,6 +34,8 @@ class SessionTestCase(ConnectTestCase):
         super().setUp()
         self.switch = FakeDevice(self)
         self.fw.mgmt_ip = "127.0.0.1"
+        # Thiết bị mạng thì phải có backup mới vào được, phần đó nằm ở test_gate.
+        self.fw.kind = "server"
         self.fw.save()
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)

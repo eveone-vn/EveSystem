@@ -58,9 +58,9 @@ def _missing(device, account):
     if maker(device):
         return "NAS cần người trả lời bảng tự kiểm tra"
     if account is None:
-        return "Chưa có tài khoản Đọc cấu hình"
+        return "Chưa có tài khoản Backup hoặc Đọc cấu hình"
     if not account.platform:
-        return "Tài khoản Đọc cấu hình chưa chọn loại thiết bị"
+        return "Tài khoản đó chưa chọn loại thiết bị"
     if not device.mgmt_ip:
         return "Chưa ghi IP quản trị"
     return device.last_error or "Đang chờ lần đọc đầu tiên, lúc 02:10 đêm nay"
@@ -77,8 +77,9 @@ def check_list(request):
         .annotate(last_error=Subquery(last.values("error")[:1]))
         .order_by("name")
     )
-    readers = DeviceAccount.objects.filter(purpose=DeviceAccount.Purpose.READ)
-    accounts = {account.device_id: account for account in readers}
+    # Có cả hai loại thì xét tài khoản Backup, giống bộ đọc cấu hình.
+    readers = DeviceAccount.objects.filter(purpose__in=DeviceAccount.AUTOMATIC)
+    accounts = {account.device_id: account for account in readers.order_by("-purpose")}
     checks, missing = [], []
     for device in devices:
         if (check := getattr(device, "config_check", None)) is None:
@@ -115,7 +116,7 @@ def check_detail(request, device_pk):
     check = Check.objects.select_related("user").filter(device=device).first()
     rules, limit, is_manual = _rules(device, check)
     if not check and not is_manual:
-        account = device.accounts.filter(purpose=DeviceAccount.Purpose.READ).first()
+        account = device.accounts.filter(purpose__in=DeviceAccount.AUTOMATIC).first()
         run = device.config_runs.filter(what=ConfigRun.What.CONFIG, done_at__isnull=False).first()
         device.last_error = run.error if run else ""
         reason = _missing(device, account)

@@ -12,7 +12,7 @@ import threading
 import time
 
 from . import recording, ssh
-from .live import CLOSED, DEVICE_CLOSED, Ended, Live, log, opened
+from .live import CLOSED, DEVICE_CLOSED, Ended, Live, log
 from .models import DeviceAccount
 
 ENABLE_SECONDS = 5
@@ -43,18 +43,29 @@ class SshLive(Live):
             self.size = _size(message)
 
     async def connect(self):
+        known = (self.known.kind, self.known.fingerprint) if self.known else None
+        if not known:
+            # Chưa biết khoá máy chủ thì phần backup cũng chưa đăng nhập được.
+            await self.reach(None)
+            known = ssh.fingerprint(self.transport)
+            await self.confirm(*known)
+        if await self.backup() and self.transport:
+            # Thiết bị tự ngắt kết nối để không, nên nối lại sau khi chờ.
+            self.transport.close()
+            self.transport = None
+        if not self.transport:
+            await self.reach(known)
+        await self.log_in()
+
+    async def reach(self, known):
         address, port = self.session.device.mgmt_ip, self.account.port
         await self.tell("status", text=f"Đang nối tới {self.session.device}")
-        known = (self.known.kind, self.known.fingerprint) if self.known else None
         try:
             self.transport = await asyncio.to_thread(
                 ssh.reach, address, port, known, self.account.old_crypto
             )
         except ssh.HostKeyChanged as problem:
             await self.changed(problem.fingerprint)
-        if not known:
-            await self.confirm(*ssh.fingerprint(self.transport))
-        await self.log_in()
 
     async def log_in(self):
         kind, username = self.account.kind, self.account.username
@@ -140,7 +151,7 @@ class SshLive(Live):
     async def work(self):
         await self.connect()
         self.recorder = await asyncio.to_thread(recording.Writer, self.session, *self.size)
-        await opened(self.session, has_recording=True)
+        await self.enter(has_recording=True)
         self.shell = await asyncio.to_thread(ssh.open_shell, self.transport, *self.size)
         await self.tell("ready", enable=self.account.has_enable)
         self.touch()

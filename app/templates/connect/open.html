@@ -3,6 +3,9 @@
 {% block crumb %}<a class="crumb" href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% endblock %}
 {% block heading %}Mở {{ name }} tới {{ device.name }}{% endblock %}
 {% block content %}
+{% if failed %}<div class="note note-error narrow" role="alert">{% icon "warning" %}<span><strong>Chưa backup được lúc {{ failed.asked_at|date:"H:i" }}.</strong> {{ failed.error }}. Mở khẩn cấp thì thay đổi trong phiên này không có bản để quay về. Lý do được ghi vào nhật ký kiểm toán.</span></div>
+{% elif lacks %}<div class="note note-error narrow" role="alert">{% icon "warning" %}<span><strong>EveSystem chưa có cách backup thiết bị này.</strong> <a href="{% url 'tai-khoan-tb-them' device.pk %}">Thêm tài khoản Backup</a> thì lần sau vào bình thường. Loại chưa hỗ trợ thì <a href="{% url 'cau-hinh-nap' device.pk %}">nạp file backup</a> trước, file có hiệu lực 24 giờ. Vào ngay bây giờ là mở khẩn cấp, lý do được ghi vào nhật ký kiểm toán.</span></div>
+{% elif not can_back_up %}<div class="note note-warning narrow">{% icon "warning" %}<span>Thiết bị này chưa có tài khoản Backup nên EveSystem không lấy được bản trước khi vào. <a href="{% url 'tai-khoan-tb-them' device.pk %}">Thêm tài khoản Backup</a></span></div>{% endif %}
 <form class="card narrow open-form" method="post" novalidate>{% csrf_token %}
   {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
   {% include "connect/choices.html" with field=form.account %}
@@ -10,9 +13,11 @@
   {% include "parts/field.html" with field=form.task %}
   {% include "parts/field.html" with field=form.change %}
   {% include "parts/field.html" with field=form.reason_text %}
+  {% if form.emergency %}{% include "parts/field.html" with field=form.emergency %}{% endif %}
   {% if skip %}<p class="muted">Vừa xác minh chưa tới 15 phút nên không hỏi lại.</p>
   {% else %}{{ form.passkey }}{% include "parts/field.html" with field=form.code %}{% include "parts/passkey.html" %}{% endif %}
+  {% if can_back_up and not failed %}<p class="muted">EveSystem backup thiết bị trước khi vào, backup lại sau khi đóng phiên. Thường thêm vài giây.</p>{% endif %}
   <div class="note note-warning">{% icon "warning" %}<span>{% if protocol == "ssh" %}Nội dung phiên được ghi lại, mã hoá, giữ {{ days }} ngày.{% else %}EveSystem ghi giờ mở, giờ đóng, lý do. Màn hình không được quay lại.{% endif %}</span></div>
-  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "term" %}Mở phiên</button><a class="btn" href="{{ device.get_absolute_url }}">Huỷ</a></div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "term" %}{% if form.emergency %}Mở khẩn cấp{% else %}Mở phiên{% endif %}</button><a class="btn" href="{{ device.get_absolute_url }}">Huỷ</a></div>
 </form>
 {% endblock %}

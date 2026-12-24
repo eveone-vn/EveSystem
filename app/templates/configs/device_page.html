@@ -1,0 +1,36 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Backup {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'backup-thiet-bi' %}">Backup thiết bị</a>{% endblock %}
+{% block heading %}Backup {{ device.name }}{% endblock %}
+{% block actions %}<a class="btn" href="{{ device.get_absolute_url }}">{% icon "device" %}Hồ sơ thiết bị</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-head"><h2>Tình trạng</h2><span class="chip {{ chip }}">{{ state }}</span></div>
+  {% if device.last_error and can_read %}<div class="note note-error">{% icon "warning" %}<span>{{ device.last_error }}</span></div>{% endif %}
+  <p>{% if device.newest %}Bản mới nhất còn đúng tới {{ device.newest|date:"H:i d/m/Y" }}.{% elif can_read %}Chưa có bản nào.{% else %}Thêm tài khoản Backup thì EveSystem tự lấy, loại chưa hỗ trợ thì nạp file bằng tay.{% endif %}</p>
+  {% if device.is_active %}<div class="buttons">{% if can_read %}<form hx-post="{% url 'cau-hinh-luu' device.pk %}" hx-target="#ket-qua-doc" hx-disabled-elt="find button">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "backup" %}Backup ngay</button></form>{% else %}<a class="btn btn-primary" href="{% url 'tai-khoan-tb-them' device.pk %}">{% icon "plus" %}Thêm tài khoản</a>{% endif %}<a class="btn" href="{% url 'cau-hinh-nap' device.pk %}">{% icon "upload" %}Nạp file</a></div>
+  <div id="ket-qua-doc" data-result role="status"></div>{% endif %}
+</section>
+<section class="card">
+  <h2>Các bản: {{ page.paginator.count }}</h2>
+  {% if page.object_list %}<ul class="rows today">{% for copy in page %}<li>
+    <span class="grow"><a class="row-link" href="{{ copy.get_absolute_url }}"><strong>{{ copy.taken_at|date:"H:i d/m/Y" }}</strong></a><span class="block">{{ copy.what_changed }}{% if copy.change %}, theo <a href="{{ copy.change.get_absolute_url }}">{{ copy.change.code }}</a>{% endif %}</span><span class="muted block">Còn đúng tới {{ copy.last_seen|date:"H:i d/m/Y" }}, {{ copy.size|filesizeformat }}{% if copy.file_name %}, {{ copy.file_name }}{% endif %}{% if copy.note %}, {{ copy.note }}{% endif %}</span>{% if copy.is_pinned %}<span class="chip chip-primary">Đã ghim</span>{% if copy.pin_note %}<span class="block">{{ copy.pin_note }}</span>{% endif %}{% endif %}</span>
+    <span class="buttons"><a class="btn" href="{% url 'cau-hinh-tai' copy.pk %}" aria-label="Tải bản {{ copy.taken_at|date:'H:i d/m/Y' }}">{% icon "download" %}Tải</a>
+    {% if copy.is_pinned %}<form method="post" action="{% url 'backup-tb-ghim' copy.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ ghim bản {{ copy.taken_at|date:'H:i d/m/Y' }}">Bỏ ghim</button></form>
+    {% else %}<details class="pin"><summary class="btn">{% icon "pin" %}Ghim</summary><form class="stack" method="post" action="{% url 'backup-tb-ghim' copy.pk %}">{% csrf_token %}<input type="hidden" name="ghim" value="1"><div class="field"><label for="gc-{{ copy.pk }}">Ghi chú, không bắt buộc</label><input id="gc-{{ copy.pk }}" name="note" maxlength="200" placeholder="Ví dụ: chạy ổn định trước khi đổi ISP"></div><button class="btn btn-primary" type="submit">Ghim bản này</button></form></details>{% endif %}</span>
+  </li>{% endfor %}</ul>
+  {% include "parts/pager.html" with unit="bản" %}
+  {% else %}<p>Chưa có bản nào.</p>{% endif %}
+  <p class="muted">Mỗi bản giữ {{ keep_days }} ngày. Bản mới nhất, bản đã ghim thì luôn giữ.</p>
+</section>
+<section class="card">
+  <h2>Các lần backup gần đây</h2>
+  {% if runs %}<table class="table">
+    <thead><tr><th scope="col">Lúc</th><th scope="col">Vì sao</th><th scope="col">Kết quả</th></tr></thead>
+    <tbody>{% for run in runs %}<tr>
+      <td class="first nowrap">{{ run.asked_at|date:"H:i:s d/m/Y" }}</td>
+      <td data-label="Vì sao">{{ run.get_why_display }}{% if run.change %}, phiếu <a href="{{ run.change.get_absolute_url }}">{{ run.change.code }}</a>{% elif run.session %}, {{ run.session.get_kind_display }} của {{ run.session.user }}{% elif run.asked_by %}, {{ run.asked_by }}{% endif %}</td>
+      <td data-label="Kết quả">{% if not run.done_at %}<span class="chip">Đang chờ</span>{% elif run.is_good %}<span class="chip chip-ok">{{ run.get_result_display }}</span>{% else %}<span class="chip chip-danger">Lỗi</span><span class="muted block">{{ run.error }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p>Chưa có lần nào.</p>{% endif %}
+</section>
+{% endblock %}

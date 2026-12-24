@@ -8,7 +8,10 @@
   <fieldset class="choices"><legend>Dùng để</legend>
     <div class="choice-grid">{% for radio in form.purpose %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
     {% for error in form.purpose.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
-    <p class="muted">Đọc cấu hình: EveSystem tự dùng để sao lưu mỗi đêm, trên thiết bị chỉ cấp quyền đọc. Quản trị: chỉ dùng khi có người mở phiên.{% if account %} Muốn đổi loại thì xoá rồi thêm lại.{% endif %}</p>
+    <p class="muted only-admin">Chỉ dùng khi có người mở phiên hoặc duyệt chạy lệnh.</p>
+    <p class="muted only-backup">EveSystem tự dùng để backup, tạo file khôi phục nguyên thiết bị. Cần quyền cao nên trên thiết bị phải giới hạn chỉ IP của EveSystem đăng nhập được.</p>
+    <p class="muted only-read">EveSystem tự dùng để đọc cấu hình, chạy kịch bản chỉ đọc. Trên thiết bị chỉ cấp quyền đọc. Backup được cấu hình dạng chữ, không tạo được file khôi phục nguyên thiết bị.</p>
+    <p class="muted">{% if account %}Muốn đổi loại thì xoá rồi thêm lại.{% else %}Mỗi thiết bị có một tài khoản cho mỗi loại.{% endif %}</p>
   </fieldset>
   <fieldset class="choices only-admin"><legend>Kết nối bằng</legend>
     <div class="choice-grid">{% for radio in form.protocol %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
@@ -27,13 +30,19 @@
   {% include "parts/field.html" with field=form.port %}
   <label class="check not-rdp not-api">{{ form.old_crypto }}<span>{{ form.old_crypto.label }}</span></label>
   <p class="muted not-rdp not-api">{{ form.old_crypto.help_text }}</p>
-  <fieldset class="choices only-read"><legend>Tự sao lưu cấu hình</legend>
+  <fieldset class="choices only-auto"><legend>Tự backup cấu hình</legend>
     {% include "parts/field.html" with field=form.platform %}
     <div class="stack only-api">{% include "parts/field.html" with field=form.mark %}</div>
     <div class="stack only-linux">{% include "parts/field.html" with field=form.files %}</div>
     <div class="stack only-platform not-api"><label class="check">{{ form.reads_arp }}<span>{{ form.reads_arp.label }}</span></label>
     <p class="muted">Chỉ bật cho tường lửa, router, switch đang làm gateway của các VLAN.</p></div>
-    <details><summary>Tạo tài khoản chỉ đọc trên thiết bị ra sao?</summary><dl class="facts">
+    <details class="only-backup"><summary>Tạo tài khoản backup trên thiết bị ra sao?</summary><dl class="facts">
+      <div><dt>MikroTik</dt><dd>System, Users, Groups: thêm nhóm tick ssh, ftp, read, write, policy, test, sensitive. Tạo user thuộc nhóm đó, ô Allowed Address ghi IP của VM EveSystem.</dd></div>
+      <div><dt>FortiGate</dt><dd>System, Administrators: tạo tài khoản dùng profile super_admin, bật Restrict login to trusted hosts, ghi IP của VM EveSystem. FortiGate chỉ cho super_admin lấy file khôi phục đủ.</dd></div>
+      <div><dt>Cisco, Aruba, Ruijie</dt><dd>Tài khoản privilege 15 hoặc manager, xem được toàn bộ show running-config. Dùng access-class để chỉ cho IP của VM EveSystem vào SSH.</dd></div>
+      <div><dt>Linux, Windows, ESXi</dt><dd>Dùng loại Đọc cấu hình là đủ, không cần quyền cao hơn.</dd></div>
+    </dl></details>
+    <details class="only-read"><summary>Tạo tài khoản chỉ đọc trên thiết bị ra sao?</summary><dl class="facts">
       <div><dt>MikroTik</dt><dd>System, Users, Groups: thêm nhóm chỉ tick ssh, read. Muốn bản lưu có cả mật khẩu PPP, Wi-Fi để khôi phục thì tick thêm sensitive.</dd></div>
       <div><dt>FortiGate</dt><dd>System, Administrators: tạo tài khoản dùng profile super_admin_readonly, đặt Trusted Hosts là IP của VM EveSystem.</dd></div>
       <div><dt>Cisco, Aruba, Ruijie</dt><dd>Tài khoản xem được show running-config. Đăng nhập xong phải gõ enable thì khai cả enable password.</dd></div>

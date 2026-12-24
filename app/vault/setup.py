@@ -29,9 +29,10 @@ path "{MOUNT}/data/snmp/*" {{ capabilities = ["create", "update", "read"] }}
 path "{MOUNT}/data/*" {{ capabilities = ["read"] }}
 path "auth/token/create/quyen" {{ capabilities = ["create", "update"] }}
 """,
-    # Đọc cấu hình mỗi đêm. Dấu + là mã thiết bị, chỉ mở nhánh read, không thấy tài khoản quản trị.
+    # Backup, đọc cấu hình. Dấu + là mã thiết bị, không thấy tài khoản quản trị.
     "doc": f"""
 path "{MOUNT}/data/thiet-bi/+/read/*" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/thiet-bi/+/backup/*" {{ capabilities = ["read"] }}
 path "{MOUNT}/data/he-thong/khoa-file" {{ capabilities = ["read"] }}
 """,
     # Bộ chạy lệnh tự nó chỉ đọc được tài khoản Đọc cấu hình. Mật khẩu quản trị nằm trong ngăn

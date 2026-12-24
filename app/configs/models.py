@@ -49,6 +49,9 @@ class ConfigCopy(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
     )
     reviewed_at = models.DateTimeField("đã xem lúc", null=True)
+    # Bản ghim không bao giờ tự xoá.
+    is_pinned = models.BooleanField("ghim", default=False)
+    pin_note = models.CharField("ghi chú khi ghim", max_length=200, blank=True)
 
     objects = ConfigCopyQuerySet.as_manager()
 
@@ -129,6 +132,12 @@ class ConfigRun(models.Model):
         HAND = "tay", "Bấm tay"
         BEFORE = "truoc", "Trước thay đổi"
         AFTER = "sau", "Sau thay đổi"
+        LOGIN = "dang-nhap", "Có người đăng nhập"
+        EDIT = "thay-doi", "Thấy thay đổi"
+        ALL = "ca-loat", "Backup tất cả"
+
+    # Có người đang chờ lần đọc này để làm tiếp.
+    URGENT = (Why.BEFORE, Why.HAND, Why.LOGIN)
 
     class Result(models.TextChoices):
         NEW = "moi", "Có bản mới"
@@ -145,6 +154,10 @@ class ConfigRun(models.Model):
     why = models.CharField(max_length=10, choices=Why.choices)
     change = models.ForeignKey(
         "changes.Change", on_delete=models.CASCADE, related_name="runs", null=True
+    )
+    # Phiên kết nối cần backup trước, sau.
+    session = models.ForeignKey(
+        "connect.Session", on_delete=models.CASCADE, related_name="config_runs", null=True
     )
     asked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
@@ -163,9 +176,10 @@ class ConfigRun(models.Model):
         verbose_name_plural = "lần đọc cấu hình"
         ordering = ["-id"]
         indexes = [
+            models.Index(fields=["device", "-asked_at"], name="config_run_newest"),
             models.Index(
                 fields=["asked_at"], name="config_run_waiting", condition=models.Q(done_at=None)
-            )
+            ),
         ]
 
     def __str__(self):

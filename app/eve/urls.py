@@ -9,6 +9,7 @@ from backups import views as backups
 from brain import views as brain
 from changes import views as changes
 from chat import views as chat
+from configs import pages as config_pages
 from configs import views as configs
 from connect import sessions
 from connect import views as connect
@@ -167,6 +168,10 @@ urlpatterns = [
     path("cong/cau-hinh/<int:device_pk>/nap", configs.upload, name="cau-hinh-nap"),
     path("cong/cau-hinh/ban/<uuid:pk>/tai", configs.download, name="cau-hinh-tai"),
     path("thiet-bi/<int:device_pk>/luu-cau-hinh", configs.ask, name="cau-hinh-luu"),
+    path("backup-thiet-bi", config_pages.device_list, name="backup-thiet-bi"),
+    path("backup-thiet-bi/tat-ca", config_pages.ask_all, name="backup-tb-tat-ca"),
+    path("backup-thiet-bi/<int:device_pk>", config_pages.device_page, name="backup-tb"),
+    path("backup-thiet-bi/ban/<uuid:pk>/ghim", config_pages.pin, name="backup-tb-ghim"),
     path("cau-hinh/lan/<int:pk>", configs.run_status, name="cau-hinh-lan"),
     path("cau-hinh/ban/<uuid:pk>/da-xem", configs.reviewed, name="cau-hinh-da-xem"),
     path("thay-doi", changes.change_list, name="thay-doi"),
@@ -400,7 +405,15 @@ urlpatterns = [
 
 # Nơi quyết định chạy lệnh gì, quét ở đâu, gửi gì cho AI, nơi gom mọi số liệu: chỉ Super Admin.
 # Lọc theo đầu địa chỉ để trang thêm sau này không bị quên. Dừng khẩn cấp thì ai cũng bấm được.
-SUPER_ADMIN = ("chay-lenh", "tro-chuyen", "hoi-ai", "second-brain", "nhat-ky", "bao-mat")
+SUPER_ADMIN = (
+    "backup-thiet-bi",
+    "bao-mat",
+    "chay-lenh",
+    "hoi-ai",
+    "nhat-ky",
+    "second-brain",
+    "tro-chuyen",
+)
 for route in urlpatterns:
     if str(route.pattern).startswith(SUPER_ADMIN) and route.name != "dung-khan-cap":
         route.callback = super_admin_only(route.callback)

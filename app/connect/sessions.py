@@ -23,7 +23,7 @@ from inventory.models import Device
 from vault.client import SecretLost, VaultProblem
 from work.models import Kind, Task
 
-from . import recording, tickets
+from . import gate, recording, tickets
 from .forms import ConnectSettingsForm, NoteForm, OpenForm
 from .models import ConnectSettings, DeviceAccount, HostKey, Session
 
@@ -59,12 +59,18 @@ def session_new(request, device_pk):
         messages.warning(request, text)
         return redirect(device)
     always = ConnectSettings.load().ask == ConnectSettings.Ask.ALWAYS
-    skip = not always and is_fresh(request)
+    failed = gate.failed(device) if request.GET.get("khan-cap") else None
+    lacks = gate.lacks(device)
+    # Mở khẩn cấp là bỏ qua một lớp bảo vệ nên luôn hỏi lại MFA.
+    skip = not (always or failed or lacks) and is_fresh(request)
     task = id_param(request, "viec")
     initial = {"reason": Session.Reason.TASK, "task": task} if task else {}
     if change := id_param(request, "phieu"):
         initial = {"reason": Session.Reason.CHANGE, "change": change}
-    form = OpenForm(request, device, protocol, skip_proof=skip, initial=initial)
+    is_emergency = bool(failed or lacks)
+    form = OpenForm(
+        request, device, protocol, skip_proof=skip, initial=initial, is_emergency=is_emergency
+    )
     if request.method == "POST" and form.is_valid():
         if skip or prove(form, f"mở {name} tới {device}"):
             if not skip:
@@ -81,10 +87,12 @@ def session_new(request, device_pk):
                 task=data["task"] or (data["change"] and data["change"].task),
                 change=data["change"],
                 ip=client_ip(request),
+                emergency=data.get("emergency", ""),
             )
             return redirect(session)
     context = {"device": device, "form": form, "skip": skip, "days": recording.KEEP_DAYS}
-    context |= {"name": name, "protocol": protocol}
+    context |= {"name": name, "protocol": protocol, "failed": failed, "lacks": lacks}
+    context["can_back_up"] = gate.can_back_up(device)
     return render(request, "connect/open.html", context)
 
 
@@ -214,8 +222,7 @@ def session_page(request, pk):
     # Ký tự điều khiển không nằm được trong thuộc tính HTML nên viết dạng số.
     keys = [(name, code.encode().hex()) for name, code in KEYS]
     context = {"session": session, "nonce": nonce, "days": recording.KEEP_DAYS, "keys": keys}
-    reading = session.device.accounts.filter(purpose="read").exclude(platform="")
-    context["can_read"] = reading.exists()
+    context["can_read"] = gate.can_back_up(session.device)
     response = render(request, f"connect/session_{session.kind}.html", context)
     # Màn hình tự tạo thẻ style. Chỉ thẻ có đúng mã này được nhận, chỉ ở trang này.
     policy = CONTENT_SECURITY_POLICY.replace(

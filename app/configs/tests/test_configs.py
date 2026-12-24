@@ -269,6 +269,74 @@ class NightTests(ConfigTestCase):
         self.assertFalse(files.path_of(old).exists())
         self.assertTrue(files.path_of(new).exists())
 
+    def test_pinned_copies_never_go_away(self):
+        self.add_reader()
+        old = self.read().copy
+        self.router.answers[EXPORT] = mikrotik(note="khac")
+        self.read()
+        self.client.post(f"/backup-thiet-bi/ban/{old.pk}/ghim", {"ghim": "1", "note": "Chạy ổn"})
+        ConfigCopy.objects.update(last_seen=timezone.now() - timedelta(days=400))
+        runner.drop_old()
+        self.assertEqual(ConfigCopy.objects.count(), 2)
+        self.assertContains(self.client.get(f"/backup-thiet-bi/{self.fw.pk}"), "Chạy ổn")
+        self.client.post(f"/backup-thiet-bi/ban/{old.pk}/ghim")
+        runner.drop_old()
+        self.assertEqual(ConfigCopy.objects.count(), 1)
+
+    def test_urgent_runs_do_not_wait_for_a_busy_night(self):
+        self.add_reader()
+        others = [self.add_device(name=f"SW-{n}", mgmt_ip="127.0.0.1") for n in range(4)]
+        for device in others:
+            ConfigRun.objects.create(device=device, why="dem")
+        urgent = ConfigRun.objects.create(device=self.fw, why="truoc")
+        started = []
+        ready = [mock.Mock(device_id=device.pk, platform="") for device in (*others, self.fw)]
+        desk = runner.Desk(mock.Mock(submit=lambda *_: started.append(1) or mock.Mock()))
+        with (
+            mock.patch.object(runner, "accounts", return_value=ready),
+            mock.patch.object(runner, "target_of"),
+            mock.patch.object(runner, "WORKERS", 3),
+        ):
+            desk.take()
+            self.assertEqual([run.pk for run, _ in desk.going.values()], [urgent.pk])
+            ConfigRun.objects.filter(pk=urgent.pk).delete()
+            desk.going.clear()
+            desk.take()
+        self.assertEqual(len(desk.going), 1)
+
+
+class ListTests(ConfigTestCase):
+    """Trang Backup thiết bị."""
+
+    def row(self):
+        rows = {
+            row["device"].pk: row for row in self.client.get("/backup-thiet-bi").context["rows"]
+        }
+        return rows[self.fw.pk]["state"]
+
+    def test_says_what_is_wrong_with_each_device(self):
+        self.assertEqual(self.row(), "Chưa khai tài khoản")
+        self.add_reader()
+        self.assertEqual(self.row(), "Chờ lần backup đầu tiên")
+        self.read()
+        self.assertEqual(self.row(), "Đạt")
+        ConfigCopy.objects.update(last_seen=timezone.now() - timedelta(hours=27))
+        self.assertEqual(self.row(), "Bản đã cũ")
+        self.router.answers = {}
+        self.read()
+        self.assertEqual(self.row(), "Lần gần nhất lỗi")
+        page = self.client.get("/backup-thiet-bi?xem=can-xem")
+        self.assertContains(page, "không đủ quyền")
+        self.assertNotContains(self.client.get("/backup-thiet-bi?xem=dat"), self.fw.name)
+
+    def test_backup_everything_now(self):
+        self.add_reader()
+        self.client.post("/backup-thiet-bi/tat-ca")
+        self.client.post("/backup-thiet-bi/tat-ca")
+        self.assertEqual(ConfigRun.objects.get().why, "ca-loat")
+        page = self.client.get(f"/backup-thiet-bi/{self.fw.pk}")
+        self.assertContains(page, "Backup tất cả, trung")
+
 
 class PageTests(ConfigTestCase):
     def two_copies(self):
@@ -319,7 +387,7 @@ class PageTests(ConfigTestCase):
         run = ConfigRun.objects.get()
         runner.work(self.pool)
         self.assertContains(self.client.get(f"/cau-hinh/lan/{run.pk}"), "Đã lưu bản mới")
-        self.assertContains(self.client.get(self.fw.get_absolute_url()), "Cấu hình đã lưu: 1")
+        self.assertContains(self.client.get(self.fw.get_absolute_url()), "Backup cấu hình: 1")
 
     def test_upload_a_binary_backup(self):
         from django.core.files.uploadedfile import SimpleUploadedFile

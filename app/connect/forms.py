@@ -108,8 +108,9 @@ class DeviceAccountForm(forms.ModelForm):
         help_texts = {
             "port": "Để trống thì dùng cổng mặc định: SSH 22, Remote Desktop 3389, "
             "WinRM 5986, ESXi 443.",
-            "platform": "Chọn loại thì EveSystem đọc cấu hình lúc 02:10 mỗi đêm.",
-            "mark": "Để trống rồi bấm Lưu cấu hình ngay, EveSystem báo vân tay đang thấy để so.",
+            "platform": "Chọn loại thì EveSystem tự backup trước, sau mỗi phiên kết nối, "
+            "mỗi đêm một lần lúc 02:10.",
+            "mark": "Để trống rồi bấm Backup ngay, EveSystem báo vân tay đang thấy để so.",
             "files": "Mỗi dòng một đường dẫn, dùng được dấu *. "
             "Ví dụ: /etc/ssh/sshd_config, /etc/netplan/*.yaml",
             "old_crypto": "Chỉ bật cho switch, router đời cũ không nâng firmware được. "
@@ -132,7 +133,7 @@ class DeviceAccountForm(forms.ModelForm):
         if not self.instance._state.adding:
             # Loại nằm trong đường dẫn của kho, đổi thì phải tạo tài khoản khác.
             self.fields["purpose"].disabled = True
-        self.fields["platform"].choices = [("", "Không tự sao lưu"), *Platform.choices]
+        self.fields["platform"].choices = [("", "Không tự backup"), *Platform.choices]
         if self.instance._state.adding:
             device = self.instance.device
             self.initial["port"] = None
@@ -191,7 +192,7 @@ class DeviceAccountForm(forms.ModelForm):
 
     def _clean_protocol(self, data):
         """Remote Desktop chỉ dùng cho tài khoản Quản trị, đăng nhập bằng mật khẩu."""
-        reads = data.get("purpose") == DeviceAccount.Purpose.READ
+        reads = data.get("purpose") in DeviceAccount.AUTOMATIC
         if reads and (port := DeviceAccount.API_PORTS.get(data.get("platform"))):
             data |= {"protocol": Protocol.API, "has_enable": False, "old_crypto": False}
             if data.get("kind") == Kind.KEY:
@@ -211,13 +212,16 @@ class DeviceAccountForm(forms.ModelForm):
             data["port"] = DeviceAccount.PORTS[data["protocol"]]
 
     def _clean_reading(self, data):
-        """Ba ô chỉ có nghĩa với tài khoản Đọc cấu hình."""
+        """Các ô chỉ có nghĩa với tài khoản Backup, Đọc cấu hình."""
         platform = data.get("platform", "")
-        if data.get("purpose") != DeviceAccount.Purpose.READ:
+        if data.get("purpose") not in DeviceAccount.AUTOMATIC:
             data |= {"platform": "", "mark": "", "files": "", "reads_arp": False}
             self.errors.pop("files", None)
             self.errors.pop("mark", None)
             return
+        if data["purpose"] == DeviceAccount.Purpose.BACKUP and not platform:
+            if "platform" not in self.errors:
+                self.add_error("platform", "Chọn loại thiết bị để EveSystem biết cách backup")
         if platform != Platform.LINUX:
             data["files"] = ""
         elif not data.get("files") and "files" not in self.errors:
@@ -225,7 +229,7 @@ class DeviceAccountForm(forms.ModelForm):
         if not platform or platform in DeviceAccount.API_PORTS:
             data["reads_arp"] = False
         elif data.get("kind") == Kind.ASK:
-            self.add_error("kind", "Muốn tự sao lưu mỗi đêm thì phải lưu mật khẩu hoặc khoá SSH")
+            self.add_error("kind", "Muốn tự backup thì phải lưu mật khẩu hoặc khoá SSH")
 
     def clean(self):
         data = super().clean()
@@ -280,9 +284,27 @@ class OpenForm(ProofForm):
         label="Phiếu thay đổi", queryset=None, required=False, empty_label="Chọn phiếu"
     )
     reason_text = forms.CharField(label="Ghi rõ lý do", max_length=200, required=False)
-    field_order = ("account", "reason", "task", "change", "reason_text", "code", "passkey")
+    emergency = forms.CharField(
+        label="Vì sao phải vào ngay khi chưa có backup",
+        max_length=300,
+        min_length=10,
+        error_messages={
+            "required": "Ghi lý do mở khẩn cấp",
+            "min_length": "Ghi rõ hơn, từ 10 ký tự",
+        },
+    )
+    field_order = (
+        "account",
+        "reason",
+        "task",
+        "change",
+        "reason_text",
+        "emergency",
+        "code",
+        "passkey",
+    )
 
-    def __init__(self, request, device, protocol, *, skip_proof, initial):
+    def __init__(self, request, device, protocol, *, skip_proof, initial, is_emergency=False):
         accounts = device.accounts.filter(protocol=protocol)
         tasks = Task.objects.kept().filter(closed_at=None)
         tasks = tasks.filter(device=device) | tasks.filter(device=None)
@@ -294,12 +316,17 @@ class OpenForm(ProofForm):
         )
         self.fields["task"].queryset = tasks.order_by("due_on", "id")
         self.fields["change"].queryset = device.changes.open()
+        if not is_emergency:
+            del self.fields["emergency"]
         if skip_proof:
             del self.fields["code"], self.fields["passkey"]
             self.passkey_ready = False
 
     def clean_reason_text(self):
         return nfc(self.cleaned_data["reason_text"])
+
+    def clean_emergency(self):
+        return nfc(self.cleaned_data["emergency"])
 
     def clean(self):
         data = super().clean()

@@ -9,7 +9,7 @@ import asyncio
 import secrets
 
 from . import rdp
-from .live import CLOSED, LEFT, Ended, Live, log, opened
+from .live import CLOSED, LEFT, Ended, Live, log
 from .models import DeviceAccount
 
 SCREEN = 20
@@ -50,17 +50,23 @@ class RdpLive(Live):
         self.is_over = asyncio.Event()
 
     async def reach(self, known):
+        await self.tell("status", text=f"Đang nối tới {self.session.device}")
         try:
             self.link = await rdp.reach(self.session.device.mgmt_ip, self.account.port, known)
         except rdp.CertificateChanged as problem:
             await self.changed(problem.fingerprint)
 
     async def connect(self):
-        await self.tell("status", text=f"Đang nối tới {self.session.device}")
-        await self.reach(self.known and self.known.fingerprint)
-        if not self.known:
-            link = self.link
-            await self.confirm("Chứng chỉ RDP", link.fingerprint, thumbprint=link.thumbprint)
+        known = self.known and self.known.fingerprint
+        if not known:
+            await self.reach(None)
+            link, known = self.link, self.link.fingerprint
+            await self.confirm("Chứng chỉ RDP", known, thumbprint=link.thumbprint)
+        if await self.backup() and self.link:
+            self.link.close()
+            self.link = None
+        if not self.link:
+            await self.reach(known)
         if self.account.kind != DeviceAccount.Kind.ASK:
             return await rdp.login(self.link, self.account.username, await self.secret("password"))
         await self.ask_password(self.attempt)
@@ -76,7 +82,7 @@ class RdpLive(Live):
 
     async def work(self):
         await self.connect()
-        await opened(self.session, has_recording=False)
+        await self.enter(has_recording=False)
         _waiting[self.key] = self
         await self.tell("ready", key=self.key)
         self.touch()

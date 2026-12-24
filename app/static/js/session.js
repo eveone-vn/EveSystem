@@ -66,6 +66,14 @@ function openSession({ hello = () => ({}), ready, bytes, over, focus = () => {} 
       ready(message);
     },
     idle: ({ seconds }) => state(`Tự ngắt sau ${seconds} giây nếu không thao tác`, "warning"),
+    backup: ({ ok, text }) => {
+      $("backup").textContent = text;
+      $("backup").classList.toggle("ink-ok", ok);
+      $("backup").classList.toggle("ink-warning", !ok);
+    },
+    blocked: () => {
+      $("skip").hidden = false;
+    },
     end: ({ text }) => end(text),
   };
 
