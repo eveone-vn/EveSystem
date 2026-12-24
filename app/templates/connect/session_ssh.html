@@ -1,0 +1,12 @@
+{% extends "connect/session.html" %}{% load eve static %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/xterm-6.0.0.css' %}">{% endblock %}
+{% block screen_scripts %}<script src="{% static 'js/xterm-6.0.0.min.js' %}" defer></script>
+<script src="{% static 'js/xterm-fit-0.11.0.min.js' %}" defer></script>
+<script src="{% static 'js/ssh.js' %}" defer></script>{% endblock %}
+{% block trust %}<h2>Xác nhận khoá máy chủ SSH</h2>
+          <p>Lần đầu EveSystem nối tới thiết bị này. So dấu vân tay dưới đây với thiết bị, đúng thì bấm xác nhận. Từ lần sau khoá đổi thì EveSystem tự dừng.</p>
+          <div><span class="muted">Loại khoá <span data-live-kind></span></span><code class="command" data-live-fingerprint></code></div>
+          <details><summary>Xem dấu vân tay trên thiết bị ở đâu?</summary><p class="muted">Linux: <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>. MikroTik, FortiGate, switch: nối thử bằng PuTTY từ máy cùng mạng quản trị, PuTTY hiện dấu vân tay ở lần đầu.</p></details>{% endblock %}
+{% block keys %}<div class="live-keys" role="group" aria-label="Phím không có trên điện thoại">{% for name, code in keys %}<button class="btn" type="button" data-live-needs data-live-send="{{ code }}">{{ name }}</button>{% endfor %}</div>{% endblock %}
+{% block more %}{% if session.account.has_enable %}<div class="stack"><h2>Enable password</h2><p class="muted">EveSystem gõ lệnh enable rồi tự điền mật khẩu, không hiện ra màn hình.</p><button class="btn" type="button" data-live-enable data-live-needs disabled>Gõ enable</button></div>{% endif %}
+      <p class="muted">Phiên tự ngắt sau 15 phút không gõ. Nội dung màn hình được ghi lại, mã hoá, giữ {{ days }} ngày. Đăng xuất EveSystem thì phiên đóng theo.</p>{% endblock %}

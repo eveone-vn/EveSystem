@@ -82,6 +82,7 @@ def device_detail(request, pk):
     device = get_object_or_404(Device.objects.select_related("site", "rack", "parent"), pk=pk)
     history = device.tasks.with_day().kept().order_by("-day", "-id")
     monitor = Monitor.objects.select_related("account", "device").filter(device=device).first()
+    accounts = list(device.accounts.all())
     return render(
         request,
         "inventory/device_detail.html",
@@ -94,7 +95,8 @@ def device_detail(request, pk):
             "plans": device.plans.filter(is_active=True) if device.is_active else [],
             "expiries": of_device(device),
             "handovers": Handover.objects.filter(lines__device=device, cancel_reason="")[:3],
-            "accounts": device.accounts.all(),
+            "accounts": accounts,
+            "protocols": {a.protocol: a.get_protocol_display() for a in accounts}.items(),
             "changes": device.changes.all()[:HISTORY],
             "host_keys": device.host_keys.select_related("confirmed_by"),
             "monitor": monitor,

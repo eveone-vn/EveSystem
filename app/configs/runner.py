@@ -11,7 +11,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from connect.models import DeviceAccount, HostKey
+from connect.models import PROOF_NAMES, DeviceAccount, HostKey
 from connect.ssh import HostKeyChanged, SshProblem
 from ipam import arp
 from vault.client import SecretLost, VaultProblem
@@ -168,10 +168,11 @@ def _finish(run, account, found, now=None):
 def _fail(run, problem):
     run.result, run.error = Result.ERROR, str(problem)[:300]
     if isinstance(problem, HostKeyChanged):
-        HostKey.objects.filter(device=run.device).update(
-            refused=problem.fingerprint, refused_at=timezone.now()
-        )
-        host_key_changed.send(sender=HostKey, device=run.device)
+        # Máy chủ có thể có thêm chứng chỉ RDP, không đụng tới.
+        keys = HostKey.objects.filter(device=run.device, protocol=DeviceAccount.Protocol.SSH)
+        keys.update(refused=problem.fingerprint, refused_at=timezone.now())
+        name = PROOF_NAMES[DeviceAccount.Protocol.SSH]
+        host_key_changed.send(sender=HostKey, device=run.device, name=name)
 
 
 def _close(run):

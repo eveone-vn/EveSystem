@@ -9,7 +9,7 @@
     <span class="grow"><a class="row-link" href="{{ session.device.get_absolute_url }}"><strong>{{ session.device.name }}</strong></a><span class="muted block">{{ session.get_kind_display }} bằng {{ session.username }}, {{ session.user }} mở lúc {{ session.started_at|date:"H:i d/m/Y" }}{% if session.ip %} từ {{ session.ip }}{% endif %}</span><span class="block">{{ session.why }}</span></span>
     {% if session.stop_asked %}<span class="chip chip-warning">Đang ngắt</span>{% else %}<form method="post" action="{% url 'phien-ngat' session.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Ngắt phiên tới {{ session.device.name }}">Ngắt</button></form>{% endif %}
   </li>{% endfor %}</ul>
-  {% else %}<p>Không có phiên nào. Mở SSH từ trang của từng thiết bị.</p>{% endif %}
+  {% else %}<p>Không có phiên nào. Mở phiên từ trang của từng thiết bị.</p>{% endif %}
 </section>
 <section class="card">
   <div class="card-head"><h2>Đã đóng{% if device %}, {{ device.name }}{% endif %}</h2>{% if device %}<a class="btn" href="{% url 'ket-noi' %}">Xem mọi thiết bị</a>{% endif %}</div>

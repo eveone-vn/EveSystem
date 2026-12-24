@@ -17,7 +17,7 @@ from django.utils import timezone
 from accounts.tests.helpers import code_for
 from alerts.models import Message
 from audit.models import AuditEvent
-from connect import gateway, recording, ssh, tickets
+from connect import gateway, live, recording, ssh, tickets
 from connect.models import ConnectSettings, DeviceAccount, HostKey, Session
 from eve.asgi import application
 from vault import filekey
@@ -40,7 +40,7 @@ class SessionTestCase(ConnectTestCase):
         self.enterContext(override_settings(RECORDING_ROOT=root.name))
         filekey.forget()
         # Bài thử chạy trong một giao dịch, đóng kết nối là mất hết dữ liệu.
-        self.enterContext(mock.patch.object(gateway, "close_old_connections"))
+        self.enterContext(mock.patch.object(live, "close_old_connections"))
         self.vault.data[filekey.KEY_PATH] = b64encode(b"k" * 32).decode()
         self.new = f"/thiet-bi/{self.fw.pk}/ssh"
 
@@ -70,6 +70,26 @@ class SessionTestCase(ConnectTestCase):
             fingerprint=fingerprint or self.switch.host_key.fingerprint,
             confirmed_by=self.user,
         )
+
+    def run_browser(self, session, script=None, **options):
+        """script: hàm async nhận Browser. Trả về lý do phiên kết thúc."""
+        ticket = options.pop("ticket", None) or self.ticket(session)
+
+        async def play():
+            browser = Browser(self, session, **options)
+            self.assertEqual(await browser.open(ticket), "websocket.accept")
+            if script:
+                await script(browser)
+            reason = (await browser.hear("end"))["text"]
+            await browser.wait(5)
+            return reason
+
+        reason = self.loop_run(play)
+        session.refresh_from_db()
+        return reason
+
+    def loop_run(self, play):
+        return async_to_sync(play)()
 
 
 class Browser(ApplicationCommunicator):
@@ -154,7 +174,7 @@ class AskTests(SessionTestCase):
         policy = page["Content-Security-Policy"]
         self.assertIn(f"style-src 'self' 'nonce-{page.context['nonce']}';", policy)
         self.assertNotIn("unsafe", policy)
-        self.assertContains(page, 'data-ssh-send="03"')
+        self.assertContains(page, 'data-live-send="03"')
 
     def test_note_goes_to_the_work_log(self):
         self.add_admin()
@@ -172,25 +192,6 @@ class AskTests(SessionTestCase):
 
 
 class GatewayTests(SessionTestCase):
-    def run_browser(self, session, script, **options):
-        """script: hàm async nhận Browser. Trả về lý do phiên kết thúc."""
-        ticket = options.pop("ticket", None) or self.ticket(session)
-
-        async def play():
-            browser = Browser(self, session, **options)
-            self.assertEqual(await browser.open(ticket), "websocket.accept")
-            await script(browser)
-            reason = (await browser.hear("end"))["text"]
-            await browser.wait(5)
-            return reason
-
-        reason = self.loop_run(play)
-        session.refresh_from_db()
-        return reason
-
-    def loop_run(self, play):
-        return async_to_sync(play)()
-
     def test_first_time_asks_to_trust_then_records_everything(self):
         self.add_admin()
         session = self.new_session()
@@ -207,7 +208,7 @@ class GatewayTests(SessionTestCase):
             await browser.say("size", columns=120, rows=40)
             await browser.type(b"\rexit\r")
 
-        self.assertEqual(self.run_browser(session, script), gateway.DEVICE_CLOSED)
+        self.assertEqual(self.run_browser(session, script), live.DEVICE_CLOSED)
         self.assertEqual(self.switch.sizes, [(100, 30), (120, 40)])
         self.assertEqual(HostKey.objects.get().confirmed_by, self.user)
         self.assertTrue(session.ended_at and session.has_recording)
@@ -240,7 +241,7 @@ class GatewayTests(SessionTestCase):
         key = HostKey.objects.get()
         self.assertEqual(key.refused, self.switch.host_key.fingerprint)
         self.assertIn("đã đổi", Message.objects.latest("pk").subject)
-        self.assertContains(self.client.get(self.url[:-10]), "khoá lạ")
+        self.assertContains(self.client.get(self.url[:-10]), "SSH lạ")
         self.client.post(f"/thiet-bi/{self.fw.pk}/khoa-ssh/{key.pk}/bo")
         self.assertFalse(HostKey.objects.exists())
 
@@ -263,7 +264,7 @@ class GatewayTests(SessionTestCase):
             old = self.ticket(session)
         self.assertIn("Vé", self.run_browser(session, nothing, ticket=old))
         spare = self.ticket(session)
-        self.assertEqual(self.run_browser(session, leave), gateway.CLOSED)
+        self.assertEqual(self.run_browser(session, leave), live.CLOSED)
         self.assertIn("đã mở rồi", self.run_browser(session, nothing, ticket=spare))
         self.assertEqual(self.client.post(f"/cong/phien/{session.pk}/ve").status_code, 409)
 
@@ -299,7 +300,7 @@ class GatewayTests(SessionTestCase):
             await browser.hear("ready")
             await browser.say("stop")
 
-        self.assertEqual(self.run_browser(self.new_session(), script), gateway.CLOSED)
+        self.assertEqual(self.run_browser(self.new_session(), script), live.CLOSED)
 
     def test_enable_is_typed_by_the_gateway_only_when_asked(self):
         self.add_admin(has_enable="on", enable=ENABLE)
@@ -322,7 +323,7 @@ class GatewayTests(SessionTestCase):
     def test_stop_logout_and_idle_end_the_session(self):
         self.add_admin()
         self.knows_key()
-        self.enterContext(mock.patch.object(gateway, "TICK", 0.05))
+        self.enterContext(mock.patch.object(live, "TICK", 0.05))
 
         async def wait(browser):
             await browser.hear("ready")
@@ -335,11 +336,11 @@ class GatewayTests(SessionTestCase):
             return script
 
         stop = after(lambda: self.client.post("/phien-ket-noi/ngat-het"))
-        self.assertEqual(self.run_browser(self.new_session(), stop), gateway.STOPPED)
-        with mock.patch.object(gateway, "IDLE", 0.1):
-            self.assertEqual(self.run_browser(self.new_session(), wait), gateway.TIMED_OUT)
+        self.assertEqual(self.run_browser(self.new_session(), stop), live.STOPPED)
+        with mock.patch.object(live, "IDLE", 0.1):
+            self.assertEqual(self.run_browser(self.new_session(), wait), live.TIMED_OUT)
         out = after(lambda: self.client.post("/dang-xuat"))
-        self.assertEqual(self.run_browser(self.new_session(), out), gateway.SIGNED_OUT)
+        self.assertEqual(self.run_browser(self.new_session(), out), live.SIGNED_OUT)
 
     def test_no_recording_no_session(self):
         self.add_admin()
@@ -365,7 +366,7 @@ class GatewayTests(SessionTestCase):
         self.loop_run(gateway.forget_old_recordings)
         self.assertFalse(recording.path_of(session).exists())
         session.refresh_from_db()
-        self.assertEqual((session.end_reason, session.has_recording), (gateway.RESTARTED, False))
+        self.assertEqual((session.end_reason, session.has_recording), (live.RESTARTED, False))
 
 
 class RecordingTests(SessionTestCase):

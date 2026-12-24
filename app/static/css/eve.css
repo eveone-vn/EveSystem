@@ -277,6 +277,9 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .monitor-form:not(:has([value=snmp3]:checked, [value=snmp2]:checked)) .only-snmp,
 .snmp-form:not(:has([name=version][value="3"]:checked)) .only-snmp3,
 .snmp-form:not(:has([name=version][value="2"]:checked)) .only-snmp2,
+.login-form:not(:has([name=purpose][value=admin]:checked)) .only-admin,
+.login-form:not(:has([name=purpose][value=admin]:checked):has([name=protocol][value=rdp]:checked)) .only-rdp,
+.login-form:has([name=purpose][value=admin]:checked):has([name=protocol][value=rdp]:checked) :is(.not-rdp, .choice:has([value=key])),
 .login-form:not(:has([value=password]:checked)) .only-password,
 .login-form:not(:has([value=key]:checked)) .only-key,
 .login-form:not(:has([name=has_enable]:checked)) .only-enable,
@@ -562,31 +565,31 @@ form:has(#id_size option[value=khac]:checked) .field:has(#id_width), form:has(#i
 form:has(#id_kind option[value=ssl]:checked) .field:has(#id_ssl_address) { display: flex; }
 
 /* Phiên SSH: chiếm hết màn hình, không có menu để không bấm nhầm. */
-.ssh { height: var(--screen); display: flex; flex-direction: column; }
-.ssh-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
-.ssh-top h1 { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 26px; }
-.ssh-top .grow { flex: 1 1 160px; }
-.ssh-rec { display: inline-flex; align-items: center; gap: 8px; color: var(--danger); font-weight: 600; font-variant-numeric: tabular-nums; }
-.ssh-rec i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
-.ssh-rec[hidden], .ssh-ask[hidden], .ssh-ask > [hidden] { display: none; }
-.ssh-body { flex: 1; min-height: 0; display: flex; }
-.ssh-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: #1c2740; }
-.ssh-screen { flex: 1; min-height: 0; margin: 12px 0 12px 16px; overflow: hidden; }
-.ssh-ask { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px 16px; overflow: auto; background: rgb(16 24 40 / 0.6); }
-.ssh-side { flex: 0 0 320px; padding: 20px; display: flex; flex-direction: column; gap: 24px; overflow: auto; background: var(--bg); border-left: 1px solid var(--border); }
-.ssh-side .stack { gap: 12px; }
-.ssh-keys { display: none; gap: 6px; padding: 8px; background: var(--surface); overflow-x: auto; }
-.ssh-keys .btn { flex: 1 0 auto; min-width: 48px; padding: 0 10px; white-space: nowrap; }
-@media (pointer: coarse) { .ssh-keys { display: flex; } }
+.live { height: var(--screen); display: flex; flex-direction: column; }
+.live-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.live-top h1 { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 26px; }
+.live-top .grow { flex: 1 1 160px; }
+.live-rec { display: inline-flex; align-items: center; gap: 8px; color: var(--danger); font-weight: 600; font-variant-numeric: tabular-nums; }
+.live-rec i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.live-rec[hidden], .live-ask[hidden], .live-ask > [hidden] { display: none; }
+.live-body { flex: 1; min-height: 0; display: flex; }
+.live-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: #1c2740; }
+.live-screen { flex: 1; min-height: 0; margin: 12px 0 12px 16px; overflow: hidden; }
+.live-ask { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px 16px; overflow: auto; background: rgb(16 24 40 / 0.6); }
+.live-side { flex: 0 0 320px; padding: 20px; display: flex; flex-direction: column; gap: 24px; overflow: auto; background: var(--bg); border-left: 1px solid var(--border); }
+.live-side .stack { gap: 12px; }
+.live-keys { display: none; gap: 6px; padding: 8px; background: var(--surface); overflow-x: auto; }
+.live-keys .btn { flex: 1 0 auto; min-width: 48px; padding: 0 10px; white-space: nowrap; }
+@media (pointer: coarse) { .live-keys { display: flex; } }
 @media (max-width: 900px) {
-  .ssh-top { padding: 8px 12px; }
-  .ssh-top .grow { display: none; }
-  .ssh-top h1 { flex: 1 1 calc(100% - 190px); min-width: 0; }
-  .ssh-top .chip, .ssh-rec { order: 1; }
-  .ssh-body { flex-direction: column; overflow: auto; }
-  .ssh-main { flex: 1 0 70%; }
-  .ssh-screen { margin: 8px 0 8px 8px; }
-  .ssh-side { flex: none; border-left: 0; border-top: 1px solid var(--border); overflow: visible; }
+  .live-top { padding: 8px 12px; }
+  .live-top .grow { display: none; }
+  .live-top h1 { flex: 1 1 calc(100% - 190px); min-width: 0; }
+  .live-top .chip, .live-rec { order: 1; }
+  .live-body { flex-direction: column; overflow: auto; }
+  .live-main { flex: 1 0 70%; }
+  .live-screen { margin: 8px 0 8px 8px; }
+  .live-side { flex: none; border-left: 0; border-top: 1px solid var(--border); overflow: visible; }
 }
 .recording { margin: 0; max-height: 70vh; overflow: auto; padding: 16px; border-radius: 8px; background: var(--surface-2); font: 15px/22px ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; white-space: pre-wrap; }
 

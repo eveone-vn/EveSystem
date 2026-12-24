@@ -29,7 +29,7 @@
 {% if sessions or change.started_at and not change.is_over %}<section class="card">
   <h2>Phiên kết nối</h2>
   {% if sessions %}<ul class="rows">{% for session in sessions %}<li><span class="grow"><strong>{{ session }}</strong><span class="muted block">{{ session.user }}, {{ session.asked_at|date:"H:i d/m/Y" }}{% if session.ended_at %}, {{ session.lasted_seconds|khoang }}{% endif %}</span></span>{% if session.has_recording and session.ended_at %}<a class="btn" href="{% url 'phien-xem' session.pk %}">Xem bản ghi</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
-  {% if change.started_at and not change.is_over %}<div class="buttons">{% for device in devices %}{% if device.is_active and device.mgmt_ip %}<a class="btn" href="{% url 'ssh-mo' device.pk %}?phieu={{ change.pk }}">{% icon "term" %}Mở SSH {{ device.name }}</a>{% endif %}{% endfor %}</div>{% endif %}
+  {% if change.started_at and not change.is_over %}<div class="buttons">{% for device in devices %}{% if device.is_active and device.mgmt_ip %}<a class="btn" href="{% url 'ssh-mo' device.pk %}?phieu={{ change.pk }}">{% icon "term" %}Mở phiên tới {{ device.name }}</a>{% endif %}{% endfor %}</div>{% endif %}
 </section>{% endif %}
 </div>
 <div class="stack">
