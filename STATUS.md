@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.3 ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
 - Phiên bản trước: v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã viết xong, đang kiểm thử độc lập thêm một vòng theo yêu cầu của anh Trung, xong mới xin cập nhật VM. VM đang chạy v0.1.3. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
+- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã viết xong, QA, Security kiểm tra đạt, thêm một vòng kiểm thử độc lập đạt, chờ anh Trung đồng ý cập nhật VM. VM đang chạy v0.1.3. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -106,6 +106,7 @@ Cập nhật: 25/12/2026
 - Đã thử thật với MikroTik CHR 7.24.8 ảo: backup khi mở phiên, khi đăng nhập thẳng, hoàn tác 11 giây, khôi phục nguyên thiết bị 56 giây, Safe Mode khi mất kết nối, WebFig qua HTTPS, HTTP.
 - Chưa thử: FortiGate, Cisco, Aruba, Ruijie thật, Synology, Google Drive thật (mới thử với máy chủ giả lập), Winbox thật.
 - QA, Security xong ngày 25/12/2026 trên hệ thống giả lập: 15 trên 15 chức năng đạt, 5 lỗi mới, 2 lỗi tồn từ v0.1.1, đã sửa hết, xem [Báo cáo kiểm thử EveSystem v0.1.4](https://claude.ai/artifact/Wm6MBtVF9g71xHsLS5YQyA).
+- Kiểm thử độc lập thêm một vòng theo yêu cầu của anh Trung: tìm thêm 4 lỗi (1 Medium, 3 Low), đã sửa, kiểm tra lại đạt.
 - Đã thử trên máy thử: từ v0.1.3 có sẵn thiết bị, mật khẩu trong kho lên v0.1.4 rồi quay về v0.1.3, dữ liệu còn nguyên cả hai chiều.
 
 ## Bước tiếp theo
@@ -147,14 +148,7 @@ Cập nhật: 25/12/2026
 
 Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đã sửa. Cách báo lỗ hổng xem ở [SECURITY.md](SECURITY.md).
 
-Vòng kiểm thử độc lập v0.1.4 ngày 25/12/2026 tìm được 4 lỗi. Developer đã sửa, chờ QA, Security kiểm tra lại mới đóng.
-
-| Mã | Mức | Lỗi |
-| --- | --- | --- |
-| QA-37 | Medium | Cấu hình đã khác từ trước, backup trước phiên mới thấy, thì nhật ký thay đổi ghi nhầm cho người vừa mở phiên (`app/journal/write.py`) |
-| QA-38 | Low | Khoá máy chủ Synology đổi ngay sau một lần chép lỗi thì gửi hai tin giống nhau (`app/rescue/copier.py`) |
-| QA-39 | Low | Không đọc được kho backup hằng ngày thì bản cứu hộ cũng không được chép ra ngoài (`app/rescue/copier.py`) |
-| SEC-14 | Low | Quyền của một container trong kho mật khẩu rộng hơn mức cần (`app/vault/setup.py`) |
+Không có lỗi chức năng nào đang mở.
 
 ## Lỗi đã đóng của v0.1.4
 
@@ -167,6 +161,10 @@ Vòng kiểm thử độc lập v0.1.4 ngày 25/12/2026 tìm được 4 lỗi. D
 | QA-36 | Medium | Cài EveSystem bằng tài khoản `root` thì container `chep-drive` không khởi động, việc cập nhật dừng giữa chừng (`app/fence.py`) | Đạt 25/12/2026: cập nhật từ v0.1.3 bằng `root` chạy đủ container, chương trình vẫn không có quyền sửa luật mạng |
 | SEC-10 (v0.1.1) | Low | Đổi IP của thiết bị đang có mật khẩu, khai báo giám sát chưa giới hạn cho Super Admin (`app/inventory/forms.py`, `app/monitor`) | Đạt 25/12/2026: tài khoản thường bị từ chối ở cả biểu mẫu, nhập Excel |
 | SEC-13 | Low | Một dòng nhật ký dài bất thường làm tốn CPU khi đọc (`app/journal/parse.py`) | Đạt 25/12/2026: trường hợp xấu nhất từ 215 ms còn 10 ms |
+| QA-37 | Medium | Cấu hình đã khác từ trước, backup trước phiên mới thấy, thì nhật ký thay đổi ghi nhầm cho người vừa mở phiên (`app/journal/write.py`) | Đạt 25/12/2026, kiểm thử độc lập: thay đổi có từ trước ghi Chưa rõ ai sửa, sửa trong phiên vẫn ghi đúng phiên |
+| QA-38 | Low | Khoá máy chủ Synology đổi ngay sau một lần chép lỗi thì gửi hai tin giống nhau (`app/rescue/copier.py`) | Đạt 25/12/2026, kiểm thử độc lập: đúng một tin |
+| QA-39 | Low | Không đọc được kho backup hằng ngày thì bản cứu hộ cũng không được chép ra ngoài (`app/rescue/copier.py`) | Đạt 25/12/2026, kiểm thử độc lập: bản cứu hộ vẫn tới nơi chép, lần chép vẫn báo lỗi |
+| SEC-14 | Low | Quyền của một container trong kho mật khẩu rộng hơn mức cần (`app/vault/setup.py`) | Đạt 25/12/2026, kiểm thử độc lập: mỗi container chỉ đọc được đúng mục nó cần |
 
 ## Lỗi đã đóng của v0.1.3
 
