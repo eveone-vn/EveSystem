@@ -408,6 +408,20 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 
 Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
 
+## Nhật ký thiết bị (v0.1.3, đang phát triển)
+
+Menu **Hạ tầng**, mục **Nhật ký thiết bị**. Nhật ký của tường lửa, router, switch, máy chủ về một chỗ, tìm được cả khi thiết bị đã khởi động lại hoặc mất kết nối. Cách bật trên từng thiết bị nằm ở [Cài đặt, vận hành](cai-dat-van-hanh.md#nhật-ký-tập-trung).
+
+- **Tìm:** gõ các từ cần có, không phân biệt hoa thường, gõ nửa đầu của từ cũng ra. Dòng phải có đủ mọi từ. Cụm từ đặt trong ngoặc kép. Dấu trừ để bỏ bớt, ví dụ `login failure -winbox`.
+- **Lọc** theo thiết bị, mức, thời gian. Chọn **Tự chọn** để nhập giờ bắt đầu, giờ kết thúc.
+- Mỗi trang 200 dòng, mới nhất ở trên. Bấm **Xem dòng cũ hơn** để đi tiếp.
+- Mật khẩu xuất hiện trong nhật ký được ẩn khi hiện lên trang.
+- **Nhờ AI giải thích** lấy 40 dòng mới nhất đang hiện, đưa qua bước xem bản đã che như mọi câu hỏi AI khác.
+- Trang sự cố có nút **Nhật ký lúc đó**: từ 10 phút trước tới 10 phút sau khi sự cố bắt đầu. Trang thiết bị có nút **Nhật ký**: 24 giờ qua.
+- **Nguồn gửi:** địa chỉ nào đang gửi, địa chỉ nào chưa biết của ai, thiết bị nào chưa gửi trong 24 giờ.
+- Giờ của mỗi dòng là lúc EveSystem nhận được, không phải giờ trên thiết bị, nên đồng hồ thiết bị sai cũng không lệch.
+- Nhật ký không sửa, không xoá được từ trang web.
+
 ## Kênh gửi cảnh báo
 
 Mở **Cài đặt**, mục **Kênh gửi**. Khai báo cả chat lẫn email: một kênh lỗi thì kênh còn lại vẫn tới.

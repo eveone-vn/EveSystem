@@ -14,6 +14,7 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | postgres | Cơ sở dữ liệu |
 | backup | Backup có mã hoá lúc 02:00 hằng ngày, lỡ giờ thì chạy bù |
 | prometheus | Thu, lưu số liệu của thiết bị trong 90 ngày, tối đa 20 GB |
+| nhat-ky | Nhận syslog của thiết bị qua cổng 514 (TCP, UDP), giữ 365 ngày, tối đa 20 GB. Chỉ web tra cứu được |
 | snmp_exporter | Đọc SNMP từ thiết bị |
 | blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |

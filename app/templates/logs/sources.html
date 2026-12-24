@@ -1,0 +1,34 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Nguồn gửi nhật ký{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'nhat-ky' %}">Nhật ký thiết bị</a>{% endblock %}
+{% block heading %}Nguồn gửi nhật ký{% endblock %}
+{% block content %}
+{% if problem %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ problem }}</span></div>{% endif %}
+<section class="card">
+  <h2>Đang gửi trong 24 giờ qua: {{ rows|length }}</h2>
+  {% if rows %}<table class="table">
+    <thead><tr><th scope="col">Địa chỉ</th><th scope="col">Thiết bị</th><th scope="col">Số dòng</th><th scope="col">Dòng cuối</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <td class="first"><a href="{% url 'nhat-ky' %}?khoang=24h&amp;{% if row.device %}thiet-bi={{ row.device.pk }}{% else %}ip={{ row.address|urlencode }}{% endif %}">{{ row.address }}</a></td>
+      <td data-label="Thiết bị">{% if row.device %}{{ row.device.name }}{% else %}<span class="chip chip-warning">Chưa biết của ai</span>{% endif %}</td>
+      <td class="nowrap" data-label="Số dòng">{{ row.count }}</td>
+      <td class="nowrap" data-label="Dòng cuối">{{ row.last|date:"H:i:s d/m" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted">EveSystem nhận ra thiết bị nhờ IP quản trị hoặc IP đã gán trong mục IP, VLAN. Địa chỉ chưa biết của ai thì ghi vào hồ sơ thiết bị.</p>
+  {% elif not problem %}<p>Chưa có thiết bị nào gửi.</p>{% endif %}
+</section>
+{% if silent %}<section class="card">
+  <h2>Chưa gửi: {{ silent|length }} thiết bị</h2>
+  <ul class="rows">{% for device in silent %}<li><a class="row-link grow" href="{{ device.get_absolute_url }}">{{ device.name }}</a><span class="muted">{{ device.get_kind_display }}, {{ device.site.name }}{% if not device.mgmt_ip %}, chưa ghi IP quản trị{% endif %}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+<section class="card">
+  <h2>Bật trên thiết bị</h2>
+  <p>Gửi syslog tới IP của máy chủ EveSystem, cổng 514. Thiết bị có TCP thì chọn TCP để không rơi dòng, riêng MikroTik để nguyên UDP vì gửi TCP bị dính dòng.</p>
+  <dl class="facts">
+    <div><dt>FortiGate</dt><dd>Log &amp; Report, Log Settings, Remote Logging and Archiving, bật Send logs to syslog</dd></div>
+    <div><dt>MikroTik</dt><dd>System, Logging, tab Actions, sửa remote. Tab Rules thêm luật info, warning, error, critical dùng action remote</dd></div>
+    <div><dt>Synology</dt><dd>Log Center, Log Sending, đánh dấu Send logs to a syslog server, định dạng BSD</dd></div>
+    <div><dt>Switch, Linux, ESXi</dt><dd>Lệnh có trong tài liệu docs/cai-dat-van-hanh.md, mục Nhật ký tập trung</dd></div>
+  </dl>
+</section>
+{% endblock %}

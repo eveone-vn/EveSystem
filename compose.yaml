@@ -1,4 +1,5 @@
-# EveSystem chạy bằng 17 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# EveSystem chạy bằng 18 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
 
@@ -64,7 +65,7 @@ services:
       - media:/srv/media
       - trang-thai:/trang-thai:ro
       - yeu-cau:/srv/yeu-cau
-    networks: [web, du-lieu, giam-sat, kho, ai]
+    networks: [web, du-lieu, giam-sat, kho, ai, tra-nhat-ky]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -394,6 +395,42 @@ services:
       start_period: 120s
       start_interval: 2s
 
+  # Nhận syslog của thiết bị, giữ 365 ngày hoặc 20 GB. Chỉ web tra cứu được, không ai ghi, xoá qua HTTP được.
+  nhat-ky:
+    <<: *chung
+    build: docker/nhat-ky
+    image: evesystem-nhat-ky:${EVE_TAG:-dev}
+    command:
+      - -storageDataPath=/nhat-ky
+      - -retentionPeriod=365d
+      - -retention.maxDiskSpaceUsageBytes=20GB
+      - -storage.minFreeDiskSpaceBytes=5GB
+      - -insert.disable
+      - -syslog.listenAddr.tcp=:5514
+      - -syslog.listenAddr.udp=:5514
+      - -syslog.useRemoteIP.tcp
+      - -syslog.useRemoteIP.udp
+      # Lấy giờ nhận được, vì đồng hồ của thiết bị có thể sai.
+      - -syslog.useLocalTimestamp.tcp
+      - -syslog.useLocalTimestamp.udp
+      - -syslog.streamFields.tcp=["remote_ip"]
+      - -syslog.streamFields.udp=["remote_ip"]
+      - -syslog.timezone=Asia/Ho_Chi_Minh
+    mem_limit: 1g
+    stop_grace_period: 30s
+    ports:
+      - "${EVE_BIND_IP:-0.0.0.0}:514:5514/tcp"
+      - "${EVE_BIND_IP:-0.0.0.0}:514:5514/udp"
+    volumes:
+      - nhat-ky-data:/nhat-ky
+    networks: [tra-nhat-ky, nhan-nhat-ky]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9428/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
   snmp_exporter:
     <<: *chung
     build: docker/snmp_exporter
@@ -438,6 +475,9 @@ networks:
   # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.
   quet: {internal: true}
   ra-quet: {}
+  # Web hỏi kho nhật ký qua mạng đầu, thiết bị gửi syslog vào qua mạng sau.
+  tra-nhat-ky: {internal: true}
+  nhan-nhat-ky: {}
 
 volumes:
   caddy-data:
@@ -448,6 +488,7 @@ volumes:
   trang-thai:
   yeu-cau:
   prometheus-data:
+  nhat-ky-data:
   # Mã đăng nhập ChatGPT, API key, đã mã hoá. Không nằm trong backup, khôi phục xong thì kết nối lại.
   ket-noi-ai:
   kho-data:

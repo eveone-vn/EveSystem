@@ -233,3 +233,7 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Trên DC mở khoá bằng lệnh riêng `Unlock-EveADUser`, không cho dùng thẳng `Unlock-ADAccount` | DC tự từ chối tài khoản quản trị, không phụ thuộc vào EveSystem kiểm tra đúng hay sai |
 | 24/12/2026 | Active Directory là một hãng riêng trong bộ chạy lệnh, tách khỏi Windows Server, chưa mở phần thay đổi | Windows Server chỉ có lệnh đọc. Mở khoá AD phải thử trên DC ảo rồi ghi hồ sơ thử |
 | 24/12/2026 | Danh sách phát hiện chỉ ghi số lượng tài khoản AD, tên người chỉ giữ ở kết quả kiểm tra mới nhất | Danh sách phát hiện đi vào Second Brain, trợ lý AI, tin cảnh báo |
+| 24/12/2026 | Thêm VictoriaLogs 1.56.0 (Apache 2.0) làm kho nhật ký thiết bị, giữ 365 ngày, tối đa 20 GB, bộ nhớ tối đa 1 GB | Một container, đo được 1 triệu dòng tốn 27 MB đĩa, 235 MB RAM, tìm chậm nhất 0,32 giây. Graylog cần thêm OpenSearch, MongoDB, từ 8 GB RAM |
+| 24/12/2026 | Container `nhat-ky` mở cổng 514 ra LAN, là container thứ hai mở cổng sau caddy. Cổng tra cứu không mở, tắt ghi, xoá qua HTTP | Thiết bị phải gửi thẳng vào được. Trang web bị chiếm quyền cũng không xoá được nhật ký |
+| 24/12/2026 | Lấy giờ EveSystem nhận được, nhận ra thiết bị theo địa chỉ gửi | Đồng hồ, tên máy trong dòng syslog do thiết bị tự ghi, có thể sai |
+| 24/12/2026 | Nhật ký thiết bị không nằm trong backup, không vào Second Brain | Quá nhiều dòng. Cần giữ lâu thì gửi song song sang NAS |

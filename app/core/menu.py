@@ -31,6 +31,7 @@ GROUPS = [
             ("thay-doi", "change", "Thay đổi", ()),
             ("kho", "box", "Kho vật tư", ("ban-giao",)),
             ("backup", "backup", "Backup", ()),
+            ("nhat-ky", "sop", "Nhật ký thiết bị", ()),
             ("het-han", "expiry", "Ngày hết hạn", ()),
         ],
     ),

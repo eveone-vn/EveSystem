@@ -20,6 +20,7 @@ from expiry import views as expiry
 from hardening import views as hardening
 from inventory import views as inventory
 from ipam import views as ipam
+from logs import views as logs
 from monitor import pages
 from monitor import views as monitor
 from plans import views as plans
@@ -312,6 +313,8 @@ urlpatterns = [
     path("hoi-ai/<int:pk>/bo", assistant.ask_drop, name="hoi-ai-bo"),
     path("hoi-ai/<int:pk>/dung", assistant.ask_stop, name="hoi-ai-dung"),
     path("hoi-ai/<int:pk>/lai", assistant.ask_again, name="hoi-ai-lai"),
+    path("nhat-ky", logs.log_list, name="nhat-ky"),
+    path("nhat-ky/nguon", logs.source_list, name="nhat-ky-nguon"),
     path("bao-mat", security.finding_list, name="bao-mat"),
     path("bao-mat/<int:pk>", security.finding_detail, name="phat-hien"),
     path("bao-mat/<int:pk>/viec", security.finding_task, name="phat-hien-viec"),

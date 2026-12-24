@@ -1,0 +1,156 @@
+"""Hỏi kho nhật ký (VictoriaLogs). Người dùng chỉ đưa chữ cần tìm, câu truy vấn viết sẵn ở đây."""
+
+import json
+import re
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from http.client import HTTPException
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+from django.conf import settings
+
+SECONDS = 10
+MOST_WORDS = 8
+# Giờ của kho có tới phần tỷ giây, giữ nguyên chữ để xem tiếp trang sau không sót, không lặp dòng.
+STAMP = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z", re.ASCII)
+WORD = re.compile(r'(-?)(?:"([^"]+)"|(\S+))')
+
+# Mức theo chuẩn syslog. FortiGate, MikroTik ghi mức trong nội dung, phần đầu của dòng thường để
+# chung một mức nên phải xem cả hai.
+LEVELS = {
+    "loi": ("Lỗi trở lên", "0,1,2,3", "emergency|alert|critical|error"),
+    "canh-bao": ("Cảnh báo trở lên", "0,1,2,3,4", "emergency|alert|critical|error|warning"),
+}
+# Xếp đúng số mức của syslog.
+NAMES = ("emergency", "alert", "critical", "error", "warning", "notice", "info", "debug")
+FORTI = re.compile(r'\blevel="?([a-z]+)')
+TOPICS = re.compile(r"[a-z0-9-]+(?:,[a-z0-9-]+)+(?= )", re.ASCII)
+
+
+class StoreDown(Exception):
+    """Không hỏi được kho nhật ký."""
+
+
+class TooWide(Exception):
+    """Kho không tìm xong trong thời gian cho phép."""
+
+
+def _quote(text):
+    return json.dumps(text, ensure_ascii=False)
+
+
+def _words(text):
+    """Phải có đủ các từ, không phân biệt hoa thường, gõ nửa đầu cũng ra. Dấu trừ là loại bỏ."""
+    parts = []
+    for minus, phrase, word in WORD.findall(text):
+        found = phrase or word
+        if any(letter.isalnum() for letter in found):
+            quoted = _quote(found)
+            one = f"(i({quoted}*) or app_name:i({quoted}*))"
+            parts.append(f"!{one}" if minus else one)
+    return parts[:MOST_WORDS]
+
+
+def _level(key):
+    if key not in LEVELS:
+        return []
+    _, numbers, names = LEVELS[key]
+    topics = f"^[a-z0-9,-]*({names})"
+    return [
+        f"(severity:in({numbers}) or _msg:~{_quote(f' level="?({names})')}"
+        f" or _msg:~{_quote(topics)} or app_name:~{_quote(topics)})"
+    ]
+
+
+@dataclass(frozen=True)
+class Look:
+    """Điều kiện tìm. start, end là chữ khớp STAMP. addresses None là mọi địa chỉ."""
+
+    start: str
+    end: str
+    text: str = ""
+    level: str = ""
+    addresses: tuple | None = None
+
+    @property
+    def query(self):
+        parts = [f"_time:[{self.start}, {self.end})"]
+        if self.addresses is not None:
+            parts.append(f"remote_ip:in({','.join(map(_quote, self.addresses))})")
+        return " ".join([*parts, *_level(self.level), *_words(self.text)])
+
+
+@dataclass(frozen=True)
+class Line:
+    stamp: str
+    at: datetime
+    address: str
+    text: str
+    app: str = ""
+    host: str = ""
+    severity: int | None = None
+
+
+def stamp(moment):
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def _time(text):
+    head, _, part = text.rstrip("Z").partition(".")
+    return datetime.fromisoformat(f"{head}.{part[:6]:0<6}+00:00")
+
+
+def _ask(query, limit):
+    url = f"{settings.LOGS_URL}/select/logsql/query"
+    data = urlencode({"query": query, "limit": limit, "timeout": f"{SECONDS - 1}s"}).encode()
+    try:
+        with urlopen(url, data, timeout=SECONDS) as answer:  # noqa: S310 (địa chỉ cố định)
+            return [json.loads(row) for row in answer if row.strip()]
+    except HTTPError as error:
+        raise (TooWide if error.code in (422, 429, 503) else StoreDown) from None
+    except TimeoutError:
+        raise TooWide from None
+    except (OSError, HTTPException, ValueError):
+        raise StoreDown from None
+
+
+def _severity(row):
+    """Mức ghi trong nội dung (FortiGate, MikroTik) đúng hơn mức ở đầu dòng syslog."""
+    text = row.get("_msg", "")
+    topics = TOPICS.match(text)
+    said = topics[0].split(",") if topics else FORTI.findall(text)[:1]
+    known = [NAMES.index(name) for name in said if name in NAMES]
+    if known:
+        return min(known)
+    head = row.get("severity", "")
+    return int(head) if head.isdecimal() and int(head) < len(NAMES) else None
+
+
+def lines(look, limit):
+    """Các dòng mới nhất khớp điều kiện, mới trước cũ sau."""
+    rows = _ask(f"{look.query} | sort by (_time desc) limit {limit}", limit)
+    return [
+        Line(
+            stamp=row["_time"],
+            at=_time(row["_time"]),
+            address=row.get("remote_ip", ""),
+            text=row.get("_msg", ""),
+            app=row.get("app_name", ""),
+            host=row.get("hostname", ""),
+            severity=_severity(row),
+        )
+        for row in rows
+    ]
+
+
+def count(look):
+    (row,) = _ask(f"{look.query} | stats count() so", 1) or [{}]
+    return int(row.get("so", 0))
+
+
+def sources(start, end):
+    """Địa chỉ đang gửi: {địa chỉ: (số dòng, lần cuối)}."""
+    rows = _ask(f"_time:[{start}, {end}) | stats by (remote_ip) count() so, max(_time) cuoi", 5000)
+    return {row["remote_ip"]: (int(row["so"]), _time(row["cuoi"])) for row in rows}

@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Bảo mật{% endblock %}
 {% block heading %}Bảo mật{% endblock %}
-{% block actions %}<a class="btn" href="{% url 'quet' %}">{% icon "search" %}Quét lỗ hổng</a><a class="btn" href="{% url 'kiem-tra-cau-hinh' %}">{% icon "check" %}Kiểm tra cấu hình</a><a class="btn" href="{% url 'ad-danh-sach' %}">{% icon "place" %}Active Directory</a><a class="btn" href="{% url 'pham-vi' %}">{% icon "shield" %}Phạm vi được quét</a>{% endblock %}
+{% block actions %}<div class="buttons"><a class="btn" href="{% url 'quet' %}">{% icon "search" %}Quét lỗ hổng</a><a class="btn" href="{% url 'kiem-tra-cau-hinh' %}">{% icon "check" %}Kiểm tra cấu hình</a><a class="btn" href="{% url 'ad-danh-sach' %}">{% icon "place" %}Active Directory</a><a class="btn" href="{% url 'pham-vi' %}">{% icon "shield" %}Phạm vi được quét</a></div>{% endblock %}
 {% block content %}
 <div class="tiles">{% for value, label, count in tiles %}<div class="tile{% if count and value == 'critical' %} tile-danger{% endif %}"><strong>{{ count }}</strong><span>{{ label }}</span></div>{% endfor %}</div>
 <section class="card">

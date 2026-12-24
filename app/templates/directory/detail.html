@@ -2,7 +2,7 @@
 {% block heading_title %}Active Directory trên {{ device.name }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'ad-danh-sach' %}">Active Directory</a>{% endblock %}
 {% block heading %}{{ device.name }}{% endblock %}
-{% block actions %}<a class="btn" href="{{ device.get_absolute_url }}">Xem thiết bị</a><a class="btn" href="{% url 'ad-khai-bao' device.pk %}">{% if controller %}Sửa khai báo{% else %}Khai báo lại{% endif %}</a>{% if controller %}<a class="btn btn-primary" href="{% url 'ad-kiem-tra' device.pk %}">{% icon "search" %}Kiểm tra ngay</a>{% endif %}{% endblock %}
+{% block actions %}<div class="buttons"><a class="btn" href="{{ device.get_absolute_url }}">Xem thiết bị</a><a class="btn" href="{% url 'ad-khai-bao' device.pk %}">{% if controller %}Sửa khai báo{% else %}Khai báo lại{% endif %}</a>{% if controller %}<a class="btn btn-primary" href="{% url 'ad-kiem-tra' device.pk %}">{% icon "search" %}Kiểm tra ngay</a>{% endif %}</div>{% endblock %}
 {% block content %}
 {% include "directory/live.html" %}
 {% if result %}
@@ -21,7 +21,7 @@
     <thead><tr><th scope="col">Tài khoản</th><th scope="col">Đăng nhập lần cuối</th><th scope="col">Ghi chú</th></tr></thead>
     <tbody>{% for row in result.idle %}<tr>
       <td class="first"><strong>{{ row.login }}</strong><span class="muted block">{{ row.name }}</span></td>
-      <td class="nowrap" data-label="Đăng nhập lần cuối">{% if row.last %}{{ row.last|date:"d/m/Y" }}{% else %}Chưa lần nào, tạo {{ row.made|date:"d/m/Y" }}{% endif %}</td>
+      <td data-label="Đăng nhập lần cuối">{% if row.last %}{{ row.last|date:"d/m/Y" }}{% else %}Chưa lần nào, tạo {{ row.made|date:"d/m/Y" }}{% endif %}</td>
       <td data-label="Ghi chú">{% if row.is_admin %}<span class="chip chip-danger">Quản trị</span>{% endif %}{% if row.keeps_password %} Mật khẩu không hết hạn{% elif not row.is_admin %}Không{% endif %}</td></tr>{% endfor %}</tbody>
   </table>{% else %}<p>Không có tài khoản nào.</p>{% endif %}
 </section>

@@ -88,8 +88,25 @@ for scheme in http https; do
   if page -o /dev/null -H "Host: la.example" "$scheme://eve.internal/"; then fail "trả lời cho tên máy lạ qua $scheme"; fi
 done
 ok "gọi bằng tên máy lạ thì bị ngắt"
-[[ "$(docker ps --filter label=com.docker.compose.project=evesystem-thu --format '{{.Names}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1)" == evesystem-thu-caddy-1 ]] || fail "có container khác mở cổng"
-ok "chỉ caddy mở cổng"
+[[ "$(docker ps --filter label=com.docker.compose.project=evesystem-thu --format '{{.Names}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1 | sort | xargs)" == "evesystem-thu-caddy-1 evesystem-thu-nhat-ky-1" ]] || fail "có container khác mở cổng"
+ok "chỉ caddy, nhat-ky mở cổng"
+
+echo "<187>Dec 24 10:00:00 SW-THU link: UDP-thu ether5 down" > "/dev/udp/$IP/514"
+printf '<187>Dec 24 10:00:00 SW-THU link: TCP-thu ether6 down\n' > "/dev/tcp/$IP/514"
+logs() { dc exec -T web python -c "import sys, urllib.request as u; print(u.urlopen('http://nhat-ky:9428/' + sys.argv[1], sys.argv[2].encode(), 5).read().decode())" "$@" 2> /dev/null; }
+found=""
+for _ in {1..20}; do
+  found="$(logs select/logsql/query 'query=_time:5m "SW-THU" or hostname:"SW-THU"' || true)"
+  [[ "$found" == *UDP-thu* && "$found" == *TCP-thu* ]] && break
+  sleep 1
+done
+[[ "$found" == *UDP-thu* && "$found" == *TCP-thu* ]] || fail "nhật ký thiết bị: $found"
+[[ "$found" == *'"remote_ip"'* ]] || fail "nhật ký không có địa chỉ gửi"
+if logs insert/jsonline '{"_msg":"gia"}'; then fail "ghi được nhật ký qua HTTP"; fi
+if logs delete/run_task 'filter=*'; then fail "xoá được nhật ký qua HTTP"; fi
+if curl -s --noproxy '*' --max-time 3 "http://$IP:9428/health" > /dev/null; then fail "cổng tra cứu nhật ký mở ra ngoài"; fi
+if dc exec -T cong python -c "import socket; socket.create_connection(('nhat-ky', 9428), 3)" 2> /dev/null; then fail "cong hỏi được kho nhật ký"; fi
+ok "nhật ký thiết bị: nhận UDP, TCP, chỉ web tra cứu được, không ghi, xoá qua HTTP được"
 
 sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM core_jobrun" > /dev/null
 if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "eve_app tạo được bảng"; fi

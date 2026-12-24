@@ -479,7 +479,7 @@ button.step { cursor: pointer; }
 .step-done .box { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
 .plain-steps { counter-reset: buoc; }
 .plain-steps li { counter-increment: buoc; display: flex; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; }
-.plain-steps li::before { content: counter(buoc) "."; font-weight: 600; }
+.plain-steps li::before { content: counter(buoc) "."; font-weight: 600; white-space: nowrap; }
 .plain-steps li span:first-of-type { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .picker a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); text-decoration: none; }
 .picker a:hover { background: var(--surface-2); }
@@ -739,3 +739,11 @@ form:has(#id_kind option[value=ssl]:checked) .field:has(#id_ssl_address) { displ
 .pick-list label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; font-weight: 400; }
 .pick-list div > div + div { border-top: 1px solid var(--border); }
 .pick-list input { flex: none; width: 20px; height: 20px; min-height: 0; accent-color: var(--primary); }
+
+/* Nhật ký thiết bị. */
+.log-lines { list-style: none; margin: 0; padding: 0; }
+.log-lines li { padding: 10px 0; border-top: 1px solid var(--border); }
+.log-lines p { margin: 4px 0 0; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.log-about { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
+.log-about time { font-variant-numeric: tabular-nums; }
+.filters:not(:has([name=khoang] [value=chon]:checked)) .only-pick { display: none; }

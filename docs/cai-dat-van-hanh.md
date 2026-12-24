@@ -4,7 +4,7 @@ Mọi lệnh chạy trên VM, trong thư mục EveSystem. Tài khoản không th
 
 ## Cài đặt
 
-Yêu cầu: Ubuntu Server 24.04, từ 2 core, 4 GB RAM, 20 GB đĩa trống, Docker Engine kèm Docker Compose, cổng 80, 443 còn trống.
+Yêu cầu: Ubuntu Server 24.04, từ 2 core, 4 GB RAM, 20 GB đĩa trống, Docker Engine kèm Docker Compose, cổng 80, 443, 514 còn trống. Số liệu giám sát, nhật ký thiết bị mỗi loại dùng tới 20 GB, nên để trống 60 GB khi bật cả hai.
 
 Đặt múi giờ Việt Nam cho VM trước khi cài. EveSystem tự tính theo giờ Việt Nam, bước này để nhật ký của Ubuntu khớp giờ với EveSystem:
 
@@ -27,7 +27,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 17 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 18 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
@@ -289,6 +289,53 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
 - Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
 
+## Nhật ký tập trung
+
+Từ v0.1.3 (đang phát triển). Container `nhat-ky` nhận syslog ở cổng 514, TCP lẫn UDP. Trong các lệnh dưới đây thay `IP_EVESYSTEM` bằng IP của VM.
+
+- Giữ 365 ngày. Vượt 20 GB thì bỏ ngày cũ nhất. Ổ đĩa còn dưới 5 GB thì ngừng nhận, không làm đầy VM.
+- Nhật ký **không nằm trong backup** vì dung lượng lớn. Cần giữ bằng chứng lâu dài thì gửi song song sang Synology Log Center.
+- Ai trong LAN cũng gửi được vào cổng 514, UDP giả được địa chỉ gửi. Vì vậy chỉ cho VLAN quản trị tới cổng này, đặt luật trên tường lửa giữa các VLAN. `ufw` trên VM không chặn được cổng do Docker mở.
+- Syslog đi dạng chữ thường, không mã hoá. Không cho đi qua Internet, chi nhánh thì gửi qua VPN.
+
+Ưu tiên TCP, **trừ MikroTik**. UDP rơi dòng khi thiết bị gửi dồn, đo được 0,2% ở mức 12.000 dòng mỗi giây. MikroTik gửi TCP không có dấu hết dòng nên nhiều dòng dính thành một, chỉ dùng được UDP.
+
+| Thiết bị | Cách bật | Đã thử |
+| --- | --- | --- |
+| MikroTik | Winbox: **System** > **Logging** > tab **Actions** > `remote`, ghi Remote Address là `IP_EVESYSTEM`, Remote Port `514`, để nguyên Remote Protocol `udp`, Remote Log Format `default`. Tab **Rules**, thêm 4 luật Topics `info`, `warning`, `error`, `critical`, Action `remote` | RouterOS 7.24.8 ảo |
+| Linux | Ghi dòng `*.info @@IP_EVESYSTEM:514` vào `/etc/rsyslog.d/90-evesystem.conf`, chạy `sudo systemctl restart rsyslog`. `@@` là TCP, `@` là UDP | Debian 13 |
+| FortiGate | Lệnh ở dưới | Dòng mẫu |
+| Cisco IOS, IOS XE | `logging host IP_EVESYSTEM transport tcp port 514`, `logging trap informational` | Dòng mẫu |
+| Aruba CX | `logging IP_EVESYSTEM tcp 514 severity info` | Chưa |
+| Aruba AOS-S | `logging IP_EVESYSTEM` | Chưa |
+| Ruijie | `logging server IP_EVESYSTEM` | Chưa |
+| Synology | **Log Center** > **Log Sending** > **Send logs to a syslog server**, Port 514, Transfer protocol TCP, Log format BSD (RFC 3164) | Dòng mẫu |
+| QNAP | **QuLog Center** > **QuLog Service** > **Log Sender** | Chưa |
+| ESXi | **Host** > **Manage** > **System** > **Advanced settings**, `Syslog.global.logHost` ghi `tcp://IP_EVESYSTEM:514`. **Networking** > **Firewall rules**, bật `syslog` | Chưa |
+| UniFi | Trong UniFi Network, phần gửi syslog tới máy chủ khác (SIEM Server). Vị trí menu khác nhau theo phiên bản | Chưa |
+
+FortiGate, dùng CLI vì GUI không có mục chọn TCP. `reliable` là TCP:
+
+```
+config log syslogd setting
+    set status enable
+    set server "IP_EVESYSTEM"
+    set mode reliable
+    set port 514
+end
+```
+
+FortiGate ghi một dòng cho mỗi kết nối đi qua nên rất nhiều. Muốn chỉ gửi sự kiện, không gửi traffic:
+
+```
+config log syslogd filter
+    set forward-traffic disable
+    set local-traffic disable
+end
+```
+
+Kiểm tra: `diagnose log test` trên FortiGate, sau đó mở **Nhật ký thiết bị** > **Nguồn gửi** trong EveSystem, IP của thiết bị phải hiện trong vài giây. Quay về như cũ: `set status disable` trong `config log syslogd setting`.
+
 ## Tài khoản trên thiết bị cho phần chạy lệnh
 
 Mỗi thiết bị hai tài khoản, mỗi tài khoản một mật khẩu riêng. Vì sao: lịch chạy, sao lưu dùng tài khoản đọc, có lộ cũng không đổi được cấu hình. Tài khoản quản trị chỉ dùng khi anh đã nhập mã MFA.
@@ -443,7 +490,7 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Hiện tượng | Kiểm tra, cách xử lý |
 | --- | --- |
 | Không mở được trang | `docker compose ps`. Container không `Up` thì xem `docker compose logs --tail 50 <tên>` |
-| Báo `port is already allocated` | Cổng 80 hoặc 443 đang bị chương trình khác dùng, xem bằng `sudo ss -ltnp` |
+| Báo `port is already allocated` | Cổng 80, 443 hoặc 514 đang bị chương trình khác dùng, xem bằng `sudo ss -ltnp` |
 | Trình duyệt báo mã 403 hoặc bị ngắt kết nối | Máy đang mở không có IP riêng. EveSystem chỉ nhận máy trong LAN, VPN |
 | Trang Hôm nay báo bộ chạy nền chưa sẵn sàng | Chờ 1 phút sau khi bật máy. Vẫn còn thì `docker compose restart worker` |
 | Backup báo không mở được kho | Ổ chứa kho có kết nối không, đã chạy `khoi-tao` chưa, `RESTIC_PASSWORD` có bị đổi không |

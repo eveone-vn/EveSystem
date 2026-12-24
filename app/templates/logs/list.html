@@ -1,0 +1,29 @@
+{% extends "app.html" %}{% load eve l10n %}
+{% block heading_title %}Nhật ký thiết bị{% endblock %}
+{% block heading %}Nhật ký thiết bị{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'nhat-ky-nguon' %}">{% icon "device" %}Nguồn gửi</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field grow"><label for="tim">Tìm trong nội dung</label><input id="tim" name="tim" type="search" maxlength="100" value="{{ text }}" placeholder="login failed 10.0.0.5"></div>
+    <div class="field"><label for="thiet-bi">Thiết bị</label><select id="thiet-bi" name="thiet-bi"><option value="">Tất cả</option>{% for device in devices %}<option value="{{ device.pk|unlocalize }}"{% if device.pk == device_id %} selected{% endif %}>{{ device.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="muc">Mức</label><select id="muc" name="muc"><option value="">Mọi mức</option>{% for value, label in levels %}<option value="{{ value }}"{% if value == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="khoang">Thời gian</label><select id="khoang" name="khoang">{% for value, label in periods %}<option value="{{ value }}"{% if value == period %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field only-pick"><label for="tu">Từ</label><input id="tu" name="tu" type="datetime-local" value="{{ start|date:'Y-m-d\TH:i' }}"></div>
+    <div class="field only-pick"><label for="den">Tới</label><input id="den" name="den" type="datetime-local" value="{{ end|date:'Y-m-d\TH:i' }}"></div>
+    {% if address %}<input type="hidden" name="ip" value="{{ address }}">{% endif %}
+    <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "search" %}Tìm</button><a class="btn btn-link" href="{% url 'nhat-ky' %}">Bỏ lọc</a></div>
+  </form>
+  <p class="muted">Dòng phải có đủ các từ. Đặt cụm từ trong dấu ngoặc kép, thêm dấu trừ trước từ cần bỏ, ví dụ <code>failed -winbox "port 22"</code>.</p>
+</section>
+{% if problem %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ problem }}</span></div>
+{% else %}<section class="card">
+  <div class="card-head"><h2>{% if address %}Từ {{ address }}: {% endif %}{% if total %}{{ total }} dòng{% if is_next %} cũ hơn{% endif %}{% else %}Không có dòng nào{% endif %}</h2>
+  {% if for_ai %}<form method="post" action="{% url 'hoi-ai' %}?viec=giai-thich">{% csrf_token %}<textarea name="text" hidden>{{ for_ai }}</textarea><button class="btn" type="submit">{% icon "ai" %}Nhờ AI giải thích</button></form>{% endif %}</div>
+  {% if rows %}<ol class="log-lines">{% for row in rows %}
+    <li><div class="log-about"><time datetime="{{ row.at|date:'c' }}">{{ row.at|date:"H:i:s d/m" }}</time>{% if row.device %}<a href="{{ row.device.get_absolute_url }}">{{ row.device.name }}</a>{% else %}<span>{{ row.address }}</span>{% endif %}{% if row.level %}<span class="chip {{ row.chip }}">{{ row.level }}</span>{% endif %}{% if row.app %}<span class="muted">{{ row.app }}</span>{% endif %}</div><p class="mono">{{ row.text }}</p></li>{% endfor %}</ol>
+  {% if older %}<a class="btn" href="?{{ older }}">{% icon "down" %}Xem dòng cũ hơn</a>{% endif %}
+  {% elif not text and not level %}<p>Chưa có thiết bị nào gửi trong khoảng này. Xem <a href="{% url 'nhat-ky-nguon' %}">Nguồn gửi</a> để biết cách bật trên từng loại thiết bị.</p>
+  {% else %}<p>Thử bỏ bớt từ, chọn Mọi mức hoặc khoảng thời gian dài hơn.</p>{% endif %}
+</section>{% endif %}
+{% endblock %}

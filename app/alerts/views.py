@@ -18,6 +18,7 @@ from core.forms import nfc
 from core.params import choice_param, id_param, query_without_page
 from core.xlsx import add_table, workbook
 from inventory.models import Site
+from logs import views as logs
 from monitor import charts, status
 from monitor.models import Monitor
 from monitor.pages import data_page
@@ -167,6 +168,7 @@ def _live(incident):
         context["remind_at"] = incident.remind_at
     if incident.device:
         tasks = incident.device.tasks.with_day().kept().filter(closed_at__isnull=False)
+        context["log_url"] = logs.around(incident.device_id, incident.started_at)
         context["last_task"] = tasks.order_by("-day", "-id").first()
     return context
 
