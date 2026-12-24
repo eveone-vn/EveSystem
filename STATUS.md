@@ -2,9 +2,9 @@
 
 Cập nhật: 24/12/2026
 
-- Phiên bản mới nhất trên `main`: v0.1.2 ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
-- Phiên bản trước: v0.1.1 ngày 24/12/2026, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.2 xong, v0.1.3 đã qua QA, Security trên hệ thống giả lập, chờ anh Trung xem. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
+- Phiên bản mới nhất trên `main`: v0.1.3 ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
+- Phiên bản trước: v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.3 xong, đang chạy trên VM. Tiếp theo là v0.1.4 (sửa lỗi, bổ sung), v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -37,7 +37,7 @@ Cập nhật: 24/12/2026
 
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
-- v0.1.3: xem báo cáo kiểm thử, đồng ý cho gộp, đưa lên VM.
+- v0.1.3: dùng thử khi tiện, đăng nhập ChatGPT để chấm model thật.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -67,7 +67,7 @@ Cập nhật: 24/12/2026
 ## v0.1.3 Tự động hoá, bảo mật
 
 - Anh Trung chốt [yêu cầu v0.1.3](https://claude.ai/artifact/XBGUf19i2kaavWKhUXYXSS). Ngày 24/12/2026 anh xác nhận phần thêm (F426, F427), duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/KRwDTteGqZaYffTKJuz2eh), [17 màn hình](https://claude.ai/artifact/Co7nsrmEnmjN2BrRwkTvgq).
-- Làm trước trên nhánh `claude/project-thread-ueem8j`, chưa gộp, chưa đưa lên VM:
+- Các phần đã làm:
   - Lớp che thông tin trước khi gửi AI (F409, `app/masking`).
   - Phần lõi Second Brain (F426, `app/brain`): tìm, trang tự viết, trang tự sinh, tài liệu, xuất Markdown. Trang tự sinh gồm cả sơ đồ, dải IP, VLAN, cấu hình đã ẩn mật khẩu.
   - AI gợi ý bố trí sơ đồ (F425, `app/diagram/advice.py`): gợi ý vẽ bằng nét đứt, nhận từng mục, hoàn tác được. Mới thử với câu trả lời mẫu, chưa hỏi model thật.
@@ -92,11 +92,11 @@ Cập nhật: 24/12/2026
 - Chạy lệnh chưa thử: FortiGate, Cisco, Ruijie, Aruba, Windows, MikroTik thật. Các hãng ngoài MikroTik, Linux đang khoá phần thay đổi.
 - Active Directory chưa thử: Windows Server thật (tài khoản ảo, WinRM HTTPS, quyền trên OU, đọc trạng thái đồng bộ), domain đã tắt NTLM.
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
-- Viết xong toàn bộ chức năng F401 tới F427. QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, tìm được 2 lỗi, đã sửa, kiểm tra lại đạt, xem [Báo cáo kiểm thử EveSystem v0.1.3](https://claude.ai/artifact/HGvSZof5Cjgyp6Z1ytP36W). Chưa gộp vào `dev/v0.1.3`, chưa đưa lên VM.
+- Viết xong toàn bộ chức năng F401 tới F427. QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, tìm được 2 lỗi, đã sửa, kiểm tra lại đạt, xem [Báo cáo kiểm thử EveSystem v0.1.3](https://claude.ai/artifact/HGvSZof5Cjgyp6Z1ytP36W). Lên VM ngày 24/12/2026: đủ 18 container, dữ liệu giữ nguyên. Gộp vào `main` cùng ngày theo yêu cầu của anh Trung, kèm phần bản quyền.
 
 ## Bước tiếp theo
 
-1. Anh Trung xem báo cáo v0.1.3, cho gộp, đưa lên VM. Sau đó làm v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. Anh Trung dùng thử v0.1.3 trên VM, báo bắt đầu v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
