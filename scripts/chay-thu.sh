@@ -106,7 +106,10 @@ if logs insert/jsonline '{"_msg":"gia"}'; then fail "ghi được nhật ký qua
 if logs delete/run_task 'filter=*'; then fail "xoá được nhật ký qua HTTP"; fi
 if curl -s --noproxy '*' --max-time 3 "http://$IP:9428/health" > /dev/null; then fail "cổng tra cứu nhật ký mở ra ngoài"; fi
 if dc exec -T cong python -c "import socket; socket.create_connection(('nhat-ky', 9428), 3)" 2> /dev/null; then fail "cong hỏi được kho nhật ký"; fi
-ok "nhật ký thiết bị: nhận UDP, TCP, chỉ web tra cứu được, không ghi, xoá qua HTTP được"
+web_ip="$(docker inspect "$(dc ps -q web)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_tra-nhat-ky\").IPAddress}}")"
+[[ -n "$web_ip" ]] || fail "không đọc được địa chỉ của web"
+if dc exec -T nhat-ky wget -T 3 -qO /dev/null "http://$web_ip:8000/"; then fail "kho nhật ký tự mở được kết nối ra"; fi
+ok "nhật ký thiết bị: nhận UDP, TCP, chỉ web tra cứu được, không ghi, xoá qua HTTP được, kho không tự gọi ra"
 
 sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM core_jobrun" > /dev/null
 if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "eve_app tạo được bảng"; fi
@@ -430,15 +433,25 @@ for _ in $(seq 20); do [[ "$(chat_turn)" == @(done|failed|held)* ]] && break; sl
 [[ "$(chat_turn)" == "done done refused Đây là câu trả lời giả"* ]] || fail "trò chuyện: $(chat_turn)"
 [[ "$(shell "from work.models import Task; print(Task.objects.latest('pk'), Task.objects.latest('pk').device)")" == "Goi nha mang FW-THU" ]] || fail "việc do trợ lý tạo"
 if outside | grep '"ai"' | grep -E "FW-THU|10\.20\.30" > /dev/null; then fail "trò chuyện gửi tên chưa che"; fi
-ai_disk="$(dc exec -T cong-ai sh -c 'cat /ket-noi/*')"
+ai_disk="$(dc exec -T -u 10001 cong-ai sh -c 'cat /ket-noi/*')"
 [[ -n "$ai_disk" ]] || fail "mã đăng nhập chưa được cất"
 if grep -aE "MA-LAM-MOI-THU|Hoa-Sen|thuthuthu" <<< "$ai_disk$(dc logs web tro-ly cong-ai 2>&1)" > /dev/null; then fail "lộ mã đăng nhập ChatGPT, API key"; fi
 [[ -z "$(dc exec -T cong-ai env | grep -E 'SECRET|PASSWORD' || true)" ]] || fail "cong-ai có mật khẩu trong biến môi trường"
 postgres_ip="$(docker inspect "$(dc ps -q postgres)" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
-reach() { dc exec -T "$1" python -c "import socket; socket.create_connection(('$2', $3), 3)" 2> /dev/null; }
+reach() { dc exec -T -u 10001 "$1" python -c "import socket; socket.create_connection(('$2', $3), 3)" 2> /dev/null; }
 if reach cong-ai "$postgres_ip" 5432; then fail "cong-ai tới được cơ sở dữ liệu"; fi
 if reach tro-ly "$prometheus_ip" 9090; then fail "tro-ly ra được mạng LAN"; fi
 if reach gui-tin cong-ai 8090; then fail "gui-tin tới được cong-ai"; fi
+# Máy giả lập đóng vai một máy trong mạng nội bộ, mở thêm cổng 9999. Hai container chỉ tới được cổng đã khai báo.
+dc exec -T -d internet-gia python -m http.server 9999 --directory /gia-lap
+for _ in {1..10}; do reach internet-gia internet-gia 9999 && break; sleep 1; done
+reach internet-gia internet-gia 9999 || fail "chưa mở được cổng thử hàng rào mạng"
+for name in cong-ai gui-tin; do
+  reach "$name" internet-gia 8080 || fail "hàng rào chặn nhầm $name"
+  if reach "$name" internet-gia 9999; then fail "$name tới được mạng nội bộ"; fi
+  [[ "$(dc exec -T "$name" sh -c 'cat /proc/[0-9]*/status' | grep -A40 '^Name:.python' | grep -m1 '^CapEff')" == *0000000000000000 ]] || fail "$name còn quyền đổi luật mạng"
+done
+ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
 
 # Lần quét xếp hàng từ đầu, giờ xem kết quả.

@@ -23,7 +23,7 @@ INNER = [
     for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10")
 ]
 BAD_ADDRESS = "Địa chỉ Ollama phải là IP nội bộ kèm cổng, ví dụ http://10.0.0.5:11434"
-NOT_THERE = "Không tới được Ollama. Kiểm tra máy chạy Ollama, địa chỉ, tường lửa"
+NOT_THERE = "Không tới được Ollama. Kiểm tra máy đó, tường lửa, dòng EVE_OLLAMA trong file .env"
 
 
 def check_address(url):

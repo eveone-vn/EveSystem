@@ -278,6 +278,7 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Từ v0.1.3 (đang phát triển), `gui-tin` tải thêm hai danh sách công khai cho trang Bảo mật mỗi ngày: `www.cisa.gov`, `endoflife.date`, dự phòng `raw.githubusercontent.com`, đều cổng TCP 443. Chặn những địa chỉ này thì trang Bảo mật báo danh sách cũ, phần khác vẫn chạy.
 - Từ v0.1.3 (đang phát triển), container `bo-quet` quét lỗ hổng trong dải đã khai báo, chỉ ra được IP nội bộ. Lúc khởi động nó đặt tường lửa riêng bằng `nft` nên cần quyền `NET_ADMIN` bên trong container, xong bỏ hết quyền rồi mới chạy. Quyền này không đổi được mạng của VM. Dừng hẳn: `docker compose stop bo-quet`. Hệ thống chống xâm nhập (IPS) của tường lửa có thể báo IP của VM là máy dò cổng, thêm VM vào danh sách bỏ qua trước lần quét đầu.
 - Từ v0.1.3 (đang phát triển), container `cong-ai` gọi hãng AI anh chọn, xem mục [Trợ lý AI](#trợ-lý-ai). Ngoài hai container này, không phần nào của ứng dụng ra được Internet.
+- Từ v0.1.3 (đang phát triển), `cong-ai`, `gui-tin` chỉ ra được Internet, không tới được máy nào trong mạng nội bộ, trừ máy Ollama khai ở `EVE_OLLAMA`. `nhat-ky` chỉ nhận vào, không tự gọi ra đâu. Ba container này tự đặt luật chặn lúc khởi động, cách làm giống `bo-quet`. Không đặt được luật thì container không chạy, xem lý do bằng `docker compose logs cong-ai gui-tin nhat-ky`.
 - Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao gui-tin prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
 
 > **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
@@ -412,7 +413,8 @@ Bảng này là gợi ý lấy từ EveBrain, chưa đo trên máy của anh. Sa
 2. Tải model, ví dụ `ollama pull qwen3:8b`.
 3. Mặc định Ollama chỉ nghe trên chính máy đó. Đặt biến môi trường `OLLAMA_HOST=0.0.0.0:11434` rồi khởi động lại Ollama.
 4. Trên tường lửa của máy đó, chỉ cho IP của VM EveSystem vào TCP 11434.
-5. Trong EveSystem, vào **Trợ lý AI**, **Kết nối AI**, nhập địa chỉ rồi bấm **Nối thử**.
+5. Trên VM, mở file `.env`, thêm dòng `EVE_OLLAMA=<IP máy Ollama>:11434` rồi chạy `docker compose up -d cong-ai`. Vì sao: cổng AI bị chặn tới mọi máy trong mạng nội bộ, chỉ mở đúng một địa chỉ khai ở đây.
+6. Trong EveSystem, vào **Trợ lý AI**, **Kết nối AI**, nhập đúng địa chỉ đó rồi bấm **Nối thử**.
 
 EveSystem chỉ nhận địa chỉ IP nội bộ, chỉ gọi hai đường `/api/tags`, `/api/chat`.
 

@@ -27,6 +27,12 @@ x-moi-truong: &moi-truong
   DB_USER: eve_app
   DB_PASSWORD: ${DB_APP_PASSWORD:?Thiếu DB_APP_PASSWORD trong .env}
 
+# Container chỉ được gọi ra Internet: app/fence.py chặn mọi IP nội bộ bằng quyền root, xong bỏ hết quyền rồi mới
+# chạy chương trình. Quyền này chỉ đổi được mạng của chính container đó, không đổi được mạng của VM.
+x-hang-rao: &hang-rao
+  user: "0:0"
+  cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
+
 services:
   caddy:
     <<: *chung
@@ -305,9 +311,13 @@ services:
 
   # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io, tải danh sách lỗ hổng, vòng đời sản phẩm.
   gui-tin:
-    <<: *ung-dung
-    command: ["python", "manage.py", "chay_gui_tin"]
-    environment: *moi-truong
+    <<: [*hang-rao, *ung-dung]
+    command: ["python", "fence.py", "python", "manage.py", "chay_gui_tin"]
+    environment:
+      <<: *moi-truong
+      # HTTPS, gửi email qua Gmail.
+      FENCE_PORTS: 443 465 587
+      FENCE_ALLOW: postgres:5432
     networks: [du-lieu, ra-internet]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -338,9 +348,13 @@ services:
 
   # Cổng AI: nơi duy nhất gọi các hãng AI. Không có đường tới cơ sở dữ liệu, thiết bị, không có khoá nào trong biến môi trường.
   cong-ai:
-    <<: *chung
+    <<: [*hang-rao, *chung]
     image: evesystem-app:${EVE_TAG:-dev}
-    command: ["python", "-m", "gateway.server"]
+    command: ["python", "fence.py", "python", "-m", "gateway.server"]
+    environment:
+      FENCE_PORTS: "443"
+      # Chỉ dùng Ollama mới cần, dạng 10.10.0.50:11434.
+      FENCE_ALLOW: ${EVE_OLLAMA:-}
     tmpfs: [/tmp]
     mem_limit: 256m
     volumes:
@@ -396,8 +410,9 @@ services:
       start_interval: 2s
 
   # Nhận syslog của thiết bị, giữ 365 ngày hoặc 20 GB. Chỉ web tra cứu được, không ai ghi, xoá qua HTTP được.
+  # Tự chặn mọi kết nối đi ra, vì đây là nơi nhận gói tin từ bất kỳ máy nào trong mạng nội bộ.
   nhat-ky:
-    <<: *chung
+    <<: [*hang-rao, *chung]
     build: docker/nhat-ky
     image: evesystem-nhat-ky:${EVE_TAG:-dev}
     command:

@@ -1,0 +1,11 @@
+# Kho nhật ký chỉ nhận vào, chỉ trả lời. Không tự mở kết nối tới đâu, dù chương trình bên trong bị chiếm.
+# "flush ruleset" bỏ luôn luật DNS của Docker trong container này, nên cũng không hỏi tên miền được.
+flush ruleset
+table inet eve {
+  chain ra {
+    type filter hook output priority filter; policy drop;
+    oif "lo" accept
+    ct state established,related accept
+    counter reject
+  }
+}

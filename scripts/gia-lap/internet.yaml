@@ -8,6 +8,7 @@ services:
       PING_URL: http://internet-gia:8080
       PING_API_URL: http://internet-gia:8080
       MAIL_URL: smtp://internet-gia:2525
+      FENCE_ALLOW: postgres:5432 internet-gia:8080 internet-gia:2525
     depends_on:
       internet-gia: {condition: service_started}
   cong-ai:
@@ -17,6 +18,7 @@ services:
       OPENAI_API_URL: http://internet-gia:8080
       CLAUDE_API_URL: http://internet-gia:8080
       DEEPSEEK_API_URL: http://internet-gia:8080
+      FENCE_ALLOW: internet-gia:8080 ${EVE_OLLAMA:-}
     depends_on:
       internet-gia: {condition: service_started}
   internet-gia:

@@ -114,7 +114,8 @@ class OllamaForm(forms.Form):
     url = forms.CharField(
         label="Địa chỉ máy chạy Ollama",
         max_length=60,
-        help_text="IP nội bộ kèm cổng, ví dụ http://10.0.0.5:11434",
+        help_text="IP nội bộ kèm cổng, ví dụ http://10.0.0.5:11434. "
+        "Phải trùng dòng EVE_OLLAMA trong file .env",
         error_messages={"required": "Nhập địa chỉ"},
         widget=forms.TextInput(attrs={"inputmode": "url", "autocomplete": "off"}),
     )
