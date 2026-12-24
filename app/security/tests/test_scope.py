@@ -61,6 +61,7 @@ class ScopeTests(InventoryTestCase):
             ("::ffff:10.10.0.5", "Không phải IP nội bộ"),
             ("10.10.1.5", "Nằm ngoài các dải đã khai báo"),
             ("10.10.0.9", "Nằm trong danh sách loại trừ"),
+            ("10.10.0.255", "Địa chỉ mạng hoặc broadcast"),
             ("10.10.0.5 -iL x", "Không phải địa chỉ IP"),
         ):
             with self.subTest(address=address):
@@ -104,7 +105,8 @@ class ScopeTests(InventoryTestCase):
         scope = Scope.load()
         targets = scope.targets(scope.ranges[0])
         hosts = {str(host) for network in targets for host in network}
-        self.assertEqual(len(hosts), 127)
+        self.assertEqual(len(hosts), 126)
+        self.assertNotIn("10.10.0.0", hosts)
         self.assertNotIn("10.10.0.9", hosts)
         self.assertNotIn("10.10.0.200", hosts)
         self.assertTrue(all(scope.refusal(host, self.now) == "" for host in hosts))
@@ -147,7 +149,7 @@ class ScopeTests(InventoryTestCase):
         self.assertEqual(ScanRange.objects.count(), 1)
 
     def test_scope_page(self):
-        self.assertContains(self.client.get(BASE), "Được quét 255 IP")
+        self.assertContains(self.client.get(BASE), "Được quét 253 IP")
         self.client.post(f"{BASE}/loai-tru", {"network": "10.10.0.8", "reason": "Máy in"})
         self.assertTrue(ScanExclusion.objects.filter(network="10.10.0.8/32").exists())
         self.assertContains(

@@ -3,6 +3,7 @@ from datetime import date, datetime, time, timedelta
 from io import BytesIO
 from unittest import mock
 from urllib.error import HTTPError, URLError
+from urllib.request import Request
 
 from django.db.models import Q
 from django.test import SimpleTestCase, TestCase
@@ -154,6 +155,15 @@ class FeedTests(TestCase):
         )
         self.assertEqual(self.fetch({"fortios": {"result": {"releases": FORTIOS}}}), "fortios")
         self.assertEqual(Feed.objects.get(name="fortios").data[1]["end"], "2026-09-30")
+
+    def test_redirect_stays_on_the_same_site(self):
+        request = Request("https://endoflife.date/api/v1/products/fortios/")
+        follow = feeds.SameSite().redirect_request
+        for url in ("http://openbao:8200/", "http://endoflife.date/x", "https://10.0.0.1/"):
+            with self.subTest(url):
+                self.assertIsNone(follow(request, None, 302, "", {}, url))
+        same = follow(request, None, 302, "", {}, "https://endoflife.date/khac")
+        self.assertEqual(same.full_url, "https://endoflife.date/khac")
 
     def test_request_says_nothing_about_the_company(self):
         Device.objects.create(

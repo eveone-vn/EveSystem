@@ -21,9 +21,9 @@
     <tbody>{% for item in page %}
       <tr>
         <td class="first"><a href="{{ item.get_absolute_url }}"><strong>{{ item.title }}</strong></a>{% if item.state != "open" %}<span class="block muted">{{ item.get_state_display }}{% if item.review_on %}, xem lại {{ item.review_on|date:"d/m/Y" }}{% endif %}</span>{% endif %}</td>
-        <td data-label="Ở đâu">{{ item.where }}</td>
+        <td class="where" data-label="Ở đâu">{{ item.where }}</td>
         <td>{% include "security/level.html" with level=item.level label=item.get_level_display %}</td>
-        <td data-label="Nguồn">{{ item.get_source_display }}</td>
+        <td class="nowrap" data-label="Nguồn">{{ item.get_source_display }}</td>
         <td class="nowrap{% if item.is_late %} ink-warning{% endif %}" data-label="Hạn">{% if item.is_closed %}Đã đóng{% else %}{{ item.due_on|date:"d/m/Y" }}{% if item.is_late %}, quá hạn{% endif %}{% endif %}</td>
       </tr>{% endfor %}
     </tbody>

@@ -8,7 +8,7 @@ from masking.mask import Masker
 KNOWN = {
     "THIETBI": ["FG-TRUSO", "SW-KHO", "SW-KHO-2", "NAS-TRUSO"],
     "DIADIEM": ["Chi nhánh 1"],
-    "NGUOI": ["trungnt"],
+    "NGUOI": ["quanly9"],
 }
 # (nội dung, bí mật phải mất). Tất cả là dữ liệu bịa.
 CONFIGS = [

@@ -9,7 +9,8 @@ import re
 from datetime import date, timedelta
 from http.client import HTTPException
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from django.utils import timezone
 
@@ -38,10 +39,23 @@ class FeedError(Exception):
     """Nội dung là câu giải thích cho người dùng."""
 
 
+class SameSite(HTTPRedirectHandler):
+    """Chỉ theo chuyển hướng trong cùng trang, để không ai lái được sang địa chỉ nội bộ."""
+
+    def redirect_request(self, request, answer, code, message, headers, url):
+        old, new = urlsplit(request.full_url), urlsplit(url)
+        if (new.scheme, new.netloc) != (old.scheme, old.netloc):
+            return None
+        return super().redirect_request(request, answer, code, message, headers, url)
+
+
+urlopen = build_opener(SameSite).open
+
+
 def _get(url):
     request = Request(url, headers={"User-Agent": "EveSystem", "Accept": "application/json"})  # noqa: S310 (địa chỉ cố định)
     try:
-        with urlopen(request, timeout=TIMEOUT) as answer:  # noqa: S310
+        with urlopen(request, timeout=TIMEOUT) as answer:
             raw = answer.read(MOST_BYTES + 1)
     except HTTPError as error:
         raise FeedError(f"Trang trả về mã lỗi {error.code}") from None

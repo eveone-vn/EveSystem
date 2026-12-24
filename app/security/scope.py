@@ -68,6 +68,16 @@ class Scope:
             [ipaddress.ip_network(row.network) for row in ScanExclusion.objects.all()],
         )
 
+    def edges(self):
+        """Địa chỉ mạng, broadcast của các dải: không phải máy nào, gửi tới là gửi cho cả mạng."""
+        networks = [ipaddress.ip_network(row.network) for row in self.ranges]
+        return {
+            ipaddress.ip_network(address)
+            for network in networks
+            if network.num_addresses > 2
+            for address in (network.network_address, network.broadcast_address)
+        }
+
     def refusal(self, address, now=None):
         """Vì sao không được quét địa chỉ này lúc này. Chuỗi rỗng là được quét."""
         now = timezone.localtime(now)
@@ -82,6 +92,8 @@ class Scope:
         inside = [r for r in self.ranges if host.subnet_of(ipaddress.ip_network(r.network))]
         if not inside:
             return "Nằm ngoài các dải đã khai báo"
+        if host in self.edges():
+            return "Địa chỉ mạng hoặc broadcast"
         problems = [consent_problem(row, now.date()) for row in inside]
         if all(problems):
             return problems[0]
@@ -115,13 +127,13 @@ class Scope:
         return None
 
     def targets(self, row):
-        """Các dải con được quét của một dải, đã bỏ phần loại trừ. Chưa đủ căn cứ thì rỗng."""
+        """Các dải con được quét của một dải, đã bỏ loại trừ, broadcast. Chưa đủ căn cứ thì rỗng."""
         if consent_problem(row, timezone.localdate()):
             return []
         left = [ipaddress.ip_network(row.network)]
         if not is_private(left[0]):
             return []
-        for blocked in self.exclusions:
+        for blocked in [*self.exclusions, *self.edges()]:
             pieces = []
             for network in left:
                 if network.subnet_of(blocked):

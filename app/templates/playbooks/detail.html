@@ -2,7 +2,7 @@
 {% block heading_title %}{{ playbook.name }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'chay-lenh' %}">Chạy lệnh</a>{% endblock %}
 {% block heading %}{{ version.content.name }}{% endblock %}
-{% block actions %}{% if playbook.is_active and version.number == playbook.number %}{% if not version.approved_at %}<a class="btn btn-primary" href="{% url 'kb-duyet' playbook.pk version.number %}">{% icon "shield" %}Xem, duyệt</a>{% endif %}<a class="btn" href="{% url 'kich-ban-sua' playbook.pk %}">{% icon "edit" %}Sửa</a>{% endif %}{% endblock %}
+{% block actions %}{% if playbook.is_active and version.number == playbook.number %}<div class="buttons">{% if not version.approved_at %}<a class="btn btn-primary" href="{% url 'kb-duyet' playbook.pk version.number %}">{% icon "shield" %}Xem, duyệt</a>{% endif %}<a class="btn" href="{% url 'kich-ban-sua' playbook.pk %}">{% icon "edit" %}Sửa</a></div>{% endif %}{% endblock %}
 {% block content %}
 {% if version.number != playbook.number %}<div class="note note-warning">{% icon "warning" %}<span>Anh đang xem bản cũ. <a href="{{ playbook.get_absolute_url }}">Mở bản mới nhất, bản {{ playbook.number }}</a></span></div>
 {% elif refusal %}<div class="note">{% icon "wait" %}<span>{{ refusal }}, nên chưa chạy được.</span></div>
