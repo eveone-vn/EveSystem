@@ -1,0 +1,3 @@
+# Báo nhầm đã xem từng cái. Mỗi dòng chỉ bỏ qua đúng một chỗ trong một commit.
+# Sec-WebSocket-Key mẫu trong lệnh thử kết nối, là chuỗi 0123456789abcdef, không phải khoá thật.
+ba5757e2a7199af49a8cdd7e7393e5ab049e6764:scripts/chay-thu.sh:generic-api-key:163
