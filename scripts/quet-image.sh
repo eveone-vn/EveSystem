@@ -15,7 +15,7 @@ FILES=(-f compose.yaml)
 read -ra RUN_OPTS <<< "${EVE_RUN_OPTS:-}"
 
 # Dựng image không cần giá trị thật trong .env.
-grep -oE '\$\{[A-Z_]+[:}]' compose.yaml | grep -oE '[A-Z_]+' | sort -u | sed 's/$/=khong-dung/' > "$WORK/env"
+grep -oE '\$\{[A-Z_]+(:\?|\})' compose.yaml | grep -oE '[A-Z_]+' | sort -u | sed 's/$/=khong-dung/' > "$WORK/env"
 docker compose --progress quiet --env-file "$WORK/env" "${FILES[@]}" build
 
 mkdir "$WORK/cache" "$WORK/image"
