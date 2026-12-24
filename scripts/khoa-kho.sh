@@ -21,7 +21,7 @@ write() { # $1: khoá
   {
     echo "BAO_SEAL_KEY=$1"
     echo "BAO_KEY_ID=$(derive "$1" ma-khoa 16)"
-    for part in cau-hinh:SETUP web:WEB cong:CONG canh-bao:CANH_BAO backup:BACKUP; do
+    for part in cau-hinh:SETUP web:WEB cong:CONG canh-bao:CANH_BAO doc:DOC backup:BACKUP; do
       name="${part#*:}"
       echo "BAO_${name}_SECRET=$(derive "$1" "${part%:*}" 64)"
     done
@@ -41,7 +41,9 @@ ask() {
 case "${1:-}" in
   tao)
     if [[ -n "$(current)" ]]; then
-      echo "Đã có khoá mở kho, giữ nguyên."
+      # Bản mới thêm container thì có thêm mật khẩu sinh từ khoá, ghi lại cho đủ.
+      write "$(current)"
+      echo "Đã có khoá mở kho, giữ nguyên khoá."
     else
       write "$(openssl rand -hex 32)"
       echo "Đã tạo khoá mở kho. Chạy scripts/khoa-kho.sh hien để cất thêm hai bản ở ngoài VM."

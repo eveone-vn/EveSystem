@@ -1,0 +1,23 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Phiếu thay đổi{% endblock %}
+{% block heading %}Phiếu thay đổi{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'thay-doi-them' %}">{% icon "plus" %}Lập phiếu</a>{% endblock %}
+{% block content %}
+{% if unexplained %}<section class="card">
+  <div class="card-head"><h2>Cấu hình đổi mà chưa có phiếu: {{ unexplained_total }}</h2></div>
+  <ul class="rows">{% for copy in unexplained %}<li><span class="grow"><a class="row-link" href="{{ copy.get_absolute_url }}"><strong>{{ copy.device.name }}</strong></a><span class="block">{{ copy.what_changed }}</span><span class="muted block">{{ copy.taken_at|date:"H:i d/m/Y" }}</span></span><span class="buttons"><a class="btn" href="{{ copy.get_absolute_url }}" aria-label="Xem thay đổi của {{ copy.device.name }}">{% icon "eye" %}Xem</a></span></li>{% endfor %}</ul>
+</section>{% endif %}
+<section class="card">
+  <form class="filters" method="get"><div class="field grow"><label for="tim-phieu">Tìm phiếu</label><input id="tim-phieu" name="tim" type="search" value="{{ text }}" placeholder="TD-0012, nội dung, thiết bị"></div><div class="field"><label for="loc-phieu">Trạng thái</label><select id="loc-phieu" name="trang-thai" data-autosubmit>{% for value, label in states %}<option value="{{ value }}"{% if value == state %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button>{% if text or state %}<a class="btn btn-link" href="{% url 'thay-doi' %}">Bỏ lọc</a>{% endif %}</div></form>
+  {% if page.object_list %}<table class="table">
+    <thead><tr><th scope="col">Phiếu</th><th scope="col">Thiết bị</th><th scope="col">Giờ làm</th><th scope="col">Trạng thái</th></tr></thead>
+    <tbody>{% for change in page %}<tr>
+      <td class="first"><a class="row-link" href="{{ change.get_absolute_url }}"><strong>{{ change.title }}</strong></a><span class="muted block">{{ change.code }}{% if change.is_urgent %}, khẩn cấp{% endif %}</span></td>
+      <td data-label="Thiết bị">{% for device in change.devices.all %}{{ device.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td data-label="Giờ làm" class="nowrap">{{ change.plan_start|date:"H:i d/m/Y" }}</td>
+      <td data-label="Trạng thái"><span class="chip{% if change.state.0 %} chip-{{ change.state.0 }}{% endif %}">{{ change.state.1 }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table>{% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="phiếu" %}{% endif %}
+  {% else %}<p>{% if text or state %}Không có phiếu nào khớp.{% else %}Chưa có phiếu nào. Lập phiếu trước khi đổi cấu hình thiết bị quan trọng để có sẵn bản sao lưu, cách quay về như cũ.{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

@@ -128,6 +128,29 @@ Chỉ Super Admin dùng được. Thiết bị cần có IP quản trị, một 
 
 Trang **Phiên kết nối** có các phiên đang mở, lịch sử, bản ghi. Có người lạ đang vào thiết bị thì bấm **Ngắt mọi phiên**, sau đó đổi mật khẩu EveSystem.
 
+### Sao lưu cấu hình
+
+EveSystem đọc cấu hình lúc 02:10 mỗi đêm, trước và sau mỗi phiếu thay đổi. Giống bản cũ thì không lưu thêm, khác thì giữ bản mới trong 1 năm. File đầy đủ được mã hoá, nằm ngoài cơ sở dữ liệu, đi cùng backup hằng ngày.
+
+1. Trên thiết bị, tạo một tài khoản chỉ đọc theo bảng dưới.
+2. Ở trang thiết bị trong EveSystem, bấm **Thêm tài khoản**, chọn **Đọc cấu hình**, chọn **Loại thiết bị**, lưu lại.
+3. Mở SSH một lần tới thiết bị để xác nhận khoá máy chủ, chưa có bước này thì EveSystem không gửi mật khẩu.
+4. Bấm **Lưu cấu hình ngay** để thử.
+
+| Thiết bị | Quyền của tài khoản đọc | Đã thử |
+| --- | --- | --- |
+| MikroTik | Nhóm riêng, chỉ bật `ssh`, `read`. Mật khẩu trong file hiện `*****`; cần file khôi phục được cả mật khẩu thì bật thêm `sensitive` | RouterOS 7.24.8 ảo |
+| FortiGate | Administrator dùng profile chỉ `Read`. Phải đọc được mọi mục, thiếu mục nào thì bản cấu hình thiếu mục đó | Chưa |
+| Cisco IOS, IOS XE | Mức đủ để chạy `show running-config`, thường kèm Enable password | Chưa |
+| Cisco Business, Aruba, Ruijie | Như trên | Chưa |
+| Linux | Tài khoản thường, điền danh sách file cần lưu, ví dụ `/etc/ssh/sshd_config` | OpenSSH trên Debian |
+
+Thiết bị không có trong danh sách, ví dụ UniFi Controller: tải file backup từ thiết bị rồi bấm **Nạp file**.
+
+**So sánh:** bấm **So sánh, xem tất cả**, chọn hai bản. Mật khẩu, khoá VPN luôn được che, chỉ báo là có đổi. Dòng nào nghi có bí mật thì che cả dòng. Bản đầy đủ tải ở nút **Tải bản**, phải nhập lại mã 6 số hoặc Face ID, có nhật ký. File tải về có thể chứa mật khẩu, dùng xong thì xoá.
+
+Bản có nhãn **Chưa có phiếu** nghĩa là cấu hình đã đổi mà không khớp phiếu nào. Mình làm thì bấm **Tạo phiếu bổ sung**. Không phải mình làm thì xem ai đã đăng nhập thiết bị.
+
 ### In tem QR
 
 1. Ở **Thiết bị**, lọc danh sách cần in rồi bấm **In tem QR**. In một thiết bị thì bấm nút này ở trang của thiết bị đó.
@@ -138,6 +161,22 @@ Trang **Phiên kết nối** có các phiên đang mở, lịch sử, bản ghi.
 - Quét bằng điện thoại trong LAN hoặc VPN, đăng nhập xong thì mở đúng hồ sơ thiết bị.
 - Khổ nhãn chọn lần cuối được nhớ riêng trên từng máy tính.
 - Đổi tên miền của EveSystem thì phải in lại tem. Sửa tên thiết bị, mã tài sản thì tem cũ vẫn quét được.
+
+## Phiếu thay đổi
+
+Dùng cho việc có thể làm gián đoạn: đổi policy, nâng firmware, đổi VLAN, đổi đường Internet. Vào **Thay đổi**, bấm **Lập phiếu**.
+
+| Bước | Việc cần làm |
+| --- | --- |
+| 1. Soạn phiếu | Thiết bị, lý do, ảnh hưởng, giờ làm. Bốn mục phải đủ: bản sao lưu cấu hình, cách quay về như cũ, đã báo người bị ảnh hưởng, đường vào dự phòng khi mất kết nối |
+| 2. Duyệt | Đủ bốn mục mới duyệt được. Một người thì phiếu ghi rõ là tự duyệt |
+| 3. Thực hiện | Bấm **Bắt đầu làm**, EveSystem lưu cấu hình trước khi đổi. Mở SSH từ phiếu thì phiên gắn với phiếu |
+| 4. Kiểm tra lại | Bấm **Đã làm xong**, EveSystem lưu cấu hình sau khi đổi, hiện chỗ khác nhau |
+| 5. Đóng | Chọn kết quả, ghi đã thử gì rồi bấm **Đóng phiếu** |
+
+- Bản sao lưu phải lấy trong 24 giờ gần đây. Thiết bị chưa đọc tự động được thì ghi nơi cất bản sao lưu vào phiếu.
+- **Khẩn cấp:** bắt đầu được khi chưa đủ bốn mục, phiếu ghi lại đã thiếu gì.
+- Sửa phiếu đã duyệt thì phải duyệt lại. Phiếu đã bắt đầu thì không huỷ được, quay về như cũ rồi đóng phiếu.
 
 ## Sơ đồ
 
@@ -183,6 +222,18 @@ EveSystem tự chỉ ra: thiết bị chưa có đường nối, một cổng kh
 - IP quản trị chỉ sửa ở trang thiết bị. Thiết bị **Ngừng dùng** tự nhả IP.
 - Địa chỉ trong dải DHCP tính là đã dùng, không được gợi ý làm IP trống. Vẫn ghi được IP trong dải này cho máy đã đặt giữ chỗ (reservation) trên máy chủ DHCP.
 - **Nhập từ Excel**: tải file mẫu, điền, xem trước rồi mới lưu, dòng sai không được lưu. File từ **Xuất Excel** nhập lại được. Mỗi lần xuất đều vào nhật ký vì file có toàn bộ IP nội bộ.
+
+### So với bảng ARP
+
+Bảng ARP cho biết IP nào đang có máy dùng. Ở trang thiết bị làm gateway của dải IP, mở tài khoản **Đọc cấu hình**, bật **Đọc bảng ARP mỗi đêm để so với trang IP, VLAN**. EveSystem đọc mỗi đêm, cần ngay thì bấm **So lại ngay** ở trang **IP, VLAN**.
+
+| Khuyến nghị | Nghĩa | Nên làm |
+| --- | --- | --- |
+| IP lạ, chưa khai báo | Có máy đang dùng IP chưa ghi trong EveSystem, không tính dải DHCP | Tìm máy theo MAC, sau đó **Khai báo** hoặc **Bỏ qua** |
+| Đổi địa chỉ MAC | IP cũ, máy khác. Có thể vừa thay thiết bị, có thể trùng IP | Kiểm tra rồi bấm **Đã kiểm tra** |
+| Không thấy dùng 30 ngày | IP có ghi nhưng không thấy máy nào dùng | Hỏi lại người dùng trước khi **Thu hồi IP** |
+
+EveSystem chỉ khuyến nghị, không tự xoá IP nào.
 
 ## Kho vật tư, bàn giao
 

@@ -8,6 +8,7 @@
   {% include "connect/choices.html" with field=form.account %}
   {% include "connect/choices.html" with field=form.reason %}
   {% include "parts/field.html" with field=form.task %}
+  {% include "parts/field.html" with field=form.change %}
   {% include "parts/field.html" with field=form.reason_text %}
   {% if skip %}<p class="muted">Vừa xác minh chưa tới 15 phút nên không hỏi lại.</p>
   {% else %}{{ form.passkey }}{% include "parts/field.html" with field=form.code %}{% include "parts/passkey.html" %}{% endif %}

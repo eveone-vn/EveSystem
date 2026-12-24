@@ -1,0 +1,34 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Cấu hình {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% endblock %}
+{% block heading %}Cấu hình {{ device.name }}{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'cau-hinh-tai' new.pk %}">{% icon "download" %}Tải bản {{ new.taken_at|date:"H:i d/m" }}</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field"><label for="moi">Bản đang xem</label><select id="moi" name="moi" data-autosubmit>{% for copy in copies %}<option value="{{ copy.pk }}"{% if copy.pk == new.pk %} selected{% endif %}>{{ copy.taken_at|date:"H:i d/m/Y" }}</option>{% endfor %}</select></div>
+    {% if old %}<div class="field"><label for="cu">So với bản</label><select id="cu" name="cu" data-autosubmit>{% for copy in older %}<option value="{{ copy.pk }}"{% if copy.pk == old.pk %} selected{% endif %}>{{ copy.taken_at|date:"H:i d/m/Y" }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="buttons"><noscript><button class="btn" type="submit">Xem</button></noscript>{% if old and new.is_text %}{% if whole %}<a class="btn" href="?{{ here }}">Chỉ hiện dòng khác</a>{% else %}<a class="btn" href="?{{ here }}&amp;ca-file=1">Hiện cả file</a>{% endif %}{% endif %}</div>
+  </form>
+  {% if error %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>
+  {% elif not new.is_text %}<p>{{ new.file_name }} là file nhị phân nên không so sánh được. Tải về để dùng khi khôi phục.</p>
+  {% else %}
+  {% if not whole %}<div class="chips-left">{% if removed %}<span class="chip chip-danger">Bỏ {{ removed }} dòng</span>{% endif %}{% if added %}<span class="chip chip-ok">Thêm {{ added }} dòng</span>{% endif %}{% if secrets %}<span class="chip chip-warning">Đổi {{ secrets }} bí mật</span>{% endif %}{% if not rows %}<span class="chip">Hai bản giống nhau</span>{% endif %}</div>{% endif %}
+  <p class="muted">Mật khẩu, khoá VPN luôn được che, chỉ báo là có đổi. Dòng nào nghi có bí mật thì che cả dòng.{% if new.platform == "fortinet" %} FortiGate mã hoá lại mật khẩu mỗi lần đọc nên EveSystem không biết mật khẩu có đổi hay không.{% endif %}</p>
+  {% if rows %}<div class="diff" tabindex="0" role="region" aria-label="Nội dung cấu hình"><table>
+    <thead class="sr-only"><tr><th scope="col">Dòng</th><th scope="col">Thay đổi</th><th scope="col">Nội dung</th></tr></thead>
+    <tbody>{% for row in rows %}{% if row.kind == "nhay" %}<tr class="diff-gap"><td colspan="3">Các dòng giống nhau</td></tr>{% else %}<tr class="diff-{{ row.kind }}"><td class="diff-number">{{ row.number }}</td><td class="diff-what">{% if row.kind == "bo" %}Bỏ{% elif row.kind == "them" %}Thêm{% elif row.kind == "bi-mat" %}Đổi bí mật{% endif %}</td><td><code>{{ row.text }}</code></td></tr>{% endif %}{% endfor %}</tbody>
+  </table></div>{% endif %}
+  {% if is_cut %}<p class="muted">Dài quá nên chỉ hiện 1.500 dòng đầu. Tải file về để xem hết.</p>{% endif %}
+  {% endif %}
+</section>
+<section class="card">
+  <div class="card-head"><h2>Bản {{ new.taken_at|date:"H:i d/m/Y" }}</h2>{% if new.change %}<span class="chip chip-ok">Theo {{ new.change.code }}</span>{% elif new.needs_look %}<span class="chip chip-warning">Chưa có phiếu</span>{% elif new.reviewed_at %}<span class="chip">Đã xem</span>{% endif %}</div>
+  {% if new.change %}<p>Thay đổi này thuộc phiếu <a href="{{ new.change.get_absolute_url }}">{{ new.change }}</a>.</p>
+  {% elif new.is_first %}<p>Bản đầu tiên EveSystem lưu của thiết bị này.</p>
+  {% elif new.reviewed_at %}<p>{{ new.reviewed_by }} đã xem lúc {{ new.reviewed_at|date:"H:i d/m/Y" }}.</p>
+  {% else %}<p>Cấu hình đổi mà không khớp phiếu thay đổi nào. Nếu mình làm thì lập phiếu bổ sung, không phải mình làm thì xem ai đã đăng nhập thiết bị.</p>{% endif %}
+  <div class="buttons">{% if new.needs_look %}<a class="btn btn-primary" href="{% url 'thay-doi-them' %}?cau-hinh={{ new.pk }}">{% icon "change" %}Tạo phiếu bổ sung</a><form method="post" action="{% url 'cau-hinh-da-xem' new.pk %}">{% csrf_token %}<input type="hidden" name="ve" value="{{ new.get_absolute_url }}"><button class="btn" type="submit">{% icon "check" %}Đánh dấu đã xem</button></form>{% endif %}{% if old %}<a class="btn" href="{% url 'cau-hinh-tai' old.pk %}">{% icon "download" %}Tải bản {{ old.taken_at|date:"H:i d/m" }} để khôi phục</a>{% endif %}</div>
+  <p class="muted">Còn đúng tới lần đọc {{ new.last_seen|date:"H:i d/m/Y" }}. Mỗi bản giữ {{ keep_days }} ngày, bản mới nhất thì luôn giữ.</p>
+</section>
+{% endblock %}

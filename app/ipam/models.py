@@ -6,6 +6,7 @@ from django.contrib.postgres.indexes import OpClass
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F
+from django.utils import timezone
 
 from audit.tracking import audited
 from core.find import has, words
@@ -174,3 +175,31 @@ class IpAddress(models.Model):
     @property
     def owner(self):
         return self.device.name if self.device else self.name
+
+
+class ArpSeen(models.Model):
+    """IP đang có máy dùng thật, đọc từ bảng ARP của tường lửa, router. Chỉ để đưa khuyến nghị."""
+
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="arp")
+    address = models.GenericIPAddressField("địa chỉ IP")
+    mac = models.CharField("địa chỉ MAC", max_length=17)
+    old_mac = models.CharField("MAC trước đó", max_length=17, blank=True)
+    # Rỗng là chưa đổi lần nào, hoặc đã có người kiểm tra lần đổi đó.
+    mac_changed_at = models.DateTimeField("đổi MAC lúc", null=True)
+    source = models.ForeignKey(
+        Device, verbose_name="đọc từ", on_delete=models.CASCADE, related_name="+"
+    )
+    first_seen = models.DateTimeField("thấy lần đầu", default=timezone.now)
+    last_seen = models.DateTimeField("thấy lần cuối", default=timezone.now)
+    is_ignored = models.BooleanField("đã bỏ qua", default=False)
+
+    class Meta:
+        verbose_name = "IP thấy trong bảng ARP"
+        verbose_name_plural = "IP thấy trong bảng ARP"
+        ordering = ["address"]
+        constraints = [
+            models.UniqueConstraint(fields=["site", "address"], name="arp_unique_in_site")
+        ]
+
+    def __str__(self):
+        return self.address

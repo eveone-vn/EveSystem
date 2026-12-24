@@ -27,7 +27,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 12 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 13 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
@@ -107,7 +107,7 @@ scripts/khoa-kho.sh kiem-tra
 
 > **Cảnh báo:** đừng sửa tay `BAO_SEAL_KEY`. Đổi khoá là không mở được kho đang có.
 
-Quyền trong kho: trang web chỉ ghi, không đọc được. `canh-bao` chỉ đọc mật khẩu SNMP. `cong` đọc để kết nối thiết bị, để Super Admin xem lại. `backup` chỉ lấy bản chụp đã mã hoá. Người có quyền root trên VM vẫn mở được kho, vì vậy giữ tài khoản root, tài khoản trong nhóm `docker` như giữ khoá.
+Quyền trong kho: trang web chỉ ghi, không đọc được. `canh-bao` chỉ đọc mật khẩu SNMP. `cong` đọc để kết nối thiết bị, để Super Admin xem lại. `doc-cau-hinh` chỉ đọc tài khoản loại Đọc cấu hình, không thấy tài khoản quản trị. `backup` chỉ lấy bản chụp đã mã hoá. Người có quyền root trên VM vẫn mở được kho, vì vậy giữ tài khoản root, tài khoản trong nhóm `docker` như giữ khoá.
 
 ## Lệnh hay dùng
 
@@ -220,7 +220,7 @@ scripts/khoa-kho.sh tao
 - Kết quả đúng: `Đã tạo khoá mở kho`. Quên lệnh này thì `docker compose` báo `Chưa có khoá mở kho`, không thay đổi gì.
 - Mật khẩu SNMP tự chuyển vào kho trong 15 giây sau khi cập nhật. Bản cũ còn giữ 7 ngày trong cơ sở dữ liệu, kho lỗi thì EveSystem tự dùng bản cũ.
 - Cập nhật xong thì cất khoá theo mục [Khoá mở kho mật khẩu](#khoá-mở-kho-mật-khẩu).
-- Quay về v0.1.1: chạy `docker compose rm -sf cong openbao kho-cau-hinh` trước khi `git checkout`, sau đó làm như phần Rollback.
+- Quay về v0.1.1: chạy `docker compose rm -sf cong doc-cau-hinh openbao kho-cau-hinh` trước khi `git checkout`, sau đó làm như phần Rollback.
 
 ### Quay về v0.1.0 từ v0.1.1
 
@@ -301,5 +301,7 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |
 | Phiên SSH báo thiếu khoá mã hoá bản ghi | `docker compose up -d kho-cau-hinh`, sau đó mở phiên mới |
 | Phiên SSH báo thiết bị không trả lời | Từ VM thử `nc -vz <IP thiết bị> 22`. Kiểm tra firewall, mục Allowed Address của dịch vụ SSH trên thiết bị có IP của VM chưa |
+| Lưu cấu hình báo lỗi, hoặc cứ "Đang đọc thiết bị" | `docker compose ps doc-cau-hinh`, `docker compose logs --tail 30 doc-cau-hinh`. Thử mở SSH bằng tài khoản **Đọc cấu hình** ở trang thiết bị |
+| Cấu hình đêm nào cũng báo đổi | Mở phần so sánh xem dòng nào đổi. Dòng thiết bị tự ghi như giờ, bộ đếm thì báo lại để EveSystem bỏ qua dòng đó |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |
 | Hết dung lượng đĩa | `docker system df`, xoá bản dựng cũ bằng `docker image prune` |

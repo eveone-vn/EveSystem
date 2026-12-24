@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.signals import passkey_added
+from configs.signals import config_failed
 from delivery import outbox
 from vault.signals import host_key_changed, secret_revealed
 
@@ -104,3 +105,19 @@ def on_host_key_changed(device, **_):
             _send(lines, device.get_absolute_url(), now)
     except Exception:
         log.exception("Chưa xếp được tin báo khoá máy chủ SSH đổi")
+
+
+@receiver(config_failed)
+def on_config_failed(run, **_):
+    now, what = timezone.now(), run.get_what_display().lower()
+    lines = [
+        f"Cảnh báo: chưa đọc được {what} của {run.device.name}",
+        f"Lúc: {timezone.localtime(now):%H:%M, %d/%m/%Y}",
+        f"Lỗi: {run.error}",
+        "Đã thử hai lần. Đêm mai EveSystem đọc lại.",
+    ]
+    try:
+        with transaction.atomic():
+            _send(lines, run.device.get_absolute_url(), now)
+    except Exception:
+        log.exception("Chưa xếp được tin báo lỗi đọc cấu hình")

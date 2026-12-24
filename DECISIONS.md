@@ -149,3 +149,10 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Lần đầu nối phải có người xác nhận khoá máy chủ SSH, đổi khoá thì dừng trước khi gửi mật khẩu | Chặn máy giả mạo IP của thiết bị để lấy mật khẩu |
 | 24/12/2026 | Thuật toán SHA-1 tắt sẵn, bật riêng cho từng tài khoản thiết bị | paramiko 5 đã bỏ SHA-1, trong khi switch đời cũ chỉ có loại này. Bật riêng để biết thiết bị nào cần thay |
 | 24/12/2026 | Chỉ Super Admin mở phiên, xem bản ghi. Mỗi lần xem bản ghi đều có nhật ký | Bản ghi có thể chứa cấu hình, thông tin nhạy cảm |
+| 24/12/2026 | Thêm Netmiko 4.8.0 (MIT) để đọc cấu hình Cisco, Aruba, Ruijie, FortiGate | Biết sẵn dấu nhắc lệnh, cách vào enable, tắt phân trang của từng hãng. Còn bảo trì, dùng chung paramiko đã có |
+| 24/12/2026 | Không để Netmiko tắt phân trang trên FortiGate, EveSystem tự bấm phím cách khi gặp --More-- | Cách có sẵn sửa `config system console` trên thiết bị, trong khi tài khoản đọc không được đổi gì |
+| 24/12/2026 | Container `doc-cau-hinh` tách khỏi `cong`, chỉ đọc được tài khoản loại Đọc cấu hình trong kho | Việc chạy tự động mỗi đêm không cần, không thấy mật khẩu quản trị |
+| 24/12/2026 | MikroTik, Linux đọc bằng lệnh chạy riêng, không mở màn hình dòng lệnh | Không phải đoán dấu nhắc lệnh, file ra đúng từng dòng |
+| 24/12/2026 | File cấu hình đầy đủ nén, mã hoá AES-256-GCM, nằm ngoài cơ sở dữ liệu. Bỏ dòng tự đổi như ngày giờ trước khi so | Lộ cơ sở dữ liệu không lộ cấu hình. Không sinh bản mới mỗi đêm khi thiết bị chưa đổi gì |
+| 24/12/2026 | Dùng chung bộ che thông tin của v0.1.3 (`app/masking`) khi so sánh, dòng nghi ngờ thì che cả dòng | Một chỗ duy nhất quyết định cái gì là bí mật |
+| 24/12/2026 | Phiếu thay đổi đòi bản sao lưu trong 24 giờ, phiếu khẩn cấp ghi lại đã thiếu gì | Vẫn làm được lúc sự cố mà không mất dấu vết |

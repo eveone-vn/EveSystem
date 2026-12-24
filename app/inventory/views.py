@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from audit.log import record
 from audit.models import AuditEvent
+from configs.views import device_context as config_context
 from core.look import ONE_YEAR
 from core.net import host_is_ip
 from core.params import choice_param, id_param, query_without_page, text_param
@@ -94,6 +95,7 @@ def device_detail(request, pk):
             "expiries": of_device(device),
             "handovers": Handover.objects.filter(lines__device=device, cancel_reason="")[:3],
             "accounts": device.accounts.all(),
+            "changes": device.changes.all()[:HISTORY],
             "host_keys": device.host_keys.select_related("confirmed_by"),
             "monitor": monitor,
             "open_incidents": device.incidents.open().select_related("site", "acked_by"),
@@ -101,7 +103,8 @@ def device_detail(request, pk):
             "incident_total": device.incidents.count(),
             "agent_problem": agent.problem(device) if monitor and monitor.uses_agent else "",
         }
-        | device_context(request, monitor),
+        | device_context(request, monitor)
+        | config_context(device),
     )
 
 

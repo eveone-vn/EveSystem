@@ -4,6 +4,8 @@ from accounts import views as accounts
 from alerts import views as alerts
 from audit import views as audit
 from backups import views as backups
+from changes import views as changes
+from configs import views as configs
 from connect import sessions
 from connect import views as connect
 from core import views as core
@@ -142,6 +144,25 @@ urlpatterns = [
     path("cong/phien/<uuid:pk>/giu", sessions.session_keep, name="phien-giu"),
     path("cong/phien/<uuid:pk>/ban-ghi", sessions.recording_page, name="phien-xem"),
     path("cong/phien/<uuid:pk>/ban-ghi/du-lieu", sessions.recording_data, name="phien-du-lieu"),
+    path("cong/cau-hinh/<int:device_pk>", configs.compare_page, name="cau-hinh"),
+    path("cong/cau-hinh/<int:device_pk>/nap", configs.upload, name="cau-hinh-nap"),
+    path("cong/cau-hinh/ban/<uuid:pk>/tai", configs.download, name="cau-hinh-tai"),
+    path("thiet-bi/<int:device_pk>/luu-cau-hinh", configs.ask, name="cau-hinh-luu"),
+    path("cau-hinh/lan/<int:pk>", configs.run_status, name="cau-hinh-lan"),
+    path("cau-hinh/ban/<uuid:pk>/da-xem", configs.reviewed, name="cau-hinh-da-xem"),
+    path("thay-doi", changes.change_list, name="thay-doi"),
+    path("thay-doi/them", changes.change_edit, name="thay-doi-them"),
+    path("thay-doi/<int:pk>", changes.change_page, name="thay-doi-xem"),
+    path("thay-doi/<int:pk>/sua", changes.change_edit, name="thay-doi-sua"),
+    path("thay-doi/<int:pk>/duyet", changes.approve, name="thay-doi-duyet"),
+    path("thay-doi/<int:pk>/bat-dau", changes.start, name="thay-doi-bat-dau"),
+    path("thay-doi/<int:pk>/xong", changes.finish, name="thay-doi-xong"),
+    path("thay-doi/<int:pk>/dong", changes.close, name="thay-doi-dong"),
+    path("thay-doi/<int:pk>/huy", changes.cancel, name="thay-doi-huy"),
+    path("thay-doi/<int:pk>/sao-luu", changes.backup, name="thay-doi-sao-luu"),
+    path("ip/arp/<int:site_pk>/doc", ipam.arp_read, name="arp-doc"),
+    path("ip/arp/<int:pk>/bo-qua", ipam.arp_ignore, name="arp-bo-qua"),
+    path("ip/arp/<int:pk>/da-xem", ipam.arp_checked, name="arp-da-xem"),
     path("ip", ipam.ip_home, name="ip"),
     path("ip/dai/them", ipam.subnet_edit, name="ip-dai-them"),
     path("ip/dai/<int:pk>/sua", ipam.subnet_edit, name="ip-dai-sua"),
