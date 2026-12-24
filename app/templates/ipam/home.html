@@ -1,0 +1,65 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}IP, VLAN{% endblock %}
+{% block heading %}IP, VLAN{% endblock %}
+{% block actions %}
+<div class="buttons">
+  <a class="btn" href="{% url 'vlan' %}">VLAN</a>
+  <a class="btn" href="{% url 'ip-nhap' %}">{% icon "upload" %}Nhập từ Excel</a>
+  {% if subnets %}<form method="post" action="{% url 'ip-xuat' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "download" %}Xuất Excel</button></form>{% endif %}
+  <a class="btn btn-primary" href="{% url 'ip-dai-them' %}{% if site %}?dia-diem={{ site.pk }}{% endif %}">{% icon "plus" %}Thêm dải IP</a>
+</div>
+{% endblock %}
+{% block content %}
+{% if sites|length > 1 %}<nav class="tabs" aria-label="Địa điểm">{% for item in sites %}<a href="?dia-diem={{ item.pk }}"{% if item.pk == site.pk %} aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}</nav>{% endif %}
+{% for item in clashes %}<div class="note note-warning">{% icon "warning" %}<span><a href="{{ item.device.get_absolute_url }}">{{ item.device.name }}</a> ghi IP quản trị {{ item.address }}, trùng với <a href="{{ item.owner.get_absolute_url }}">{{ item.owner.name }}</a>. Sửa lại một trong hai thiết bị.</span></div>{% endfor %}
+{% if not subnets %}
+<section class="card"><p>{% if site %}{{ site.name }} chưa có dải IP nào. Thêm dải IP thì thiết bị đã ghi IP quản trị trong dải tự vào danh sách.{% else %}Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.{% endif %}</p></section>
+{% else %}
+<div class="columns">
+<div class="stack">
+<section class="card">
+  <h2>Dải IP {{ site.name }}</h2>
+  <ul class="picker">{% for item in subnets %}
+    <li><a href="?dai={{ item.pk }}"{% if item.pk == current.pk %} aria-current="true"{% endif %}>
+      <span class="subnet-head"><strong>{{ item.title }}</strong>{% if item.name or item.vlan %}<span class="mono">{{ item }}</span>{% endif %}</span>
+      {% if item.name and item.vlan %}<span class="muted">{{ item.vlan }}</span>{% endif %}
+      {% if item.usage.total %}<span class="meter{% if item.usage.level %} meter-{{ item.usage.level }}{% endif %}"><span class="subnet-head"><span class="nowrap">Đã dùng {{ item.usage.used }}/{{ item.usage.total }}</span>{% if item.usage.level == "danger" %}<span class="nowrap">Hết IP</span>{% elif item.usage.level %}<span class="nowrap">Gần hết</span>{% elif item.dhcp_size %}<span class="muted">Có DHCP</span>{% endif %}</span><progress value="{{ item.usage.used }}" max="{{ item.usage.total }}" aria-label="Đã dùng {{ item.usage.used }} trên {{ item.usage.total }} IP"></progress></span>
+      {% else %}<span class="muted">Đã ghi {{ item.usage.used }} IP</span>{% endif %}</a></li>
+  {% endfor %}</ul>
+</section>
+<section class="card">
+  <div class="card-head"><h2>IP đã ghi: {{ row_count }}</h2></div>
+  {% if row_count > 5 %}<form class="filters" method="get"><input type="hidden" name="dai" value="{{ current.pk }}"><div class="field grow"><label for="tim-ip">Tìm trong dải này</label><input id="tim-ip" name="tim" type="search" value="{{ text }}" placeholder="IP, thiết bị, dùng cho"></div><div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button>{% if text %}<a class="btn btn-link" href="?dai={{ current.pk }}">Bỏ lọc</a>{% endif %}</div></form>{% endif %}
+  {% if page.object_list %}<table class="table">
+    <thead><tr><th scope="col">IP</th><th scope="col">Dùng cho</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>{% for row in page %}<tr>
+      <td class="first mono"><strong>{{ row.address }}</strong></td>
+      <td>{% if row.device %}<a class="row-link" href="{{ row.device.get_absolute_url }}">{{ row.device.name }}</a>{% endif %}{% if row.name %}<span class="block">{{ row.name }}</span>{% endif %}{% if row.is_mgmt %}<span class="muted block">IP quản trị</span>{% endif %}{% if row.state == "reserved" %}<span class="chip">Giữ chỗ</span>{% endif %}{% if row.note %}<span class="muted block">{{ row.note }}</span>{% endif %}</td>
+      <td class="action"><div class="buttons">{% if row.is_mgmt %}<a class="btn" href="{% url 'thiet-bi-sua' row.device_id %}" aria-label="Sửa thiết bị {{ row.device.name }}">Sửa thiết bị</a>{% else %}<a class="btn" href="{% url 'ip-sua' row.pk %}" aria-label="Sửa {{ row.address }}">Sửa</a><form method="post" action="{% url 'ip-thu-hoi' row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Thu hồi {{ row.address }}">Thu hồi</button></form>{% endif %}</div></td>
+    </tr>{% endfor %}</tbody>
+  </table>{% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="IP" %}{% endif %}{% else %}<p>{% if text %}Không có IP nào khớp.{% else %}Chưa ghi IP nào trong dải này.{% endif %}</p>{% endif %}
+</section>
+</div>
+<section class="card">
+  <div class="card-head"><h2>{{ current.title }}</h2>{% if current.usage.free is not None %}<span class="chip{% if current.usage.level %} chip-{{ current.usage.level }}{% else %} chip-ok{% endif %}">{% if current.usage.free %}Còn {{ current.usage.free }} IP{% else %}Hết IP{% endif %}</span>{% endif %}</div>
+  <dl class="facts">
+    <div><dt>Dải IP</dt><dd class="mono">{{ current }}</dd></div>
+    {% if current.vlan %}<div><dt>VLAN</dt><dd>{{ current.vlan }}</dd></div>{% endif %}
+    <div><dt>Gateway</dt><dd>{% if current.gateway %}<span class="mono">{{ current.gateway }}</span>{% else %}Chưa ghi{% endif %}</dd></div>
+    {% if current.dhcp_size %}<div><dt>DHCP</dt><dd class="mono">{{ current.dhcp_from }} tới {{ current.dhcp_to }}</dd></div>{% endif %}
+    {% if current.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ current.note|linebreaksbr }}</dd></div>{% endif %}
+  </dl>
+  <div class="buttons">
+    {% if next_free %}<a class="btn btn-primary" href="{% url 'ip-them' current.pk %}?ip={{ next_free }}">{% icon "plus" %}Lấy IP trống tiếp theo: {{ next_free }}</a>{% else %}<a class="btn btn-primary" href="{% url 'ip-them' current.pk %}">{% icon "plus" %}Ghi IP</a>{% endif %}
+    <a class="btn" href="{% url 'ip-dai-sua' current.pk %}">Sửa dải</a>
+  </div>
+  {% if blocks %}<form method="get" class="filters"><input type="hidden" name="dai" value="{{ current.pk }}"><div class="field grow"><label for="khoi">Phần đang xem</label><select id="khoi" name="khoi" data-autosubmit>{% for number, label in blocks %}<option value="{{ number }}"{% if number == block %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><noscript><button class="btn" type="submit">Xem</button></noscript></form>{% endif %}
+  {% if cells %}
+  <ul class="ip-key"><li class="ip-trong">Trống</li><li class="ip-dung">Đã dùng</li><li class="ip-giu">Giữ chỗ</li>{% if current.dhcp_size %}<li class="ip-dhcp">DHCP</li>{% endif %}</ul>
+  <ul class="ip-grid" aria-label="Các IP trong dải">{% for cell in cells %}<li>{% if cell.state == "trong" %}<a class="ip-trong" href="{% url 'ip-them' current.pk %}?ip={{ cell.address }}" title="{{ cell.address }}, còn trống" aria-label="{{ cell.address }}, còn trống, bấm để ghi">{{ cell.short }}</a>{% elif cell.row and not cell.row.is_mgmt %}<a class="ip-{{ cell.state }}" href="{% url 'ip-sua' cell.row.pk %}" title="{{ cell.address }}, {{ cell.text }}" aria-label="{{ cell.address }}, {{ cell.text }}">{{ cell.short }}</a>{% elif cell.row %}<a class="ip-dung" href="{{ cell.row.device.get_absolute_url }}" title="{{ cell.address }}, {{ cell.text }}" aria-label="{{ cell.address }}, {{ cell.text }}">{{ cell.short }}</a>{% else %}<span class="ip-{{ cell.state }}" title="{{ cell.address }}, {{ cell.text }}">{{ cell.short }}<span class="sr-only">, {{ cell.text }}</span></span>{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+  <details><summary>Xoá dải này</summary><p>Chỉ xoá được khi đã thu hồi hết IP ghi tay. Thiết bị vẫn giữ IP quản trị.</p><form method="post" action="{% url 'ip-dai-xoa' current.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá dải {{ current }}</button></form></details>
+</section>
+</div>
+{% endif %}
+{% endblock %}

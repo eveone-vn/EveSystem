@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from core.params import choice_param, date_param, id_param, query_without_page, text_param
 from inventory.models import Device, Site
+from ipam.models import IpAddress
 from plans.models import Procedure
 
 from . import photos
@@ -118,6 +119,9 @@ def search(request):
         context |= {
             "devices": devices[:10],
             "device_count": devices.count(),
+            "addresses": IpAddress.objects.filter(is_mgmt=False)
+            .select_related("subnet__site", "device")
+            .search(text)[:10],
             "tasks": tasks[:20],
             "task_count": tasks.count(),
         }

@@ -332,7 +332,12 @@ class ModuleMove(models.Model):
 class ImportDraft(models.Model):
     """Nội dung file Excel đã đọc, chờ người dùng xem trước rồi mới nhập. Tự xoá sau một ngày."""
 
+    class Kind(models.TextChoices):
+        DEVICE = "device", "Thiết bị"
+        IP = "ip", "Địa chỉ IP"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.DEVICE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     file_name = models.CharField(max_length=255)
@@ -344,3 +349,8 @@ class ImportDraft(models.Model):
 
     def __str__(self):
         return self.file_name
+
+    @classmethod
+    def start(cls, user, kind, file_name, rows):
+        cls.objects.filter(user=user, kind=kind).delete()
+        return cls.objects.create(user=user, kind=kind, file_name=file_name[:255], rows=rows)

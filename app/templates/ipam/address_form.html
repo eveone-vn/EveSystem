@@ -1,0 +1,11 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if row %}Sửa {{ row }}{% else %}Ghi IP{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ip' %}?dai={{ subnet.pk }}">{{ subnet.title }}</a>{% endblock %}
+{% block heading %}{% if row %}Sửa {{ row }}{% else %}Ghi IP{% endif %}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <p>Dải <span class="mono">{{ subnet }}</span>, {{ subnet.site.name }}.</p>
+  {% include "parts/form.html" with mark_required=True %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu IP</button><a class="btn" href="{% url 'ip' %}?dai={{ subnet.pk }}">Huỷ</a></div>
+</form>
+{% endblock %}
