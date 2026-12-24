@@ -252,7 +252,12 @@ def merge(spans):
 
 def find(text):
     spans = merge([*_config(text), *_labelled(text), *_loose(text), *_table_cells(text)])
-    return [Secret(start, end, text.count("\n", 0, start) + 1) for start, end in spans]
+    found, line, last = [], 1, 0
+    for start, end in spans:
+        line += text.count("\n", last, start)
+        found.append(Secret(start, end, line))
+        last = start
+    return found
 
 
 def redact(text):

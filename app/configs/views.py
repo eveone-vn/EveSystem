@@ -32,6 +32,7 @@ from .models import ConfigCopy, ConfigRun
 
 SHOWN = 5
 BROKEN = "Không đọc được file cấu hình này. File bị hỏng, bị mất hoặc khoá mã hoá đã đổi."
+TOO_BIG = "File lớn hơn 2 MB nên không so sánh trên trang. Tải hai bản về máy để so sánh."
 NOT_READY = "Kho mật khẩu chưa sẵn sàng, thử lại sau một phút."
 SUFFIX = {
     DeviceAccount.Platform.MIKROTIK: "rsc",
@@ -119,8 +120,11 @@ def compare_page(request, device_pk):
     }
     if new.is_text:
         try:
-            before = _text(old) if old else None
-            context |= _rows(before, _text(new), whole or old is None)
+            after, before = _text(new), "" if whole or old is None else _text(old)
+            if compare.is_too_big(before, after):
+                context["error"] = TOO_BIG
+            else:
+                context |= _rows(before, after, whole or old is None)
         except files.FileBroken:
             context["error"] = BROKEN
         except (VaultProblem, SecretLost):

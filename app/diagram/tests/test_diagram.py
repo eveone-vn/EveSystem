@@ -421,6 +421,9 @@ class RackAndExportTests(DiagramTestCase):
         Device.objects.filter(pk=self.sw.pk).update(rack=rack, rack_unit=9)
         Device.objects.filter(pk=self.fw.pk).update(rack=rack, rack_unit=4, rack_height=2)
         page = self.client.get("/so-do/tu-rack")
+        # Người điều khiển bằng giọng nói đọc đúng chữ nhìn thấy trên hình.
+        for box in page.context["boxes"]:
+            self.assertContains(page, f'aria-label="{box["device"].name}, ')
         self.assertContains(page, "Dùng 3/10 U")
         self.assertContains(page, "U10, U6 tới U8, U1 tới U3")
         self.assertContains(page, "dài nhất là 3 U")
