@@ -92,7 +92,7 @@ class GateTests(GateTestCase):
 
         reason = self.run_browser(session, script)
         self.assertIn("Chưa backup được", reason)
-        self.assertFalse(session.has_recording)
+        self.assertEqual((session.has_recording, session.entered_at), (False, None))
         # Không vào được thiết bị thì không có gì để đọc lại.
         self.assertEqual(ConfigRun.objects.count(), 1)
 

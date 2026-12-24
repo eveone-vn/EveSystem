@@ -9,7 +9,7 @@ READ, ADMIN = "thiet-bi/0/read/thu", "thiet-bi/0/admin/thu"
 ALLOWED = {
     "web": {f"{name} {path}" for name in ("put", "drop") for path in ("snmp/thu", READ, ADMIN)},
     "canh-bao": {"put snmp/thu", "get snmp/thu"},
-    "cong": {"get snmp/thu", f"get {READ}", f"get {ADMIN}", "get he-thong/thu"},
+    "cong": {"get snmp/thu", f"get {READ}", f"get {ADMIN}"},
     "doc": {f"get {READ}"},
     "chay": {f"get {READ}"},
     "chep-nas": set(),
@@ -27,14 +27,22 @@ for path in ("snmp/thu", READ, ADMIN, "he-thong/thu"):
             passed = False
         if passed != (step in ALLOWED[role]):
             wrong.append(step)
-# Hai nơi chép ra ngoài: mỗi nơi chỉ đọc được mật khẩu của mình, không đọc được mật khẩu mở bản cứu hộ.
-others = {"chep-nas": ("he-thong/chep-drive", "he-thong/ma-google"), "chep-drive": ("he-thong/chep-nas",)}
-for path in (*others.get(role, ()), "he-thong/cuu-ho") if role in others else ():
+# Bí mật của chính EveSystem: mỗi container chỉ đọc được đúng những mục nó cần.
+SYSTEM = {
+    "cong": {"khoa-file", "khoa-quyen"},
+    "doc": {"khoa-file", "cuu-ho"},
+    "chay": {"khoa-quyen"},
+    "chep-nas": {"chep-nas"},
+    "chep-drive": {"chep-drive", "ma-google"},
+}
+for name in ("khoa-file", "khoa-quyen", "cuu-ho", "chep-nas", "chep-drive", "ma-google"):
     try:
-        vault().get(path)
-        wrong.append(f"get {path}")
+        vault().get(f"he-thong/{name}")
+        passed = True
     except VaultProblem:
-        pass
+        passed = False
+    if passed != (name in SYSTEM.get(role, ())):
+        wrong.append(f"get he-thong/{name}")
 for path in ("sys/policies/acl/web", "auth/approle/role/cong", "sys/storage/raft/snapshot"):
     try:
         vault().call("GET", path)

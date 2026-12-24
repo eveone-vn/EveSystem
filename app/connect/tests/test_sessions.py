@@ -214,6 +214,7 @@ class GatewayTests(SessionTestCase):
         self.assertEqual(self.switch.sizes, [(100, 30), (120, 40)])
         self.assertEqual(HostKey.objects.get().confirmed_by, self.user)
         self.assertTrue(session.ended_at and session.has_recording)
+        self.assertTrue(session.started_at < session.entered_at < session.ended_at)
         stored = recording.path_of(session).read_bytes()
         self.assertNotIn(b"sw1", stored)
         frames = list(recording.read(session))

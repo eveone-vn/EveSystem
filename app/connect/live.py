@@ -114,7 +114,9 @@ def refuse(session, port, fingerprint):
 
 @in_database
 def opened(session, has_recording):
-    Session.objects.filter(pk=session.pk).update(has_recording=has_recording)
+    Session.objects.filter(pk=session.pk).update(
+        has_recording=has_recording, entered_at=timezone.now()
+    )
     name = f" bằng {session.username}" if session.username else ""
     text = f"Mở {session}{name}, lý do: {session.why}"
     if session.emergency:

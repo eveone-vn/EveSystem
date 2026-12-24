@@ -232,6 +232,8 @@ class Session(models.Model):
     ip = models.GenericIPAddressField("mở từ địa chỉ", null=True)
     asked_at = models.DateTimeField("yêu cầu lúc", default=timezone.now)
     started_at = models.DateTimeField("bắt đầu", null=True)
+    # Lúc vào được thiết bị. Trước đó phiên còn chờ backup, xác nhận khoá, nên chưa sửa được gì.
+    entered_at = models.DateTimeField("vào thiết bị", null=True)
     ended_at = models.DateTimeField("kết thúc", null=True)
     end_reason = models.CharField("kết thúc vì", max_length=200, blank=True)
     stop_asked = models.BooleanField(default=False)

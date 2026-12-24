@@ -116,8 +116,9 @@ def _source(device, since, now, session, edits):
     if session is None:
         # Dòng báo sửa của chính phiên đó có khi tới sau lúc phiên đã đóng vài giây.
         late = Q(ended_at__gte=since - SLACK) if edits else Q()
-        opened = Session.objects.filter(during | late, device=device, started_at__lte=now)
-        session = opened.order_by("-started_at").first()
+        # Phiên chưa vào được thiết bị, ví dụ còn chờ backup, thì không thể là nơi đã sửa.
+        entered = Session.objects.filter(during | late, device=device, entered_at__lte=now)
+        session = entered.order_by("-entered_at").first()
     if session:
         return How.SESSION, session, edits
     logins = _logged_in(device, since, now)

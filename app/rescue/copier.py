@@ -226,22 +226,25 @@ SKIP = ["--exclude", "/locks/**", "--exclude", "*.tam"]
 
 
 def _sources(place):
-    """(thư mục nguồn, tên ở nơi chép, có so từng byte không). Nguồn trống thì không chép.
+    """([(thư mục nguồn, tên ở nơi chép, có so từng byte không)], [nguồn nào đang hỏng]).
 
     Chép là làm cho nơi chép giống hệt nguồn, nguồn trống mà cứ chép thì xoá sạch bản đang giữ.
+    Một nguồn hỏng thì bỏ qua nguồn đó, nguồn kia vẫn chép.
     """
-    found = []
+    found, problems = [], []
     if Archive.objects.exists():
         if not any(Path(settings.RESCUE_ROOT).glob("*.7z")):
-            raise CopyProblem("Thư mục bản cứu hộ trống trong khi phải có file, chưa chép gì")
-        found.append((str(settings.RESCUE_ROOT), "cuu-ho", True))
+            problems.append("Thư mục bản cứu hộ trống trong khi phải có file, chưa chép bản cứu hộ")
+        else:
+            found.append((str(settings.RESCUE_ROOT), "cuu-ho", True))
     if place.has_repo:
         if not (settings.REPO_ROOT / "config").exists():
-            raise CopyProblem("Không thấy kho backup hằng ngày, kiểm tra ổ chứa backup")
-        found.append((str(settings.REPO_ROOT), "he-thong", False))
-    if not found:
-        raise CopyProblem("Chưa có gì để chép. Đặt mật khẩu bản cứu hộ trước")
-    return found
+            problems.append("Không thấy kho backup hằng ngày, kiểm tra ổ chứa backup")
+        else:
+            found.append((str(settings.REPO_ROOT), "he-thong", False))
+    if not found and not problems:
+        problems.append("Chưa có gì để chép. Đặt mật khẩu bản cứu hộ trước")
+    return found, problems
 
 
 def _wait_for_repo():
@@ -255,24 +258,26 @@ def _wait_for_repo():
     return state[1]
 
 
-def _carry(side, place):
+def _carry(side, place, trip):
     """Chép, so lại. Trong lúc chép mà restic ghi thêm thì chép lại một lượt nữa."""
-    options, files, size = side.options(), 0, 0
+    options, (sources, problems) = side.options(), _sources(place)
     day = f"{timezone.localdate():%Y-%m-%d}"
-    for source, name, whole in _sources(place):
+    for source, name, whole in sources:
         target = there(f"{side.root}/{name}")
         for _ in range(3):
             before = None if whole else _wait_for_repo()
             aside = there(f"{side.root}/da-xoa/{day}/{name}")
             done = call(["sync", source, target, "--backup-dir", aside, *SKIP], options)
-            files, size = files + done.files, size + done.size
+            trip.files, trip.size = trip.files + done.files, trip.size + done.size
             if whole or repo_state()[:2] == (False, before):
                 break
         else:
             raise CopyProblem("Backup hằng ngày chạy liên tục nên chưa chép trọn được")
         side.check(source, target, options, whole=whole)
+    # Nguồn đang hỏng thì giữ nguyên mọi file cũ ở nơi chép, có thể phải dùng tới.
+    if problems:
+        raise CopyProblem(". ".join(problems))
     _forget_old(f"{side.root}/da-xoa", options)
-    return files, size
 
 
 def _forget_old(aside, options):
@@ -346,9 +351,12 @@ class Copier:
             place.move(State.BAD, str(problem), code="", code_until=None)
 
     def _copy(self, place, now):
-        trip = Trip.objects.create(place=place, started_at=now)
+        trip, is_told = Trip.objects.create(place=place, started_at=now), False
         try:
-            trip.files, trip.size = _carry(self.side, place)
+            _carry(self.side, place, trip)
+        except KeyProblem as problem:
+            # Lúc thấy khoá đổi đã nhắn rồi.
+            trip.error, is_told = str(problem)[:300], True
         except (CopyProblem, VaultProblem) as problem:
             trip.error = str(problem)[:300]
         except Exception as error:
@@ -360,7 +368,7 @@ class Copier:
             place.put(last_ok=trip.done_at, told_at=None)
             return
         last = place.trips.values_list("error", flat=True)[:2]
-        is_told = place.told_at and now - place.told_at < TELL
+        is_told = is_told or (place.told_at and now - place.told_at < TELL)
         if len(last) == 2 and all(last) and not is_told:
             place.put(told_at=now)
             copy_failed.send(sender=Place, place=place, error=trip.error)

@@ -145,14 +145,37 @@ class NasTests(CopyTestCase):
     def test_empty_source_never_wipes_the_copy(self):
         self.start()
         (self.root / "a.7z").unlink()
-        self.copier.tick()
-        self.assertEqual(self.did("sync"), [])
-        self.assertIn("trống", Trip.objects.get().error)
-        (self.root / "a.7z").write_text("x")
         (self.kho / "config").unlink()
-        self.do("chep")
         self.copier.tick()
         self.assertEqual(self.did("sync"), [])
+        error = Trip.objects.get().error
+        self.assertIn("Thư mục bản cứu hộ trống", error)
+        self.assertIn("Không thấy kho backup hằng ngày", error)
+
+    def test_one_broken_source_does_not_hold_back_the_other(self):
+        self.start()
+        self.days = ["2020-01-01"]
+        cases = [
+            (self.kho / "config", "cuu-ho", "Không thấy kho backup hằng ngày"),
+            (self.root / "a.7z", "he-thong", "Thư mục bản cứu hộ trống"),
+        ]
+        for path, copied, words in cases:
+            with self.subTest(copied):
+                self.calls.clear()
+                path.unlink()
+                self.do("chep")
+                self.copier.tick()
+                self.assertEqual(
+                    [line[2] for line in self.did("sync")], [f"NOI:/EveBackup/{copied}"]
+                )
+                self.assertEqual(len(self.did("check")), 1)
+                trip = Trip.objects.first()
+                self.assertEqual((trip.files, trip.size), (2, 1000))
+                self.assertIn(words, trip.error)
+                # Chưa chép đủ thì chưa tính là xong, không dọn file cũ ở nơi chép.
+                self.assertIsNone(self.place().last_ok)
+                self.assertEqual(self.did("purge"), [])
+                path.write_text("x")
 
     def test_backup_started_midway_means_copy_again(self):
         self.start()
@@ -192,6 +215,18 @@ class NasTests(CopyTestCase):
         self.assertEqual((self.did("sync"), len(self.nas.tried)), ([], tried))
         self.assertTrue(Message.objects.filter(text__contains="Khoá máy chủ SSH đã đổi").exists())
         self.assertContains(self.client.get(PAGE), "đừng xác nhận")
+
+    def test_changed_key_after_a_failure_sends_one_message(self):
+        self.start()
+        self.problem = "Synology không trả lời"
+        self.copier.tick()
+        self.assertFalse(Message.objects.filter(subject__contains="Synology").exists())
+        self.nas.host_key = type(self.nas.host_key).generate()
+        self.do("chep")
+        self.copier.tick()
+        message = Message.objects.get(subject__contains="Synology")
+        self.assertIn("Khoá máy chủ SSH đã đổi", message.text)
+        self.assertIn("đã đổi", Trip.objects.first().error)
 
     def test_problems_are_explained(self):
         cases = [

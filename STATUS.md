@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.3 ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
 - Phiên bản trước: v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã viết xong, QA, Security đã kiểm tra lại đạt, chờ anh Trung đồng ý cập nhật VM. VM đang chạy v0.1.3. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
+- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã viết xong, đang kiểm thử độc lập thêm một vòng theo yêu cầu của anh Trung, xong mới xin cập nhật VM. VM đang chạy v0.1.3. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -147,7 +147,14 @@ Cập nhật: 25/12/2026
 
 Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đã sửa. Cách báo lỗ hổng xem ở [SECURITY.md](SECURITY.md).
 
-Không có lỗi chức năng nào đang mở.
+Vòng kiểm thử độc lập v0.1.4 ngày 25/12/2026 tìm được 4 lỗi. Developer đã sửa, chờ QA, Security kiểm tra lại mới đóng.
+
+| Mã | Mức | Lỗi |
+| --- | --- | --- |
+| QA-37 | Medium | Cấu hình đã khác từ trước, backup trước phiên mới thấy, thì nhật ký thay đổi ghi nhầm cho người vừa mở phiên (`app/journal/write.py`) |
+| QA-38 | Low | Khoá máy chủ Synology đổi ngay sau một lần chép lỗi thì gửi hai tin giống nhau (`app/rescue/copier.py`) |
+| QA-39 | Low | Không đọc được kho backup hằng ngày thì bản cứu hộ cũng không được chép ra ngoài (`app/rescue/copier.py`) |
+| SEC-14 | Low | Quyền của một container trong kho mật khẩu rộng hơn mức cần (`app/vault/setup.py`) |
 
 ## Lỗi đã đóng của v0.1.4
 

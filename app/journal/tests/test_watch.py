@@ -48,7 +48,7 @@ class WatchTestCase(ConfigTestCase):
             (ConfigRun, ["asked_at", "done_at"]),
             (ConfigCopy, ["taken_at", "last_seen"]),
             (Entry, ["began_at", "ended_at"]),
-            (Session, ["asked_at", "started_at", "ended_at"]),
+            (Session, ["asked_at", "started_at", "entered_at", "ended_at"]),
         ):
             for row in model.objects.all():
                 changes = {name: getattr(row, name) for name in names}
@@ -229,7 +229,7 @@ class SessionTests(WatchTestCase):
     def open(self, **data):
         now = timezone.now()
         fields = {"username": "quan-tri", "user": self.user, "reason": "khac"}
-        fields |= {"asked_at": now, "started_at": now}
+        fields |= {"asked_at": now, "started_at": now, "entered_at": now}
         return Session.objects.create(device=self.fw, **fields | data)
 
     def test_change_in_a_session_uses_its_reason(self):
@@ -260,9 +260,28 @@ class SessionTests(WatchTestCase):
         self.assertEqual(Message.objects.filter(kind="change").count(), 1)
 
     def test_change_found_before_a_session_is_not_its_fault(self):
-        session = self.open(started_at=None, reason_text="Xem thử")
+        # Phiên đã bắt đầu, còn chờ backup nên chưa vào thiết bị.
+        session = self.open(entered_at=None, reason_text="Xem thử")
         self.router.answers[EXPORT] = mikrotik(source="0.0.0.0/0")
         ConfigRun.objects.create(device=self.fw, why=Why.BEFORE, session=session)
+        self.tick()
+        entry = Entry.objects.get()
+        self.assertEqual((entry.how, entry.session, entry.user), ("khong-ro", None, None))
+        self.assertEqual((entry.usernames, entry.reason), ([], ""))
+        self.assertEqual(Message.objects.filter(kind="change").count(), 1)
+
+    def test_change_found_while_opening_a_second_session_belongs_to_the_first(self):
+        first = self.open(reason_text="Đổi luật cho web")
+        second = self.open(entered_at=None, reason_text="Xem thử")
+        self.router.answers[EXPORT] = mikrotik(source="0.0.0.0/0")
+        ConfigRun.objects.create(device=self.fw, why=Why.BEFORE, session=second)
+        self.tick()
+        self.assertEqual(Entry.objects.get().session, first)
+
+    def test_session_that_never_got_in_is_not_blamed_later(self):
+        self.open(entered_at=None, ended_at=timezone.now(), reason_text="Xem thử")
+        self.router.answers[EXPORT] = mikrotik(source="0.0.0.0/0")
+        ConfigRun.objects.create(device=self.fw, why=Why.NIGHT)
         self.tick()
         self.assertEqual(Entry.objects.get().how, "khong-ro")
 

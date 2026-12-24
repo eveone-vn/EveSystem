@@ -226,6 +226,7 @@ Menu **Hạ tầng**, mục **Nhật ký thay đổi**. Mỗi lần cấu hình 
 - Sửa thẳng trên thiết bị thì EveSystem nhắn hỏi lý do qua kênh cảnh báo. Bấm vào tin, ghi một câu rồi **Lưu lý do**.
 - **Chưa có lý do:** lọc các lần chưa ai giải thích. Không phải người trong nhóm làm thì xem ai đã đăng nhập, đổi mật khẩu thiết bị.
 - Nhiều lần sửa liên tiếp của cùng một người, cách nhau dưới 15 phút, gộp thành một dòng tới khi có lý do.
+- **Chưa rõ ai sửa:** cấu hình đã khác từ trước khi mở phiên mà thiết bị không báo ai làm. EveSystem không tính cho người vừa mở phiên.
 
 ### Hoàn tác một lần sửa
 

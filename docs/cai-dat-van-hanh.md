@@ -369,7 +369,7 @@ Container `nhat-ky` nhận syslog ở cổng 514, TCP lẫn UDP. Từ v0.1.4, co
 
 - Giữ 365 ngày. Vượt 20 GB thì bỏ ngày cũ nhất. Ổ đĩa còn dưới 5 GB thì ngừng nhận, không làm đầy VM.
 - Nhật ký **không nằm trong backup** vì dung lượng lớn. Cần giữ bằng chứng lâu dài thì gửi song song sang Synology Log Center.
-- Ai trong LAN cũng gửi được vào cổng 514, UDP giả được địa chỉ gửi. Vì vậy chỉ cho VLAN quản trị tới cổng này, đặt luật trên tường lửa giữa các VLAN. `ufw` trên VM không chặn được cổng do Docker mở.
+- Ai trong LAN cũng gửi được vào cổng 514, UDP giả được địa chỉ gửi, nên có thể tạo ra dòng nhật ký thay đổi không có thật. Vì vậy chỉ cho VLAN quản trị tới cổng này, đặt luật trên tường lửa giữa các VLAN. `ufw` trên VM không chặn được cổng do Docker mở.
 - Syslog đi dạng chữ thường, không mã hoá. Không cho đi qua Internet, chi nhánh thì gửi qua VPN.
 
 Ưu tiên TCP, **trừ MikroTik**. UDP rơi dòng khi thiết bị gửi dồn, đo được 0,2% ở mức 12.000 dòng mỗi giây. MikroTik gửi TCP không có dấu hết dòng nên nhiều dòng dính thành một, chỉ dùng được UDP.
@@ -622,6 +622,7 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Remote Desktop đăng nhập xong nhưng không lên hình | Tải lại trang bằng `Ctrl F5`, dùng Chrome, Edge bản mới. `docker compose logs --tail 30 cong` |
 | Mở phiên báo chưa backup được | Đọc lý do ngay trên trang. Hay gặp: mật khẩu tài khoản Backup đã đổi, ô Allowed Address chưa có IP của VM, chưa xác nhận khoá máy chủ. Đang sự cố thì **Mở khẩn cấp** |
 | Có người sửa bằng Winbox mà không thấy bản backup mới | Trang backup của thiết bị có hiện **Báo ngay khi có người vào** không. `docker compose ps theo-doi nhat-ky`, `docker compose logs --tail 30 theo-doi` |
+| Chép ra ngoài báo Không thấy kho backup hằng ngày | Bản cứu hộ vẫn được chép. Kiểm tra ổ ở `EVE_BACKUP_DIR` còn gắn vào VM không, có file `config` không |
 | Chép ra Synology báo khoá máy chủ đổi | Vừa cài lại DSM thì xác nhận khoá mới. Không ai cài lại thì dừng, kiểm tra máy đang giữ IP đó |
 | Google Drive tự ngắt sau 7 ngày | Ứng dụng Google còn ở trạng thái **Testing**. Vào **Audience**, bấm **Publish app**, sau đó bấm **Kết nối lại** |
 | Trang quản trị báo trình duyệt đang bận | Có phiên khác đang mở, ngắt ở trang **Phiên kết nối**. Không có phiên nào thì `docker compose restart trinh-duyet` |

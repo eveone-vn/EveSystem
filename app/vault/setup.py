@@ -29,9 +29,13 @@ path "{MOUNT}/metadata/he-thong/chep-drive" {{ capabilities = ["delete"] }}
     "canh-bao": f"""
 path "{MOUNT}/data/snmp/*" {{ capabilities = ["create", "update", "read"] }}
 """,
-    # Nơi duy nhất đọc được mọi mật khẩu thiết bị. Không ghi, không xoá được.
+    # Nơi duy nhất đọc được mọi mật khẩu thiết bị. Không ghi, không xoá được. Không đọc được mật
+    # khẩu bản cứu hộ, mật khẩu của nơi chép ra ngoài.
     "cong": f"""
-path "{MOUNT}/data/*" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/snmp/*" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/thiet-bi/*" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/he-thong/khoa-file" {{ capabilities = ["read"] }}
+path "{MOUNT}/data/he-thong/khoa-quyen" {{ capabilities = ["read"] }}
 path "auth/token/create/quyen" {{ capabilities = ["create", "update"] }}
 """,
     # Backup, đọc cấu hình. Dấu + là mã thiết bị, không thấy tài khoản quản trị.
