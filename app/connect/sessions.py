@@ -1,6 +1,7 @@
 """Các trang của phiên kết nối. Phần nối tới thiết bị nằm ở gateway.py."""
 
 import secrets
+from functools import wraps
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -43,6 +44,7 @@ KEYS = [
 
 
 def super_admin_only(view):
+    @wraps(view)
     def inner(request, *arguments, **named):
         if not request.user.is_superuser:
             raise PermissionDenied

@@ -4,7 +4,7 @@ Cập nhật: 24/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.2 ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
 - Phiên bản trước: v0.1.1 ngày 24/12/2026, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.2 xong, v0.1.3 đang viết code. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
+- Giai đoạn hiện tại: v0.1.2 xong, v0.1.3 đã qua QA, Security trên hệ thống giả lập, chờ anh Trung xem. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -91,11 +91,11 @@ Cập nhật: 24/12/2026
 - Chạy lệnh chưa thử: FortiGate, Cisco, Ruijie, Aruba, Windows, MikroTik thật. Các hãng ngoài MikroTik, Linux đang khoá phần thay đổi.
 - Active Directory chưa thử: Windows Server thật (tài khoản ảo, WinRM HTTPS, quyền trên OU, đọc trạng thái đồng bộ), domain đã tắt NTLM.
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
-- Viết xong toàn bộ chức năng F401 tới F427. Còn QA, Security độc lập, chưa gộp vào `dev/v0.1.3`.
+- Viết xong toàn bộ chức năng F401 tới F427. QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, tìm được 2 lỗi, đã sửa, kiểm tra lại đạt. Chưa gộp vào `dev/v0.1.3`, chưa đưa lên VM.
 
 ## Bước tiếp theo
 
-1. QA, Security kiểm tra v0.1.3, sửa lỗi, sau đó v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. Anh Trung xem báo cáo v0.1.3, cho gộp, đưa lên VM. Sau đó làm v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
@@ -134,6 +134,13 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 | Mã | Mức | Lỗi | Kế hoạch |
 | --- | --- | --- | --- |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
+
+## Lỗi đã đóng của v0.1.3
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-32 | Medium | Lớp che sót hơn 20 kiểu ghi mật khẩu trong cấu hình, dòng lệnh, ví dụ community SNMP của MikroTik, SNMPv3 của Aruba, khoá BitLocker (`app/masking`) | Đạt 24/12/2026: 128 mẫu, phần gửi cho AI không sót mẫu nào |
+| SEC-12 | Low | Các phần mới của v0.1.3 chỉ kiểm tra đăng nhập, chưa kiểm tra vai trò. Chưa khai thác được vì EveSystem chỉ có tài khoản Super Admin (`app/eve/urls.py`) | Đạt 24/12/2026: tài khoản thường bị từ chối ở mọi trang của các phần này |
 
 ## Lỗi đã đóng của v0.1.2
 

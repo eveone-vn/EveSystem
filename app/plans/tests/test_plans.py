@@ -71,14 +71,14 @@ class RunnerTests(PlanTestCase):
         plan = self.add_plan()
         for _ in range(3):
             jobs.run_due()
-        task = Task.objects.get()
+        task = Task.objects.get(plan=plan)
         self.assertEqual(
             (task.title, task.due_on, task.device, task.site, task.assignee, task.state),
             (plan.name, self.today, self.fw, self.hq, self.user, "chua-lam"),
         )
         plan.refresh_from_db()
         self.assertEqual(plan.next_on, self.today + timedelta(days=7))
-        event = AuditEvent.objects.get(action="create", object_type="việc")
+        event = AuditEvent.objects.get(action="create", object_type="việc", object_id=task.pk)
         self.assertEqual(event.actor_name, "Hệ thống")
 
     def test_machine_off_for_weeks_makes_every_missed_task(self):

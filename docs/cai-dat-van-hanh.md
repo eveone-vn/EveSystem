@@ -222,7 +222,7 @@ scripts/khoa-kho.sh tao
 - Cập nhật xong thì cất khoá theo mục [Khoá mở kho mật khẩu](#khoá-mở-kho-mật-khẩu).
 - Quay về v0.1.1: chạy `docker compose rm -sf cong doc-cau-hinh openbao kho-cau-hinh` trước khi `git checkout`, sau đó làm như phần Rollback.
 
-### Từ v0.1.2 lên v0.1.3 (đang phát triển)
+### Từ v0.1.2 lên v0.1.3
 
 Bản này thêm bộ chạy lệnh có tài khoản riêng trong kho mật khẩu, trong cơ sở dữ liệu. Làm như trên, chèn thêm lệnh sau vào trước `docker compose up`:
 

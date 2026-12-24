@@ -11,6 +11,7 @@ from chat import views as chat
 from configs import views as configs
 from connect import sessions
 from connect import views as connect
+from connect.sessions import super_admin_only
 from core import views as core
 from delivery import views as delivery
 from diagram import views as diagram
@@ -396,3 +397,10 @@ urlpatterns = [
     path("phien", core.session_check, name="phien"),
     path("healthz", core.healthz, name="healthz"),
 ]
+
+# Nơi quyết định chạy lệnh gì, quét ở đâu, gửi gì cho AI, nơi gom mọi số liệu: chỉ Super Admin.
+# Lọc theo đầu địa chỉ để trang thêm sau này không bị quên. Dừng khẩn cấp thì ai cũng bấm được.
+SUPER_ADMIN = ("chay-lenh", "tro-chuyen", "hoi-ai", "second-brain", "nhat-ky", "bao-mat")
+for route in urlpatterns:
+    if str(route.pattern).startswith(SUPER_ADMIN) and route.name != "dung-khan-cap":
+        route.callback = super_admin_only(route.callback)

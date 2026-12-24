@@ -36,13 +36,8 @@ class ConnectTestCase(InventoryTestCase):
     def setUp(self):
         super().setUp()
         self.vault = FakeVault(self)
-        self.set_admin(True)
         self.fw = self.add_device(mgmt_ip="10.0.0.1")
         self.url = f"/thiet-bi/{self.fw.pk}/tai-khoan"
-
-    def set_admin(self, value):
-        self.user.is_superuser = value
-        self.user.save()
 
     def add_account(self, **data):
         self.client.post(f"{self.url}/them", READ | data)

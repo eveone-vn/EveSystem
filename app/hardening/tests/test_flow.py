@@ -75,9 +75,6 @@ class FlowTests(ConfigTestCase):
         self.assertNotContains(page, "Đọc lại rồi kiểm tra")
         self.add_reader()
         self.assertContains(self.client.get(f"{PAGE}/{self.fw.pk}"), "Đọc lại rồi kiểm tra")
-        self.set_admin(False)
-        page = self.client.get(f"{PAGE}/{self.fw.pk}")
-        self.assertNotContains(page, "Đọc lại rồi kiểm tra")
         self.client.logout()
         self.assertEqual(self.client.get(PAGE).status_code, 302)
 

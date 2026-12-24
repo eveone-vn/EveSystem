@@ -156,9 +156,7 @@ def check_detail(request, device_pk):
         if is_manual and device.is_active
         else [],
         "answers": ANSWERS,
-        "can_read": request.user.is_superuser
-        and device.is_active
-        and runner.accounts().filter(device=device).exists(),
+        "can_read": device.is_active and runner.accounts().filter(device=device).exists(),
     }
     return render(request, "hardening/detail.html", context)
 
