@@ -18,3 +18,5 @@ webauthn==3.1.0
 paramiko==5.1.0
 pyspnego==0.13.0
 netmiko==4.8.0
+pypsrp==0.10.0
+pyvmomi==9.1.2.0

@@ -159,7 +159,8 @@ class ReadTests(ConfigTestCase):
         self.add_reader(Platform.LINUX, files="/etc/hosts\n/etc/net/*.conf")
         text = files.read(self.read().copy).decode()
         self.assertIn("### /etc/net/b.conf\nb = 2", text)
-        self.assertEqual(len(self.router.commands), 5)
+        # Ngoài 5 lệnh trên còn: tìm file cài đặt SSH, đoạn xem trạng thái bảo mật.
+        self.assertEqual(len(self.router.commands), 7)
 
     def test_file_paths_cannot_carry_a_command(self):
         for bad in ("/etc/a;reboot", "/etc/$(id)", "etc/hosts", "/etc/a'b", "/etc/`id`"):

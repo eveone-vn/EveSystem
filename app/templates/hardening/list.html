@@ -1,0 +1,26 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Kiểm tra cấu hình{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'bao-mat' %}">Bảo mật</a>{% endblock %}
+{% block heading %}Kiểm tra cấu hình{% endblock %}
+{% block content %}
+<div class="note">{% icon "shield" %}<span>EveSystem so bản cấu hình đã lưu với khuyến nghị của từng hãng, chỉ đọc, không sửa gì trên thiết bị. Mục chưa đạt cũng nằm ở trang <a href="{% url 'bao-mat' %}?nguon=config">Bảo mật</a>.</span></div>
+<section class="card">
+  <h2>Đã kiểm tra: {{ checks|length }} thiết bị</h2>
+  {% if checks %}<table class="table">
+    <thead><tr><th scope="col">Thiết bị</th><th scope="col">Chưa đạt</th><th scope="col">Chưa rõ</th><th scope="col">Đạt</th><th scope="col">Kiểm tra lúc</th></tr></thead>
+    <tbody>{% for row in checks %}<tr>
+      <td class="first"><a href="{{ row.check.get_absolute_url }}"><strong>{{ row.device.name }}</strong></a><span class="muted block">{{ row.device.site.name }}</span></td>
+      <td class="nowrap" data-label="Chưa đạt">{% if row.bad %}<span class="chip chip-warning">{{ row.bad }}</span>{% else %}0{% endif %}</td>
+      <td class="nowrap" data-label="Chưa rõ">{{ row.unknown }}</td>
+      <td class="nowrap" data-label="Đạt">{{ row.good }}</td>
+      <td data-label="Kiểm tra lúc">{{ row.check.checked_at|date:"H:i d/m/Y" }}{% if row.is_old %}<span class="ink-warning block">Đã cũ, nên kiểm tra lại</span>{% endif %}{% if row.error %}<span class="ink-warning block">Lần đọc sau đó bị lỗi: {{ row.error }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p>Chưa có thiết bị nào. EveSystem tự kiểm tra sau mỗi lần đọc cấu hình lúc 02:10, cần có tài khoản Đọc cấu hình trong hồ sơ thiết bị.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Chưa kiểm tra được: {{ missing|length }} thiết bị</h2>
+  {% if missing %}<p class="muted">Những thiết bị này chưa có kết quả, chưa chắc là an toàn.</p>
+  <ul class="rows">{% for device, reason in missing %}<li><span><a class="row-link" href="{% url 'kiem-cau-hinh' device.pk %}"><strong>{{ device.name }}</strong></a><span class="muted block">{{ reason }}</span></span></li>{% endfor %}</ul>
+  {% else %}<p>Mọi thiết bị mạng, máy chủ, NAS đang dùng đều đã kiểm tra.</p>{% endif %}
+</section>
+{% endblock %}

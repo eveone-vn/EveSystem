@@ -19,7 +19,7 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
 | openbao | Kho mật khẩu thiết bị, tự mở khoá khi khởi động |
 | cong | Cổng kết nối: phiên SSH, Remote Desktop trong trình duyệt, nơi duy nhất đọc được mật khẩu quản trị trong kho |
-| doc-cau-hinh | Đọc cấu hình, bảng ARP của thiết bị bằng tài khoản chỉ đọc |
+| doc-cau-hinh | Đọc cấu hình, bảng ARP của thiết bị bằng tài khoản chỉ đọc, kiểm tra cấu hình bảo mật |
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
 | tro-ly | Lấy câu hỏi AI đã bấm Gửi, chuyển cho cong-ai, ghi câu trả lời |
 | bo-quet | Quét lỗ hổng bằng nmap trong dải mạng đã khai báo, giao việc cho Greenbone trên VM riêng khi quét sâu, chỉ gửi được tới IP nội bộ, không tới được cơ sở dữ liệu |

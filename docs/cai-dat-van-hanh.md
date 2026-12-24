@@ -327,6 +327,38 @@ Bảng này là gợi ý lấy từ EveBrain, chưa đo trên máy của anh. Sa
 
 EveSystem chỉ nhận địa chỉ IP nội bộ, chỉ gọi hai đường `/api/tags`, `/api/chat`.
 
+## Cho EveSystem đọc Windows Server, ESXi
+
+Chỉ cần khi muốn kiểm tra cấu hình bảo mật, từ v0.1.3 (đang phát triển). EveSystem chỉ đọc registry của Windows, chỉ gọi lệnh đọc của vSphere API.
+
+> **Lưu ý:** phần Windows chưa thử trên máy thật. Làm trên một máy ít quan trọng trước. Bật WinRM không làm gián đoạn dịch vụ đang chạy.
+
+**Windows Server.** Chạy trong PowerShell bằng quyền Administrator, thay `<IP EveSystem>`:
+
+```powershell
+# Tạo chứng chỉ, mở WinRM qua HTTPS cổng 5986
+$cert = New-SelfSignedCertificate -DnsName $env:COMPUTERNAME -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddYears(3)
+New-Item -Path WSMan:\localhost\Listener -Transport HTTPS -Address * -CertificateThumbPrint $cert.Thumbprint -Force
+# Chỉ cho EveSystem kết nối
+New-NetFirewallRule -DisplayName "EveSystem WinRM HTTPS" -Direction Inbound -Protocol TCP -LocalPort 5986 -RemoteAddress <IP EveSystem> -Action Allow
+# In vân tay SHA-256 để chép vào EveSystem
+(Get-FileHash -Algorithm SHA256 -InputStream ([IO.MemoryStream]::new($cert.RawData))).Hash
+```
+
+1. Kiểm tra: `winrm enumerate winrm/config/listener` phải có dòng `Transport = HTTPS`.
+2. Mở **Computer Management**, **Local Users and Groups** (trên DC là **Active Directory Users and Computers**). Tạo tài khoản riêng, chỉ thêm vào nhóm **Remote Management Users**. Không cần quyền Administrators.
+3. Ở trang thiết bị trong EveSystem: **Thêm tài khoản**, **Đọc cấu hình**, loại **Windows Server**, dán vân tay, lưu lại rồi bấm **Lưu cấu hình ngay**.
+
+Bỏ đi: `Remove-Item WSMan:\localhost\Listener\Listener_* -Recurse` xoá mọi listener, kể cả listener có sẵn mà Server Manager dùng. Chỉ muốn chặn EveSystem thì xoá luật tường lửa: `Remove-NetFirewallRule -DisplayName "EveSystem WinRM HTTPS"`, sau đó tắt tài khoản.
+
+**ESXi.** Làm trên từng host, không khai báo vCenter.
+
+1. Host Client: **Manage**, **Security & users**, **Users**, thêm user. Vào **Host**, **Actions**, **Permissions**, cấp vai trò **Read-only**.
+2. Vân tay SHA-256: xem ở màn hình trực tiếp của máy, **View Support Information**, hoặc chạy `openssl x509 -in /etc/vmware/ssl/rui.crt -noout -fingerprint -sha256`.
+3. Host bật Lockdown Mode thì thêm user này vào **Exception Users**.
+
+Chưa dán vân tay thì EveSystem không gửi mật khẩu, trang báo vân tay đang thấy để so. Đổi chứng chỉ thì phải dán lại.
+
 ## Dựng VM Greenbone
 
 Chỉ cần khi muốn quét sâu, từ v0.1.3 (đang phát triển). Greenbone chạy trên VM riêng vì cần nhiều RAM, tải nhiều image của bên khác, không nên đứng chung với mật khẩu của EveSystem.

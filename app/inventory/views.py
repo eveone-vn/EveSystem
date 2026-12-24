@@ -96,7 +96,9 @@ def device_detail(request, pk):
             "expiries": of_device(device),
             "handovers": Handover.objects.filter(lines__device=device, cancel_reason="")[:3],
             "accounts": accounts,
-            "protocols": {a.protocol: a.get_protocol_display() for a in accounts}.items(),
+            "protocols": {
+                a.protocol: a.get_protocol_display() for a in accounts if a.protocol in a.PORTS
+            }.items(),
             "changes": device.changes.all()[:HISTORY],
             "host_keys": device.host_keys.select_related("confirmed_by"),
             "monitor": monitor,

@@ -36,12 +36,18 @@ class DeviceAccount(models.Model):
         ARUBA_CX = "aruba_aoscx", "Aruba CX"
         RUIJIE = "ruijie_os", "Ruijie RGOS"
         LINUX = "linux", "Linux"
+        WINDOWS = "windows", "Windows Server"
+        ESXI = "esxi", "VMware ESXi"
 
     class Protocol(models.TextChoices):
         SSH = "ssh", "SSH"
         RDP = "rdp", "Remote Desktop"
+        # Chỉ để EveSystem tự đọc, không mở phiên cho người dùng.
+        API = "api", "WinRM, vSphere API"
 
     PORTS = {Protocol.SSH: 22, Protocol.RDP: 3389}
+    # Các loại đọc qua HTTPS, không qua SSH.
+    API_PORTS = {Platform.WINDOWS: 5986, Platform.ESXI: 443}
 
     # Tên từng phần bí mật trong kho, tên hiện trên màn hình.
     LABELS = {"password": "Mật khẩu", "key": "Khoá SSH", "enable": "Enable password"}
@@ -65,11 +71,13 @@ class DeviceAccount(models.Model):
         "cổng", default=22, validators=[MinValueValidator(1), MaxValueValidator(65535)]
     )
     old_crypto = models.BooleanField("cho phép thuật toán cũ", default=False)
-    # Ba cột dưới chỉ dùng cho tài khoản Đọc cấu hình. platform rỗng là không tự sao lưu.
+    # Bốn cột dưới chỉ dùng cho tài khoản Đọc cấu hình. platform rỗng là không tự sao lưu.
     platform = models.CharField(
         "tự sao lưu cấu hình", max_length=20, choices=Platform.choices, blank=True
     )
     files = models.TextField("file cần lưu", max_length=2000, blank=True)
+    # SHA-256 của chứng chỉ, chỉ loại đọc qua HTTPS dùng.
+    mark = models.CharField("vân tay chứng chỉ", max_length=64, blank=True)
     reads_arp = models.BooleanField("đọc bảng ARP", default=False)
     changed_at = models.DateTimeField("mật khẩu", default=timezone.now)
     # Kho được khôi phục mà thiếu mục này. Phải nhập lại mật khẩu.

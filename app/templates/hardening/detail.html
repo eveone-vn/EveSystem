@@ -1,0 +1,39 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Kiểm tra cấu hình {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'kiem-tra-cau-hinh' %}">Kiểm tra cấu hình</a>{% endblock %}
+{% block heading %}{{ device.name }}{% endblock %}
+{% block actions %}<a class="btn" href="{{ device.get_absolute_url }}">Xem thiết bị</a>{% endblock %}
+{% block content %}
+{% if check %}<section class="card">
+  <p>Kiểm tra lúc {{ check.checked_at|date:"H:i d/m/Y" }}{% if check.user %}, người trả lời: {{ check.user }}{% endif %}.{% if is_old %} <span class="ink-warning">Đã cũ, nên kiểm tra lại.</span>{% endif %}</p>
+  <p class="muted">{{ limit }}</p>
+{% elif reason %}<section class="card">
+  <p>Chưa có kết quả. {{ reason }}.</p>
+{% endif %}{% if check or reason %}{% if can_read %}
+  <div class="buttons"><form hx-post="{% url 'cau-hinh-luu' device.pk %}" hx-target="#ket-qua-doc" hx-disabled-elt="find button">{% csrf_token %}<button class="btn" type="submit">{% icon "download" %}Đọc lại rồi kiểm tra</button></form></div>
+  <p class="muted">Đọc xong thì tải lại trang này để thấy kết quả mới.</p>
+  <div id="ket-qua-doc" data-result role="status"></div>{% endif %}
+</section>{% endif %}
+{% for state, title, rows in sections %}<section class="card">
+  <h2>{{ title }}: {{ rows|length }} mục</h2>
+  {% if state == "chua-dat" %}{% for row in rows %}<article class="stack-small check-row">
+    <div class="card-head"><h3>{{ row.rule.title }}</h3>{% include "security/level.html" with level=row.rule.level label=row.rule.level.label %}</div>
+    <p>{{ row.rule.why }}</p>
+    {% if row.notes %}<ul class="rows">{% for note in row.notes %}<li class="document-text">{{ note }}</li>{% endfor %}</ul>{% endif %}
+    <p><strong>Cách sửa.</strong> {{ row.rule.fix }}</p>
+    <p class="buttons">{% if row.finding %}<a class="btn" href="{{ row.finding.get_absolute_url }}">Xử lý mục này</a>{% endif %}<a class="btn btn-link" href="{{ row.rule.link }}" rel="noopener noreferrer" target="_blank">Tài liệu của hãng</a></p>
+  </article>{% endfor %}
+  {% else %}<ul class="rows">{% for row in rows %}<li><span class="grow"><strong>{{ row.rule.title }}</strong>{% for note in row.notes %}<span class="muted block">{{ note }}</span>{% endfor %}</span></li>{% endfor %}</ul>{% endif %}
+</section>{% endfor %}
+{% if questions %}<section class="card">
+  <h2>{% if check %}Trả lời lại{% else %}Bảng tự kiểm tra{% endif %}</h2>
+  <p>Hãng không có tài khoản quản trị chỉ đọc nên EveSystem không tự đăng nhập NAS. Mở trang quản lý NAS xem từng mục, rồi chọn NAS có vấn đề đó không.</p>
+  <form method="post" action="{% url 'kiem-cau-hinh-tra-loi' device.pk %}" class="stack">{% csrf_token %}
+    {% for rule, chosen in questions %}<fieldset class="choices"><legend>{{ rule.title }}</legend>
+      <p class="muted">{{ rule.fix }}</p>
+      <div class="buttons">{% for value, label in answers %}<label class="check"><input type="radio" name="{{ rule.code }}" value="{{ value }}"{% if value == chosen %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+    </fieldset>{% endfor %}
+    <div class="buttons"><button class="btn btn-primary" type="submit">Lưu kết quả</button></div>
+  </form>
+</section>{% endif %}
+{% endblock %}

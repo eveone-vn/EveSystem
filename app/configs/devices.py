@@ -7,6 +7,7 @@ Các hãng còn lại phải gõ vào màn hình dòng lệnh, phần đó giao 
 import ipaddress
 import logging
 import re
+import shlex
 import time
 from dataclasses import dataclass, field
 
@@ -16,6 +17,8 @@ from netmiko.ssh_dispatcher import CLASS_MAPPER_BASE
 
 from connect import ssh
 from connect.models import DeviceAccount
+
+from . import servers
 
 # Netmiko ghi mọi chữ gửi, nhận ở mức DEBUG, trong đó có cả cấu hình.
 logging.getLogger("netmiko").setLevel(logging.CRITICAL + 1)
@@ -47,6 +50,8 @@ class Target:
     username: str
     known: tuple
     old_crypto: bool = False
+    # SHA-256 của chứng chỉ, chỉ Windows, ESXi dùng.
+    mark: str = ""
     files: list = field(default_factory=list)
     password: str | None = field(default=None, repr=False)
     key: str | None = field(default=None, repr=False)
@@ -188,19 +193,59 @@ def _mikrotik_config(transport):
     return text
 
 
+# Đọc thêm để kiểm tra bảo mật. Chỉ xem, tài khoản thường cũng chạy được.
+SSH_FILES = "/etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf"
+LINUX_FACTS = r"""
+say() { echo "$1 = $2"; }
+starts() {
+  for name; do [ "$(systemctl is-enabled "$name" 2>/dev/null)" = enabled ] && return; done
+  return 1
+}
+yes_no() { if [ "$1" = 0 ]; then echo co; else echo khong; fi; }
+for file in /etc/ssh/sshd_config.d/*.conf; do
+  [ -e "$file" ] && [ ! -r "$file" ] && say khong-doc-duoc "$file"
+done
+grep -qis "^ENABLED=yes" /etc/ufw/ufw.conf; say tuong-lua-ufw "$(yes_no $?)"
+starts nftables firewalld; say tuong-lua-khac "$(yes_no $?)"
+if [ -x /usr/bin/unattended-upgrade ]; then
+  line=$(grep -hs "^ *APT::Periodic::Unattended-Upgrade " /etc/apt/apt.conf.d/* | tail -n 1)
+  echo "$line" | grep -q "\"[1-9]"
+else
+  starts dnf-automatic.timer dnf-automatic-install.timer
+fi
+say tu-cap-nhat "$(yes_no $?)"
+[ "$(timedatectl show -p NTP --value 2>/dev/null)" = yes ] || starts chrony chronyd ntp ntpsec
+say dong-bo-gio "$(yes_no $?)"
+awk -F: "\$3 == 0 { print \"tai-khoan-uid-0 = \" \$1 }" /etc/passwd
+"""
+
+
 def _linux_config(transport, files):
-    parts = []
+    parts, done = [], set()
+
+    def add(name, must):
+        quoted = "'" + name.replace("'", "'\\''") + "'"
+        text, status = _run(transport, f"cat -- {quoted}")
+        if status and must:
+            raise ssh.SshProblem(f"Tài khoản không đọc được file {name}")
+        if not status:
+            parts.append(f"### {name}\n{text.rstrip()}\n")
+            done.add(name)
+
     for path in files:
         # Đường dẫn đã được kiểm tra khi khai báo, chỉ có chữ, số, dấu ngoại lệ là *.
         names, status = _run(transport, f"ls -1d -- {path}")
         if status:
             raise ssh.SshProblem(f"Không thấy file {path} trên thiết bị")
         for name in names.splitlines():
-            quoted = "'" + name.replace("'", "'\\''") + "'"
-            text, status = _run(transport, f"cat -- {quoted}")
-            if status:
-                raise ssh.SshProblem(f"Tài khoản không đọc được file {name}")
-            parts.append(f"### {name}\n{text.rstrip()}\n")
+            add(name, must=True)
+    names, _ = _run(transport, f"ls -1d -- {SSH_FILES} 2>/dev/null")
+    for name in names.splitlines():
+        if name.startswith("/etc/ssh/") and name not in done:
+            add(name, must=False)
+    facts, status = _run(transport, f"sh -c {shlex.quote(LINUX_FACTS)}")
+    if not status:
+        parts.append(f"### EveSystem\n# Tình trạng lúc đọc, để kiểm tra bảo mật\n{facts.strip()}\n")
     return "\n".join(parts)
 
 
@@ -231,8 +276,16 @@ def _guard(work):
     return inner
 
 
+def read_config(target):
+    if target.platform == Platform.WINDOWS:
+        return servers.read_windows(target)
+    if target.platform == Platform.ESXI:
+        return servers.read_esxi(target)
+    return _config_by_ssh(target)
+
+
 @_guard
-def read_config(target, transport):
+def _config_by_ssh(target, transport):
     if target.platform == Platform.MIKROTIK:
         text = _mikrotik_config(transport)
     elif target.platform == Platform.LINUX:

@@ -57,9 +57,9 @@ def super_admin_only(view):
 @super_admin_only
 def session_new(request, device_pk):
     device = get_object_or_404(Device, pk=device_pk, is_active=True)
-    accounts = device.accounts.all()
+    accounts = device.accounts.exclude(protocol=Protocol.API)
     wanted = request.GET.get("bang")
-    protocol = wanted if wanted in Protocol.values else Protocol.SSH
+    protocol = wanted if wanted in DeviceAccount.PORTS else Protocol.SSH
     if not any(account.protocol == protocol for account in accounts) and accounts:
         protocol = accounts[0].protocol
     name = Protocol(protocol).label

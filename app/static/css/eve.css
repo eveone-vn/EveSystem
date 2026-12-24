@@ -297,6 +297,8 @@ details > p, details > dl, details > form { padding-top: 8px; }
 .login-form:not(:has([name=has_enable]:checked)) .only-enable,
 .login-form:not(:has([value=read]:checked)) .only-read,
 .login-form:not(:has([value=linux]:checked)) .only-linux,
+.login-form:not(:has([name=purpose][value=read]:checked):has([value=windows]:checked, [value=esxi]:checked)) .only-api,
+.login-form:has([name=purpose][value=read]:checked):has([value=windows]:checked, [value=esxi]:checked) :is(.not-api, .choice:has([value=key])),
 .login-form:has(#id_platform [value=""]:checked) .only-platform { display: none; }
 
 /* Biểu đồ, trang Tổng quan */

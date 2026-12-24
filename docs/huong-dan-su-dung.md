@@ -167,6 +167,10 @@ EveSystem đọc cấu hình lúc 02:10 mỗi đêm, trước và sau mỗi phi�
 | Cisco IOS, IOS XE | Mức đủ để chạy `show running-config`, thường kèm Enable password | Chưa |
 | Cisco Business, Aruba, Ruijie | Như trên | Chưa |
 | Linux | Tài khoản thường, điền danh sách file cần lưu, ví dụ `/etc/ssh/sshd_config` | OpenSSH trên Debian |
+| Windows Server (v0.1.3) | Tài khoản thường, chỉ thêm vào nhóm `Remote Management Users`. Xem [cách bật WinRM có HTTPS](cai-dat-van-hanh.md#cho-evesystem-đọc-windows-server-esxi) | Chưa |
+| VMware ESXi (v0.1.3) | User tạo trên từng host, vai trò `Read-only` | Máy giả lập vSphere |
+
+Linux: EveSystem đọc thêm file cài đặt SSH, trạng thái tường lửa, tự cập nhật, đồng bộ giờ để kiểm tra bảo mật. Windows Server, ESXi không có file cấu hình nên bản lưu là danh sách cài đặt bảo mật.
 
 Thiết bị không có trong danh sách, ví dụ UniFi Controller: tải file backup từ thiết bị rồi bấm **Nạp file**.
 
@@ -654,6 +658,31 @@ Quét sâu chạy quét thường trước, sau đó giao từng nhóm bốn má
 - Phần giải thích, cách sửa của Greenbone giữ nguyên tiếng Anh. Lỗi mà quét thường đã báo thì không ghi thêm mục thứ hai.
 - Chỉ lần quét sâu sau mới chuyển lỗi do Greenbone tìm ra sang **Chờ xác nhận**.
 - Greenbone hỏng giữa chừng thì kết quả quét thường vẫn giữ, trang ghi rõ mấy máy chưa quét sâu được.
+
+### Kiểm tra cấu hình
+
+Sau mỗi lần đọc cấu hình, EveSystem so bản vừa đọc với khuyến nghị của hãng. Chỉ đọc, không sửa gì trên thiết bị. Nạp file cấu hình bằng tay cũng được kiểm tra.
+
+| Loại | Xem gì | Đã thử |
+| --- | --- | --- |
+| FortiGate | 21 mục: cổng quản trị mở ra Internet, trusted hosts, MFA, policy quá rộng, SNMP, nhật ký | Cấu hình mẫu |
+| MikroTik | 16 mục: dịch vụ quản trị, tường lửa chiều input, DNS mở, SNMP, MAC server | RouterOS 7.24.8 ảo |
+| Cisco IOS, Cisco Business | 14, 8 mục: Telnet, mật khẩu, SNMP, Smart Install, giới hạn VTY | Cấu hình mẫu |
+| Aruba, Aruba CX, Ruijie | 8, 8, 9 mục: tương tự Cisco | Cấu hình mẫu |
+| Linux | 7 mục: SSH, tường lửa, tự cập nhật, đồng bộ giờ, tài khoản UID 0 | Ubuntu, Debian |
+| Windows Server | 10 mục: SMB 1, NLA, tường lửa, NTLM, LLMNR, WDigest, TLS cũ, Print Spooler trên DC | Chưa thử máy thật |
+| VMware ESXi | 7 mục: SSH, SLP, Lockdown Mode, khoá khi đăng nhập sai, nhật ký, giờ | Máy giả lập vSphere |
+| Synology, QNAP | 9, 10 câu tự trả lời | Không cần |
+
+1. Vào **Bảo mật**, bấm **Kiểm tra cấu hình**. Bảng trên cùng xếp thiết bị nhiều mục chưa đạt lên đầu.
+2. Mở một thiết bị: mỗi mục chưa đạt có mức, vì sao nguy hiểm, dòng cấu hình liên quan đã che mật khẩu, cách sửa, link tài liệu của hãng.
+3. Bấm **Xử lý mục này** để tạo việc, đổi hạn hoặc chấp nhận rủi ro.
+4. Sửa trên thiết bị xong thì bấm **Đọc lại rồi kiểm tra**. Mục đã hết chuyển sang **Chờ xác nhận**, anh xem lại rồi mới đóng.
+
+- **Chưa kết luận được** nghĩa là cấu hình không đủ căn cứ, có kèm lý do. Không phải là đạt.
+- Khung **Chưa kiểm tra được** liệt kê thiết bị mạng, máy chủ, NAS chưa có kết quả, kèm lý do.
+- **NAS:** Synology, QNAP không có tài khoản quản trị chỉ đọc, EveSystem không giữ tài khoản toàn quyền của NAS. Vì vậy anh mở trang quản lý NAS, xem từng mục rồi trả lời ngay trên trang này, nên làm lại mỗi 6 tháng. Hồ sơ thiết bị phải ghi hãng là Synology hoặc QNAP.
+- Cách sửa có phần làm mất đường vào thiết bị nếu làm sai thứ tự. Luôn lưu cấu hình trước, giữ sẵn một phiên đang mở.
 
 ## Báo cáo tháng
 

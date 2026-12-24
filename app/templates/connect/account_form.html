@@ -22,21 +22,24 @@
   </fieldset>
   <div class="stack only-password">{% include "parts/field.html" with field=form.password %}</div>
   <div class="stack only-key">{% include "parts/field.html" with field=form.key %}</div>
-  <label class="check not-rdp">{{ form.has_enable }}<span>{{ form.has_enable.label }}</span></label>
+  <label class="check not-rdp not-api">{{ form.has_enable }}<span>{{ form.has_enable.label }}</span></label>
   <div class="stack only-enable">{% include "parts/field.html" with field=form.enable %}</div>
   {% include "parts/field.html" with field=form.port %}
-  <label class="check not-rdp">{{ form.old_crypto }}<span>{{ form.old_crypto.label }}</span></label>
-  <p class="muted not-rdp">{{ form.old_crypto.help_text }}</p>
+  <label class="check not-rdp not-api">{{ form.old_crypto }}<span>{{ form.old_crypto.label }}</span></label>
+  <p class="muted not-rdp not-api">{{ form.old_crypto.help_text }}</p>
   <fieldset class="choices only-read"><legend>Tự sao lưu cấu hình</legend>
     {% include "parts/field.html" with field=form.platform %}
+    <div class="stack only-api">{% include "parts/field.html" with field=form.mark %}</div>
     <div class="stack only-linux">{% include "parts/field.html" with field=form.files %}</div>
-    <div class="stack only-platform"><label class="check">{{ form.reads_arp }}<span>{{ form.reads_arp.label }}</span></label>
+    <div class="stack only-platform not-api"><label class="check">{{ form.reads_arp }}<span>{{ form.reads_arp.label }}</span></label>
     <p class="muted">Chỉ bật cho tường lửa, router, switch đang làm gateway của các VLAN.</p></div>
     <details><summary>Tạo tài khoản chỉ đọc trên thiết bị ra sao?</summary><dl class="facts">
       <div><dt>MikroTik</dt><dd>System, Users, Groups: thêm nhóm chỉ tick ssh, read. Muốn bản lưu có cả mật khẩu PPP, Wi-Fi để khôi phục thì tick thêm sensitive.</dd></div>
       <div><dt>FortiGate</dt><dd>System, Administrators: tạo tài khoản dùng profile super_admin_readonly, đặt Trusted Hosts là IP của VM EveSystem.</dd></div>
       <div><dt>Cisco, Aruba, Ruijie</dt><dd>Tài khoản xem được show running-config. Đăng nhập xong phải gõ enable thì khai cả enable password.</dd></div>
-      <div><dt>Linux</dt><dd>Tài khoản thường, chỉ đọc được những file ghi ở trên.</dd></div>
+      <div><dt>Linux</dt><dd>Tài khoản thường, chỉ đọc được những file ghi ở trên. EveSystem đọc thêm cài đặt SSH, trạng thái tường lửa, tự cập nhật để kiểm tra bảo mật.</dd></div>
+      <div><dt>Windows Server</dt><dd>Tài khoản thường, chỉ thêm vào nhóm Remote Management Users. Máy chủ phải bật WinRM có HTTPS, cổng 5986.</dd></div>
+      <div><dt>VMware ESXi</dt><dd>Host Client, Manage, Security &amp; users: thêm user. Sau đó Host, Actions, Permissions: cấp vai trò Read-only.</dd></div>
     </dl></details>
   </fieldset>
   <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{{ device.get_absolute_url }}">Huỷ</a></div>

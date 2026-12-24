@@ -15,6 +15,7 @@ from core import views as core
 from delivery import views as delivery
 from diagram import views as diagram
 from expiry import views as expiry
+from hardening import views as hardening
 from inventory import views as inventory
 from ipam import views as ipam
 from monitor import pages
@@ -296,6 +297,11 @@ urlpatterns = [
     path("bao-mat/<int:pk>/chap-nhan", security.finding_accept, name="phat-hien-chap-nhan"),
     path("bao-mat/<int:pk>/dong", security.finding_close, name="phat-hien-dong"),
     path("bao-mat/<int:pk>/mo-lai", security.finding_reopen, name="phat-hien-mo-lai"),
+    path("bao-mat/cau-hinh", hardening.check_list, name="kiem-tra-cau-hinh"),
+    path("bao-mat/cau-hinh/<int:device_pk>", hardening.check_detail, name="kiem-cau-hinh"),
+    path(
+        "bao-mat/cau-hinh/<int:device_pk>/tra-loi", hardening.answer, name="kiem-cau-hinh-tra-loi"
+    ),
     path("bao-mat/quet", scans.scan_list, name="quet"),
     path("bao-mat/quet/greenbone", scans.greenbone, name="greenbone"),
     path("bao-mat/quet/greenbone/xem", scans.greenbone_state, name="greenbone-xem"),

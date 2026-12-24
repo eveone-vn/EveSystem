@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from connect.models import PROOF_NAMES, DeviceAccount, HostKey
 from connect.ssh import HostKeyChanged, SshProblem
+from hardening.check import check
 from ipam import arp
 from vault.client import SecretLost, VaultProblem
 from vault.signals import host_key_changed
@@ -70,8 +71,9 @@ def plan_night(now=None):
 
 def _target(account):
     device = account.device
+    by_ssh = account.protocol == DeviceAccount.Protocol.SSH
     key = HostKey.objects.filter(device=device, port=account.port).first()
-    if key is None:
+    if by_ssh and key is None:
         raise SshProblem(
             "Chưa xác nhận khoá máy chủ SSH. Bấm Mở SSH một lần rồi xác nhận dấu vân tay"
         )
@@ -85,7 +87,8 @@ def _target(account):
             address=device.mgmt_ip,
             port=account.port,
             username=account.username,
-            known=(key.kind, key.fingerprint),
+            known=(key.kind, key.fingerprint) if by_ssh else None,
+            mark=account.mark,
             old_crypto=account.old_crypto,
             files=account.files.split(),
             password=account.secret("password") if account.kind == Kind.PASSWORD else None,
@@ -163,6 +166,7 @@ def _finish(run, account, found, now=None):
         run.device, found.encode(), platform=account.platform, change=change, now=now
     )
     run.copy, run.result = copy, Result.NEW if is_new else Result.SAME
+    check(run.device, account.platform, found, now)
 
 
 def _fail(run, problem):
