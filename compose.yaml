@@ -173,7 +173,7 @@ services:
       start_period: 60s
       start_interval: 2s
 
-  # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io. Phần duy nhất của ứng dụng ra được Internet.
+  # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io, tải danh sách lỗ hổng, vòng đời sản phẩm. Phần duy nhất của ứng dụng ra được Internet.
   gui-tin:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_gui_tin"]

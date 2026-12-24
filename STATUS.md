@@ -68,7 +68,11 @@ Cập nhật: 24/12/2026
 - Làm trước trên nhánh `claude/project-thread-ueem8j`, chưa gộp, chưa đưa lên VM:
   - Lớp che thông tin trước khi gửi AI (F409, `app/masking`).
   - Phần lõi Second Brain (F426, `app/brain`): tìm, trang tự viết, trang tự sinh, tài liệu, xuất Markdown.
-- Chưa làm trong F426: cảnh báo (cần v0.1.1), sơ đồ, IP, VLAN, cấu hình đã sao lưu (cần v0.1.2), phần trợ lý đọc trang (F427).
+  - Thư viện kịch bản, phân mức lệnh (F401, F402, `app/playbooks`): soạn, duyệt bằng MFA, xem thử. Chưa gửi lệnh tới thiết bị.
+  - Phạm vi được quét, danh sách phát hiện, theo dõi bản vá (F412, F416, F417, `app/security`). Bộ quét chưa có.
+- Chưa thử: tải thật từ `www.cisa.gov`, `endoflife.date` (đã thử bằng dữ liệu thật lấy từ kho GitHub chính thức của hai nơi đó), lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba, Windows trên thiết bị thật.
+- Phần tiếp theo: phiên cấp quyền, bộ chạy lệnh cần OpenBao của v0.1.2. Cổng AI, đăng nhập ChatGPT, dịch (F410, F411, F421, F423) không cần v0.1.2.
+- Chưa làm trong F426: sơ đồ, IP, VLAN, cấu hình đã sao lưu (cần v0.1.2), phần trợ lý đọc trang (F427).
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
 - Nhánh gộp dự kiến: `dev/v0.1.3`, tạo sau khi v0.1.2 xong.
 

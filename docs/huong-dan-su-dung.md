@@ -254,6 +254,54 @@ Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, 
 - **Không gửi trang này cho AI**: trợ lý bỏ qua hẳn trang đó.
 - **Xuất Markdown** cần mã MFA. File xuất ra còn tên máy, địa chỉ IP nên cất cẩn thận.
 
+## Chạy lệnh: thư viện kịch bản (v0.1.3, đang phát triển)
+
+Bản này soạn, duyệt, xem thử được. **Chưa gửi lệnh tới thiết bị nào.**
+
+1. Vào **Chạy lệnh**, bấm **Soạn kịch bản**. Ghi tên, dùng khi nào.
+2. **Thêm ô nhập** cho giá trị thay đổi mỗi lần chạy. Ví dụ tên ô `ip`, kiểu **IP ngoài Internet**. Trong lệnh ghi `{ip}`.
+3. Mỗi bước chọn hãng, ghi lệnh mỗi dòng một lệnh, chọn khi nào là đạt. Bước có thay đổi phải có **Lệnh hoàn tác** hoặc lý do không hoàn tác được. Mục **Lệnh mẫu theo từng hãng** ở cuối trang để tham khảo.
+4. Bấm **Kiểm tra lệnh** để biết mức **Chỉ đọc** hay **Có thay đổi** trước khi lưu. Bấm **Lưu, chờ duyệt**.
+5. Ở trang kịch bản, điền giá trị rồi bấm **Xem lệnh sau khi điền** để thấy đúng từng chữ sẽ gửi.
+6. Bấm **Xem, duyệt**, đọc lại, nhập mã MFA.
+
+- Chỉ lưu được lệnh nằm trong danh sách cho phép. Lệnh xoá trắng thiết bị, đổi tài khoản, tắt nhật ký, ghép nhiều lệnh bằng `;` hoặc `|` đều bị từ chối, màn hình ghi rõ lý do.
+- Mỗi lần sửa thành một bản mới, phải duyệt lại. Bản đã duyệt không sửa được, kể cả sửa thẳng trong cơ sở dữ liệu.
+- Kịch bản không xoá được, chỉ **Ngừng dùng**, để sau này đối chiếu với nhật ký.
+- Windows chỉ nhận lệnh đọc.
+- Lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba, Windows viết theo tài liệu của hãng, chưa chạy trên thiết bị thật.
+
+## Bảo mật: phát hiện, bản vá (v0.1.3, đang phát triển)
+
+EveSystem so ô **Hãng**, **Model**, **Firmware** trong danh mục với hai danh sách công khai: vòng đời sản phẩm của endoflife.date, lỗ hổng đang bị khai thác (KEV) của CISA. Danh sách tải mỗi ngày, so sánh làm trong VM, không gửi danh mục thiết bị đi đâu.
+
+| Phát hiện | Mức | Cần làm |
+| --- | --- | --- |
+| Đã hết hỗ trợ | Cao, riêng RouterOS là Trung bình | Lên kế hoạch nâng nhánh |
+| Hết hỗ trợ trong 90 ngày tới | Trung bình | Chuẩn bị trước |
+| Có bản vá mới trong cùng nhánh | Thấp | Cập nhật trong giờ bảo trì |
+| Sản phẩm có lỗ hổng đang bị khai thác | Cao | **Tự đối chiếu phiên bản**, vì danh sách của CISA không ghi phiên bản |
+
+1. Vào **Bảo mật**, mở một mục để đọc vì sao nguy hiểm, bằng chứng, cách sửa.
+2. Bấm **Tạo việc từ mục này** để đưa vào Sổ việc.
+3. Sửa xong thì cập nhật ô **Firmware** của thiết bị. Lần kiểm tra sau không còn thấy lỗi thì mục chuyển sang **Chờ xác nhận**, anh xem lại rồi bấm **Xác nhận đã sửa**.
+4. Không sửa ngay được thì chọn **Chấp nhận rủi ro**, ghi lý do, ngày xem lại. Tới ngày đó mục tự mở lại.
+
+- Hạn mặc định: Nghiêm trọng làm ngay, Cao 7 ngày, Trung bình 30 ngày, Thấp 90 ngày. Đổi hạn được trong từng mục.
+- Khung **Chưa xét được bản vá** liệt kê thiết bị thiếu firmware hoặc không có trong danh sách. Không có phát hiện chưa chắc là an toàn.
+- EveSystem đọc firmware từ danh mục, chưa tự hỏi thiết bị. Ô này cũ thì kết quả sai theo.
+
+### Phạm vi được quét
+
+Bộ quét chưa có trong bản này, khai báo trước được. Vào **Bảo mật**, bấm **Phạm vi được quét**.
+
+1. Tải văn bản đồng ý lên **Second Brain**.
+2. Bấm **Thêm dải**: chỉ nhận IP nội bộ (10.x, 172.16 tới 172.31, 192.168), lớn nhất /20. Chọn văn bản, người ký, ngày hết hiệu lực, nhập mã MFA.
+3. Thêm máy in, camera, máy chấm công, thiết bị cũ vào **Không bao giờ quét**. Bỏ ra khỏi danh sách này phải nhập mã MFA.
+4. Đặt **Khung giờ**, nên ngoài giờ làm việc.
+
+Thiếu một trong các điều kiện trên thì không quét. Văn bản hết hạn thì dải đó tự ngừng.
+
 ## Báo cáo tháng
 
 1. Vào **Báo cáo**, chọn tháng, địa điểm. Mặc định là tháng trước.
