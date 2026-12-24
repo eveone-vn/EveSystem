@@ -168,7 +168,12 @@ before="$(photo_sum)"
 new_machine() {
   PROJECT=evesystem-thu-moi ENV="$WORK/env-moi" IP=127.0.0.2
   new_env "$WORK/kho-moi" "$RESTIC_PASSWORD"
-  restore --dong-y > "$WORK/moi.log" 2>&1 || { cat "$WORK/moi.log"; fail "khôi phục trên máy mới"; }
+  restore --dong-y > "$WORK/moi.log" 2>&1 || {
+    cat "$WORK/moi.log"
+    # QA-28: ghi lại chương trình đang giữ cổng 443 để tìm nguyên nhân.
+    sudo -n ss -tanp 'sport = :443' || true
+    fail "khôi phục trên máy mới"
+  }
   [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu trên máy mới"
   page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "trang đăng nhập trên máy mới"
   ok "khôi phục trên máy mới chỉ với kho backup"
