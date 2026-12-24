@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "alerts",
     "delivery",
     "backups",
+    "playbooks",
 ]
 
 MIDDLEWARE = [

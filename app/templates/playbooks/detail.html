@@ -1,0 +1,50 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ playbook.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'chay-lenh' %}">Chạy lệnh</a>{% endblock %}
+{% block heading %}{{ version.content.name }}{% endblock %}
+{% block actions %}{% if playbook.is_active and version.number == playbook.number %}{% if not version.approved_at %}<a class="btn btn-primary" href="{% url 'kb-duyet' playbook.pk version.number %}">{% icon "shield" %}Xem, duyệt</a>{% endif %}<a class="btn" href="{% url 'kich-ban-sua' playbook.pk %}">{% icon "edit" %}Sửa</a>{% endif %}{% endblock %}
+{% block content %}
+{% if version.number != playbook.number %}<div class="note note-warning">{% icon "warning" %}<span>Anh đang xem bản cũ. <a href="{{ playbook.get_absolute_url }}">Mở bản mới nhất, bản {{ playbook.number }}</a></span></div>
+{% elif refusal %}<div class="note">{% icon "wait" %}<span>{{ refusal }}, nên chưa chạy được.</span></div>
+{% else %}<div class="note note-success">{% icon "check" %}<span>Bản {{ version.number }} đã được duyệt, nội dung chưa bị sửa.</span></div>{% endif %}
+<div class="columns columns-wide">
+<div class="stack">
+  {% if lines or form.is_bound %}<section class="card" id="xem-thu">
+    <h2>Lệnh sẽ gửi, đã điền giá trị</h2>
+    {% if lines %}<p>Đây là toàn bộ lệnh, đúng từng chữ. Chỉ để xem, chưa gửi đi đâu.</p>
+    <ol class="command-list">{% for line in lines %}<li><div class="card-head"><h3>{{ forloop.counter }}. {{ line.title }}</h3>{% include "playbooks/level.html" with level=line.level %}</div><pre class="command" tabindex="0" aria-label="Lệnh của bước {{ forloop.counter }}">{{ line.command }}</pre>{% if line.undo %}<p>Lệnh hoàn tác</p><pre class="command" tabindex="0" aria-label="Lệnh hoàn tác của bước {{ forloop.counter }}">{{ line.undo }}</pre>{% endif %}</li>{% endfor %}</ol>
+    {% else %}<p>Giá trị vừa nhập chưa dùng được, xem lý do ở khung Xem thử.</p>{% endif %}
+  </section>{% endif %}
+  <section class="card">
+    <div class="card-head"><h2>Các bước</h2><span class="chips">{% include "playbooks/level.html" with level=version.level %}</span></div>
+    {% if version.content.summary %}<p>{{ version.content.summary }}</p>{% endif %}
+    {% include "playbooks/steps.html" %}
+  </section>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>Xem thử lệnh</h2>
+    <form class="stack-small" method="post" action="{% url 'kb-thu' playbook.pk version.number %}#xem-thu" novalidate>{% csrf_token %}
+      {% for error in form.non_field_errors %}<span class="field-error" role="alert">{% icon "warning" %}{{ error }}</span>{% endfor %}
+      {% for field in form %}{% include "parts/field.html" %}{% endfor %}
+      <div class="buttons"><button class="btn" type="submit">{% icon "eye" %}Xem lệnh sau khi điền</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Ô nhập khi chạy</h2>
+    {% include "playbooks/inputs.html" %}
+  </section>
+  <section class="card">
+    <h2>Các bản</h2>
+    <ul class="rows">{% for item in versions %}
+      <li><span><a class="row-link" href="{% url 'kb-ban' playbook.pk item.number %}"{% if item.number == version.number %} aria-current="true"{% endif %}><strong>Bản {{ item.number }}</strong>, {{ item.created_at|date:"d/m/Y H:i" }}{% if item.author %}, {{ item.author.get_username }}{% endif %}</a>{% if item.approved_at %}<span class="muted block">Duyệt {{ item.approved_at|date:"d/m/Y H:i" }}, {{ item.approved_by.get_username }}</span>{% endif %}</span>{% if item.approved_at %}<span class="chip chip-ok">Đã duyệt</span>{% elif item.number == playbook.number %}<span class="chip chip-primary">Chờ duyệt</span>{% else %}<span class="chip">Không duyệt</span>{% endif %}</li>{% endfor %}
+    </ul>
+    <p class="muted">Mã băm của bản đang xem: {{ version.digest|slice:":12" }}</p>
+  </section>
+  <section class="card">
+    <h2>Cài đặt</h2>
+    <form method="post" action="{% url 'kich-ban-trang-thai' playbook.pk %}">{% csrf_token %}<input type="hidden" name="dang-dung" value="{% if playbook.is_active %}0{% else %}1{% endif %}"><button class="btn" type="submit">{% if playbook.is_active %}Ngừng dùng{% else %}Dùng trở lại{% endif %}</button><p class="muted">Kịch bản không xoá được, để nhật ký chạy lệnh luôn đối chiếu được.</p></form>
+  </section>
+</div>
+</div>
+{% endblock %}

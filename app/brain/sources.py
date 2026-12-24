@@ -17,6 +17,8 @@ from expiry.models import Expiry
 from inventory.models import Device, Site
 from masking.secrets import redact
 from plans.models import Plan, Procedure, ProcedureVersion
+from playbooks.models import Playbook, PlaybookVersion
+from playbooks.rules import Platform
 from work.models import Task, TaskNote
 
 from .models import Document, Kind, Page
@@ -129,6 +131,24 @@ def _procedure(procedure):
     steps = "\n".join(f"{i}. {step['text']}" for i, step in enumerate(versions[0].steps, 1))
     state = "" if procedure.is_active else "\nĐã ngừng dùng"
     yield Draft(redact(procedure.name), redact(steps) + state, versions[0].created_at)
+
+
+def _playbook(playbook):
+    versions = list(playbook.versions.all()[:1])
+    if not versions:
+        return
+    version = versions[0]
+    steps = "\n".join(
+        f"{i}. {step['title']} ({Platform(step['platform']).label})\n{step['command']}"
+        for i, step in enumerate(version.content["steps"], 1)
+    )
+    state = "Đã duyệt" if version.approved_at else "Chờ duyệt"
+    facts = [
+        ("Dùng khi nào", playbook.summary),
+        ("Mức", version.get_level_display()),
+        ("Trạng thái", state if playbook.is_active else "Đã ngừng dùng"),
+    ]
+    yield Draft(redact(playbook.name), redact(lines(facts) + "\n" + steps), version.created_at)
 
 
 def _expiry(item):
@@ -255,6 +275,16 @@ SOURCES = [
         ((ProcedureVersion, "procedure_id"),),
     ),
     Source(
+        Kind.PLAYBOOK,
+        Playbook,
+        lambda: Playbook.objects.prefetch_related(
+            Prefetch("versions", PlaybookVersion.objects.order_by("-number"))
+        ),
+        _playbook,
+        "kich-ban",
+        ((PlaybookVersion, "playbook_id"),),
+    ),
+    Source(
         Kind.EXPIRY,
         Expiry,
         lambda: Expiry.objects.select_related("device", "site"),
@@ -282,7 +312,7 @@ BY_KIND = {source.kind: source for source in SOURCES}
 # Nhóm hiện ở cột "Loại trang".
 GROUPS = [
     ("thiet-bi", "Thiết bị, địa điểm", (Kind.DEVICE, Kind.SITE)),
-    ("quy-trinh", "Quy trình, kế hoạch", (Kind.PROCEDURE, Kind.PLAN)),
+    ("quy-trinh", "Quy trình, kế hoạch, kịch bản", (Kind.PROCEDURE, Kind.PLAN, Kind.PLAYBOOK)),
     ("viec", "Việc đã ghi", (Kind.TASK,)),
     ("het-han", "Ngày hết hạn", (Kind.EXPIRY,)),
     ("su-co", "Sự cố, backup", (Kind.INCIDENT, Kind.BACKUP)),

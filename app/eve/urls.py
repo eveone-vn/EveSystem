@@ -12,6 +12,7 @@ from inventory import views as inventory
 from monitor import pages
 from monitor import views as monitor
 from plans import views as plans
+from playbooks import views as playbooks
 from reports import views as reports
 from work import views as work
 
@@ -104,6 +105,22 @@ urlpatterns = [
     path("second-brain/lay-lai/<slug:kind>/<slug:pk>", brain.bring_back, name="sb-lay-lai"),
     path("second-brain/da-xoa", brain.trash, name="sb-da-xoa"),
     path("second-brain/xuat", brain.export_view, name="sb-xuat"),
+    path("chay-lenh", playbooks.playbook_list, name="chay-lenh"),
+    path("chay-lenh/kich-ban/them", playbooks.playbook_edit, name="kich-ban-them"),
+    path("chay-lenh/kich-ban/<int:pk>", playbooks.playbook_view, name="kich-ban"),
+    path("chay-lenh/kich-ban/<int:pk>/sua", playbooks.playbook_edit, name="kich-ban-sua"),
+    path(
+        "chay-lenh/kich-ban/<int:pk>/trang-thai",
+        playbooks.playbook_toggle,
+        name="kich-ban-trang-thai",
+    ),
+    path("chay-lenh/kich-ban/<int:pk>/ban/<int:number>", playbooks.playbook_view, name="kb-ban"),
+    path("chay-lenh/kich-ban/<int:pk>/ban/<int:number>/thu", playbooks.playbook_try, name="kb-thu"),
+    path(
+        "chay-lenh/kich-ban/<int:pk>/ban/<int:number>/duyet",
+        playbooks.playbook_approve,
+        name="kb-duyet",
+    ),
     path("backup", backups.backup_list, name="backup"),
     path("backup/nguon/them", backups.source_edit, name="backup-nguon-them"),
     path("backup/nguon/<int:pk>", backups.source_edit, name="backup-nguon"),

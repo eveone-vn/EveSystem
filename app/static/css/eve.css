@@ -371,8 +371,27 @@ button.step { cursor: pointer; }
 .step-rows { counter-reset: buoc; }
 .step-row { counter-increment: buoc; display: grid; grid-template-columns: 28px minmax(0, 1fr) 176px auto; align-items: center; gap: 8px; }
 .step-row::before { content: counter(buoc) "."; font-weight: 600; }
-.step-row textarea, .step-row select { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.step-row textarea, .step-row select, .step-row input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
 .step-row textarea { resize: vertical; field-sizing: content; }
+.step-row [aria-invalid=true] { border-color: var(--danger); }
+/* Kịch bản lệnh */
+.step-row label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-weight: 600; }
+.step-row label > * { font-weight: 400; }
+.input-row { grid-template-columns: 28px 120px minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; }
+.input-row::before { align-self: center; }
+.input-row .only-choice { grid-column: 2 / -1; }
+.input-row:not(:has(option[value=choice]:checked)) .only-choice, .script-row:has(option[value=ok]:checked) .only-text { display: none; }
+.script-row { grid-template-columns: 28px minmax(0, 1fr); align-items: start; padding: 16px; border: 1px solid var(--border); border-radius: 8px; }
+.script-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.script-fields .whole { grid-column: 1 / -1; }
+.script-fields details[open] { display: flex; flex-direction: column; gap: 12px; }
+.script-fields summary { display: list-item; min-height: 44px; padding: 10px 0; color: var(--primary); font-weight: 600; cursor: pointer; }
+.script-fields details label + label { margin-top: 12px; }
+.step-row .mono, .command { font-family: ui-monospace, Consolas, monospace; }
+.command { margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.command-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+.command-list li { display: flex; flex-direction: column; gap: 8px; }
+.command-list li + li { padding-top: 20px; border-top: 1px solid var(--border); }
 /* Second Brain */
 .columns-wide { grid-template-columns: minmax(0, 13fr) minmax(280px, 6fr); }
 .big-find { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
@@ -427,6 +446,10 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
   .desktop { display: none !important; }
   .step-row { grid-template-columns: 28px minmax(0, 1fr); padding-bottom: 12px; border-bottom: 1px solid var(--border); }
   .step-row > * { grid-column: 2; }
+  .input-row .only-choice { grid-column: 2; }
+  .input-row::before { align-self: start; }
+  .script-row { padding: 12px; }
+  .script-fields { grid-template-columns: minmax(0, 1fr); }
   .week { grid-template-columns: minmax(0, 1fr); }
   .week li { flex-direction: row; justify-content: space-between; }
   .top { padding: 8px 16px; }

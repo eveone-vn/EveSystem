@@ -24,6 +24,7 @@ class Kind(models.TextChoices):
     EXPIRY = "expiry", "Ngày hết hạn"
     INCIDENT = "incident", "Sự cố"
     BACKUP = "backup", "Backup"
+    PLAYBOOK = "playbook", "Kịch bản lệnh"
     PAGE = "page", "Trang của anh"
     DOCUMENT = "document", "Tài liệu tải lên"
 
