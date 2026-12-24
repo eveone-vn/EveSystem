@@ -288,8 +288,6 @@ new_machine() {
   ok "khôi phục trên máy mới chỉ với kho backup, khoá mở kho"
 }
 cp -R "$WORK/kho" "$WORK/kho-moi"
-(trap - EXIT; new_machine) & new_pid=$!
-
 shell "from inventory.models import Site; Site.objects.create(name='Sau backup')"
 shell "
 from connect.models import DeviceAccount
@@ -300,6 +298,10 @@ restore --thu | grep "ĐẠT:" > /dev/null || fail "thử khôi phục"
 [[ "$(device_secret)" == sau-backup ]] || fail "thử khôi phục làm đổi kho mật khẩu đang dùng"
 [[ -z "$(docker volume ls -q --filter name=thu-khoi-phuc)" ]] || fail "thử khôi phục chưa dọn chỗ tạm"
 ok "thử khôi phục không đụng dữ liệu đang dùng"
+
+# Docker mặc định chỉ đủ khoảng 30 mạng, mỗi hệ thống dùng 13. Lần thử ở trên dọn xong mới dựng máy mới,
+# nếu không có lúc ba hệ thống cùng chạy, Docker báo hết dải IP.
+(trap - EXIT; new_machine) & new_pid=$!
 
 dc exec -T web sh -c 'rm -r /srv/media/anh'
 dc exec -T cong sh -c 'rm -r /srv/cong/phien /srv/cong/cau-hinh'
