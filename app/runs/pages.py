@@ -12,11 +12,11 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from accounts.proof import ProofForm, prove
+from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from changes import steps
 from changes.models import Change
-from connect.sessions import super_admin_only
 from directory import ask as shelf
 from directory.forms import PasswordForm
 from playbooks import content as contents

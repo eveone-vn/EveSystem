@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -8,6 +7,7 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.confirm import is_confirmed
+from accounts.roles import super_admin_only
 from accounts.seal import SealBroken
 from audit.log import record
 from audit.models import AuditEvent
@@ -22,17 +22,12 @@ from .models import DeviceAccount
 VAULT_DOWN = "Kho mật khẩu chưa sẵn sàng nên chưa lưu gì. Thử lại sau một phút."
 
 
-def _super_admin(request):
-    if not request.user.is_superuser:
-        raise PermissionDenied
-
-
 @never_cache
 @sensitive_post_parameters("password", "key", "enable")
 @require_http_methods(["GET", "POST"])
+@super_admin_only
 def account_edit(request, device_pk, pk=None):
     """Chỉ Super Admin: tài khoản này quyết định EveSystem vào thiết bị bằng quyền gì."""
-    _super_admin(request)
     device = get_object_or_404(Device, pk=device_pk, is_active=True)
     account = get_object_or_404(DeviceAccount, pk=pk, device=device) if pk else None
     title = account.username if account else ""
@@ -53,8 +48,8 @@ def account_edit(request, device_pk, pk=None):
 
 
 @require_POST
+@super_admin_only
 def account_delete(request, device_pk, pk):
-    _super_admin(request)
     account = get_object_or_404(DeviceAccount, pk=pk, device=device_pk)
     device, name, paths = account.device, str(account), [account.path(n) for n in account.names]
     try:
@@ -72,7 +67,6 @@ def account_delete(request, device_pk, pk):
 @sensitive_variables("secrets")
 def _reveal(request, target, *, what, rows, back, edit):
     """rows: hàm trả về các cặp nhãn, giá trị, chỉ gọi khi đã xác minh xong."""
-    _super_admin(request)
     form, secrets, lost = RevealForm(request, request.user), [], target.is_lost
     if not lost and request.method == "POST" and is_confirmed(form, f"xem {what}"):
         reason = form.cleaned_data["reason"]
@@ -101,6 +95,7 @@ def _reveal(request, target, *, what, rows, back, edit):
 @never_cache
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
+@super_admin_only
 def device_reveal(request, pk):
     account = get_object_or_404(DeviceAccount.objects.select_related("device"), pk=pk)
     if not account.names:
@@ -123,6 +118,7 @@ def device_reveal(request, pk):
 @never_cache
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
+@super_admin_only
 def snmp_reveal(request, pk):
     account = get_object_or_404(SnmpAccount, pk=pk)
 

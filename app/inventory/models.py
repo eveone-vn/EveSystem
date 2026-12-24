@@ -295,6 +295,12 @@ class Device(models.Model):
         return f"https://{host}"
 
     @property
+    def has_logins(self):
+        """EveSystem đang giữ mật khẩu để tự kết nối tới thiết bị này."""
+        monitor = getattr(self, "monitor", None)
+        return self.accounts.exists() or bool(monitor and monitor.account_id)
+
+    @property
     def warranty_state(self):
         if self.warranty_until is None:
             return ""

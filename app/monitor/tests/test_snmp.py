@@ -46,6 +46,39 @@ class SnmpTestCase(InventoryTestCase):
         return SnmpAccount.objects.get(name=(data | extra)["name"])
 
 
+class RoleTests(SnmpTestCase):
+    """Bộ mật khẩu SNMP chỉ được gửi tới nơi Super Admin đã chọn."""
+
+    def test_others_cannot_choose_where_a_password_goes(self):
+        account = self.add_account(V2)
+        self.set_admin(False)
+        base = f"/thiet-bi/{self.fw.pk}/giam-sat"
+        body = {"profile": "khac", "method": "snmp2", "account2": account.pk}
+        for path in (base, f"{base}/thu", f"{base}/bo-cai", "/cai-dat/snmp/them"):
+            self.assertEqual(self.client.post(path, body).status_code, 403, path)
+        self.assertEqual(self.client.get(f"/cai-dat/snmp/{account.pk}").status_code, 403)
+        self.assertEqual(self.client.post(f"/cai-dat/snmp/{account.pk}/xoa").status_code, 403)
+        self.assertNotContains(self.client.get("/cai-dat/snmp"), f"/cai-dat/snmp/{account.pk}")
+        self.assertNotContains(self.client.get(self.fw.get_absolute_url()), base)
+
+    def test_others_cannot_move_the_address_of_a_device_with_a_password(self):
+        account = self.add_account(V2)
+        Monitor.objects.create(device=self.fw, account=account, method="snmp2")
+        other = self.add_device(name="Máy in", mgmt_ip="10.0.0.9")
+        self.set_admin(False)
+
+        def move(device, address):
+            body = {"name": device.name, "kind": device.kind, "site": device.site_id}
+            self.client.post(f"/thiet-bi/{device.pk}/sua", body | {"mgmt_ip": address})
+            device.refresh_from_db()
+            return device.mgmt_ip
+
+        self.assertEqual(move(self.fw, "10.0.0.66"), "10.0.0.1")
+        self.assertEqual(move(other, "10.0.0.10"), "10.0.0.10")
+        self.set_admin(True)
+        self.assertEqual(move(self.fw, "10.0.0.2"), "10.0.0.2")
+
+
 class AccountTests(SnmpTestCase):
     def test_passwords_go_to_the_vault_and_never_show_on_normal_pages(self):
         account = self.add_account()

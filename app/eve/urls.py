@@ -1,6 +1,7 @@
 from django.urls import path
 
 from accounts import views as accounts
+from accounts.roles import super_admin_only
 from alerts import views as alerts
 from assistant import views as assistant
 from audit import views as audit
@@ -11,7 +12,6 @@ from chat import views as chat
 from configs import views as configs
 from connect import sessions
 from connect import views as connect
-from connect.sessions import super_admin_only
 from core import views as core
 from delivery import views as delivery
 from diagram import views as diagram

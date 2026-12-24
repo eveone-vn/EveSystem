@@ -126,8 +126,9 @@ class DeviceForm(NfcMixin, forms.ModelForm):
             "mgmt_ip": {"invalid": "Không phải địa chỉ IP. Ví dụ đúng: 10.10.0.1"},
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         self.fields["kind"].choices = [("", "Chọn loại"), *Device.Kind.choices]
         self.fields["site"].empty_label = "Chọn địa điểm"
         self.fields["rack"].widget.choices = CallableChoiceIterator(rack_choices)
@@ -160,6 +161,15 @@ class DeviceForm(NfcMixin, forms.ModelForm):
         if same:
             raise forms.ValidationError(f"Mã này đang dùng cho {same}")
         return code
+
+    def clean_mgmt_ip(self):
+        address, device = self.cleaned_data["mgmt_ip"], self.instance
+        is_admin = self.user and self.user.is_superuser
+        if device.pk and "mgmt_ip" in self.changed_data and not is_admin and device.has_logins:
+            raise forms.ValidationError(
+                "EveSystem đang giữ mật khẩu của thiết bị này nên chỉ Super Admin đổi được IP"
+            )
+        return address
 
     def clean_rack_height(self):
         return self.cleaned_data["rack_height"] or 1

@@ -186,7 +186,7 @@ class ModuleTests(RackTestCase):
 
 class ImportPositionTests(RackTestCase):
     def check(self, *rows, update=False):
-        return excel.check(excel.read(upload(xlsx(rows))), update)
+        return excel.check(excel.read(upload(xlsx(rows))), self.user, update)
 
     def test_rack_is_found_by_name_in_the_site(self):
         good, wrong_site, over = self.check(

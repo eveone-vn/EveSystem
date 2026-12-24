@@ -6,9 +6,9 @@ from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
+from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
-from connect.sessions import super_admin_only
 from inventory.models import Device
 from monitor.pages import data_page
 from security.models import CLOSED, Source

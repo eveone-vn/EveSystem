@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Mật khẩu SNMP{% endblock %}
 {% block heading %}Cài đặt{% endblock %}
-{% block actions %}<a class="btn btn-primary" href="{% url 'snmp-them' %}">{% icon "plus" %}Thêm bộ mật khẩu</a>{% endblock %}
+{% block actions %}{% if request.user.is_superuser %}<a class="btn btn-primary" href="{% url 'snmp-them' %}">{% icon "plus" %}Thêm bộ mật khẩu</a>{% endif %}{% endblock %}
 {% block content %}
 {% include "parts/settings_tabs.html" %}
 <section class="card">
@@ -11,10 +11,10 @@
     <thead><tr><th scope="col">Bộ mật khẩu</th><th scope="col">Dùng cho</th><th scope="col">Đổi lần cuối</th><th scope="col">Thao tác</th></tr></thead>
     <tbody>{% for account in accounts %}
       <tr>
-        <td class="first"><a href="{{ account.get_absolute_url }}"><strong>{{ account.name }}</strong></a><span class="muted block">{% if account.is_v3 %}SNMPv3, {{ account.get_auth_protocol_display }}, {{ account.get_priv_protocol_display }}{% else %}SNMP v2c, không mã hoá trên đường truyền{% endif %}</span>{% if account.is_broken %}<span class="chip chip-danger">Không đọc được, nhập lại mật khẩu</span>{% endif %}</td>
+        <td class="first">{% if request.user.is_superuser %}<a href="{{ account.get_absolute_url }}"><strong>{{ account.name }}</strong></a>{% else %}<strong>{{ account.name }}</strong>{% endif %}<span class="muted block">{% if account.is_v3 %}SNMPv3, {{ account.get_auth_protocol_display }}, {{ account.get_priv_protocol_display }}{% else %}SNMP v2c, không mã hoá trên đường truyền{% endif %}</span>{% if account.is_broken %}<span class="chip chip-danger">Không đọc được, nhập lại mật khẩu</span>{% endif %}</td>
         <td data-label="Dùng cho">{{ account.used }} thiết bị</td>
         <td data-label="Đổi lần cuối" class="nowrap">{{ account.changed_at|date:"d/m/Y" }}</td>
-        <td class="action"><span class="buttons"><a class="btn" href="{{ account.get_absolute_url }}" aria-label="Sửa {{ account.name }}">Sửa</a>{% if request.user.is_superuser %}<a class="btn" href="{% url 'snmp-xem' account.pk %}" aria-label="Xem mật khẩu {{ account.name }}">{% icon "eye" %}Xem</a>{% endif %}</span></td>
+        <td class="action"><span class="buttons">{% if request.user.is_superuser %}<a class="btn" href="{{ account.get_absolute_url }}" aria-label="Sửa {{ account.name }}">Sửa</a><a class="btn" href="{% url 'snmp-xem' account.pk %}" aria-label="Xem mật khẩu {{ account.name }}">{% icon "eye" %}Xem</a>{% endif %}</span></td>
       </tr>{% endfor %}
     </tbody>
   </table>{% else %}<p>Chưa có bộ nào. Tạo tài khoản SNMPv3 chỉ đọc trên thiết bị trước, sau đó thêm vào đây để dùng chung cho nhiều thiết bị.</p>{% endif %}

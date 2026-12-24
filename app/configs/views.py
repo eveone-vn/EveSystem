@@ -18,11 +18,11 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.confirm import is_confirmed
+from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from connect.forms import guess_platform
 from connect.models import DeviceAccount
-from connect.sessions import super_admin_only
 from hardening.check import check
 from inventory.models import Device
 from vault.client import SecretLost, VaultProblem

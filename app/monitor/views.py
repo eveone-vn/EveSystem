@@ -14,6 +14,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.roles import super_admin_only
 from inventory.models import Device
 from vault.client import VaultProblem, vault
 
@@ -37,6 +38,7 @@ def _uuid(text):
         return None
 
 
+@super_admin_only
 @never_cache
 @require_http_methods(["GET", "POST"])
 def monitor_edit(request, pk):
@@ -75,6 +77,7 @@ def _own_ip():
         return ""
 
 
+@super_admin_only
 @never_cache
 @require_POST
 def monitor_agent(request, pk):
@@ -96,6 +99,7 @@ def monitor_agent(request, pk):
     return FileResponse(BytesIO(body), as_attachment=True, filename=name)
 
 
+@super_admin_only
 @never_cache
 @require_POST
 def monitor_try(request, pk):
@@ -141,6 +145,7 @@ def account_list(request):
     return render(request, "monitor/account_list.html", {"accounts": accounts})
 
 
+@super_admin_only
 @never_cache
 @sensitive_post_parameters("auth", "priv", "community")
 @require_http_methods(["GET", "POST"])
@@ -172,6 +177,7 @@ def account_edit(request, pk=None):
     return render(request, "monitor/account_form.html", context)
 
 
+@super_admin_only
 @require_POST
 def account_delete(request, pk):
     account = get_object_or_404(SnmpAccount, pk=pk)

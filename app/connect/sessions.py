@@ -1,10 +1,8 @@
 """Các trang của phiên kết nối. Phần nối tới thiết bị nằm ở gateway.py."""
 
 import secrets
-from functools import wraps
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
@@ -15,6 +13,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.proof import is_fresh, prove, remember
+from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from core.middleware import CONTENT_SECURITY_POLICY
@@ -41,16 +40,6 @@ KEYS = [
     ("?", "?"),
     ("/", "/"),
 ]
-
-
-def super_admin_only(view):
-    @wraps(view)
-    def inner(request, *arguments, **named):
-        if not request.user.is_superuser:
-            raise PermissionDenied
-        return view(request, *arguments, **named)
-
-    return inner
 
 
 @never_cache
