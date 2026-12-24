@@ -186,6 +186,7 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Container `canh-bao` xét sự cố mỗi 15 giây. Khởi động lại container này không làm mất sự cố đang mở, không gửi lại tin cũ.
 - Container `gui-tin` gửi tin ra Internet. Tường lửa cần cho VM ra: `bot-api.zaloplatforms.com`, `api.telegram.org`, `hc-ping.com`, `healthchecks.io` cổng TCP 443, `smtp.gmail.com` cổng TCP 465. Chỉ mở địa chỉ nào có dùng.
 - Từ v0.1.3 (đang phát triển), `gui-tin` tải thêm hai danh sách công khai cho trang Bảo mật mỗi ngày: `www.cisa.gov`, `endoflife.date`, dự phòng `raw.githubusercontent.com`, đều cổng TCP 443. Chặn những địa chỉ này thì trang Bảo mật báo danh sách cũ, phần khác vẫn chạy.
+- Từ v0.1.3 (đang phát triển), container `bo-quet` quét lỗ hổng trong dải đã khai báo, chỉ ra được IP nội bộ. Lúc khởi động nó đặt tường lửa riêng bằng `nft` nên cần quyền `NET_ADMIN` bên trong container, xong bỏ hết quyền rồi mới chạy. Quyền này không đổi được mạng của VM. Dừng hẳn: `docker compose stop bo-quet`. Hệ thống chống xâm nhập (IPS) của tường lửa có thể báo IP của VM là máy dò cổng, thêm VM vào danh sách bỏ qua trước lần quét đầu.
 - Từ v0.1.3 (đang phát triển), container `cong-ai` gọi hãng AI anh chọn, xem mục [Trợ lý AI](#trợ-lý-ai). Ngoài hai container này, không phần nào của ứng dụng ra được Internet.
 - Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao gui-tin prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
 
@@ -270,6 +271,7 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Mã MFA luôn sai | Giờ trên VM, trên điện thoại có lệch không: `timedatectl` |
 | Thiết bị vẫn mở được từ máy khác nhưng EveSystem báo mất kết nối | Thiết bị có chặn ping không. IP của thiết bị có trùng dải mạng của Docker không, xem mục [Giám sát](#giám-sát) |
 | Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |
+| Lần quét báo bộ quét không trả lời | `docker compose ps bo-quet`, `docker compose logs --tail 50 bo-quet`. Khởi động lại: `docker compose restart bo-quet`, lần quét tự chạy tiếp |
 | Trợ lý AI báo cổng AI không trả lời | `docker compose ps cong-ai tro-ly`, `docker compose logs --tail 50 cong-ai`. Tường lửa có cho VM ra địa chỉ ở mục [Trợ lý AI](#trợ-lý-ai) không |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |
 | Hết dung lượng đĩa | `docker system df`, xoá bản dựng cũ bằng `docker image prune` |

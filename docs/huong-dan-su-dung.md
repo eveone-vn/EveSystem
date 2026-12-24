@@ -380,14 +380,40 @@ EveSystem so ô **Hãng**, **Model**, **Firmware** trong danh mục với hai da
 
 ### Phạm vi được quét
 
-Bộ quét chưa có trong bản này, khai báo trước được. Vào **Bảo mật**, bấm **Phạm vi được quét**.
+Vào **Bảo mật**, bấm **Phạm vi được quét**.
 
 1. Tải văn bản đồng ý lên **Second Brain**.
 2. Bấm **Thêm dải**: chỉ nhận IP nội bộ (10.x, 172.16 tới 172.31, 192.168), lớn nhất /20. Chọn văn bản, người ký, ngày hết hiệu lực, nhập mã MFA.
 3. Thêm máy in, camera, máy chấm công, thiết bị cũ vào **Không bao giờ quét**. Bỏ ra khỏi danh sách này phải nhập mã MFA.
-4. Đặt **Khung giờ**, nên ngoài giờ làm việc.
+4. Đặt **Khung giờ**, nên ngoài giờ làm việc. Ví dụ: ngày bắt đầu thứ Bảy, từ 22:00 tới 05:00.
+5. Muốn tự quét thì mở lại dải, chọn **Tự quét** Hằng tuần hoặc Hằng tháng. Lần quét chạy ở lần mở khung giờ đầu tiên của tuần, của tháng.
 
 Thiếu một trong các điều kiện trên thì không quét. Văn bản hết hạn thì dải đó tự ngừng.
+
+### Quét lỗ hổng
+
+Bộ quét dùng nmap ở tốc độ thấp: mở kết nối tới từng máy, đọc phiên bản dịch vụ, kiểm tra cấu hình yếu. Không khai thác, không dò mật khẩu, không làm nghẽn dịch vụ.
+
+1. Vào **Bảo mật**, bấm **Quét lỗ hổng**.
+2. Bấm **Quét ngay** ở dải cần quét. Đang ngoài khung giờ thì lần quét xếp hàng, tới giờ mới chạy. Mỗi lúc chỉ một dải.
+3. Theo dõi tiến độ trong trang của lần quét. Đóng trang thì vẫn quét tiếp. Dải /24 mất từ vài phút tới một giờ, tuỳ số máy.
+4. Bấm **Dừng quét** khi mạng có dấu hiệu chậm, khoảng 15 giây sau là không còn gói tin nào được gửi.
+5. Xem điểm yếu trong từng máy, bấm vào để đọc vì sao, cách sửa, nguồn tài liệu. Xử lý như mục phát hiện ở trên.
+
+| Mức | Bộ quét tìm được |
+| --- | --- |
+| Nghiêm trọng | Thiếu bản vá MS17-010, Heartbleed, Redis, MongoDB, Docker API, VNC không cần mật khẩu, Cisco Smart Install đang mở |
+| Cao | Telnet, SMBv1, FTP cho vào không cần mật khẩu, SSH phiên bản 1, SSLv2, SSLv3, Memcached không mật khẩu, rsh, rlogin |
+| Trung bình | SMB không bắt buộc ký số, Remote Desktop không bắt buộc NLA, thuật toán SSH đã bị phá, chứng chỉ hết hạn, rsync cho xem thư mục |
+| Thấp | FTP không mã hoá, TLS 1.0, TLS 1.1, thuật toán SSH cũ, máy chưa có trong danh mục |
+
+- Hết khung giờ mà chưa xong thì tạm dừng, lần mở khung giờ sau chạy tiếp. Quá 8 ngày chưa xong thì tự dừng.
+- Rút văn bản đồng ý, thêm IP loại trừ giữa chừng thì có tác dụng trong khoảng 15 giây.
+- **Công tắc bộ quét** ở cuối trang dừng mọi lần quét, chặn cả lịch tự quét tới khi bật lại.
+- Khung **Chưa quét được** liệt kê thiết bị không trả lời, nằm ngoài dải, chưa ghi IP quản trị. Không có điểm yếu ở những thiết bị này chưa chắc là an toàn.
+- Sửa xong thì quét lại. Không còn thấy lỗi thì mục chuyển sang **Chờ xác nhận**, máy tắt hoặc xem chưa hết thì mục giữ nguyên.
+- Bộ quét không biết máy thiếu những bản vá nào khác, vì đọc phiên bản từ xa hay sai với Linux. Máy chặn hết các cổng thường dùng thì bộ quét không thấy. MongoDB đời mới đổi giao thức nên phép kiểm tra MongoDB chỉ đúng với bản cũ.
+- Kết quả từng lần quét giữ 12 tháng.
 
 ## Báo cáo tháng
 

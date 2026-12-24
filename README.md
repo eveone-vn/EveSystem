@@ -19,6 +19,7 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
 | tro-ly | Lấy câu hỏi AI đã bấm Gửi, chuyển cho cong-ai, ghi câu trả lời |
+| bo-quet | Quét lỗ hổng bằng nmap trong dải mạng đã khai báo, chỉ gửi được tới IP nội bộ, không tới được cơ sở dữ liệu |
 | cong-ai | Nơi duy nhất gọi hãng AI (ChatGPT, OpenAI, Claude, DeepSeek) hoặc Ollama, giữ mã đăng nhập đã mã hoá, không tới được cơ sở dữ liệu |
 
 Container `khoi-tao` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
@@ -41,7 +42,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 ```
 
 - Lệnh 1 tạo file `.env` chứa mật khẩu ngẫu nhiên. File này chỉ nằm trên VM, không đưa lên GitHub.
-- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 9 container phải là `Up`.
+- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, mọi container phải là `Up`.
 - Lệnh 3 tạo kho backup, chỉ chạy một lần.
 - Lệnh 4 tạo tài khoản quản trị, hỏi mật khẩu từ 12 ký tự. Lần đăng nhập đầu tiên sẽ hướng dẫn cài MFA rồi hiện 8 mã dự phòng.
 
