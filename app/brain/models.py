@@ -22,6 +22,8 @@ class Kind(models.TextChoices):
     PLAN = "plan", "Kế hoạch"
     PROCEDURE = "procedure", "Quy trình"
     EXPIRY = "expiry", "Ngày hết hạn"
+    INCIDENT = "incident", "Sự cố"
+    BACKUP = "backup", "Backup"
     PAGE = "page", "Trang của anh"
     DOCUMENT = "document", "Tài liệu tải lên"
 

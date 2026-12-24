@@ -16,7 +16,9 @@ from django.utils import timezone
 
 from accounts.models import AppDevice
 from accounts.tests.helpers import code_for
+from alerts.models import Incident
 from audit.models import AuditEvent
+from backups.models import BackupJob, BackupSource
 from brain import documents, extract, index, words
 from brain.markdown import names, render
 from brain.models import Document, Entry, Kind, NotForAi, Page
@@ -118,6 +120,31 @@ class SearchTests(WorkTestCase):
         other = self.add_task("Việc ghi nhầm Sigma")
         other.cancel("nhầm")
         self.assertEqual(titles("sigma"), [])
+
+    def test_incident_and_backup(self):
+        now = timezone.now()
+        incident = Incident.objects.create(
+            kind="lost", level="critical", title="Epsilon mất kết nối", device=self.fw,
+            site=self.fw.site, started_at=now,
+        )  # fmt: skip
+        self.assertEqual(titles("epsilon dang mo"), [incident.title])
+        page = self.client.get(f"{BASE}/thiet-bi/{self.fw.pk}")
+        self.assertContains(page, incident.get_absolute_url())
+        incident.ended_at = now
+        incident.save(update_fields=["ended_at"])
+        self.assertEqual(titles("epsilon dang mo"), [])
+        self.assertEqual(titles("epsilon da het"), [incident.title])
+
+        nas = self.add_device(name="NAS-1", kind="storage")
+        source = BackupSource.objects.create(device=nas, token_hash="x")
+        job = BackupJob.objects.create(
+            source=source, name="Sao luu Omicron", first_at=now, last_at=now, last_state="failed"
+        )
+        nas.name = "NAS-MOI"
+        nas.save()
+        self.assertEqual(titles("nas-moi omicron"), [job.name])
+        source.delete()
+        self.assertEqual(titles("omicron"), [])
 
     def test_procedure_uses_latest_version(self):
         procedure = Procedure.objects.create(name="Quy trình Kappa", kind="check")

@@ -100,9 +100,11 @@ def _changed(kind, pk):
     _write(kind, [row])
     if follow:
         column = "device_id" if kind == Kind.DEVICE else "site_id"
-        for other in (Kind.DEVICE, Kind.TASK, Kind.PLAN, Kind.EXPIRY):
+        for other in (Kind.DEVICE, Kind.TASK, Kind.PLAN, Kind.EXPIRY, Kind.INCIDENT):
             if other != kind:
                 refresh(other, **{column: pk})
+        if kind == Kind.DEVICE:
+            refresh(Kind.BACKUP, source__device_id=pk)
 
 
 def _safely(change, *args):

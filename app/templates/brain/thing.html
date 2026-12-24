@@ -20,6 +20,12 @@
       <li><span class="muted">{{ task.day|date:"d/m/Y" }}</span><div><a class="row-link" href="{{ task.get_absolute_url }}"><strong>{{ task.safe_title }}</strong></a>{% if task.safe_result %}<span class="block">{{ task.safe_result|truncatechars:160 }}</span>{% endif %}</div><span class="chip">{{ task.get_kind_display }}</span></li>
     {% endfor %}</ul>{% else %}<p>Chưa ghi việc nào.</p>{% endif %}
   </section>
+  {% if incidents %}<section class="card">
+    <h2>Sự cố gần đây</h2>
+    <ul class="history">{% for incident in incidents %}
+      <li><span class="muted">{{ incident.started_at|date:"d/m/Y" }}</span><div><a class="row-link" href="{{ incident.get_absolute_url }}"><strong>{{ incident.safe_title }}</strong></a></div>{% if incident.is_open %}<span class="chip {{ incident.chip }}">Đang mở</span>{% else %}<span class="chip">Đã hết</span>{% endif %}</li>
+    {% endfor %}</ul>
+  </section>{% endif %}
 </div>
 <div class="stack">
   <section class="card">

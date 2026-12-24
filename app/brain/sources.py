@@ -1,7 +1,7 @@
 """Đổi dữ liệu của EveSystem thành chữ để tra cứu.
 
-Mỗi loại nội dung là một Source. Phiên bản sau thêm cảnh báo, sơ đồ, cấu hình
-thì thêm một Source vào SOURCES, phần tìm kiếm không phải sửa.
+Mỗi loại nội dung là một Source. Phiên bản sau thêm sơ đồ, cấu hình thì thêm một
+Source vào SOURCES, phần tìm kiếm không phải sửa.
 """
 
 from collections.abc import Callable
@@ -11,6 +11,8 @@ from datetime import datetime, time
 from django.db.models import Prefetch
 from django.utils import timezone
 
+from alerts.models import Incident
+from backups.models import BackupJob
 from expiry.models import Expiry
 from inventory.models import Device, Site
 from masking.secrets import redact
@@ -38,6 +40,10 @@ def _day(day):
 
 def _date(day):
     return f"{day:%d/%m/%Y}" if day else ""
+
+
+def _time(at):
+    return f"{timezone.localtime(at):%H:%M %d/%m/%Y}" if at else ""
 
 
 def lines(facts):
@@ -143,6 +149,44 @@ def _expiry(item):
     )
 
 
+def _incident(incident):
+    # Không ghi "đã kéo dài", số này đổi từng phút nên nội dung lưu lại sẽ sai ngay.
+    facts = [
+        ("Loại sự cố", incident.get_kind_display()),
+        ("Mức", incident.get_level_display()),
+        ("Tình trạng", "Đang mở" if incident.is_open else "Đã hết"),
+        ("Bắt đầu", _time(incident.started_at)),
+        ("Hết lúc", _time(incident.ended_at)),
+        ("Thiết bị", incident.device),
+        ("Địa điểm", incident.site),
+        ("Việc xử lý", incident.task and redact(incident.task.title)),
+    ]
+    yield Draft(
+        redact(incident.title),
+        lines(facts),
+        incident.started_at,
+        device_id=incident.device_id,
+        site_id=incident.site_id,
+    )
+
+
+def _backup(job):
+    facts = [
+        ("NAS", job.source.device.name),
+        ("Kết quả gần nhất", job.get_last_state_display()),
+        ("Nhận lúc", _time(job.last_at)),
+        ("Lần đạt gần nhất", _time(job.last_ok_at)),
+        ("Tình trạng", "" if job.is_watched else "Không theo dõi"),
+    ]
+    yield Draft(
+        redact(job.name),
+        lines(facts),
+        job.last_at,
+        device_id=job.source.device_id,
+        site_id=job.source.device.site_id,
+    )
+
+
 def _page(page):
     if page.deleted_at is None:
         yield Draft(
@@ -217,6 +261,20 @@ SOURCES = [
         _expiry,
         "het-han-sua",
     ),
+    Source(
+        Kind.INCIDENT,
+        Incident,
+        lambda: Incident.objects.select_related("device", "site", "task"),
+        _incident,
+        "su-co-xem",
+    ),
+    Source(
+        Kind.BACKUP,
+        BackupJob,
+        lambda: BackupJob.objects.select_related("source__device"),
+        _backup,
+        "backup-job",
+    ),
     Source(Kind.PAGE, Page, lambda: Page.objects.alive(), _page, "sb-trang"),
     Source(Kind.DOCUMENT, Document, lambda: Document.objects.alive(), _document, "sb-tai-lieu"),
 ]
@@ -227,6 +285,7 @@ GROUPS = [
     ("quy-trinh", "Quy trình, kế hoạch", (Kind.PROCEDURE, Kind.PLAN)),
     ("viec", "Việc đã ghi", (Kind.TASK,)),
     ("het-han", "Ngày hết hạn", (Kind.EXPIRY,)),
+    ("su-co", "Sự cố, backup", (Kind.INCIDENT, Kind.BACKUP)),
     ("trang", "Trang của anh", (Kind.PAGE,)),
     ("tai-lieu", "Tài liệu tải lên", (Kind.DOCUMENT,)),
 ]

@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from accounts.forms import CodeForm
 from accounts.views import confirm_code
+from alerts.models import Incident
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, id_param, query_without_page, text_param
@@ -84,6 +85,7 @@ def device_view(request, pk):
         "notes": _notes(device=device),
         "note_query": f"thiet-bi={device.pk}",
         "tasks": _tasks(device=device),
+        "incidents": _incidents(device=device),
         "linking": linking,
         "neighbours": Device.objects.filter(site=device.site, is_active=True).exclude(pk=pk)[
             :RELATED
@@ -107,6 +109,7 @@ def site_view(request, pk):
         "notes": _notes(site=site),
         "note_query": f"dia-diem={site.pk}",
         "tasks": _tasks(site=site),
+        "incidents": _incidents(site=site),
         "linking": pages_linking([site.name]).exclude(site=site)[:RELATED],
         "devices": site.devices.filter(is_active=True),
         "plans": site.plans.filter(is_active=True)[:RELATED],
@@ -121,6 +124,13 @@ def _tasks(**where):
     for task in tasks:
         task.safe_title, task.safe_result = redact(task.title), redact(task.result)
     return tasks
+
+
+def _incidents(**where):
+    incidents = list(Incident.objects.filter(**where)[:RELATED])
+    for incident in incidents:
+        incident.safe_title = redact(incident.title)
+    return incidents
 
 
 @never_cache

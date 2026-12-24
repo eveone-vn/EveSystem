@@ -13,6 +13,8 @@ FILES = {
     Kind.PLAN: "ke-hoach.md",
     Kind.TASK: "cong-viec.md",
     Kind.EXPIRY: "ngay-het-han.md",
+    Kind.INCIDENT: "su-co.md",
+    Kind.BACKUP: "backup.md",
     Kind.DOCUMENT: "tai-lieu.md",
 }
 # Tên Windows không cho đặt.
