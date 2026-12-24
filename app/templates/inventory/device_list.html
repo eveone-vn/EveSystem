@@ -5,6 +5,7 @@
 <div class="buttons">
   <a class="btn" href="{% url 'dia-diem' %}">Địa điểm</a>
   <a class="btn" href="{% url 'tu-rack' %}">Tủ rack</a>
+  {% if page.object_list %}<a class="btn" href="{% url 'tem-in' %}?{{ query }}">{% icon "qr" %}In tem QR</a>{% endif %}
   <a class="btn" href="{% url 'nhap-excel' %}">{% icon "upload" %}Nhập từ Excel</a>
   <a class="btn btn-primary" href="{% url 'thiet-bi-them' %}">{% icon "plus" %}Thêm thiết bị</a>
 </div>

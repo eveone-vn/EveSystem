@@ -1,0 +1,17 @@
+{% extends "app.html" %}{% load eve static %}
+{% block head %}{% if graph %}<script src="{% static 'js/cytoscape-3.35.1.min.js' %}" defer></script>{% endif %}{% if graph or rack %}<script src="{% static 'js/diagram.js' %}" defer></script>{% endif %}{% endblock %}
+{% block heading_title %}Sơ đồ{% endblock %}
+{% block heading %}Sơ đồ{% endblock %}
+{% block actions %}{% if graph.nodes or rack %}<div class="buttons">{% block tools %}{% endblock %}<button class="btn" type="button" data-export="png" hidden>{% icon "download" %}Tải ảnh PNG</button><button class="btn" type="button" data-export="pdf" hidden>{% icon "download" %}Tải PDF</button></div>{% endif %}{% endblock %}
+{% block content %}
+{% include "diagram/tabs.html" %}
+{% if is_down %}<div class="note note-warning">{% icon "warning" %}<span>Chưa đọc được số liệu giám sát nên sơ đồ chưa có tình trạng thiết bị.</span></div>{% endif %}
+{% if graph.nodes or rack %}
+<form id="form-so-do" hidden data-save="{% url 'so-do-bo-cuc' %}" data-pdf="{% url 'so-do-pdf' %}">{% csrf_token %}<input type="hidden" name="so-do" value="{% if rack %}{{ graph_key }}{% else %}{{ graph.key }}{% endif %}"></form>
+<p class="sr-only" id="so-do-bao" role="status"></p>
+{% endif %}
+{# Có sẵn phần tử này thì Cytoscape không chèn thẻ style, thứ mà CSP của EveSystem chặn. #}
+{% if graph.nodes %}<span id="__________cytoscape_stylesheet" hidden></span>{{ graph.data|json_script:"so-do-du-lieu" }}
+<div id="so-do-hinh" hidden>{% for name in icon_names %}<span data-icon="{{ name }}">{% icon name %}</span>{% endfor %}</div>{% endif %}
+{% block diagram %}{% endblock %}
+{% endblock %}

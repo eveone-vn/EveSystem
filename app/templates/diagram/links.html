@@ -1,0 +1,18 @@
+{% load eve %}{% if links or lines %}<table class="table">
+  <thead><tr><th scope="col">Thiết bị</th><th scope="col">Nối tới</th><th scope="col">Loại</th><th scope="col">Nguồn</th><th scope="col">Thao tác</th></tr></thead>
+  <tbody>
+  {% for line in lines %}<tr>
+    <td class="first"><strong>{{ line.device }}</strong>{% if line.port %}<span class="muted block">Cổng {{ line.port }}</span>{% endif %}</td>
+    <td data-label="Nối tới">Internet, {{ line.name }}{% if line.speed %}<span class="muted block">{{ line.speed }}</span>{% endif %}</td>
+    <td data-label="Loại">Internet</td><td data-label="Nguồn">Khai tay</td>
+    <td class="action"><a class="btn" href="{% url 'internet-sua' line.pk %}" aria-label="Sửa {{ line }}">Sửa</a></td>
+  </tr>{% endfor %}
+  {% for link in links %}<tr>
+    <td class="first"><strong>{{ link.a }}</strong>{% if link.a_port %}<span class="muted block">Cổng {{ link.a_port }}</span>{% endif %}</td>
+    <td data-label="Nối tới">{{ link.b }}{% if link.b_port %}<span class="muted block">Cổng {{ link.b_port }}</span>{% endif %}</td>
+    <td data-label="Loại">{{ link.get_kind_display }}{% if link.note %}<span class="muted block">{{ link.note }}</span>{% endif %}</td>
+    <td data-label="Nguồn">{% if link.needs_check %}<span class="chip chip-warning">Cần xác nhận lại</span>{% else %}{{ link.get_source_display }}{% endif %}</td>
+    <td class="action"><div class="buttons">{% if link.needs_check %}<form method="post" action="{% url 'duong-noi-dung' link.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Vẫn đúng: {{ link }}">Vẫn đúng</button></form>{% endif %}<a class="btn" href="{% url 'duong-noi-sua' link.pk %}" aria-label="Sửa {{ link }}">Sửa</a></div></td>
+  </tr>{% endfor %}
+  </tbody>
+</table>{% else %}<p>Chưa khai đường nối nào.</p>{% endif %}

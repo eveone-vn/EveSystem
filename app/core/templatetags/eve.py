@@ -18,7 +18,21 @@ ICONS = {
     "ip": (
         '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/>'
     ),
+    "map": (
+        '<circle cx="12" cy="5" r="2.500"/><circle cx="5" cy="18" r="2.500"/><circle cx="19" cy="18" r="2.500"/><path d="M10.700 7.200L6.300 15.800M13.300 7.200l4.400 8.600M7.500 18h9"/>'
+    ),
+    "cloud": (
+        '<path d="M7 19a5 5 0 0 1-.6-9.960A6 6 0 0 1 18 10.200 4.500 4.500 0 0 1 17.500 19z"/>'
+    ),
+    "wifi": (
+        '<path d="M2 9a15 15 0 0 1 20 0M5.500 12.700a10 10 0 0 1 13 0M9 16.300a5 5 0 0 1 6 0M12 20h.01"/>'
+    ),
+    "minus": ('<path d="M5 12h14"/>'),
+    "fit": ('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
     "box": ('<path d="M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>'),
+    "qr": (
+        '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v3M17 21h4v-1M14 21h.01"/>'
+    ),
     "work": ('<path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>'),
     "sop": (
         '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/>'

@@ -182,7 +182,7 @@ class ExportTests(ReportTestCase):
         self.assertIn("Bỏ quên", text)
 
     def test_pdf_cannot_read_other_files_or_addresses(self):
-        fetcher = core_pdf.OnlyOurFonts(allowed_protocols=["file"], allow_redirects=False)
+        fetcher = core_pdf.OnlyOurFonts()
         for url in (
             "file:///etc/passwd",
             "http://127.0.0.1/",

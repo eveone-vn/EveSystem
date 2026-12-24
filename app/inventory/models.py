@@ -125,6 +125,7 @@ class Device(models.Model):
         SWITCH = "switch", "Switch"
         WIFI = "wifi", "Wi-Fi"
         SERVER = "server", "Máy chủ"
+        VM = "vm", "Máy ảo"
         STORAGE = "storage", "Lưu trữ"
         UPS = "ups", "Bộ lưu điện"
         CAMERA = "camera", "Camera"

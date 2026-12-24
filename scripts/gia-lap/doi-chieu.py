@@ -2,7 +2,9 @@
 
 import time
 
+from diagram import lldp
 from inventory.models import Device
+from monitor.models import Monitor
 from monitor.prometheus import query
 
 WANTED = {
@@ -153,10 +155,22 @@ def compare():
     return wrong
 
 
+def neighbours():
+    """Đọc LLDP thật qua snmp_exporter."""
+    rows, problem = lldp.ask(Monitor.objects.get(device__name="GIA-cisco"))
+    found = {(row.port, row.name, row.other_port, row.address) for row in rows}
+    wanted = {
+        ("Gi1/0/1", "GIA-mikrotik.noi-bo.lan", "ether2", "10.10.0.1"),
+        ("Gi1/0/2", "IP-PHONE-01", "SW port", None),
+    }
+    return [] if found == wanted else [f"LLDP: cần {wanted}, đang là {found} {problem}"]
+
+
 # Prometheus đọc xong mới đổi về tên chung, lần đầu phải chờ.
 for _ in range(20):
     wrong = compare()
     if not wrong:
         break
     time.sleep(3)
+wrong += neighbours()
 print("\n".join(wrong) or "KHOP")

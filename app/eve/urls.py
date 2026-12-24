@@ -6,6 +6,7 @@ from audit import views as audit
 from backups import views as backups
 from core import views as core
 from delivery import views as delivery
+from diagram import views as diagram
 from expiry import views as expiry
 from inventory import views as inventory
 from ipam import views as ipam
@@ -75,6 +76,39 @@ urlpatterns = [
     path("dia-diem/them", inventory.site_edit, name="dia-diem-them"),
     path("dia-diem/<int:pk>/sua", inventory.site_edit, name="dia-diem-sua"),
     path("dia-diem/<int:pk>/xoa", inventory.site_delete, name="dia-diem-xoa"),
+    path("thiet-bi/tem", inventory.label_page, name="tem-in"),
+    path("thiet-bi/tem.pdf", inventory.label_pdf, name="tem-pdf"),
+    path("t/<int:pk>", inventory.label_open, name="tem"),
+    path("so-do", diagram.network_page, name="so-do"),
+    path("so-do/lien-dia-diem", diagram.site_page, name="so-do-dia-diem"),
+    path("so-do/may-chu", diagram.server_page, name="so-do-may-chu"),
+    path("so-do/vung", diagram.zone_page, name="so-do-vung"),
+    path("so-do/tu-rack", diagram.rack_page, name="so-do-rack"),
+    path("so-do/bo-cuc", diagram.spots_save, name="so-do-bo-cuc"),
+    path("so-do/xuat.pdf", diagram.export_pdf, name="so-do-pdf"),
+    path("so-do/duong-noi/them", diagram.link_edit, name="duong-noi-them"),
+    path("so-do/duong-noi/<int:pk>", diagram.link_edit, name="duong-noi-sua"),
+    path("so-do/duong-noi/<int:pk>/xoa", diagram.link_delete, name="duong-noi-xoa"),
+    path("so-do/duong-noi/<int:pk>/dung", diagram.link_confirm, name="duong-noi-dung"),
+    path("so-do/internet/them", diagram.internet_edit, name="internet-them"),
+    path("so-do/internet/<int:pk>", diagram.internet_edit, name="internet-sua"),
+    path("so-do/internet/<int:pk>/xoa", diagram.internet_delete, name="internet-xoa"),
+    path("so-do/lldp", diagram.lldp_read, name="lldp-doc"),
+    path("so-do/lldp/<int:pk>/dung", diagram.lldp_accept, name="lldp-dung"),
+    path("so-do/lldp/<int:pk>/bo-qua", diagram.lldp_ignore, name="lldp-bo-qua"),
+    path("so-do/may-chu/<int:pk>", diagram.server_edit, name="may-chu-sua"),
+    path("so-do/ban-sao/them", diagram.copy_edit, name="ban-sao-them"),
+    path("so-do/ban-sao/<int:pk>", diagram.copy_edit, name="ban-sao-sua"),
+    path("so-do/ban-sao/<int:pk>/xoa", diagram.copy_delete, name="ban-sao-xoa"),
+    path("so-do/vung/them", diagram.zone_edit, name="vung-them"),
+    path("so-do/vung/<int:pk>", diagram.zone_edit, name="vung-sua"),
+    path("so-do/vung/<int:pk>/xoa", diagram.zone_delete, name="vung-xoa"),
+    path("so-do/quy-dinh/them", diagram.rule_edit, name="quy-dinh-them"),
+    path("so-do/quy-dinh/<int:pk>", diagram.rule_edit, name="quy-dinh-sua"),
+    path("so-do/quy-dinh/<int:pk>/xoa", diagram.rule_delete, name="quy-dinh-xoa"),
+    path("so-do/policy/them", diagram.policy_edit, name="policy-them"),
+    path("so-do/policy/<int:pk>", diagram.policy_edit, name="policy-sua"),
+    path("so-do/policy/<int:pk>/xoa", diagram.policy_delete, name="policy-xoa"),
     path("ip", ipam.ip_home, name="ip"),
     path("ip/dai/them", ipam.subnet_edit, name="ip-dai-them"),
     path("ip/dai/<int:pk>/sua", ipam.subnet_edit, name="ip-dai-sua"),

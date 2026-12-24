@@ -77,6 +77,50 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Mở module: **Chuyển sang thiết bị khác** hoặc **Tháo ra**. Mỗi lần gắn, chuyển, tháo đều có ngày giờ, người làm trong mục **Gắn, tháo module**.
 - Module không mang tiếp module khác.
 
+### In tem QR
+
+1. Ở **Thiết bị**, lọc danh sách cần in rồi bấm **In tem QR**. In một thiết bị thì bấm nút này ở trang của thiết bị đó.
+2. Chọn khổ nhãn, số bản, bỏ chọn thiết bị không in, bấm **Tải PDF để in**.
+3. Mở file PDF, in ra máy in nhãn, chọn **Actual size**, không chọn **Fit**.
+
+- Tem có mã QR, tên thiết bị, mã tài sản. Không có IP trên tem lẫn trong mã QR.
+- Quét bằng điện thoại trong LAN hoặc VPN, đăng nhập xong thì mở đúng hồ sơ thiết bị.
+- Khổ nhãn chọn lần cuối được nhớ riêng trên từng máy tính.
+- Đổi tên miền của EveSystem thì phải in lại tem. Sửa tên thiết bị, mã tài sản thì tem cũ vẫn quét được.
+
+## Sơ đồ
+
+Mục **Sơ đồ** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy chủ**, **Vùng an ninh**, **Tủ rack**. Màu, chữ tình trạng trên từng ô lấy từ phần giám sát.
+
+### Khai đường nối
+
+1. Mở **Sơ đồ**, **Mạng**, chọn địa điểm. Bấm **Thêm đường Internet** để khai thiết bị nhận đường truyền.
+2. Bấm **Thêm đường nối**, chọn hai thiết bị, ghi tên cổng hai đầu. Loại VPN dùng cho đường nối giữa hai địa điểm, ghi tên đường VPN đúng như trên thiết bị thì sơ đồ biết khi nào VPN đứt.
+3. Thiết bị có bật SNMP, LLDP thì EveSystem tự đọc mỗi ngày rồi gợi ý. Bấm **Xác nhận** mới đưa vào sơ đồ, bấm **Bỏ qua** thì không hỏi lại. Cần ngay thì bấm **Đọc LLDP ngay**.
+
+- Chuyển thiết bị sang địa điểm khác thì sơ đồ hai nơi đổi theo, đường nối cũ hiện **Cần xác nhận lại**. Bấm **Vẫn đúng** hoặc sửa lại.
+- Thiết bị ngừng dùng không hiện trên sơ đồ, đường nối vẫn được giữ.
+
+### Chỉnh bố cục, tải file
+
+- Bấm **Chỉnh bố cục** rồi kéo từng ô. Không dùng chuột thì chọn thiết bị ở ô **Đang chọn**, bấm 4 nút mũi tên. Vị trí tự lưu, tải lại trang vẫn giữ nguyên.
+- **Tải ảnh PNG**, **Tải PDF** luôn ra nền sáng để in. PDF của sơ đồ mạng có thêm danh sách đường nối. File có tên thiết bị, cổng, vì vậy không gửi ra ngoài công ty.
+
+### Kiểm tra sơ đồ
+
+EveSystem tự chỉ ra: thiết bị chưa có đường nối, một cổng khai hai lần, nhiều thiết bị đi qua một mình một switch, chỉ có một đường Internet, đường nối cần xác nhận lại. Đây là gợi ý, EveSystem không tự sửa gì.
+
+### Máy chủ, backup
+
+- Thêm máy ảo ở **Thiết bị** với loại **Máy ảo**, sau đó bấm **Sửa** ở trang **Máy chủ** để chọn máy chủ đang chạy nó, vai trò, nơi backup.
+- Bấm **Khai bản sao nữa** khi bản backup trên NAS được chép tiếp sang nơi khác. EveSystem nhắc khi chưa đủ quy tắc 3-2-1.
+
+### Vùng an ninh
+
+1. **Thêm vùng**: WAN, DMZ, LAN, Wi-Fi khách, Máy chủ quản trị.
+2. **Thêm quy định**: vùng nào được mở kết nối tới vùng nào, vùng nào phải chặn.
+3. **Thêm policy**: khai lại policy đang mở trên tường lửa. Policy khác quy định thì trang chỉ ra, sửa trên tường lửa hoặc ghi lý do giữ.
+
 ## IP, VLAN
 
 1. Vào **IP, VLAN**, bấm **Thêm dải IP**: địa điểm, dải (ví dụ `10.10.0.0/24`), số VLAN nếu có, gateway, dải DHCP.

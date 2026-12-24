@@ -25,6 +25,7 @@ GROUPS = [
         "Hạ tầng",
         [
             ("thiet-bi", "device", "Thiết bị", ("dia-diem", "tu-rack")),
+            ("so-do", "map", "Sơ đồ", ()),
             ("ip", "ip", "IP, VLAN", ()),
             ("kho", "box", "Kho vật tư", ("ban-giao",)),
             ("backup", "backup", "Backup", ()),

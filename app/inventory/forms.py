@@ -5,6 +5,7 @@ from core.forms import NfcMixin
 from core.sheets import MAX_MB
 from ipam.rules import owner_of
 
+from .labels import CUSTOM, MAX_SIDE, MIN_SIDE, SIZES, parse_size
 from .models import Device, Rack, Site
 
 
@@ -171,6 +172,9 @@ class DeviceForm(NfcMixin, forms.ModelForm):
         rack, unit = data.get("rack"), data.get("rack_unit")
         if "rack" not in self.fields or self.errors.keys() & {"rack", "rack_unit", "rack_height"}:
             return data
+        if rack and data.get("kind") == Device.Kind.VM:
+            self.add_error("rack", "Máy ảo không nằm trong tủ, bỏ chọn tủ rack")
+            return data
         if rack is None:
             if unit:
                 self.add_error("rack", "Chọn tủ rack hoặc bỏ trống vị trí U")
@@ -220,6 +224,44 @@ class ModuleForm(NfcMixin, forms.Form):
     def _name(device):
         where = f"đang gắn vào {device.parent}" if device.parent_id else device.site.name
         return f"{device.name}, {device.asset_code}, {where}"
+
+
+class LabelForm(forms.Form):
+    size = forms.ChoiceField(
+        label="Khổ nhãn",
+        choices=[*((f"{w}x{h}", f"{w} x {h} mm") for w, h in SIZES), (CUSTOM, "Khổ khác")],
+    )
+    width = forms.IntegerField(
+        label="Rộng (mm)", required=False, min_value=MIN_SIDE, max_value=MAX_SIDE
+    )
+    height = forms.IntegerField(
+        label="Cao (mm)", required=False, min_value=MIN_SIDE, max_value=MAX_SIDE
+    )
+    copies = forms.IntegerField(
+        label="Số bản mỗi thiết bị",
+        initial=1,
+        min_value=1,
+        max_value=20,
+        error_messages={"required": "Nhập số bản", "invalid": "Số bản phải là số nguyên"},
+    )
+
+    def __init__(self, *args, size=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if size in SIZES:
+            self.initial["size"] = f"{size[0]}x{size[1]}"
+        elif size:
+            self.initial |= {"size": CUSTOM, "width": size[0], "height": size[1]}
+
+    def clean(self):
+        data = super().clean()
+        if data.get("size") == CUSTOM:
+            for name in ("width", "height"):
+                if name not in self.errors and not data.get(name):
+                    self.add_error(name, "Nhập khổ nhãn")
+            data["mm"] = data.get("width"), data.get("height")
+        elif data.get("size"):
+            data["mm"] = parse_size(data["size"])
+        return data
 
 
 class UploadForm(forms.Form):

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+@font-face { font-family: Eve; font-weight: 400; src: url(phong-chu:BeVietnamPro-Regular.ttf); }
+@font-face { font-family: Eve; font-weight: 600; src: url(phong-chu:BeVietnamPro-SemiBold.ttf); }
+@page { size: A4 {% if wide %}landscape{% else %}portrait{% endif %}; margin: 12mm 12mm 16mm; @bottom-left { content: "{{ title }}, xuất lúc {{ now|date:"H:i d/m/Y" }}"; font: 9pt Eve; color: #4a5568; } @bottom-right { content: "Trang " counter(page) "/" counter(pages); font: 9pt Eve; color: #4a5568; } }
+body { margin: 0; font: 10pt/1.5 Eve; color: #1a2233; }
+h1 { margin: 0 0 4mm; font-size: 16pt; line-height: 1.3; }
+h2 { margin: 0 0 3mm; font-size: 12pt; break-before: page; }
+img { display: block; width: 100%; height: {% if wide %}160mm{% else %}246mm{% endif %}; object-fit: contain; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 1.5mm 2mm; border: .2mm solid #7d8797; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { font-weight: 600; background: #eef1f5; }
+tr { break-inside: avoid; }
+</style>
+</head>
+<body>
+<h1>{{ title }}</h1>
+<img src="hinh:so-do.jpg" alt="{{ title }}">
+{% if links %}<h2>Danh sách đường nối</h2>
+<table>
+  <thead><tr><th>Thiết bị</th><th>Cổng</th><th>Nối tới</th><th>Cổng</th><th>Loại</th><th>Ghi chú</th></tr></thead>
+  <tbody>{% for link in links %}<tr><td>{{ link.a }}</td><td>{{ link.a_port }}</td><td>{{ link.b }}</td><td>{{ link.b_port }}</td><td>{{ link.get_kind_display }}</td><td>{% if link.needs_check %}Cần xác nhận lại. {% endif %}{{ link.note }}</td></tr>{% endfor %}</tbody>
+</table>{% endif %}
+</body>
+</html>

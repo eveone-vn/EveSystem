@@ -125,3 +125,8 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Tồn kho cộng từ phiếu, không lưu cột riêng. PostgreSQL chặn xuất quá tồn, chặn sửa, xoá phiếu | Số tồn không thể lệch với phiếu, kể cả khi hai người xuất cùng lúc |
 | 24/12/2026 | Bấm "Đã ký xong" mới đổi người giữ, mới trừ kho | Biên bản lập nhưng chưa giao thì hồ sơ thiết bị, số tồn vẫn đúng thực tế |
 | 24/12/2026 | Ảnh của biên bản bàn giao giữ lâu dài, không xoá sau 12 tháng | Là bằng chứng ai đang giữ tài sản của công ty |
+| 24/12/2026 | Mã QR chứa tên miền kèm số thứ tự thiết bị, không chứa mã tài sản, IP | Sửa mã tài sản thì tem đã dán vẫn quét được, người ngoài nhặt được tem không biết gì thêm |
+| 24/12/2026 | Thêm Cytoscape.js 3.35.1, giấy phép MIT, file đặt sẵn trong mã nguồn, npm audit không báo lỗ hổng | Vẽ sơ đồ kéo thả được, không tải gì từ Internet, chạy được với CSP đang có |
+| 24/12/2026 | LLDP chỉ gợi ý, người dùng xác nhận mới thành đường nối | Tên thiết bị, cổng do thiết bị bên kia tự báo, có thể sai hoặc bị giả |
+| 24/12/2026 | Tab Máy chủ không kéo thả, vẽ theo thẻ | Quan hệ máy chủ, máy ảo, NAS chỉ có một cách xếp hợp lý, xem trên điện thoại dễ hơn |
+| 24/12/2026 | Trình duyệt vẽ hình, máy chủ chỉ đặt hình JPEG vào PDF | Không phải thêm trình duyệt chạy ngầm trên máy chủ |
