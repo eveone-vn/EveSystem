@@ -13,6 +13,7 @@
     {% if entry.places %}<div><dt>Từ địa chỉ</dt><dd>{{ entry.places }}</dd></div>{% endif %}
     {% if entry.change %}<div><dt>Phiếu</dt><dd><a href="{{ entry.change.get_absolute_url }}">{{ entry.change }}</a></dd></div>{% endif %}
     {% if entry.target %}<div><dt>Lần chạy</dt><dd><a href="{{ entry.target.run.get_absolute_url }}">{{ entry.target.run }}</a></dd></div>{% endif %}
+    {% if entry.rollback %}<div><dt>Lần làm</dt><dd><a href="{{ entry.rollback.get_absolute_url }}">{{ entry.rollback }}</a></dd></div>{% endif %}
     {% if entry.reason %}<div><dt>Lý do</dt><dd>{{ entry.reason|linebreaksbr }}{% if entry.reason_by %}<span class="muted block">{{ entry.reason_by }} ghi lúc {{ entry.reason_at|date:"H:i d/m/Y" }}</span>{% endif %}</dd></div>{% endif %}
   </dl>
   {% if entry.how == "khong-ro" %}<p class="muted">Thiết bị không gửi tin đăng nhập nên EveSystem không biết ai sửa. Xem cách bật ở <a href="{% url 'nhat-ky-nguon' %}">Nguồn gửi nhật ký</a>.</p>{% endif %}
@@ -27,7 +28,8 @@
     <tbody>{% for row in rows %}{% if row.kind == "nhay" %}<tr class="diff-gap"><td colspan="3">Các dòng giống nhau</td></tr>{% else %}<tr class="diff-{{ row.kind }}"><td class="diff-number">{{ row.number }}</td><td class="diff-what">{% if row.kind == "bo" %}Bỏ{% elif row.kind == "them" %}Thêm{% elif row.kind == "bi-mat" %}Đổi bí mật{% endif %}</td><td><code>{{ row.text }}</code></td></tr>{% endif %}{% endfor %}</tbody>
   </table></div>{% if entry.is_cut %}<p class="muted">Dài quá nên chỉ hiện phần đầu.</p>{% endif %}
   {% else %}<p>{{ entry.what }}.{% if entry.before_id == entry.after_id and entry.after_id %} Thường là đổi mật khẩu người dùng, bật tắt dịch vụ hoặc sửa rồi trả lại như cũ.{% endif %}</p>{% endif %}
-  <div class="buttons">{% if entry.before %}<a class="btn" href="{% url 'cau-hinh-tai' entry.before_id %}">{% icon "download" %}Tải bản trước, {{ entry.before.taken_at|date:"H:i d/m" }}</a>{% endif %}{% if entry.after and entry.after_id != entry.before_id %}<a class="btn" href="{% url 'cau-hinh-tai' entry.after_id %}">{% icon "download" %}Tải bản sau, {{ entry.after.taken_at|date:"H:i d/m" }}</a>{% endif %}</div>
+  {% for row in rollbacks %}<p>{% include "rollback/state.html" %} <a href="{{ row.get_absolute_url }}">{{ row.get_kind_display }} lúc {{ row.asked_at|date:"H:i d/m/Y" }}</a></p>{% endfor %}
+  <div class="buttons">{% if entry.before and entry.after and entry.before_id != entry.after_id %}<a class="btn" href="{% url 'hoan-tac-sua' entry.pk %}">{% icon "back" %}Hoàn tác lần này</a>{% endif %}{% if entry.before %}<a class="btn" href="{% url 'cau-hinh-tai' entry.before_id %}">{% icon "download" %}Tải bản trước, {{ entry.before.taken_at|date:"H:i d/m" }}</a>{% endif %}{% if entry.after and entry.after_id != entry.before_id %}<a class="btn" href="{% url 'cau-hinh-tai' entry.after_id %}">{% icon "download" %}Tải bản sau, {{ entry.after.taken_at|date:"H:i d/m" }}</a>{% endif %}</div>
 </section>
 {% if seen %}<section class="card">
   <h2>Thiết bị báo lại</h2>

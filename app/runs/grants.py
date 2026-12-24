@@ -27,14 +27,17 @@ def cover(login, devices, level):
 
 
 @transaction.atomic
-def give(user, login, devices, level, minutes):
-    """Chỉ gọi sau khi prove() đã nhận mã MFA. Chạy trong container cong, nơi có khoá ký."""
+def give(user, login, devices, level, minutes, extra=None):
+    """Chỉ gọi sau khi prove() đã nhận mã MFA. Chạy trong container cong, nơi có khoá ký.
+
+    extra: thứ khác cất cùng ngăn với mật khẩu quản trị, hết quyền là mất theo.
+    """
     now = timezone.now()
     grant = Grant(user=user, login=login, level=level, starts_at=now)
     grant.expires_at = now + timedelta(minutes=minutes)
     grant.save()
     grant.devices.set(devices)
-    ticket = _pack(devices, minutes * 60 + SPARE) if level == Level.CHANGE else ""
+    ticket = _pack(devices, minutes * 60 + SPARE, extra) if level == Level.CHANGE else ""
     try:
         grant.token = seal.lock(ticket, grant.pk) if ticket else ""
         grant.signature = seal.sign("quyen", grant.facts)
@@ -47,7 +50,7 @@ def give(user, login, devices, level, minutes):
     return grant
 
 
-def _pack(devices, seconds):
+def _pack(devices, seconds, extra):
     """Cất mật khẩu quản trị của đúng các thiết bị này vào ngăn riêng của một phiếu mới."""
     accounts = DeviceAccount.objects.filter(
         device__in=devices, purpose=DeviceAccount.Purpose.ADMIN
@@ -56,7 +59,7 @@ def _pack(devices, seconds):
         f"{account.device_id}/{name}": account.secret(name)
         for account in accounts
         for name in account.names
-    }
+    } | (extra or {})
     ticket = vault().new_ticket(min(seconds, 8 * 3600))
     try:
         for path, value in secrets.items():
@@ -65,6 +68,14 @@ def _pack(devices, seconds):
         vault().ticket_drop(ticket)
         raise
     return ticket
+
+
+def extra_from(grant, name):
+    """Thứ cong đã cất kèm lúc cấp quyền."""
+    ticket = seal.unlock(grant.token, grant.pk)
+    if not ticket or (value := vault().ticket_get(ticket, name)) is None:
+        raise SecretLost
+    return value
 
 
 def secret_from(grant, account):

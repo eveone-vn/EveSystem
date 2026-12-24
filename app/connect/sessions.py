@@ -24,8 +24,9 @@ from vault.client import SecretLost, VaultProblem
 from work.models import Kind, Task
 
 from . import gate, recording, tickets
-from .forms import ConnectSettingsForm, NoteForm, OpenForm
+from .forms import ConnectSettingsForm, NoteForm, OpenForm, platform_of
 from .models import ConnectSettings, DeviceAccount, HostKey, Session
+from .tips import tip_for
 
 Protocol = DeviceAccount.Protocol
 PER_PAGE = 25
@@ -223,6 +224,10 @@ def session_page(request, pk):
     keys = [(name, code.encode().hex()) for name, code in KEYS]
     context = {"session": session, "nonce": nonce, "days": recording.KEEP_DAYS, "keys": keys}
     context["can_read"] = gate.can_back_up(session.device)
+    if session.kind == Session.Kind.SSH:
+        platform = platform_of(session.device)
+        context["has_safe_mode"] = platform == DeviceAccount.Platform.MIKROTIK
+        context["tip"] = tip_for(platform)
     response = render(request, f"connect/session_{session.kind}.html", context)
     # Màn hình tự tạo thẻ style. Chỉ thẻ có đúng mã này được nhận, chỉ ở trang này.
     policy = CONTENT_SECURITY_POLICY.replace(

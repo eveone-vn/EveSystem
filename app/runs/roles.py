@@ -11,6 +11,7 @@ READS = [
     "changes_change_devices",
     "configs_configcopy",
     "configs_configrun",
+    "configs_restorefile",
     "connect_deviceaccount",
     "connect_hostkey",
     "diagram_link",
@@ -20,8 +21,11 @@ READS = [
     "django_session",
     "inventory_device",
     "inventory_site",
+    "journal_entry",
     "playbooks_playbook",
     "playbooks_playbookversion",
+    "rollback_line",
+    "rollback_rollback",
     "runs_brake",
     "runs_event",
     "runs_grant",
@@ -37,6 +41,7 @@ ADDS = [
     "audit_auditevent",
     "configs_configrun",
     "directory_controller",
+    "rollback_line",
     "runs_event",
     "runs_run",
     "runs_target",
@@ -49,6 +54,7 @@ CHANGES = {
     "directory_check": "state, ended_at, note, result, counts, token",
     "directory_controller": "port, mark, read_point, read_user, unlock_point, unlock_user, "
     "computer, proven_at",
+    "rollback_rollback": "state, note, started_at, ended_at, before_id, after_id",
     "runs_grant": "token, ended_at, end_reason",
     "runs_run": "token, state, started_at, ended_at, note",
     "runs_schedule": "next_at",
@@ -56,6 +62,7 @@ CHANGES = {
 }
 # Bảng: những cột eve_app được sửa. Trống là chỉ thêm, ngoài ra không bảng nào xoá được.
 APP_CHANGES = {
+    "rollback_rollback": "stop_asked",
     "runs_proof": "",
     "runs_grant": "signature, token, ended_at, end_reason",
     "runs_grant_devices": "",
@@ -83,6 +90,7 @@ def grants():
     yield "REVOKE UPDATE, TRUNCATE ON directory_check FROM eve_app"
     yield "GRANT UPDATE (is_told) ON directory_check TO eve_app"
     yield "REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON runs_event FROM eve_app"
+    yield "REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON rollback_line FROM eve_app"
     for table, columns in APP_CHANGES.items():
         yield f"REVOKE UPDATE, DELETE, TRUNCATE ON {table} FROM eve_app"
         if columns:

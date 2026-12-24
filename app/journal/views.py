@@ -87,6 +87,7 @@ def entry_page(request, pk):
         "before",
         "after",
         "reason_by",
+        "rollback__device",
     )
     entry = get_object_or_404(rows, pk=pk)
     form = ReasonForm(request.POST or None, initial={"reason": entry.reason})
@@ -100,6 +101,7 @@ def entry_page(request, pk):
         "entry": entry,
         "form": form,
         "rows": [Row(*row) for row in entry.rows],
+        "rollbacks": entry.rollbacks.all(),
         "seen": seen[:MOST_SEEN],
         "seen_more": max(seen.count() - MOST_SEEN, 0),
         "is_edit": Seen.Kind.EDIT,

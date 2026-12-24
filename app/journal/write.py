@@ -13,6 +13,7 @@ from django.utils import timezone
 from configs import compare, devices, files
 from configs.models import ConfigCopy
 from connect.models import Session
+from rollback.models import Rollback
 from runs.models import Target
 
 from .models import Entry, Seen
@@ -97,31 +98,37 @@ def _logged_in(device, since, now):
 
 
 def _source(device, since, now, session, edits):
-    """(cách sửa, phiên, lần chạy kịch bản, các dòng syslog cho biết ai sửa)."""
+    """(cách sửa, thứ đã sửa: Session, Target hoặc Rollback, các dòng syslog cho biết ai sửa)."""
     during = Q(ended_at=None) | Q(ended_at__gte=since)
     # Đã báo từng lệnh sửa thì tin theo đó. Hãng không ghi tên thì xem ai đang đăng nhập.
     if any(not row.is_own for row in edits):
         if any(row.username for row in edits):
-            return How.DIRECT, None, None, edits
-        return How.DIRECT, None, None, [*edits, *_logged_in(device, since, now)]
+            return How.DIRECT, None, edits
+        return How.DIRECT, None, [*edits, *_logged_in(device, since, now)]
+    backs = Rollback.objects.filter(during, device=device, before__isnull=False)
+    if back := backs.filter(started_at__lte=now).select_related("copy").first():
+        return How.BACK, back, edits
     targets = Target.objects.filter(during, device=device, before__isnull=False)
     if target := targets.filter(started_at__lte=now).select_related("run").last():
-        return How.RUN, None, target, edits
+        return How.RUN, target, edits
     if session is None:
         opened = Session.objects.filter(during, device=device, started_at__lte=now)
         session = opened.order_by("-started_at").first()
     if session:
-        return How.SESSION, session, None, edits
+        return How.SESSION, session, edits
     logins = _logged_in(device, since, now)
-    return (How.DIRECT if logins else How.UNKNOWN), None, None, [*edits, *logins]
+    return (How.DIRECT if logins else How.UNKNOWN), None, [*edits, *logins]
 
 
-def _reason(change, session, target):
+def _reason(change, source):
     """(lý do, ai ghi) khi đã khai trước lúc sửa. Kiểm tra định kỳ thì không phải lý do để sửa."""
     if change:
         return f"Phiếu {change}", change.performer
-    if target:
-        return f"Chạy kịch bản {target.run}", target.run.user
+    if isinstance(source, Target):
+        return f"Chạy kịch bản {source.run}", source.run.user
+    if isinstance(source, Rollback):
+        return str(source), source.user
+    session = source
     if session and session.reason != Session.Reason.ROUTINE:
         text = session.emergency or session.reason_text or (session.task and session.task.title)
         return text or "", session.user if text else None
@@ -130,6 +137,13 @@ def _reason(change, session, target):
 
 def _join(old, new):
     return [value for value in dict.fromkeys([*old, *new]) if value]
+
+
+NOWHERE = (None, None, None)
+
+
+def _origin(entry):
+    return entry.session_id, entry.target_id, entry.rollback_id
 
 
 def _follows(last, entry):
@@ -144,10 +158,10 @@ def _follows(last, entry):
         return False
     if entry.ended_at - last.ended_at > MERGE:
         return False
-    if entry.session_id or entry.target_id:
-        return (last.session_id, last.target_id) == (entry.session_id, entry.target_id)
+    if _origin(entry) != NOWHERE:
+        return _origin(last) == _origin(entry)
     # Đã ghi lý do xong thì lần sửa sau là chuyện khác.
-    if last.reason or last.session_id or last.target_id:
+    if last.reason or _origin(last) != NOWHERE:
         return False
     return not last.usernames or set(entry.usernames) <= set(last.usernames)
 
@@ -156,6 +170,7 @@ def _merge(last, entry):
     if last.how == How.UNKNOWN:
         last.how, last.user = entry.how, entry.user
         last.session, last.target = entry.session, entry.target
+        last.rollback = entry.rollback
     last.ended_at = max(last.ended_at, entry.ended_at)
     last.after = entry.after or last.after
     last.before = last.before or entry.before
@@ -175,10 +190,13 @@ def add(device, before, after, *, edits=(), session=None, change=None, since=Non
     now, edits = now or timezone.now(), list(edits)
     type(device).objects.select_for_update().get(pk=device.pk)
     since = since or min([now, *(row.at for row in edits)])
-    how, session, target, rows = _source(device, since, now, session, edits)
+    how, source, rows = _source(device, since, now, session, edits)
+    session = source if isinstance(source, Session) else None
+    target = source if isinstance(source, Target) else None
+    back = source if isinstance(source, Rollback) else None
     if change is None:
         change = (target and target.run.change) or (session and session.change)
-    reason, reason_by = _reason(change, session, target)
+    reason, reason_by = _reason(change, source)
     names = [row.username for row in rows]
     # Phiên, kịch bản của EveSystem thì biết chắc tài khoản, không cần đợi syslog.
     names = names or ([session.username] if session else [])
@@ -188,12 +206,13 @@ def add(device, before, after, *, edits=(), session=None, change=None, since=Non
         began_at=min(times),
         ended_at=max(times),
         how=how,
-        user=session.user if session else target and target.run.user,
+        user=target.run.user if target else source and source.user,
         usernames=_join([], names),
         addresses=_join([], [row.address for row in rows if not row.is_own]),
         via=", ".join(_join([], [row.via for row in rows if not row.is_own]))[:100],
         session=session,
         target=target,
+        rollback=back,
         change=change,
         before=before,
         after=after,

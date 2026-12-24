@@ -23,6 +23,7 @@ from .models import ConfigCopy, ConfigRun
 
 PER_PAGE = 25
 RUNS = 15
+ROLLBACKS = 5
 # Mỗi đêm đọc một lần, quá mức này là đêm qua chưa đọc được.
 OLD = timedelta(hours=26)
 SHOWN = {"can-xem": "Cần xử lý", "dat": "Đạt"}
@@ -104,6 +105,7 @@ def device_page(request, device_pk):
         "query": query_without_page(request),
         "runs": runs.select_related("session", "change", "asked_by")[:RUNS],
         "keep_days": ConfigCopy.KEEP.days,
+        "rollbacks": device.rollbacks.select_related("user")[:ROLLBACKS],
     }
     return render(request, "configs/device_page.html", context)
 

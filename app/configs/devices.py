@@ -187,7 +187,7 @@ REFUSED = re.compile(
 )
 
 
-def _mikrotik_config(transport):
+def mikrotik_config(transport):
     text, _ = run_command(transport, "/export show-sensitive")
     if REFUSED.search(text[:500]):  # RouterOS 6 không có show-sensitive, mặc định đã hiện
         text, _ = run_command(transport, "/export")
@@ -288,7 +288,7 @@ def read_config(target):
 @_guard
 def _config_by_ssh(target, transport):
     if target.platform == Platform.MIKROTIK:
-        text = _mikrotik_config(transport)
+        text = mikrotik_config(transport)
     elif target.platform == Platform.LINUX:
         text = _linux_config(transport, target.files)
     else:

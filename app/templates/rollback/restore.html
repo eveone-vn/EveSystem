@@ -1,0 +1,27 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Khôi phục {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'backup-tb' device.pk %}">Backup {{ device.name }}</a>{% endblock %}
+{% block heading %}Khôi phục {{ device.name }} về bản {{ copy.taken_at|date:"H:i d/m/Y" }}{% endblock %}
+{% block content %}
+<div class="columns columns-wide">
+{% if not refusal %}<form class="card" method="post" novalidate>{% csrf_token %}
+  <h2>Khôi phục tự động</h2>
+  <dl class="facts">
+    <div><dt>File của</dt><dd>{{ copy.restore.model }}, RouterOS {{ copy.restore.firmware }}</dd></div>
+    {% if copy.restore.serial %}<div><dt>Số serial</dt><dd>{{ copy.restore.serial }}</dd></div>{% endif %}
+    <div><dt>Thay đổi từ đó tới nay</dt><dd><a href="{% url 'cau-hinh' device.pk %}?cu={{ copy.pk }}">Xem khác biệt</a></dd></div>
+  </dl>
+  <div class="note note-warning">{% icon "warning" %}<span><strong>{{ device.name }} sẽ khởi động lại, mất mạng khoảng 1 phút hoặc hơn.</strong> Mọi thay đổi sau bản này đều mất, mật khẩu người dùng trên thiết bị về như lúc đó.</span></div>
+  <ul class="steps"><li>EveSystem backup trước khi làm.</li><li>Khác model hoặc phiên bản RouterOS thì không nạp.</li><li>Thiết bị lên lại thì đọc cấu hình, so với bản này.</li></ul>
+  {% include "runs/proof_fields.html" %}
+  <div class="buttons"><button class="btn btn-danger" type="submit">{% icon "back" %}Duyệt, khôi phục</button><a class="btn" href="{% url 'backup-tb' device.pk %}">Quay lại</a></div>
+</form>{% endif %}
+<section class="card">
+  <h2>{% if refusal %}Làm theo từng bước{% else %}Hoặc tự làm bằng tay{% endif %}</h2>
+  {% if refusal and is_mikrotik %}<div class="note note-warning">{% icon "warning" %}<span>Chưa khôi phục tự động được. {{ refusal }}.</span></div>{% endif %}
+  {% if not is_mikrotik %}<p class="muted">Viết theo tài liệu của hãng, EveSystem chưa thử trên thiết bị thật. Nên làm ngoài giờ, có đường vào Console.</p>{% endif %}
+  <ol class="steps">{% if has_file or steps %}<li>Tải bộ file khôi phục về máy, giải nén.</li>{% endif %}{% for step in steps %}<li>{{ step }}</li>{% endfor %}<li>Xong thì bấm Backup ngay ở trang Backup {{ device.name }}, so với bản {{ copy.taken_at|date:"H:i d/m/Y" }}.</li></ol>
+  <div class="buttons"><a class="btn{% if refusal %} btn-primary{% endif %}" href="{% url 'cau-hinh-tai' copy.pk %}">{% icon "download" %}Tải bộ khôi phục</a><a class="btn" href="{% url 'backup-tb' device.pk %}">Backup {{ device.name }}</a></div>
+</section>
+</div>
+{% endblock %}

@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "changes",
     "configs",
     "rescue",
+    "rollback",
     "journal",
     "hardening",
 ]
@@ -152,6 +153,8 @@ RECORDING_ROOT = Path(os.environ.get("RECORDING_ROOT", BASE_DIR / "phien"))
 CONFIG_ROOT = Path(os.environ.get("CONFIG_ROOT", BASE_DIR / "cau-hinh"))
 # Hai ổ dùng chung với container backup: một để đọc trạng thái, một để gửi yêu cầu.
 RESCUE_ROOT = Path(os.environ.get("RESCUE_ROOT", BASE_DIR / "cuu-ho"))
+# File .backup của một lần khôi phục, mã hoá bằng khoá chỉ dùng một lần.
+RESTORE_ROOT = Path(os.environ.get("RESTORE_ROOT", BASE_DIR / "khoi-phuc"))
 # Kho restic, chỉ gắn vào hai container chép ra ngoài.
 REPO_ROOT = Path(os.environ.get("REPO_ROOT", "/kho"))
 BACKUP_STATE_DIR = Path(os.environ.get("BACKUP_STATE_DIR", "/trang-thai"))

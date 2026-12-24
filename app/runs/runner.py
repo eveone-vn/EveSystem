@@ -24,6 +24,7 @@ from directory import queue as directory
 from directory.checks import login
 from masking.secrets import redact
 from playbooks.rules import Level, Platform
+from rollback.models import Rollback
 from vault.client import SecretLost, VaultProblem
 
 from . import device, grants, plan, ports
@@ -425,6 +426,11 @@ class Runner:
         self.live, self.sweeping, self.looking, self.checking = {}, None, None, None
         self.look_at = timezone.now()
 
+    @staticmethod
+    def _is_changing():
+        """Đang có thiết bị được hoàn tác, khôi phục."""
+        return Rollback.objects.filter(state=Rollback.State.RUNNING).exists()
+
     def tick(self):
         self._close_leftovers()
         self._hold()
@@ -453,6 +459,7 @@ class Runner:
             plan.run_schedules()
         waiting = Run.objects.filter(state=Run.State.WAITING).order_by("asked_at")
         busy = Run.objects.filter(pk__in=list(self.live), level=Level.CHANGE).exists()
+        busy = busy or self._is_changing()
         for run in waiting.select_related(
             "version__playbook", "grant", "user", "undo_of", "change", "schedule"
         ):

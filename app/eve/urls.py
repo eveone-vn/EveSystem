@@ -30,6 +30,8 @@ from plans import views as plans
 from playbooks import views as playbooks
 from reports import views as reports
 from rescue import views as rescue
+from rollback import pages as rollback_pages
+from rollback import views as rollback
 from runs import pages as run_pages
 from runs import views as runs
 from scans import views as scans
@@ -165,6 +167,8 @@ urlpatterns = [
     path("cong/chay/<int:pk>", run_pages.run_new, name="chay-moi"),
     path("cong/cap-quyen", run_pages.grant_new, name="cap-quyen"),
     path("cong/hoan-tac/<int:pk>", run_pages.run_undo, name="chay-hoan-tac"),
+    path("cong/hoan-tac-sua/<int:pk>", rollback_pages.undo, name="hoan-tac-sua"),
+    path("cong/khoi-phuc/<uuid:pk>", rollback_pages.restore, name="khoi-phuc"),
     path("cong/ho-so-hang", run_pages.proof_new, name="hang-ho-so"),
     path("cong/cau-hinh/<int:device_pk>", configs.compare_page, name="cau-hinh"),
     path("cong/cau-hinh/<int:device_pk>/nap", configs.upload, name="cau-hinh-nap"),
@@ -173,6 +177,8 @@ urlpatterns = [
     path("backup-thiet-bi", config_pages.device_list, name="backup-thiet-bi"),
     path("backup-thiet-bi/tat-ca", config_pages.ask_all, name="backup-tb-tat-ca"),
     path("backup-thiet-bi/<int:device_pk>", config_pages.device_page, name="backup-tb"),
+    path("backup-thiet-bi/dua-ve/<uuid:pk>", rollback.page, name="dua-ve"),
+    path("backup-thiet-bi/dua-ve/<uuid:pk>/song", rollback.live, name="dua-ve-song"),
     path("backup-thiet-bi/ban/<uuid:pk>/ghim", config_pages.pin, name="backup-tb-ghim"),
     path("backup-thiet-bi/chep-ra-ngoai", rescue.places, name="chep-ra-ngoai"),
     path("backup-thiet-bi/cuu-ho/mat-khau", rescue.password, name="cuu-ho-mat-khau"),

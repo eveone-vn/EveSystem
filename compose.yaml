@@ -95,6 +95,7 @@ services:
       - static:/srv/static:ro
       - tep-cong:/srv/cong
       - cuu-ho:/srv/cuu-ho:ro
+      - khoi-phuc:/srv/khoi-phuc
     networks: [web, du-lieu, kho, ra-lan]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -164,6 +165,9 @@ services:
       VAULT_ROLE: chay
       VAULT_SECRET: ${BAO_CHAY_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     mem_limit: 512m
+    volumes:
+      # File .backup của lần khôi phục đang làm, chỉ mở được bằng khoá trong phiếu cấp quyền.
+      - khoi-phuc:/srv/khoi-phuc:ro
     networks: [du-lieu, kho, ra-lan]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -590,5 +594,9 @@ volumes:
   mat-khau-snmp: &trong-ram
     driver: local
     driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev"}
+  # File khôi phục cong trao cho chay-lenh, mã hoá bằng khoá dùng một lần. Tắt máy là mất.
+  khoi-phuc:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=128m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev"}
   # Chứng chỉ để hỏi agent trên Windows Server, kèm khoá riêng.
   chung-chi: *trong-ram

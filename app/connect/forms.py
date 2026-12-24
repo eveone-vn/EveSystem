@@ -51,6 +51,12 @@ def guess_platform(device):
     return next((platform for name, platform in known.items() if name in vendor), "")
 
 
+def platform_of(device):
+    """Loại thiết bị đã khai ở tài khoản tự đọc, chưa khai thì đoán theo hồ sơ."""
+    rows = device.accounts.exclude(platform="").order_by("purpose")
+    return rows.values_list("platform", flat=True).first() or guess_platform(device)
+
+
 class RevealForm(ConfirmForm):
     reason = forms.ChoiceField(label="Lý do xem", choices=[(text, text) for text in REASONS])
     field_order = ("reason", "password", "code", "passkey")

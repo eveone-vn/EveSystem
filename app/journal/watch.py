@@ -19,6 +19,7 @@ from connect.models import DeviceAccount, Session
 from inventory.models import Device
 from ipam.models import IpAddress
 from logs import store
+from rollback.models import Rollback
 from runs.models import Target
 
 from . import parse, write
@@ -80,7 +81,11 @@ class Own:
             # Phiên đã hỏi mà không mở được thì chỉ tính trong vài phút.
             end = row.ended_at or (None if row.started_at else row.asked_at + LONGEST)
             self.spans[row.device_id].append(({row.username.lower()}, row.asked_at, end))
-        for row in Target.objects.filter(late, started_at__isnull=False):
+        changes = (
+            *Target.objects.filter(late, started_at__isnull=False),
+            *Rollback.objects.filter(late, started_at__isnull=False),
+        )
+        for row in changes:
             names = self.admins[row.device_id]
             self.spans[row.device_id].append((names, row.started_at, row.ended_at))
 

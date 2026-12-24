@@ -122,6 +122,8 @@ class FakeDevice:
         # Đóng vai Synology: thư mục nào có, có cho ghi không, file nào đã bị xoá.
         self.folders, self.can_write, self.removed = set(), True, []
         self.answers, self.commands, self.pages, self.prompt = {}, [], 0, "sw1>"
+        # True, False: MikroTik đang bật, tắt Safe Mode. None: hãng khác.
+        self.safe = None
         self.server = socket.create_server(("127.0.0.1", 0))
         self.port = self.server.getsockname()[1]
         self.links = []
@@ -203,6 +205,12 @@ class FakeDevice:
             self.typed += data
             for byte in data:
                 char = bytes([byte])
+                if char == b"\x18" and self.safe is not None:
+                    self.safe = not self.safe
+                    word = "Taking Safe Mode session" if self.safe else "Releasing Safe Mode"
+                    self.prompt = "[eve@RT] <SAFE> " if self.safe else "[eve@RT] > "
+                    channel.sendall(f"\r\n{word}... Success!\r\n\r{self.prompt}".encode())
+                    continue
                 if char not in b"\r\n":
                     line += char
                     if not silent:

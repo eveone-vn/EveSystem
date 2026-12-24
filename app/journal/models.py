@@ -30,6 +30,7 @@ class Entry(models.Model):
     class How(models.TextChoices):
         SESSION = "phien", "Phiên mở từ EveSystem"
         RUN = "kich-ban", "Kịch bản EveSystem chạy"
+        BACK = "dua-ve", "Hoàn tác, khôi phục bằng EveSystem"
         DIRECT = "truc-tiep", "Sửa thẳng trên thiết bị"
         UNKNOWN = "khong-ro", "Chưa rõ ai sửa"
 
@@ -49,6 +50,9 @@ class Entry(models.Model):
     session = models.ForeignKey(Session, on_delete=models.SET_NULL, related_name="edits", null=True)
     target = models.ForeignKey(
         "runs.Target", on_delete=models.SET_NULL, related_name="edits", null=True
+    )
+    rollback = models.ForeignKey(
+        "rollback.Rollback", on_delete=models.SET_NULL, related_name="edits", null=True
     )
     change = models.ForeignKey(
         "changes.Change", on_delete=models.SET_NULL, related_name="edits", null=True

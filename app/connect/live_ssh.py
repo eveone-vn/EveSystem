@@ -3,7 +3,11 @@
 Trình duyệt gửi thêm: khung nhị phân là phím bấm, lệnh
     size {columns, rows}
     enable                           nhờ EveSystem gõ enable password
+    keep                             giữ các thay đổi đang nằm trong Safe Mode (MikroTik)
+    safe                             bật lại Safe Mode
+    stop {keep}                      keep: giữ thay đổi xong mới ngắt
 Máy chủ gửi thêm: khung nhị phân là chữ thiết bị in ra. Lệnh ready có {enable}.
+    safe {state, kept, dirty}        Safe Mode đang bật hay tắt, đã giữ mấy lần, còn gì chưa giữ
 """
 
 import asyncio
@@ -11,11 +15,14 @@ import re
 import threading
 import time
 
-from . import recording, ssh
-from .live import CLOSED, DEVICE_CLOSED, Ended, Live, log
+from . import recording, safe_mode, ssh
+from .forms import platform_of
+from .live import CLOSED, DEVICE_CLOSED, Ended, Live, in_database, log
 from .models import DeviceAccount
 
 ENABLE_SECONDS = 5
+KEEP_SECONDS = 6
+LOST_CHANGES = "Chưa bấm Giữ thay đổi nên thiết bị tự về như cũ"
 PASSWORD_PROMPT = re.compile(rb"assword:\s*$")
 
 
@@ -25,6 +32,11 @@ def _size(message):
         return min(max(value, low), high) if type(value) is int else default
 
     return pick("columns", 20, 500, 80), pick("rows", 5, 200, 24)
+
+
+@in_database
+def has_safe_mode(device):
+    return platform_of(device) == DeviceAccount.Platform.MIKROTIK
 
 
 class SshLive(Live):
@@ -37,6 +49,7 @@ class SshLive(Live):
         self.transport = self.shell = self.recorder = None
         self.enable_until, self.tail = 0, b""
         self.is_over = threading.Event()
+        self.safe, self.told = None, None
 
     def heard(self, message):
         if message.get("t") == "size":
@@ -107,6 +120,8 @@ class SshLive(Live):
             self.recorder.write(data)
             await self.send_raw({"type": "websocket.send", "bytes": data})
             await self.maybe_enable(data)
+            if self.safe:
+                await self.follow_safe_mode(data)
             if self.recorder.is_full:
                 raise Ended("Bản ghi phiên đã đủ 64 MB. Mở phiên mới để làm tiếp")
         raise Ended(DEVICE_CLOSED)
@@ -119,6 +134,32 @@ class SshLive(Live):
         if PASSWORD_PROMPT.search(self.tail):
             self.enable_until, self.tail = 0, b""
             await self.type((await self.secret("enable")).encode() + b"\r")
+
+    async def follow_safe_mode(self, data):
+        if keys := self.safe.feed(data):
+            await self.type(keys)
+        await self.tell_safe_mode()
+
+    async def tell_safe_mode(self):
+        now = {"state": self.safe.state, "kept": self.safe.kept, "dirty": self.safe.is_dirty}
+        if now != self.told:
+            self.told = now
+            await self.tell("safe", **now)
+
+    async def keep_then_stop(self):
+        """Phải thấy thiết bị nhận lệnh giữ rồi mới ngắt."""
+        await self.type(self.safe.keep(is_last=True))
+        until = time.monotonic() + KEEP_SECONDS
+        while self.safe.state == safe_mode.WAIT and time.monotonic() < until:
+            await asyncio.sleep(0.1)
+        if self.safe.is_dirty:
+            return await self.tell("unkept")
+        raise Ended(f"{CLOSED}, đã giữ thay đổi")
+
+    def why(self, problem):
+        text = super().why(problem)
+        is_lost = self.safe and self.safe.is_dirty
+        return f"{text}. {LOST_CHANGES}" if is_lost else text
 
     async def type(self, data):
         try:
@@ -135,6 +176,9 @@ class SshLive(Live):
                 # Người dùng gõ tiếp thì thôi không điền hộ nữa, tránh gõ mật khẩu nhầm chỗ.
                 self.enable_until = 0
                 await self.type(message)
+                if self.safe:
+                    self.safe.typed(message)
+                    await self.tell_safe_mode()
             elif message.get("t") == "size":
                 self.size = _size(message)
                 await asyncio.to_thread(self.shell.resize_pty, *self.size)
@@ -142,7 +186,15 @@ class SshLive(Live):
             elif message.get("t") == "enable" and self.account.has_enable:
                 self.enable_until, self.tail = time.monotonic() + ENABLE_SECONDS, b""
                 await self.type(b"enable\r")
+            elif message.get("t") in ("keep", "safe") and self.safe:
+                self.touch()
+                keys = self.safe.keep() if message["t"] == "keep" else self.safe.turn_on()
+                await self.type(keys)
+                await self.tell_safe_mode()
             elif message.get("t") == "stop":
+                if message.get("keep") and self.safe and self.safe.state == safe_mode.ON:
+                    await self.keep_then_stop()
+                    continue
                 raise Ended(CLOSED)
 
     def each_tick(self):
@@ -154,6 +206,8 @@ class SshLive(Live):
         await self.enter(has_recording=True)
         self.shell = await asyncio.to_thread(ssh.open_shell, self.transport, *self.size)
         await self.tell("ready", enable=self.account.has_enable)
+        if await has_safe_mode(self.session.device):
+            self.safe = safe_mode.SafeMode()
         self.touch()
         queue = asyncio.Queue(maxsize=16)
         reader = (asyncio.get_running_loop(), queue)

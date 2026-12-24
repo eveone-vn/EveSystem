@@ -16,7 +16,7 @@
   <h2>Các bản: {{ page.paginator.count }}</h2>
   {% if page.object_list %}<ul class="rows today">{% for copy in page %}<li>
     <span class="grow"><a class="row-link" href="{{ copy.get_absolute_url }}"><strong>{{ copy.taken_at|date:"H:i d/m/Y" }}</strong></a><span class="block">{{ copy.what_changed }}{% if copy.change %}, theo <a href="{{ copy.change.get_absolute_url }}">{{ copy.change.code }}</a>{% endif %}</span><span class="muted block">Còn đúng tới {{ copy.last_seen|date:"H:i d/m/Y" }}, {{ copy.size|filesizeformat }}{% if copy.file_name %}, {{ copy.file_name }}{% endif %}{% if copy.note %}, {{ copy.note }}{% endif %}</span>{% if copy.restore %}<span class="block">{% icon "check" %} Có file khôi phục nguyên thiết bị: {{ copy.restore.model }}, firmware {{ copy.restore.firmware }}</span>{% endif %}{% if copy.is_pinned %}<span class="chip chip-primary">Đã ghim</span>{% if copy.pin_note %}<span class="block">{{ copy.pin_note }}</span>{% endif %}{% endif %}</span>
-    <span class="buttons"><a class="btn" href="{% url 'cau-hinh-tai' copy.pk %}" aria-label="Tải bản {{ copy.taken_at|date:'H:i d/m/Y' }}">{% icon "download" %}Tải</a>
+    <span class="buttons"><a class="btn" href="{% url 'cau-hinh-tai' copy.pk %}" aria-label="Tải bản {{ copy.taken_at|date:'H:i d/m/Y' }}">{% icon "download" %}Tải</a>{% if copy.platform or copy.restore %}<a class="btn" href="{% url 'khoi-phuc' copy.pk %}" aria-label="Khôi phục bản {{ copy.taken_at|date:'H:i d/m/Y' }}">{% icon "back" %}Khôi phục</a>{% endif %}
     {% if copy.is_pinned %}<form method="post" action="{% url 'backup-tb-ghim' copy.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ ghim bản {{ copy.taken_at|date:'H:i d/m/Y' }}">Bỏ ghim</button></form>
     {% else %}<details class="pin"><summary class="btn">{% icon "pin" %}Ghim</summary><form class="stack" method="post" action="{% url 'backup-tb-ghim' copy.pk %}">{% csrf_token %}<input type="hidden" name="ghim" value="1"><div class="field"><label for="gc-{{ copy.pk }}">Ghi chú, không bắt buộc</label><input id="gc-{{ copy.pk }}" name="note" maxlength="200" placeholder="Ví dụ: chạy ổn định trước khi đổi ISP"></div><button class="btn btn-primary" type="submit">Ghim bản này</button></form></details>{% endif %}</span>
   </li>{% endfor %}</ul>
@@ -24,6 +24,10 @@
   {% else %}<p>Chưa có bản nào.</p>{% endif %}
   <p class="muted">Mỗi bản giữ {{ keep_days }} ngày. Bản mới nhất, bản đã ghim thì luôn giữ.</p>
 </section>
+{% if rollbacks %}<section class="card">
+  <h2>Hoàn tác, khôi phục gần đây</h2>
+  <ul class="rows">{% for row in rollbacks %}<li><span class="grow"><a class="row-link" href="{{ row.get_absolute_url }}"><strong>{{ row.get_kind_display }}</strong> về bản {{ row.copy_taken_at|date:"H:i d/m/Y" }}</a><span class="muted block">{{ row.asked_at|date:"H:i d/m/Y" }}, {{ row.user }}</span></span>{% include "rollback/state.html" %}</li>{% endfor %}</ul>
+</section>{% endif %}
 <section class="card">
   <h2>Các lần backup gần đây</h2>
   {% if runs %}<table class="table">

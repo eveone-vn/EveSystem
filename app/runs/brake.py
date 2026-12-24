@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from audit.log import record
 from audit.models import AuditEvent
+from rollback.models import Rollback
 
 from . import grants
 from .models import Brake, Grant, Run
@@ -17,6 +18,7 @@ def pull(user):
     brake.save()
     ended = grants.end(Grant.objects.all(), "Dừng khẩn cấp", now)
     stopped = Run.objects.live().update(stop_asked=True)
+    stopped += Rollback.objects.live().update(stop_asked=True)
     text = f"Dừng khẩn cấp: thu hồi {ended} quyền, dừng {stopped} lần chạy, ngưng lịch chạy"
     record(AuditEvent.Action.RUN, text, obj=brake, actor=user)
 

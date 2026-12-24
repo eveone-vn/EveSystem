@@ -28,16 +28,25 @@ def _restore_of(copy):
     return getattr(copy, "restore", None)
 
 
+def names(copy):
+    """(tên file cấu hình dạng chữ, tên file nguyên thiết bị hoặc chuỗi rỗng)."""
+    name = safe_name(copy.device.name)
+    name += f"_{timezone.localtime(copy.taken_at):%Y-%m-%d_%H%M%S}"
+    backup = ""
+    if _restore_of(copy):
+        # FortiGate có hai file .conf nên phải khác tên.
+        ending = "backup" if copy.platform == guides.Platform.MIKROTIK else "conf"
+        backup = f"{name}_nguyen-thiet-bi.{ending}"
+    return f"{name}.{guides.ending(copy)}", backup
+
+
 def items(copy):
     """(các file, các dòng hướng dẫn). Ném FileBroken khi file trong kho hỏng."""
-    name = safe_name(copy.device.name)
-    day = f"{timezone.localtime(copy.taken_at):%Y-%m-%d_%H%M%S}"
-    text = Item(f"{name}_{day}.{guides.ending(copy)}", files.read(copy))
-    found, password, backup = [text], "", ""
+    name, backup = names(copy)
+    text = Item(name, files.read(copy))
+    found, password = [text], ""
     if row := _restore_of(copy):
         data, password = files.read_restore(copy)
-        # FortiGate có hai file .conf nên phải khác tên.
-        backup = f"{name}_{day}_nguyen-thiet-bi.{'backup' if password else 'conf'}"
         found.append(Item(backup, data))
     head = [
         f"{copy.device.name}, {copy.device.get_kind_display()}",

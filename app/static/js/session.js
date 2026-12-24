@@ -2,7 +2,8 @@
 
 // Phần chung của trang phiên SSH, Remote Desktop: vé, hỏi khoá, hỏi mật khẩu, đồng hồ, kết thúc.
 // Nói chuyện với container cong qua WebSocket, xem app/connect/live.py.
-function openSession({ hello = () => ({}), ready, bytes, over, focus = () => {} }) {
+// extra: các lệnh máy chủ gửi riêng cho một loại phiên. mayStop: trả về false là khoan ngắt, hỏi lại đã.
+function openSession({ hello = () => ({}), ready, bytes, over, focus = () => {}, extra = {}, mayStop = () => true }) {
   const page = document.querySelector("[data-live]");
   const $ = (name) => page.querySelector(`[data-live-${name}]`);
   const base = page.dataset.live;
@@ -75,6 +76,7 @@ function openSession({ hello = () => ({}), ready, bytes, over, focus = () => {} 
       $("skip").hidden = false;
     },
     end: ({ text }) => end(text),
+    ...extra,
   };
 
   $("key").addEventListener("submit", (event) => {
@@ -95,7 +97,7 @@ function openSession({ hello = () => ({}), ready, bytes, over, focus = () => {} 
     show("");
     focus();
   });
-  for (const button of page.querySelectorAll("[data-live-stop]")) button.addEventListener("click", () => send({ t: "stop" }));
+  for (const button of page.querySelectorAll("[data-live-stop]")) button.addEventListener("click", () => mayStop() && send({ t: "stop" }));
 
   setInterval(() => {
     if (!live) return;
