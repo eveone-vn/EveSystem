@@ -27,7 +27,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 16 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 17 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
@@ -222,6 +222,18 @@ scripts/khoa-kho.sh tao
 - Cập nhật xong thì cất khoá theo mục [Khoá mở kho mật khẩu](#khoá-mở-kho-mật-khẩu).
 - Quay về v0.1.1: chạy `docker compose rm -sf cong doc-cau-hinh openbao kho-cau-hinh` trước khi `git checkout`, sau đó làm như phần Rollback.
 
+### Từ v0.1.2 lên v0.1.3 (đang phát triển)
+
+Bản này thêm bộ chạy lệnh có tài khoản riêng trong kho mật khẩu, trong cơ sở dữ liệu. Làm như trên, chèn thêm lệnh sau vào trước `docker compose up`:
+
+```bash
+scripts/khoa-kho.sh tao
+```
+
+- Khoá mở kho giữ nguyên, lệnh chỉ thêm các dòng còn thiếu vào `.env`. Quên lệnh này thì `docker compose` báo thiếu `BAO_CHAY_SECRET`, không thay đổi gì.
+- Các kịch bản có sẵn vào thư viện ở trạng thái Chờ duyệt, chưa chạy gì trên thiết bị.
+- Quay về v0.1.2: chạy `docker compose rm -sf chay-lenh tro-ly cong-ai bo-quet` trước khi `git checkout`, sau đó làm như phần Rollback.
+
 ### Quay về v0.1.0 từ v0.1.1
 
 v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:
@@ -276,6 +288,36 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1` hoặc `cai-dat.sh`.
 - Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
 - Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
+
+## Tài khoản trên thiết bị cho phần chạy lệnh
+
+Mỗi thiết bị hai tài khoản, mỗi tài khoản một mật khẩu riêng. Vì sao: lịch chạy, sao lưu dùng tài khoản đọc, có lộ cũng không đổi được cấu hình. Tài khoản quản trị chỉ dùng khi anh đã nhập mã MFA.
+
+| Hãng | Đọc cấu hình | Quản trị |
+| --- | --- | --- |
+| MikroTik | Nhóm riêng chỉ có quyền `ssh`, `read`. Không dùng nhóm `read` có sẵn vì nhóm này còn khởi động lại, xem mật khẩu được | Nhóm `full` |
+| Linux | Người dùng thường, thuộc nhóm `systemd-journal` nếu cần đọc nhật ký | Người dùng thường, `sudo` chỉ đúng lệnh cần |
+| FortiGate, switch | Hồ sơ chỉ đọc của hãng | Tài khoản quản trị, phần thay đổi còn khoá tới khi có hồ sơ thử |
+
+MikroTik, tạo tài khoản đọc trong Winbox: **System**, **Users**, tab **Groups**, thêm nhóm `eve-doc` chỉ đánh dấu `ssh`, `read`. Sang tab **Users** thêm người dùng thuộc nhóm này, ô Allowed Address ghi IP của VM EveSystem.
+
+Linux, cho tài khoản quản trị `eve-qt` khởi động lại đúng một dịch vụ, ví dụ nginx. Mở `visudo` để có kiểm tra cú pháp:
+
+```bash
+sudo visudo -f /etc/sudoers.d/eve
+```
+
+Ghi một dòng rồi lưu:
+
+```text
+eve-qt ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx
+```
+
+Kiểm tra: đăng nhập bằng `eve-qt`, chạy `sudo -n systemctl restart nginx` không hỏi mật khẩu, chạy `sudo -n ls /root` bị từ chối. Quay về: xoá file `/etc/sudoers.d/eve`.
+
+> **Cảnh báo:** đừng ghi `NOPASSWD: ALL`. Kịch bản bị chặn bởi danh sách lệnh cho phép của EveSystem, dòng `sudo` này là lớp chặn thứ hai nằm trên chính máy chủ.
+
+Bộ chạy lệnh nằm ở container `chay-lenh`. Dừng hẳn phần chạy lệnh, các phần khác vẫn chạy bình thường: `docker compose stop chay-lenh`. Xem nhật ký: `docker compose logs --tail 50 chay-lenh`.
 
 ## Trợ lý AI
 

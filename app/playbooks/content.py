@@ -26,7 +26,7 @@ MAX_CHANGES = 50
 OK, HAS, HAS_NOT = "ok", "has", "has-not"
 EXPECT = [
     (OK, "Thiết bị không báo lỗi"),
-    (HAS, "Trả lời có chữ"),
+    (HAS, "Trả lời có chữ, đúng cả từ"),
     (HAS_NOT, "Trả lời không có chữ"),
 ]
 

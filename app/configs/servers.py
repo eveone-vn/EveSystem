@@ -25,6 +25,7 @@ from connect.ssh import CONNECT, SshProblem
 for _name in ("pypsrp", "spnego", "pyVmomi"):
     logging.getLogger(_name).setLevel(logging.CRITICAL + 1)
 
+log = logging.getLogger("eve.configs")
 READ_SECONDS = 60
 REFUSED = "Máy chủ không nhận tên đăng nhập hoặc mật khẩu"
 
@@ -116,41 +117,69 @@ foreach ($version in '1.0', '1.1') {
 """
 
 
-def read_windows(target):
-    certificate(target.address, target.port, target.mark)
-    link = WSMan(
-        target.address,
-        port=target.port,
-        username=target.username,
-        password=target.password,
-        ssl=True,
-        auth="ntlm",
-        cert_validation=False,
-        no_proxy=True,
-        connection_timeout=CONNECT,
-        read_timeout=READ_SECONDS,
-    )
-    build = link.transport._build_session
+class Windows:
+    """Một phiên PowerShell qua WinRM."""
 
-    def pinned():
-        session = build()
-        session.mount("https://", _Pinned(target.mark))
-        return session
+    def __init__(self, target):
+        certificate(target.address, target.port, target.mark)
+        self.link = WSMan(
+            target.address,
+            port=target.port,
+            username=target.username,
+            password=target.password,
+            ssl=True,
+            auth="ntlm",
+            cert_validation=False,
+            no_proxy=True,
+            connection_timeout=CONNECT,
+            read_timeout=READ_SECONDS,
+        )
+        build = self.link.transport._build_session
 
-    # Thư viện tự mở lại phiên khi đứt, nên thay ở đây để lần mở nào cũng so vân tay.
-    link.transport._build_session = pinned
-    try:
-        with link, RunspacePool(link, no_profile=True) as pool:
-            shell = PowerShell(pool)
-            shell.add_script(WINDOWS_SCRIPT)
+        def pinned():
+            session = build()
+            session.mount("https://", _Pinned(target.mark))
+            return session
+
+        # Thư viện tự mở lại phiên khi đứt, nên thay ở đây để lần mở nào cũng so vân tay.
+        self.link.transport._build_session = pinned
+        self.pool = RunspacePool(self.link, no_profile=True)
+        try:
+            self.pool.open()
+        except Exception as error:
+            self.link.close()
+            raise SshProblem(_windows_problem(error)) from None
+
+    def run(self, script):
+        """Các dòng in ra, kèm việc lệnh có chạy hết mà không báo lỗi hay không."""
+        shell = PowerShell(self.pool)
+        shell.add_script(script)
+        try:
             rows = shell.invoke()
-            if shell.state != PSInvocationState.COMPLETED or not rows:
-                raise SshProblem("Máy chủ không chạy hết phần đọc cài đặt")
-    except SshProblem:
-        raise
-    except Exception as error:
-        raise SshProblem(_windows_problem(error)) from None
-    return "# Cài đặt bảo mật của Windows Server\n" + "\n".join(map(str, rows)) + "\n"
+        except Exception as error:
+            raise SshProblem(_windows_problem(error)) from None
+        is_ok = shell.state == PSInvocationState.COMPLETED and not shell.had_errors
+        # Lỗi của lệnh nằm ở luồng riêng, không có trong rows.
+        return [str(row) for row in [*rows, *shell.streams.error]], is_ok
+
+    def close(self):
+        try:
+            self.pool.close()
+        except Exception:
+            # Máy chủ tự dọn phiên bỏ dở, không còn gì để làm.
+            log.info("Đóng phiên WinRM không trọn vẹn")
+        self.link.close()
+
+
+def read_windows(target):
+    session = Windows(target)
+    try:
+        rows, is_ok = session.run(WINDOWS_SCRIPT)
+    finally:
+        session.close()
+    if not is_ok or not rows:
+        raise SshProblem("Máy chủ không chạy hết phần đọc cài đặt")
+    return "# Cài đặt bảo mật của Windows Server\n" + "\n".join(rows) + "\n"
 
 
 def _windows_problem(error):

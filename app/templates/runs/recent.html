@@ -1,0 +1,11 @@
+{% load eve %}<div class="columns columns-even">
+<section class="card">
+  <div class="card-head"><h2>Lần chạy gần đây</h2>{% if runs %}<a class="btn btn-link" href="{% url 'lich-su-chay' %}">Xem tất cả</a>{% endif %}</div>
+  {% if runs %}<ul class="rows">{% for run in runs %}{% include "runs/run_row.html" %}{% endfor %}</ul>{% else %}<p>Chưa chạy lần nào.</p>{% endif %}
+</section>
+<section class="card">
+  <div class="card-head"><h2>Hãng được chạy lệnh thay đổi</h2><a class="btn btn-link" href="{% url 'hang' %}">Xem hồ sơ thử</a></div>
+  <div class="chips">{% for label, is_open in platforms %}<span class="chip{% if is_open %} chip-ok{% endif %}">{{ label }}: {% if is_open %}mở{% else %}chỉ đọc{% endif %}</span>{% endfor %}</div>
+  <p class="muted">Hãng chưa thử đạt thì chỉ chạy được lệnh đọc. Muốn mở phải ghi model, firmware, ngày thử, kết quả.</p>
+</section>
+</div>

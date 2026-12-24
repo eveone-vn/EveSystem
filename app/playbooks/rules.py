@@ -59,7 +59,7 @@ START = "exec"
 MAX_LINE = 300
 # Mọi ký tự khác đều bị từ chối: nháy đơn, chấm phẩy, |, &, $, \, <, >, (), {}, #, ?, !...
 # Đây là lớp chặn chung, mẫu của từng hãng còn chặt hơn.
-STRANGE = re.compile(r'[^A-Za-z0-9 "=:,./_@+\[\]-]')
+STRANGE = re.compile(r'[^A-Za-z0-9 "=:,./_@+~\[\]-]')
 
 PARTS = {
     "IP": r"(?:\d{1,3}(?:\.\d{1,3}){3}|(?=[^ ]*:)[0-9A-Fa-f:.]{2,45})",
@@ -104,10 +104,11 @@ read   exec exec /tool traceroute <IP> count=1
 change exec exec /ip firewall address-list add list=<OURS> address=<NET>(?: timeout=\d{1,3}[smhdw])?(?: comment=<TEXT>)?
 change exec exec /ip firewall address-list remove \[find list=<OURS> address=<NET>\]
 change exec exec /interface (?:enable|disable) <NAME>
-change exec exec /interface set <NAME> comment=<TEXT>
+change exec exec /interface set <NAME> comment=(?:<TEXT>|"")
 """,
     HOW=r"(?: (?:detail|stats|brief|terse|count-only))?",
-    FIND=r"(?: where(?: <NAME>=(?:<NAME>|<NET>|<MAC>|<TEXT>))+)?",
+    # Chủ đề nhật ký là danh sách, chỉ tìm được bằng ~.
+    FIND=r'(?: where(?: topics~"[a-z]{1,20}"| <NAME>=(?:<NAME>|<NET>|<MAC>|<TEXT>))+)?',
 )
 
 FORTIGATE = _rules(
@@ -116,6 +117,7 @@ read   exec exec get system (?:status|performance status|interface|interface phy
 read   exec exec get router info routing-table (?:all|details <IP>)
 read   exec exec get vpn (?:ipsec tunnel summary|ssl monitor)
 read   exec exec get hardware nic <NAME>
+read   exec exec get firewall addrgrp "<OURS>"
 read   exec exec execute (?:ping|traceroute) <IP>
 read   exec exec execute dhcp lease-list
 enter  exec addr config firewall address

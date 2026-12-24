@@ -1,0 +1,24 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ run }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'lich-su-chay' %}">Lịch sử chạy</a>{% endblock %}
+{% block heading %}{{ run }}{% endblock %}
+{% block content %}
+<div class="columns columns-wide">
+{% include "runs/live.html" %}
+<section class="card">
+  <h2>Lần chạy này</h2>
+  <dl class="facts">
+    <div><dt>Kịch bản</dt><dd><a href="{% url 'kb-ban' run.version.playbook_id run.version.number %}">{{ run.version.content.name }}, bản {{ run.version.number }}</a></dd></div>
+    {% if run.undo_of %}<div><dt>Hoàn tác của</dt><dd><a href="{{ run.undo_of.run.get_absolute_url }}">lần chạy {{ run.undo_of.run.asked_at|date:"H:i d/m/Y" }}</a></dd></div>{% endif %}
+    <div><dt>{% if run.user %}Người duyệt{% else %}Chạy bởi{% endif %}</dt><dd>{% if run.user %}{{ run.user }}, có MFA{% else %}Lịch{% if run.schedule %} {{ run.schedule.when }}{% endif %}{% endif %}</dd></div>
+    <div><dt>Lúc</dt><dd>{{ run.asked_at|date:"H:i:s d/m/Y" }}</dd></div>
+    {% if run.change %}<div><dt>Phiếu thay đổi</dt><dd><a href="{{ run.change.get_absolute_url }}">{{ run.change.code }}</a></dd></div>{% endif %}
+    <div><dt>AI đề xuất</dt><dd>{% if run.from_ai %}Có{% else %}Không{% endif %}</dd></div>
+    {% for name, value in run.answers %}<div><dt>{{ name }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+    <div><dt>Mã băm</dt><dd class="plain">{{ run.digest|slice:":12" }}</dd></div>
+  </dl>
+  {% if run.change and not run.is_live and not run.change.finished_at %}<p>Kiểm tra lại xong thì mở <a href="{{ run.change.get_absolute_url }}">{{ run.change.code }}</a>, bấm Đã làm xong rồi đóng phiếu.</p>{% endif %}
+  <p class="muted">Lịch sử này không sửa, không xoá được. Mật khẩu, khoá trong phần trả lời đã được che.</p>
+</section>
+</div>
+{% endblock %}

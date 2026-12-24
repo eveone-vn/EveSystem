@@ -18,12 +18,19 @@ class Playbook(models.Model):
     summary = models.CharField("mô tả", max_length=300, blank=True)
     number = models.PositiveIntegerField("số bản", default=0, editable=False)
     is_active = models.BooleanField("đang dùng", default=True)
+    # Mã của kịch bản có sẵn (starter.py). Trống là do người dùng soạn.
+    starter = models.CharField("mã có sẵn", max_length=20, blank=True, editable=False)
 
     class Meta:
         verbose_name = "kịch bản"
         verbose_name_plural = "kịch bản"
         ordering = ["name"]
-        constraints = [models.UniqueConstraint(Lower("name"), name="playbook_name_unique")]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="playbook_name_unique"),
+            models.UniqueConstraint(
+                fields=["starter"], condition=~models.Q(starter=""), name="playbook_starter_unique"
+            ),
+        ]
 
     def __str__(self):
         return self.name

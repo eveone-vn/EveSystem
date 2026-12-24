@@ -103,6 +103,7 @@ ICONS = {
     "thin": ('<path d="M3 12h6M15 12h6M6 8l4 4-4 4M18 8l-4 4 4 4"/>'),
     "edit": ('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
     "send": ('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
+    "stop": ('<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 9h6v6H9z"/>'),
     "pause": ('<path d="M8 5v14M16 5v14"/>'),
     "backup": (
         '<path d="M4 7c0-2 16-2 16 0v10c0 2-16 2-16 0zM4 7c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/>'

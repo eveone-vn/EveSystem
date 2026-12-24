@@ -1,0 +1,17 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Lịch sử chạy lệnh{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'chay-lenh' %}">Chạy lệnh</a>{% endblock %}
+{% block heading %}Lịch sử chạy{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field"><label for="ket-qua">Kết quả</label><select id="ket-qua" name="ket-qua" data-autosubmit><option value="">Tất cả</option>{% for value, label in states %}<option value="{{ value }}"{% if value == state %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="thiet-bi">Thiết bị</label><select id="thiet-bi" name="thiet-bi" data-autosubmit><option value="">Tất cả</option>{% for item in devices %}<option value="{{ item.pk }}"{% if item == device %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
+    <noscript><button class="btn" type="submit">Lọc</button></noscript>
+    {% if state or device %}<a class="btn btn-link" href="{% url 'lich-su-chay' %}">Bỏ lọc</a>{% endif %}
+  </form>
+  {% if page.object_list %}<ul class="rows">{% for run in page %}{% include "runs/run_row.html" %}{% endfor %}</ul>
+  {% include "parts/pager.html" with unit="lần chạy" %}
+  {% elif state or device %}<p>Không có lần chạy nào khớp.</p>{% else %}<p>Chưa chạy lần nào.</p>{% endif %}
+</section>
+{% endblock %}

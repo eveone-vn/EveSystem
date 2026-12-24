@@ -23,6 +23,8 @@ from monitor import views as monitor
 from plans import views as plans
 from playbooks import views as playbooks
 from reports import views as reports
+from runs import pages as run_pages
+from runs import views as runs
 from scans import views as scans
 from security import views as security
 from stock import views as stock
@@ -151,6 +153,10 @@ urlpatterns = [
     path("cong/phien/<uuid:pk>/giu", sessions.session_keep, name="phien-giu"),
     path("cong/phien/<uuid:pk>/ban-ghi", sessions.recording_page, name="phien-xem"),
     path("cong/phien/<uuid:pk>/ban-ghi/du-lieu", sessions.recording_data, name="phien-du-lieu"),
+    path("cong/chay/<int:pk>", run_pages.run_new, name="chay-moi"),
+    path("cong/cap-quyen", run_pages.grant_new, name="cap-quyen"),
+    path("cong/hoan-tac/<int:pk>", run_pages.run_undo, name="chay-hoan-tac"),
+    path("cong/ho-so-hang", run_pages.proof_new, name="hang-ho-so"),
     path("cong/cau-hinh/<int:device_pk>", configs.compare_page, name="cau-hinh"),
     path("cong/cau-hinh/<int:device_pk>/nap", configs.upload, name="cau-hinh-nap"),
     path("cong/cau-hinh/ban/<uuid:pk>/tai", configs.download, name="cau-hinh-tai"),
@@ -259,6 +265,18 @@ urlpatterns = [
         playbooks.playbook_approve,
         name="kb-duyet",
     ),
+    path("chay-lenh/lan/<uuid:pk>", runs.run_view, name="lan-chay"),
+    path("chay-lenh/lan/<uuid:pk>/song", runs.run_live, name="lan-chay-song"),
+    path("chay-lenh/lich-su", runs.history, name="lich-su-chay"),
+    path("chay-lenh/hang", runs.platforms, name="hang"),
+    path("chay-lenh/dung-khan-cap", runs.emergency_stop, name="dung-khan-cap"),
+    path("chay-lenh/mo-lai", runs.release, name="chay-mo-lai"),
+    path("chay-lenh/quyen/<uuid:pk>/ket-thuc", runs.grant_end, name="quyen-ket-thuc"),
+    path("chay-lenh/lich", runs.schedules, name="lich-chay"),
+    path("chay-lenh/lich/them/<int:playbook_pk>", runs.schedule_edit, name="lich-them"),
+    path("chay-lenh/lich/<int:pk>", runs.schedule_edit, name="lich-sua"),
+    path("chay-lenh/lich/<int:pk>/bat", runs.schedule_toggle, name="lich-bat"),
+    path("chay-lenh/lich/<int:pk>/xoa", runs.schedule_remove, name="lich-xoa"),
     path("tro-chuyen", chat.home, name="tro-chuyen"),
     path("tro-chuyen/anh", chat.photo, name="tro-chuyen-anh"),
     path("tro-chuyen/<int:pk>", chat.home, name="tro-chuyen-xem"),

@@ -69,21 +69,23 @@ Cập nhật: 24/12/2026
 - Làm trước trên nhánh `claude/project-thread-ueem8j`, chưa gộp, chưa đưa lên VM:
   - Lớp che thông tin trước khi gửi AI (F409, `app/masking`).
   - Phần lõi Second Brain (F426, `app/brain`): tìm, trang tự viết, trang tự sinh, tài liệu, xuất Markdown.
-  - Thư viện kịch bản, phân mức lệnh (F401, F402, `app/playbooks`): soạn, duyệt bằng MFA, xem thử. Chưa gửi lệnh tới thiết bị.
+  - Thư viện kịch bản, phân mức lệnh (F401, F402, F419, `app/playbooks`): soạn, duyệt bằng MFA, xem thử, chín kịch bản có sẵn. Còn thiếu kịch bản mở khoá tài khoản AD, làm cùng F415.
+  - Bộ chạy lệnh (F403 tới F408, F420, `app/runs`, container `chay-lenh`): cấp quyền bằng MFA, xem lệnh rồi duyệt, sao lưu trước, đọc lại sau, hoàn tác, dừng khẩn cấp, chạy theo lịch, lịch sử không sửa được. Đã chạy qua cả hệ thống với RouterOS 7.24.8 ảo, Debian 13: từng kịch bản, hoàn tác, dừng giữa chừng, lệnh cắt mất đường quản trị.
   - Phạm vi được quét, danh sách phát hiện, theo dõi bản vá (F412, F416, F417, `app/security`).
   - Quét thường bằng nmap (F413, `app/scans`, `app/scanner`, container `bo-quet`): 24 loại điểm yếu, tự quét theo tuần, theo tháng, dừng giữa chừng, công tắc tắt. Đã thử trên máy cố ý yếu, bắt gói tin xác nhận không gói nào ra ngoài dải.
   - Quét sâu bằng Greenbone trên VM riêng (F413): chọn theo từng dải, chỉ chạy phép kiểm tra loại thu thập thông tin, bộ cài VM ở `docker/greenbone`. Đã quét một máy cố ý yếu bằng gvmd 26.34 thật (image của bên thứ ba, vì máy thử không tải được image chính thức).
   - Kiểm tra cấu hình (F414, `app/hardening`): 108 quy tắc cho FortiGate, MikroTik, Cisco, Aruba, Ruijie, Linux, Windows Server, ESXi, chạy sau mỗi lần đọc cấu hình. Synology, QNAP có 19 câu tự kiểm tra. MikroTik đã thử với RouterOS 7.24.8 ảo, Linux với Ubuntu, Debian, ESXi với máy giả lập vSphere.
   - Trợ lý AI (F410, F411, F421, F423, `app/assistant`, `app/gateway`): đăng nhập ChatGPT bằng mã ngắn, API key của OpenAI, Claude, DeepSeek, Ollama trong mạng nội bộ, xem bản đã che rồi mới gửi, bảy việc của AI, trần tiền, nút tắt. Thêm container `tro-ly`, `cong-ai`. Có bộ chấm 20 tình huống, lệnh `cham_ai`.
-  - Trò chuyện (F427, `app/chat`): 11 công cụ theo bảng mức quyền, xem bản đã che từng trang, Hoàn tác, chế độ lập kế hoạch, gửi ảnh đã bôi kín, mở từ mọi trang. Có bộ chấm 30 câu, lệnh `cham_tro_chuyen`. Lệnh chỉ xem tự chạy khi phiên cấp quyền đang mở: chưa có, chờ bộ chạy lệnh.
+  - Trò chuyện (F427, `app/chat`): 11 công cụ theo bảng mức quyền, xem bản đã che từng trang, Hoàn tác, chế độ lập kế hoạch, gửi ảnh đã bôi kín, mở từ mọi trang. Có bộ chấm 30 câu, lệnh `cham_tro_chuyen`. Lệnh chỉ xem tự chạy khi phiên cấp quyền đang mở: chưa có.
 - Chưa thử: tải thật từ `www.cisa.gov`, `endoflife.date` (đã thử bằng dữ liệu thật lấy từ kho GitHub chính thức của hai nơi đó), lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba, Windows trên thiết bị thật.
 - Giới hạn đã biết của `cong-ai`, `gui-tin`: code chỉ gọi địa chỉ cố định, nhưng Docker Compose không chặn được đường từ hai container này tới mạng LAN. Trước khi phát hành phải thêm luật chặn trên VM, cùng lúc với bộ chạy lệnh. Dùng Ollama thì luật đó phải chừa đúng IP, cổng của máy chạy Ollama.
 - Trợ lý AI mới chạy với máy giả lập của các hãng, chưa hỏi OpenAI, Claude, DeepSeek, Ollama thật. Chờ anh Trung đăng nhập ChatGPT thật lần đầu, sau đó chạy `cham_ai`, `cham_tro_chuyen` để chấm model.
 - Chưa thử quét trên thiết bị thật: thời gian quét một dải thật, phản ứng của thiết bị mạng, của IPS. Phép kiểm tra RDP, MS17-010, Smart Install, VNC, MongoDB, Docker mới thử bằng dữ liệu mẫu.
 - Kiểm tra cấu hình chưa thử: FortiGate, Cisco, Aruba, Ruijie, Windows Server, ESXi thật. Các hãng này mới chạy với cấu hình mẫu viết theo tài liệu.
 - Quét sâu chưa thử: file Compose chính thức của Greenbone, nhiều máy cùng lúc, thiết bị thật.
-- Đã gộp `dev/v0.1.2` (bản ffbc0ef, đã qua QA, Security) vào nhánh này: duyệt kịch bản, sửa phạm vi quét, khai báo Greenbone, xuất Second Brain nay dùng được Face ID, vân tay.
-- Phần tiếp theo: phiên cấp quyền, bộ chạy lệnh.
+- Đã lấy v0.1.2 từ `main` (bản 0a6abc1) vào nhánh này: duyệt kịch bản, sửa phạm vi quét, khai báo Greenbone, xuất Second Brain nay dùng được Face ID, vân tay.
+- Chạy lệnh chưa thử: FortiGate, Cisco, Ruijie, Aruba, Windows, MikroTik thật. Các hãng ngoài MikroTik, Linux đang khoá phần thay đổi.
+- Phần tiếp theo: kiểm tra AD (F415), tìm nhật ký (F418), gợi ý tài khoản DC (F424), AI gợi ý sơ đồ (F425).
 - Chưa làm trong F426: sơ đồ, IP, VLAN, cấu hình đã sao lưu (cần v0.1.2).
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
 - Nhánh gộp dự kiến: `dev/v0.1.3`, tạo sau khi v0.1.2 xong.

@@ -1,6 +1,6 @@
 from django import forms
 
-from core.forms import NfcMixin, nfc
+from core.forms import NfcMixin
 
 from . import content as contents
 from .inputs import InputType
@@ -131,16 +131,12 @@ class PlaybookForm(NfcMixin, forms.Form):
         return data
 
 
-class ValuesForm(forms.Form):
+class InputsForm(NfcMixin, forms.Form):
     """Ô nhập của một kịch bản, dựng theo nội dung của bản đang xem."""
 
-    def __init__(self, content, platforms, data=None):
-        data = {name: nfc(value) for name, value in data.items()} if data is not None else None
-        super().__init__(data)
+    def __init__(self, content, data=None, **kwargs):
+        super().__init__(data, **kwargs)
         self.content = content
-        self.fields["hang"] = forms.ChoiceField(
-            label="Hãng", choices=[(p, p.label) for p in platforms]
-        )
         for field in content["inputs"]:
             name = f"o-{field['key']}"
             if field["choices"]:
@@ -158,11 +154,26 @@ class ValuesForm(forms.Form):
                     help_text=InputType(field["type"]).label,
                 )
 
+    @property
+    def input_fields(self):
+        return [self[f"o-{field['key']}"] for field in self.content["inputs"]]
+
     def clean(self):
         data = super().clean()
-        if not self.errors:
-            raw = {field["key"]: data[f"o-{field['key']}"] for field in self.content["inputs"]}
+        raw = {field["key"]: data.get(f"o-{field['key']}") for field in self.content["inputs"]}
+        if None not in raw.values():
             self.values, wrong = contents.clean_values(self.content, raw)
             for key, message in wrong.items():
                 self.add_error(f"o-{key}", message)
         return data
+
+
+class ValuesForm(InputsForm):
+    """Xem thử lệnh của một hãng, chưa chọn thiết bị."""
+
+    def __init__(self, content, platforms, data=None):
+        super().__init__(content, data)
+        self.fields["hang"] = forms.ChoiceField(
+            label="Hãng", choices=[(p, p.label) for p in platforms]
+        )
+        self.order_fields(["hang"])

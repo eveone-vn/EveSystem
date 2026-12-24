@@ -30,7 +30,7 @@ audit "file" "nhat-ky" {
 }
 
 # Chỉ chạy một lần khi kho còn trống. Token gốc bị huỷ ngay sau đó.
-# Tạo đúng một tài khoản cấu hình, quyền của các phần khác do app/vault/setup.py đặt lại mỗi lần khởi động.
+# Tạo đúng một tài khoản cấu hình, đủ quyền để app/vault/setup.py ghi lại quyền của chính nó. Quyền của các phần khác do app/vault/setup.py đặt lại mỗi lần khởi động.
 initialize "tai_khoan_cau_hinh" {
   request "bat_approle" {
     operation = "update"

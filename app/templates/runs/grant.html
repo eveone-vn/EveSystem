@@ -1,0 +1,21 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Cấp quyền chạy lệnh{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'chay-lenh' %}">Chạy lệnh</a>{% endblock %}
+{% block heading %}Cấp quyền chạy lệnh{% endblock %}
+{% block content %}
+<form class="columns" method="post" novalidate>{% csrf_token %}
+  <section class="card">
+    <h2>Cho thiết bị nào</h2>
+    {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+    {% include "runs/devices.html" %}
+    {% include "connect/choices.html" with field=form.level %}
+  </section>
+  <section class="card">
+    <h2>Trong bao lâu</h2>
+    {% include "runs/minutes.html" %}
+    <p class="muted">Đăng xuất, hết giờ hoặc bấm Dừng khẩn cấp là mất quyền ngay. Lệnh thay đổi vẫn phải xem, bấm duyệt từng lần.</p>
+    {% include "runs/proof_fields.html" with form=proof %}
+    <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "shield" %}Cấp quyền</button><a class="btn" href="{% url 'chay-lenh' %}">Huỷ</a></div>
+  </section>
+</form>
+{% endblock %}

@@ -70,7 +70,7 @@ if (( ! trial )); then
     one_off backup truoc-khoi-phuc || { echo "Chưa giữ lại được dữ liệu hiện tại nên dừng ở đây, chưa thay đổi gì." >&2; exit 1; }
   fi
   stopped=1
-  dc stop caddy web cong doc-cau-hinh worker canh-bao gui-tin tro-ly backup > /dev/null 2>&1
+  dc stop caddy web cong doc-cau-hinh chay-lenh worker canh-bao gui-tin tro-ly backup > /dev/null 2>&1
 else
   one_off backup kiem-tra-kho
 fi

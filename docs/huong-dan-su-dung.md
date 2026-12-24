@@ -97,8 +97,8 @@ Chỉ Super Admin thêm, sửa, xem lại được. Trên trang thiết bị, th
 
 | Loại | Dùng để | Quyền cần cấp trên thiết bị |
 | --- | --- | --- |
-| Đọc cấu hình | EveSystem tự sao lưu cấu hình, đọc bảng ARP | Chỉ đọc |
-| Quản trị | Mở phiên SSH, RDP khi có người bấm | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
+| Đọc cấu hình | EveSystem tự sao lưu cấu hình, đọc bảng ARP, chạy kịch bản chỉ đọc, chạy theo lịch | Chỉ đọc |
+| Quản trị | Mở phiên SSH, RDP khi có người bấm, chạy kịch bản có thay đổi khi anh đã duyệt | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
 
 - Mật khẩu nằm trong kho OpenBao, không hiện lại ở trang sửa. Để trống ô mật khẩu là giữ như cũ.
 - Khoá SSH: chỉ dùng cho SSH, dán khoá riêng dạng OpenSSH, không đặt passphrase.
@@ -570,7 +570,71 @@ Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm l
 
 ## Chạy lệnh: thư viện kịch bản (v0.1.3, đang phát triển)
 
-Bản này soạn, duyệt, xem thử được. **Chưa gửi lệnh tới thiết bị nào.**
+### Kịch bản có sẵn
+
+EveSystem đưa sẵn các kịch bản dưới đây vào thư viện, đều ở trạng thái **Chờ duyệt**. Mở từng kịch bản, đọc lệnh, bấm **Xem, duyệt** thì mới chạy được.
+
+| Kịch bản | Mức | Hãng | Ghi chú |
+| --- | --- | --- | --- |
+| Kiểm tra sức khoẻ thiết bị | Chỉ đọc | Cả 8 | Đặt lịch mỗi sáng |
+| Chẩn đoán mất mạng | Chỉ đọc | Cả 8 | Nhập IP không tới được |
+| Chặn một IP | Có thay đổi | MikroTik, FortiGate | Tường lửa phải có sẵn luật chặn dùng nhóm `EVE-Chan` |
+| Tắt một cổng, Bật một cổng | Có thay đổi | MikroTik, FortiGate, Cisco, Ruijie, Aruba CX | Cổng nối tới switch, router, tường lửa thì bị từ chối |
+| Đổi mô tả cổng, Đặt mô tả cho cổng chưa có | Có thay đổi | Như trên, FortiGate chỉ đổi được | Tách hai kịch bản để hoàn tác về đúng chữ cũ |
+| Gán VLAN cho cổng | Có thay đổi | Cisco, Ruijie, Aruba CX | Chỉ cổng access. Cổng trunk, uplink bị từ chối |
+| Khởi động lại dịch vụ Linux | Có thay đổi | Linux | Không nhận dịch vụ mạng, SSH, tường lửa, Docker |
+
+Chuẩn bị cho **Chặn một IP** trên MikroTik, làm một lần: Winbox, **IP**, **Firewall**, tab **Filter Rules**, thêm luật Chain `forward`, tab **Advanced** chọn Src. Address List `EVE-Chan`, tab **Action** chọn `drop`, kéo lên trên các luật cho phép. Muốn chặn cả đường vào chính router thì thêm một luật nữa với Chain `input`. Vì sao: EveSystem chỉ được thêm IP vào nhóm của mình, không được sửa luật tường lửa.
+
+EveSystem biết cổng nào là uplink nhờ đường nối trong **Sơ đồ** cùng gợi ý LLDP. Chưa khai sơ đồ thì phần này không chặn được, anh tự kiểm tra tên cổng.
+
+### Chạy một kịch bản
+
+Thiết bị cần có tài khoản **Đọc cấu hình** đã chọn hãng. Kịch bản có thay đổi cần thêm tài khoản **Quản trị** qua SSH.
+
+1. Mở kịch bản, bấm **Chọn thiết bị, chạy**. Đánh dấu thiết bị, nhập giá trị, bấm **Xem lệnh sẽ chạy**.
+2. Đọc từng lệnh. Đây là đúng từng chữ sẽ gửi, không có lệnh nào khác.
+3. Lệnh có thay đổi thì chọn phiếu thay đổi có sẵn hoặc ghi nhanh một phiếu mới ngay trên trang.
+4. Chọn thời hạn quyền, nhập mã MFA hoặc dùng Face ID, bấm **Duyệt, chạy**.
+5. Trang tự cập nhật từng bước. Xong thì mở phiếu thay đổi, bấm **Đã làm xong** rồi đóng phiếu.
+
+Với lệnh có thay đổi, EveSystem luôn làm theo thứ tự: sao lưu cấu hình, chạy từng bước, đọc lại cấu hình. Sao lưu lỗi thì không chạy. Bước nào không đạt thì dừng ngay, đưa thiết bị về như cũ, không chạy tiếp sang thiết bị sau.
+
+| Kết quả | Nghĩa là |
+| --- | --- |
+| Đạt | Mọi bước đạt |
+| Đã về như cũ | Có bước không đạt, cấu hình đọc lại trùng bản trước khi chạy |
+| Còn thay đổi | Chưa chắc thiết bị đã về như cũ. Lệnh hoàn tác soạn sẵn nằm ngay trên trang để anh chép |
+| Không đạt | Có bước đọc không đạt, chưa đổi gì trên thiết bị |
+
+- **Hoàn tác** một lần chạy đã đạt: mở lần chạy đó, bấm **Hoàn tác**, nhập mã MFA.
+- MikroTik chạy trong Safe Mode nên tự về như cũ khi mất kết nối. Lệnh cắt luôn đường vào router thì router mất khoảng 16 phút mới tự về (đo trên RouterOS 7.24.8 ảo). EveSystem kiểm lại mỗi 3 phút, ghi vào lần chạy khi thấy đã về.
+- Linux, FortiGate, switch không có cơ chế tự về. Mất kết nối giữa chừng thì phải vào bằng đường dự phòng, dùng lệnh hoàn tác soạn sẵn.
+
+### Quyền chạy, dừng khẩn cấp
+
+- Quyền gắn với đúng thiết bị, đúng mức, đúng lần đăng nhập đã nhập mã. Mặc định 30 phút, tối đa 8 giờ. Quá 2 giờ phải đánh dấu ô xác nhận.
+- Quyền còn hạn thì lần chạy sau không hỏi mã nữa, nhưng lệnh có thay đổi vẫn phải xem, bấm duyệt từng lần.
+- Hết giờ, đăng xuất, bấm **Thu hồi** hoặc **Dừng khẩn cấp** là mất quyền ngay.
+- **Dừng khẩn cấp** hiện ở đầu mọi trang khi có quyền đang mở hoặc có lệnh đang chạy. Bấm một lần: ngắt kết nối tới thiết bị, thu hồi mọi quyền, tạm ngưng lịch chạy. Muốn chạy lịch lại thì vào **Chạy lệnh**, bấm **Bật lại lịch chạy**.
+- Lệnh đã gửi tới thiết bị thì không rút lại được. Ví dụ dịch vụ Linux đang khởi động lại vẫn chạy nốt.
+
+### Chạy theo lịch, lịch sử
+
+- Mở kịch bản chỉ đọc, bấm **Đặt lịch**. Kịch bản có thay đổi không đặt lịch được.
+- Lịch dùng tài khoản **Đọc cấu hình**. Tài khoản này trên thiết bị phải là loại chỉ đọc, xem bảng ở [Cài đặt, vận hành](cai-dat-van-hanh.md#tài-khoản-trên-thiết-bị-cho-phần-chạy-lệnh).
+- VM tắt quá 30 phút so với giờ hẹn thì bỏ lần đó, đợi lần sau.
+- **Lịch sử chạy** ghi ai duyệt, lúc nào, thiết bị, lệnh, câu trả lời đã che mật khẩu, có phải AI đề xuất. Không sửa, không xoá được.
+
+### Hãng nào được chạy lệnh thay đổi
+
+Trang **Chạy lệnh**, mục **Hãng được chạy lệnh thay đổi**. Bản này mở MikroTik, Linux vì đã thử chạy, thử hoàn tác. Hãng khác chỉ chạy lệnh đọc.
+
+Muốn mở thêm một hãng: thử từng kịch bản trên một thiết bị phụ, thử hoàn tác, thử rút dây giữa chừng, rồi bấm **Ghi hồ sơ thử**, ghi model, firmware, ngày thử, kết quả. Hồ sơ **Không đạt** khoá hãng đó lại ngay.
+
+> **Cảnh báo:** chưa thử trên thiết bị phụ thì đừng ghi **Đạt**. Lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba viết theo tài liệu hãng, có thể khác với firmware của anh.
+
+### Tự soạn kịch bản
 
 1. Vào **Chạy lệnh**, bấm **Soạn kịch bản**. Ghi tên, dùng khi nào.
 2. **Thêm ô nhập** cho giá trị thay đổi mỗi lần chạy. Ví dụ tên ô `ip`, kiểu **IP ngoài Internet**. Trong lệnh ghi `{ip}`.
@@ -582,8 +646,9 @@ Bản này soạn, duyệt, xem thử được. **Chưa gửi lệnh tới thi�
 - Chỉ lưu được lệnh nằm trong danh sách cho phép. Lệnh xoá trắng thiết bị, đổi tài khoản, tắt nhật ký, ghép nhiều lệnh bằng `;` hoặc `|` đều bị từ chối, màn hình ghi rõ lý do.
 - Mỗi lần sửa thành một bản mới, phải duyệt lại. Bản đã duyệt không sửa được, kể cả sửa thẳng trong cơ sở dữ liệu.
 - Kịch bản không xoá được, chỉ **Ngừng dùng**, để sau này đối chiếu với nhật ký.
+- Điều kiện **Trả lời có chữ** tìm đúng cả từ: `active` không khớp `inactive`.
+- Kịch bản có sẵn sửa được như kịch bản khác. Đã sửa thì bản cập nhật của EveSystem không ghi đè lên.
 - Windows chỉ nhận lệnh đọc.
-- Lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba, Windows viết theo tài liệu của hãng, chưa chạy trên thiết bị thật.
 
 ## Bảo mật: phát hiện, bản vá (v0.1.3, đang phát triển)
 

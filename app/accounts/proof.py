@@ -29,8 +29,10 @@ class ProofForm(forms.Form):
     )
     passkey = forms.CharField(required=False, max_length=passkeys.MAX_ANSWER, widget=OnceInput)
 
-    def __init__(self, request, user, **kwargs):
-        super().__init__(request.POST if request.method == "POST" else None, **kwargs)
+    def __init__(self, request, user, is_sent=True, **kwargs):
+        """is_sent=False: gửi trang lên để xem trước, chưa tới bước nhập mã."""
+        is_sent = is_sent and request.method == "POST"
+        super().__init__(request.POST if is_sent else None, **kwargs)
         self.request, self.user = request, user
         self.passkey_ready = passkeys.usable(user).exists()
         self.passkey_first = self.passkey_ready and passkeys.COOKIE in request.COOKIES

@@ -115,7 +115,7 @@ def _asked(request, job):
     return Ask.objects.filter(pk=pk, job=job, state=State.DONE).first()
 
 
-def _filled(request, playbook):
+def filled_by_ai(request, playbook):
     """Giá trị AI điền sẵn cho đúng kịch bản này, từ một gợi ý hoặc từ trò chuyện."""
     if ask := _asked(request, Job.SUGGEST):
         found, url = ask.result, ask.get_absolute_url()
@@ -142,7 +142,7 @@ def _version(pk, number=None):
 @require_safe
 def playbook_view(request, pk, number=None):
     playbook, version = _version(pk, number)
-    form, filled = None, _filled(request, pk)
+    form, filled = None, filled_by_ai(request, pk)
     if filled:
         form = ValuesForm(version.content, contents.platforms(version.content))
         form.initial = {f"o-{key}": value for key, value in filled["values"].items()}

@@ -69,8 +69,9 @@ def plan_night(now=None):
                 )
 
 
-def _target(account):
-    device = account.device
+def target_of(account, *, platform="", secret=None):
+    """secret: hàm lấy từng phần bí mật, mặc định đọc thẳng trong kho."""
+    device, secret = account.device, secret or account.secret
     by_ssh = account.protocol == DeviceAccount.Protocol.SSH
     key = HostKey.objects.filter(device=device, port=account.port).first()
     if by_ssh and key is None:
@@ -79,11 +80,11 @@ def _target(account):
         )
     Kind = DeviceAccount.Kind
     if account.kind == Kind.ASK:
-        raise SshProblem("Tài khoản đọc cấu hình phải lưu mật khẩu thì mới tự chạy được")
+        raise SshProblem("Tài khoản này phải lưu mật khẩu thì EveSystem mới tự đăng nhập được")
     try:
         return devices.Target(
             name=device.name,
-            platform=account.platform,
+            platform=platform or account.platform,
             address=device.mgmt_ip,
             port=account.port,
             username=account.username,
@@ -91,9 +92,9 @@ def _target(account):
             mark=account.mark,
             old_crypto=account.old_crypto,
             files=account.files.split(),
-            password=account.secret("password") if account.kind == Kind.PASSWORD else None,
-            key=account.secret("key") if account.kind == Kind.KEY else None,
-            enable=account.secret("enable") if account.has_enable else "",
+            password=secret("password") if account.kind == Kind.PASSWORD else None,
+            key=secret("key") if account.kind == Kind.KEY else None,
+            enable=secret("enable") if account.has_enable else "",
         )
     except SecretLost:
         DeviceAccount.objects.filter(pk=account.pk).update(is_lost=True)
@@ -200,7 +201,7 @@ def work(pool):
         try:
             if (account := ready.get(run.device_id)) is None:
                 raise SshProblem("Thiết bị chưa có tài khoản đọc cấu hình, hoặc thiếu IP quản trị")
-            going[pool.submit(_read, run.what, _target(account))] = run, account
+            going[pool.submit(_read, run.what, target_of(account))] = run, account
         except SshProblem as problem:
             _fail(run, problem)
             _close(run)

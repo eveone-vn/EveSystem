@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 16 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# EveSystem chạy bằng 17 container. Chỉ caddy mở cổng ra mạng nội bộ.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
 
@@ -124,6 +124,31 @@ services:
       start_period: 60s
       start_interval: 2s
 
+  # Bộ chạy lệnh: nơi duy nhất gửi lệnh theo kịch bản tới thiết bị. Tự nó chỉ đọc được tài khoản Đọc cấu hình,
+  # mật khẩu quản trị phải có phiếu của phiên cấp quyền. Dùng tài khoản cơ sở dữ liệu riêng, chỉ ghi được kết quả.
+  chay-lenh:
+    <<: *ung-dung
+    command: ["python", "manage.py", "bo_chay_lenh"]
+    environment:
+      <<: *moi-truong
+      DB_USER: eve_run
+      DB_PASSWORD: ${DB_RUN_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
+      VAULT_ROLE: chay
+      VAULT_SECRET: ${BAO_CHAY_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    mem_limit: 512m
+    networks: [du-lieu, kho, ra-lan]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      kho-cau-hinh: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      # Mỗi giây chạm vào file này một lần.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/bo_chay_lenh -mmin -1)\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
   # Kho mật khẩu thiết bị. Tự mở khoá bằng BAO_SEAL_KEY mỗi lần khởi động.
   openbao:
     <<: *chung
@@ -157,6 +182,7 @@ services:
       BAO_CONG_SECRET: ${BAO_CONG_SECRET}
       BAO_CANH_BAO_SECRET: ${BAO_CANH_BAO_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
       BAO_DOC_SECRET: ${BAO_DOC_SECRET}
+      BAO_CHAY_SECRET: ${BAO_CHAY_SECRET}
       BAO_BACKUP_SECRET: ${BAO_BACKUP_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     networks: [kho]
     depends_on:
@@ -178,15 +204,18 @@ services:
       timeout: 5s
       start_period: 60s
 
-  # Chạy xong thì thoát: cập nhật cấu trúc bảng, chép file giao diện cho caddy.
+  # Chạy xong thì thoát: cập nhật cấu trúc bảng, đặt quyền cơ sở dữ liệu, chép file giao diện cho caddy.
   khoi-tao:
     <<: *ung-dung
     restart: "no"
-    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput"]
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py tai_khoan_db && python manage.py kich_ban_co_san && python manage.py collectstatic --noinput"]
     environment:
       <<: *moi-truong
       DB_USER: eve_owner
       DB_PASSWORD: ${DB_OWNER_PASSWORD:?Thiếu DB_OWNER_PASSWORD trong .env}
+      # Máy cài từ bản trước chưa có tài khoản eve_run, chỉ tài khoản quản trị mới tạo được.
+      DB_SUPERUSER_PASSWORD: ${DB_SUPERUSER_PASSWORD}
+      DB_RUN_PASSWORD: ${DB_RUN_PASSWORD}
     volumes:
       - static:/srv/static
     depends_on:
@@ -206,6 +235,7 @@ services:
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?Thiếu DB_BACKUP_PASSWORD trong .env}
+      DB_RUN_PASSWORD: ${DB_RUN_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql
     networks: [du-lieu]
@@ -399,7 +429,7 @@ networks:
   du-lieu: {internal: true}
   giam-sat: {internal: true}
   kho: {internal: true}
-  # Để cổng kết nối, bộ đọc cấu hình, ba container thu số liệu tới được thiết bị trong LAN, qua VPN.
+  # Để cổng kết nối, bộ đọc cấu hình, bộ chạy lệnh, ba container thu số liệu tới được thiết bị trong LAN, qua VPN.
   ra-lan: {}
   ra-internet: {}
   # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.

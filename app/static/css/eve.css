@@ -83,6 +83,8 @@ a { color: var(--primary); }
 .btn:hover { background: var(--surface-2); }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .btn-primary:hover { background: var(--primary); filter: brightness(0.92); }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.btn-danger:hover { background: var(--danger); filter: brightness(0.92); }
 .btn-link { border-color: transparent; background: transparent; color: var(--primary); }
 .btn-wide { width: 100%; }
 .btn:disabled, .btn:disabled:hover { background: var(--surface-2); border-color: var(--border); color: var(--muted); filter: none; cursor: not-allowed; }
@@ -433,6 +435,13 @@ p.sign-ok, p.sign-bad { display: flex; align-items: center; gap: 8px; }
 .ends { display: flex; justify-content: space-between; }
 .ack-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .ack-form .field { flex: 1 1 280px; }
+.run-now { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; border: 2px solid var(--danger); }
+.run-now > div { flex: 1 1 320px; }
+.tick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tick-list li { display: flex; gap: 10px; }
+.tick-list .icon { flex: none; margin-top: 2px; color: var(--ok); }
+.plain-steps { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; }
+.answer { max-height: 320px; overflow: auto; }
 .btn-big { min-height: 52px; padding: 0 28px; }
 .limit { display: inline-flex; white-space: nowrap; align-items: center; gap: 8px; }
 .limit input { width: 88px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
@@ -613,6 +622,8 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
   .week { grid-template-columns: minmax(0, 1fr); }
   .week li { flex-direction: row; justify-content: space-between; }
   .top { padding: 8px 16px; }
+  .stop-all { order: 9; flex: 1 1 100%; }
+  .stop-all .btn { width: 100%; }
   .ask-top { width: 44px; padding: 0; justify-content: center; }
   .ask-top span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .talk-me { max-width: 100%; }

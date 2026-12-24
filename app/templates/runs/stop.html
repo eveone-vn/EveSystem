@@ -1,0 +1,1 @@
+{% load eve %}{% if is_needed %}<form class="stop-all" method="post" action="{% url 'dung-khan-cap' %}">{% csrf_token %}<button class="btn btn-danger" type="submit">{% icon "stop" %}<span>Dừng khẩn cấp</span></button></form>{% endif %}

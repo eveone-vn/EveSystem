@@ -8,7 +8,9 @@ class FakeVault:
 
     def __init__(self, case):
         self.data, self.is_down, self.reads = {}, False, 0
-        for name in ("put", "get", "drop"):
+        self.tickets, self.made = {}, 0
+        names = ("put", "get", "drop", "new_ticket", "ticket_put", "ticket_get", "ticket_drop")
+        for name in names:
             case.enterContext(mock.patch.object(Client, name, getattr(self, name)))
 
     def _check(self):
@@ -30,3 +32,21 @@ class FakeVault:
     def drop(self, path):
         self._check()
         self.data.pop(path, None)
+
+    def new_ticket(self, seconds):
+        self._check()
+        self.made += 1
+        self.tickets[f"phieu-{self.made}"] = {}
+        return f"phieu-{self.made}"
+
+    def ticket_put(self, ticket, path, value):
+        self._check()
+        self.tickets[ticket][path] = value
+
+    def ticket_get(self, ticket, path):
+        self._check()
+        return self.tickets.get(ticket, {}).get(path)
+
+    def ticket_drop(self, ticket):
+        self._check()
+        self.tickets.pop(ticket, None)

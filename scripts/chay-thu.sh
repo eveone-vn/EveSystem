@@ -100,6 +100,9 @@ done
 [[ "$(sql eve_app "$DB_APP_PASSWORD" "SELECT count(*) FROM audit_auditevent WHERE action = 'create'")" == 1 ]] || fail "nhật ký kiểm toán thiếu dòng tạo tài khoản"
 if sql eve_backup "$DB_BACKUP_PASSWORD" "DELETE FROM core_jobrun" 2> /dev/null; then fail "eve_backup xoá được dữ liệu"; fi
 if sql eve_backup "$DB_BACKUP_PASSWORD" "SELECT 1 FROM pg_authid" 2> /dev/null; then fail "eve_backup đọc được mật khẩu băm của cơ sở dữ liệu"; fi
+if sql eve_run "$DB_RUN_PASSWORD" "SELECT 1 FROM otp_static_statictoken" 2> /dev/null; then fail "eve_run đọc được mã dự phòng MFA"; fi
+if sql eve_run "$DB_RUN_PASSWORD" "UPDATE playbooks_playbook SET name = ''" 2> /dev/null; then fail "eve_run sửa được kịch bản"; fi
+if sql eve_app "$DB_APP_PASSWORD" "UPDATE runs_run SET state = 'done'" 2> /dev/null; then fail "eve_app sửa được kết quả chạy lệnh"; fi
 ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán không sửa được"
 
 # Thiết bị SNMP, agent Windows, agent Linux giả lập. Khai báo sớm để có số liệu lúc đối chiếu ở cuối.
@@ -171,7 +174,7 @@ photos.store(task.photos, photos.clean_all([out]))
 task.close()"
 
 # Kho mật khẩu: mỗi container đúng quyền của mình, trang web không đọc được mật khẩu nào.
-for name in canh-bao cong doc-cau-hinh web; do
+for name in canh-bao chay-lenh cong doc-cau-hinh web; do
   [[ "$(dc exec -T "$name" python manage.py shell -v 0 -c "$(cat scripts/gia-lap/quyen-kho.py)")" == DUNG ]] || fail "quyền của $name trong kho mật khẩu"
 done
 device_secret() { dc exec -T cong python manage.py shell -v 0 -c "from connect.models import DeviceAccount; print(DeviceAccount.objects.get().secret('password'))"; }

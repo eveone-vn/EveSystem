@@ -1,0 +1,15 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Ghi hồ sơ thử{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'hang' %}">Hãng được chạy lệnh thay đổi</a>{% endblock %}
+{% block heading %}Ghi hồ sơ thử{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  <div class="note note-warning">{% icon "warning" %}<span>Đạt là mở phần thay đổi cho mọi thiết bị của hãng này. Chỉ ghi Đạt khi đã thử thật trên thiết bị phụ.</span></div>
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <div class="grid">{% include "parts/field.html" with field=form.platform %}{% include "parts/field.html" with field=form.tested_on %}{% include "parts/field.html" with field=form.model %}{% include "parts/field.html" with field=form.firmware %}</div>
+  {% include "connect/choices.html" with field=form.is_good %}
+  {% include "parts/field.html" with field=form.note %}
+  {% include "runs/proof_fields.html" with form=code %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu hồ sơ</button><a class="btn" href="{% url 'hang' %}">Huỷ</a></div>
+</form>
+{% endblock %}

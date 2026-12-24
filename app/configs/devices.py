@@ -71,7 +71,7 @@ class _Ready(paramiko.SSHClient):
 
 class _Fortinet(CLASS_MAPPER_BASE["fortinet"]):
     """Bản gốc của Netmiko sửa config system console để tắt chia trang. Tài khoản chỉ đọc không
-    làm được, vả lại đó là sửa thiết bị. Ở đây để nguyên, _read_pages tự bấm qua trang."""
+    làm được, vả lại đó là sửa thiết bị. Ở đây để nguyên, read_pages tự bấm qua trang."""
 
     def session_preparation(self):
         text = self._test_channel_read(pattern=f"to accept|{self.prompt_pattern}")
@@ -85,7 +85,7 @@ def _by_screen(kind):
     return _Fortinet if kind == Platform.FORTIGATE else CLASS_MAPPER_BASE[kind]
 
 
-def _open(target):
+def open_link(target):
     transport = ssh.reach(target.address, target.port, target.known, target.old_crypto)
     try:
         ssh.login(transport, target.username, password=target.password, key=target.key)
@@ -95,7 +95,7 @@ def _open(target):
     return transport
 
 
-def _run(transport, command):
+def run_command(transport, command):
     """Chạy một lệnh, trả về chữ in ra, mã kết thúc."""
     channel = transport.open_session(timeout=ssh.CONNECT)
     channel.set_combine_stderr(True)
@@ -111,7 +111,8 @@ def _run(transport, command):
     return data.decode("utf-8", "replace").replace("\r\n", "\n"), status
 
 
-def _screen(target, transport, command):
+def screen(target, transport):
+    """Màn hình dòng lệnh đã vào tới dấu nhắc, có enable thì đã bật."""
     base = _by_screen(target.platform)
     client = _Ready(transport)
     link = type("Reader", (base,), {"_build_ssh_client": lambda self: client})(
@@ -125,10 +126,10 @@ def _screen(target, transport, command):
     )
     if target.enable and not link.check_enable_mode():
         link.enable()
-    return _read_pages(link, command)
+    return link
 
 
-def _read_pages(link, command):
+def read_pages(link, command):
     """Đọc thẳng từ kênh SSH, bấm phím cách khi thiết bị chia trang.
 
     Không dùng send_command vì Netmiko đổi ký tự xuống dòng theo từng gói nhận được, gói bị cắt giữa
@@ -187,9 +188,9 @@ REFUSED = re.compile(
 
 
 def _mikrotik_config(transport):
-    text, _ = _run(transport, "/export show-sensitive")
+    text, _ = run_command(transport, "/export show-sensitive")
     if REFUSED.search(text[:500]):  # RouterOS 6 không có show-sensitive, mặc định đã hiện
-        text, _ = _run(transport, "/export")
+        text, _ = run_command(transport, "/export")
     return text
 
 
@@ -225,7 +226,7 @@ def _linux_config(transport, files):
 
     def add(name, must):
         quoted = "'" + name.replace("'", "'\\''") + "'"
-        text, status = _run(transport, f"cat -- {quoted}")
+        text, status = run_command(transport, f"cat -- {quoted}")
         if status and must:
             raise ssh.SshProblem(f"Tài khoản không đọc được file {name}")
         if not status:
@@ -234,16 +235,16 @@ def _linux_config(transport, files):
 
     for path in files:
         # Đường dẫn đã được kiểm tra khi khai báo, chỉ có chữ, số, dấu ngoại lệ là *.
-        names, status = _run(transport, f"ls -1d -- {path}")
+        names, status = run_command(transport, f"ls -1d -- {path}")
         if status:
             raise ssh.SshProblem(f"Không thấy file {path} trên thiết bị")
         for name in names.splitlines():
             add(name, must=True)
-    names, _ = _run(transport, f"ls -1d -- {SSH_FILES} 2>/dev/null")
+    names, _ = run_command(transport, f"ls -1d -- {SSH_FILES} 2>/dev/null")
     for name in names.splitlines():
         if name.startswith("/etc/ssh/") and name not in done:
             add(name, must=False)
-    facts, status = _run(transport, f"sh -c {shlex.quote(LINUX_FACTS)}")
+    facts, status = run_command(transport, f"sh -c {shlex.quote(LINUX_FACTS)}")
     if not status:
         parts.append(f"### EveSystem\n# Tình trạng lúc đọc, để kiểm tra bảo mật\n{facts.strip()}\n")
     return "\n".join(parts)
@@ -253,7 +254,7 @@ def _guard(work):
     """Đổi mọi lỗi của thư viện thành một câu nói được cho người dùng, không kèm nội dung đã đọc."""
 
     def inner(target, *arguments):
-        transport = _open(target)
+        transport = open_link(target)
         try:
             return work(target, transport, *arguments)
         except ssh.SshProblem:
@@ -291,7 +292,7 @@ def _config_by_ssh(target, transport):
     elif target.platform == Platform.LINUX:
         text = _linux_config(transport, target.files)
     else:
-        text = _screen(target, transport, COMMANDS[target.platform][0])
+        text = read_pages(screen(target, transport), COMMANDS[target.platform][0])
     if REFUSED.search(text[:500]):
         raise ssh.SshProblem("Tài khoản không đủ quyền xem cấu hình")
     # Cấu hình thật luôn dài hơn thế này. Lưu bản cụt còn tệ hơn báo lỗi.
@@ -303,13 +304,13 @@ def _config_by_ssh(target, transport):
 @_guard
 def read_arp(target, transport):
     if target.platform == Platform.MIKROTIK:
-        text, _ = _run(transport, "/ip/arp/print terse without-paging")
+        text, _ = run_command(transport, "/ip/arp/print terse without-paging")
         if REFUSED.search(text[:500]):  # RouterOS 6
-            text, _ = _run(transport, "/ip arp print terse without-paging")
+            text, _ = run_command(transport, "/ip arp print terse without-paging")
     elif target.platform == Platform.LINUX:
-        text, _ = _run(transport, "ip -4 neigh show")
+        text, _ = run_command(transport, "ip -4 neigh show")
     else:
-        text = _screen(target, transport, COMMANDS[target.platform][1])
+        text = read_pages(screen(target, transport), COMMANDS[target.platform][1])
     if REFUSED.search(text[:500]):
         raise ssh.SshProblem("Tài khoản không đủ quyền xem bảng ARP")
     return parse_arp(text)

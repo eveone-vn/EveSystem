@@ -1,0 +1,13 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Hãng được chạy lệnh thay đổi{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'chay-lenh' %}">Chạy lệnh</a>{% endblock %}
+{% block heading %}Hãng được chạy lệnh thay đổi{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'hang-ho-so' %}">{% icon "plus" %}Ghi hồ sơ thử</a>{% endblock %}
+{% block content %}
+<div class="note">{% icon "shield" %}<span>Chỉ mở hãng nào đã thử trên thiết bị phụ, có hoàn tác, có rút dây giữa chừng. Hồ sơ mới nhất quyết định hãng đó mở hay khoá.</span></div>
+<section class="card"><ul class="rows">{% for row in rows %}<li>
+  <span><strong>{{ row.platform.label }}</strong>{% if row.refusal %}<span class="muted block">{{ row.refusal }}</span>{% endif %}
+    {% if row.tested %}<span class="muted block">Đã thử lúc phát triển: {{ row.tested }}. Chưa thử trên thiết bị của anh</span>{% endif %}
+    {% for proof in row.proofs %}<details class="more"><summary>{{ proof.tested_on|date:"d/m/Y" }}, {{ proof.model }}, {{ proof.firmware }}: {% if proof.is_good %}đạt{% else %}không đạt{% endif %}</summary><p>{{ proof.note|linebreaksbr }}</p><p class="muted">{{ proof.user }} ghi lúc {{ proof.created_at|date:"H:i d/m/Y" }}</p></details>{% endfor %}</span>
+  <span class="chip{% if not row.refusal %} chip-ok{% endif %}">{% if row.refusal %}Chỉ đọc{% else %}Mở{% endif %}</span></li>{% endfor %}</ul></section>
+{% endblock %}

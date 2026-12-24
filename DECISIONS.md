@@ -95,6 +95,17 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | Rút bài học là nút ở trang việc đã chốt, không tự chạy khi chốt | Tự chạy thì mỗi lần chốt việc đều gửi dữ liệu, tốn tiền mà anh chưa xem bản đã che |
 | 24/12/2026 | Không có nút xoá cuộc trò chuyện, quá 12 tháng tự xoá, trừ cuộc đã ghim | Số tiền từng câu phải còn để tính trần tháng, việc trợ lý đã làm còn đối chiếu được với nhật ký |
 | 24/12/2026 | Bộ chấm Trò chuyện chạy trên hệ thống bịa trong một transaction rồi bỏ hết, chỉ giữ câu trả lời, số tiền | Chấm ngay trên máy thật mà không gửi dữ liệu công ty, không để lại rác |
+| 24/12/2026 | Bộ chạy lệnh nằm ở container riêng `chay-lenh`, có tài khoản cơ sở dữ liệu riêng: đọc kịch bản, thêm kết quả, không sửa được kịch bản, quyền | Trang web bị chiếm quyền cũng không tự gửi lệnh được. Đúng kế hoạch đã duyệt |
+| 24/12/2026 | Quyền, lần chạy, hồ sơ hãng đều có chữ ký HMAC do container `cong` tạo sau khi nhận mã MFA. Bộ chạy lệnh kiểm chữ ký, thời hạn, mã băm, soạn lại từng lệnh rồi so | Ghi thẳng một yêu cầu giả vào cơ sở dữ liệu thì bị từ chối |
+| 24/12/2026 | Mật khẩu quản trị đi qua phiếu dùng tạm của OpenBao: `cong` chép mật khẩu của đúng thiết bị đã chọn vào ngăn riêng, bộ chạy lệnh chỉ mở được ngăn đó | Bộ chạy lệnh không có quyền đọc kho chung. Thu hồi phiếu là mất ngay |
+| 24/12/2026 | MikroTik chạy trong Safe Mode. Hãng khác chạy lệnh hoàn tác theo thứ tự ngược, không dùng cơ chế tự quay về của hãng như kế hoạch nêu | FortiGate, Cisco, Aruba CX chưa có thiết bị để thử cơ chế này, làm mà không thử thì nguy hiểm hơn không có. Phần thay đổi của các hãng đó đang khoá |
+| 24/12/2026 | Chỉ ghi "Đã về như cũ" khi cấu hình đọc lại trùng bản sao lưu trước khi chạy | Lệnh hoàn tác chạy không báo lỗi chưa chắc thiết bị đã về đúng |
+| 24/12/2026 | MikroTik mất đường vào thì tự về sau khoảng 16 phút (đo trên RouterOS 7.24.8 ảo). EveSystem đọc lại mỗi 3 phút, tối đa 40 phút | Router chỉ biết mất kết nối khi TCP hết hạn, không rút ngắn được từ phía EveSystem |
+| 24/12/2026 | Mỗi lúc chỉ một lần chạy có thay đổi. Thiết bị trước không đạt thì không chạy sang thiết bị sau | Biết chắc lệnh nào gây lỗi, lỗi không lan ra nhiều thiết bị |
+| 24/12/2026 | Bảy kịch bản của F419 thành chín mục trong thư viện: tách Tắt cổng, Bật cổng, Đổi mô tả, Đặt mô tả | Mỗi kịch bản kiểm tra trạng thái đầu rồi mới làm, nên lệnh hoàn tác luôn về đúng như cũ. Gộp chung thì tắt một cổng vốn đang tắt, hoàn tác lại thành bật |
+| 24/12/2026 | Kịch bản có sẵn không tự duyệt, có bản mới cũng phải duyệt lại. Kịch bản anh đã sửa thì không ghi đè | Super Admin phải đọc lệnh trước khi cho chạy |
+| 24/12/2026 | Từ chối tắt cổng, đổi VLAN trên cổng nối tới switch, router, tường lửa, Wi-Fi, dựa vào sơ đồ, gợi ý LLDP. Bộ chạy lệnh kiểm lại lần nữa | Một lệnh nhầm cổng uplink làm mất mạng cả tầng |
+| 24/12/2026 | MikroTik chưa gán VLAN bằng kịch bản | Bridge VLAN trên MikroTik sai một dòng là mất đường quản trị, cần thử trên thiết bị thật trước |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
