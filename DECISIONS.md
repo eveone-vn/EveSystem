@@ -100,6 +100,8 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | File PDF, Excel nằm tạm trong hàng đợi, gửi xong thì xoá | Không giữ thêm bản sao, tháng nào cũng tạo lại được từ số liệu |
 | 24/12/2026 | Thiết bị còn trả lời ping mà 10 phút không đọc được SNMP, agent thì có một Cảnh báo | Cảnh báo ổ đĩa, RAID dựa vào số liệu này, mất số liệu mà không báo thì tưởng là đang ổn |
 | 24/12/2026 | Có một thiết bị phía sau trả lời đều thì đóng sự cố mất kết nối cả địa điểm, chờ kiểm tra đủ một lượt mới báo riêng thiết bị còn im lặng | Cửa ngõ có thể được kiểm tra sau cùng, báo ngay sẽ nhầm các thiết bị khác |
+| 24/12/2026 | Nghiệm thu v0.1.1, gộp vào `main` | Anh Trung yêu cầu trong thread v0.1.1 |
+| 24/12/2026 | Repository chuyển sang public, thay cho private trong giai đoạn phát triển | Anh Trung tự chuyển để không bị giới hạn số phút GitHub Actions. Đã rà toàn bộ lịch sử, không lộ mật khẩu. Bật Secret Protection, Push protection, khoá nhánh `main` |
 
 ## Quyết định của v0.1.2
 

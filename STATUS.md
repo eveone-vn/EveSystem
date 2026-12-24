@@ -34,7 +34,6 @@ Cập nhật: 24/12/2026
 
 ## Đang chờ anh Trung
 
-- GitHub Actions của tổ chức `eveone-vn` bị chặn vì phần thanh toán (từ sáng 24/12/2026): kiểm tra Billing. Xong thì chạy lại bước gắn tag v0.1.1 trên `main`.
 - Zalo Bot hoặc Telegram, App Password của Gmail, Healthchecks.io để thử kênh gửi thật.
 - Trước khi thử với thiết bị thật: danh sách 5 tới 10 thiết bị chạy thử, SNMP chỉ đọc trên các thiết bị đó, VM chuyển sang mạng Bridged.
 
@@ -71,7 +70,7 @@ Cập nhật: 24/12/2026
 
 - Giai đoạn: chờ anh Trung duyệt kế hoạch kỹ thuật cho 11 chức năng đã chốt, chưa viết code các chức năng này.
 - Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Kiểm thử tự động đạt, chưa qua QA, Security độc lập.
-- GitHub không chạy kiểm tra tự động từ trưa 24/12/2026 vì phần thanh toán của tổ chức. Bộ kiểm tra được chạy trong môi trường của Claude, phải chạy lại trên GitHub trước khi gộp vào `main`.
+- GitHub kiểm tra tự động đạt trên `dev/v0.1.2` bản 5bd4b22 (24/12/2026), VM đang chạy bản này, chờ anh Trung xem menu mới.
 - Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
 - Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
 - Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
@@ -91,7 +90,6 @@ Cập nhật: 24/12/2026
 
 | Mã | Mức | Lỗi | Kế hoạch |
 | --- | --- | --- | --- |
-| SEC-03 | Low | Nhánh trên GitHub chưa có khoá bảo vệ | Cần gói GitHub trả phí cho repository private. Tạm thời Claude chỉ đẩy lên `main` sau nghiệm thu |
 | SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
 | QA-28 | Low | Bước khôi phục đôi khi báo cổng 443 đang bận, mới gặp trên máy kiểm tra của GitHub (2 lần) | Mở lại 24/12/2026: tự thử lại một lần chưa đủ. Chạy 40 lượt trên Docker 28.0.4 (cùng bản với GitHub) không gặp lại, chưa rõ nguyên nhân. Lần tới lỗi thì nhật ký ghi chương trình giữ cổng. Gặp khi khôi phục thật thì chạy lại lệnh |
@@ -109,6 +107,7 @@ Cập nhật: 24/12/2026
 | QA-25 | Low | Kéo thanh nút ở trang Sửa bố cục không di chuyển được biểu đồ | Đạt 24/12/2026 |
 | QA-26 | Low | Lệnh cập nhật trong tài liệu báo lỗi khi nhánh chưa gắn upstream | Đạt 24/12/2026 |
 | SEC-09 | Low | Nhận tin NAS bị lỗi 500 thì mã bí mật nằm trong nhật ký | Đạt 24/12/2026 |
+| SEC-03 (v0.1.0) | Low | Nhánh `main` trên GitHub chưa có khoá bảo vệ | Đạt 24/12/2026: ruleset chặn xoá nhánh, chặn ghi đè lịch sử |
 
 ## Lỗi đã đóng của v0.1.0
 

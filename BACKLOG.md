@@ -73,7 +73,6 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.2](https://claude.ai/artifa
 | Khi có bản 13.1.0 | Nâng Pillow, bỏ dòng bỏ qua CVE-2026-137940 trong `scripts/kiem-tra.sh` |
 | Trước 31/03/2027 | Nâng Caddy, restic lên bản đã vá, rà lại `.trivyignore.yaml` |
 | Trước khi thêm tài khoản thứ hai | Đổi IP thiết bị thì phải nhập lại mật khẩu SNMP hoặc chỉ Super Admin được Thử kết nối bằng v2c (SEC-10) |
-| Khi nâng gói GitHub | Bật khoá bảo vệ nhánh `main` (SEC-03) |
 | Khi chạy trên hệ thống thật | Chuyển kho backup sang Synology, đổi VM sang mạng Bridged |
 | Khi VM có dữ liệu thật | Thử khôi phục lại, đối chiếu ảnh đính kèm |
 
