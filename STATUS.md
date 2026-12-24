@@ -2,8 +2,8 @@
 
 Cập nhật: 24/12/2026
 
-- Phiên bản đã nghiệm thu: v0.1.0, nằm trên nhánh `main`, [tag v0.1.0](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.0)
-- Giai đoạn hiện tại: v0.1.1 đã qua QA, Security, chờ anh Trung nghiệm thu, nằm trên nhánh `dev/v0.1.1`
+- Phiên bản đã nghiệm thu: v0.1.1 ngày 24/12/2026, nằm trên nhánh `main`, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.1 chạy thử với thiết bị thật, v0.1.2 chuẩn bị
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -34,13 +34,12 @@ Cập nhật: 24/12/2026
 
 ## Đang chờ anh Trung
 
-- Dùng thử v0.1.1 trên VM, nghiệm thu hoặc nêu chỗ cần sửa.
 - Zalo Bot hoặc Telegram, App Password của Gmail, Healthchecks.io để thử kênh gửi thật.
 - Trước khi thử với thiết bị thật: danh sách 5 tới 10 thiết bị chạy thử, SNMP chỉ đọc trên các thiết bị đó, VM chuyển sang mạng Bridged.
 
 ## v0.1.1 Giám sát, cảnh báo
 
-- Giai đoạn: chờ nghiệm thu. Anh Trung duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB) ngày 24/12/2026.
+- Giai đoạn: đã nghiệm thu ngày 24/12/2026. Anh Trung duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB) ngày 24/12/2026.
 - VM đang chạy v0.1.1 đủ 10 phần, đã có các bản sửa lỗi của QA, Security.
 - QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, xem [Báo cáo kiểm thử EveSystem v0.1.1](https://claude.ai/artifact/RJjpzQ7H56MmebUJoVkT8X). 19 trên 19 chức năng đạt, không còn lỗi Critical, High, Medium.
 - Phần 1 trên 10: khung thu số liệu, container Prometheus, snmp_exporter, blackbox_exporter, `canh-bao` (F16).
@@ -65,8 +64,7 @@ Cập nhật: 24/12/2026
 
 ## Bước tiếp theo
 
-1. Anh Trung dùng thử v0.1.1, nghiệm thu. Sau đó gộp vào `main`, GitHub tự gắn tag v0.1.1.
-2. Chạy thử với 5 tới 10 thiết bị thật, đối chiếu số liệu với trang quản trị của thiết bị.
+1. Chạy thử với 5 tới 10 thiết bị thật, đối chiếu số liệu với trang quản trị của thiết bị.
 
 ## Cần theo dõi
 
