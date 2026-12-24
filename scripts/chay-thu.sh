@@ -159,6 +159,17 @@ done
 device_secret() { dc exec -T cong python manage.py shell -v 0 -c "from connect.models import DeviceAccount; print(DeviceAccount.objects.get().secret('password'))"; }
 [[ "$(device_secret)" == "$device_password" ]] || fail "đọc mật khẩu thiết bị trong kho"
 [[ "$(page -o /dev/null -w '%{http_code} %{redirect_url}' https://eve.internal/cong/snmp/00000000-0000-0000-0000-000000000000/xem)" == "302 https://eve.internal/dang-nhap"* ]] || fail "cổng kết nối phải đòi đăng nhập"
+# Trang ở máy chủ khác mở WebSocket thì bị từ chối, kể cả khi trình duyệt đã đăng nhập.
+[[ "$(page --http1.1 -o /dev/null -w '%{http_code}' -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: '"$(openssl rand -base64 16)" -H 'Origin: https://xau.example' https://eve.internal/cong/phien/00000000-0000-0000-0000-000000000000/noi)" == 403 ]] || fail "WebSocket nhận trang ở máy chủ khác"
+in_gateway() { dc exec -T cong python manage.py shell -v 0 -c "from accounts.models import User; from connect import recording; from connect.models import DeviceAccount, Session; $1"; }
+in_gateway "
+account = DeviceAccount.objects.get()
+session = Session.objects.create(device=account.device, account=account, username='eve', user=User.objects.get(), reason='dinh-ky', has_recording=True)
+writer = recording.Writer(session, 80, 24); writer.write(b'noi-dung-phien-thu'); writer.close()"
+recorded() { in_gateway "print(*(data.decode() for kind, _, data in recording.read(Session.objects.get()) if kind == b'o'))"; }
+[[ "$(recorded)" == noi-dung-phien-thu ]] || fail "đọc lại bản ghi phiên"
+if dc exec -T cong grep -rq noi-dung-phien-thu /srv/cong; then fail "bản ghi phiên chưa mã hoá"; fi
+ok "WebSocket chỉ nhận đúng trang, bản ghi phiên có mã hoá"
 key_check() { EVE_ENV_FILE="$ENV" scripts/khoa-kho.sh kiem-tra <<< "$1" 2> /dev/null; }
 [[ "$(key_check "$(fold -w 4 <<< "${BAO_SEAL_KEY^^}" | paste -sd ' ')")" == "ĐÚNG"* ]] || fail "lệnh kiểm tra bản cất khoá mở kho"
 if key_check "$(openssl rand -hex 32)" > /dev/null; then fail "nhận khoá mở kho sai"; fi
@@ -167,7 +178,7 @@ ok "kho mật khẩu tự mở, mỗi container đúng quyền"
 dc exec -T backup eve-backup chay
 dc exec -T backup bash -c 'restic --no-cache dump --tag du-lieu latest evesystem.dump | pg_restore --list | grep -q core_jobrun' || fail "đọc lại bản backup"
 [[ -z "$(grep -rl core_jobrun "$WORK/kho" || true)" ]] || fail "bản backup chưa mã hoá"
-read -r _ _ secrets _ < <(dc exec -T backup eve-backup chon "")
+read -r _ _ _ secrets _ < <(dc exec -T backup eve-backup chon "")
 dc exec -T backup eve-backup xuat-kho "$secrets" > "$WORK/kho.snap"
 gunzip -c "$WORK/kho.snap" > "$WORK/kho.tho"
 for value in "$device_password" "$BAO_SEAL_KEY" "$BAO_WEB_SECRET"; do
@@ -210,6 +221,7 @@ new_machine() {
   }
   [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu trên máy mới"
   [[ "$(device_secret)" == "$device_password" ]] || fail "kho mật khẩu trên máy mới"
+  [[ "$(recorded)" == noi-dung-phien-thu ]] || fail "bản ghi phiên trên máy mới"
   page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "trang đăng nhập trên máy mới"
   ok "khôi phục trên máy mới chỉ với kho backup, khoá mở kho"
 }
@@ -228,10 +240,12 @@ restore --thu | grep "ĐẠT:" > /dev/null || fail "thử khôi phục"
 ok "thử khôi phục không đụng dữ liệu đang dùng"
 
 dc exec -T web sh -c 'rm -r /srv/media/anh'
+dc exec -T cong sh -c 'rm -r /srv/cong/phien'
 if restore --dong-y ffffffff > /dev/null 2>&1; then fail "nhận mã bản backup không có"; fi
 restore --dong-y > "$WORK/khoi-phuc.log" 2>&1 || { cat "$WORK/khoi-phuc.log"; fail "khôi phục"; }
 [[ "$(names)" == "Trụ sở" && "$(photo_sum)" == "$before" ]] || fail "dữ liệu sau khi khôi phục"
 [[ "$(device_secret)" == "$device_password" ]] || fail "kho mật khẩu sau khi khôi phục"
+[[ "$(recorded)" == noi-dung-phien-thu ]] || fail "bản ghi phiên sau khi khôi phục"
 [[ "$(dc exec -T backup eve-backup danh-sach)" == *"trước khi khôi phục"* ]] || fail "giữ lại dữ liệu trước khi khôi phục"
 if sql eve_app "$DB_APP_PASSWORD" "UPDATE audit_auditevent SET summary = ''" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi
 if sql eve_app "$DB_APP_PASSWORD" "CREATE TABLE thu(x int)" 2> /dev/null; then fail "quyền sau khi khôi phục"; fi

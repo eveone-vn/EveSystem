@@ -49,7 +49,7 @@ trap finish EXIT
 
 echo "1/6 Tìm bản backup"
 dc build --quiet
-read -r data photos secrets when < <(one_off backup chon "$wanted") || true
+read -r data photos files secrets when < <(one_off backup chon "$wanted") || true
 [[ -n "${when:-}" ]] || { echo "Không mở được kho backup hoặc không có bản này. Kiểm tra EVE_BACKUP_DIR, RESTIC_PASSWORD trong $ENV_FILE." >&2; exit 1; }
 echo "    Bản $data, lúc $when"
 
@@ -75,9 +75,12 @@ else
   one_off backup kiem-tra-kho
 fi
 
-echo "3/6 Nạp ảnh"
+echo "3/6 Nạp ảnh, bản ghi phiên"
 if [[ "$photos" != "-" ]]; then
   one_off backup xuat-anh "$photos" | from_pipe web tar --extract --no-same-owner --strip-components=1 --directory /srv/media
+fi
+if [[ "$files" != "-" ]]; then
+  one_off backup xuat-tep "$files" | from_pipe cong tar --extract --no-same-owner --strip-components=1 --directory /srv/cong
 fi
 
 echo "4/6 Nạp cơ sở dữ liệu"

@@ -8,11 +8,11 @@ from vault.client import VaultProblem, vault
 ALLOWED = {
     "web": {"put snmp/thu", "put thiet-bi/thu", "drop snmp/thu", "drop thiet-bi/thu"},
     "canh-bao": {"put snmp/thu", "get snmp/thu"},
-    "cong": {"get snmp/thu", "get thiet-bi/thu"},
+    "cong": {"get snmp/thu", "get thiet-bi/thu", "get he-thong/thu"},
 }
 role = os.environ["VAULT_ROLE"]
 wrong = []
-for path in ("snmp/thu", "thiet-bi/thu"):
+for path in ("snmp/thu", "thiet-bi/thu", "he-thong/thu"):
     for name in ("put", "get", "drop"):
         step = f"{name} {path}"
         try:

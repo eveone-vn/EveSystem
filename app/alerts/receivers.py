@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from accounts.signals import passkey_added
 from delivery import outbox
-from vault.signals import secret_revealed
+from vault.signals import host_key_changed, secret_revealed
 
 from .models import Message
 from .words import link
@@ -88,3 +88,19 @@ def on_secret_revealed(what, reason, **_):
             _send(lines, f"{reverse('cai-dat')}?hanh-dong=reveal#nhat-ky", now)
     except Exception:
         log.exception("Chưa xếp được tin báo xem mật khẩu")
+
+
+@receiver(host_key_changed)
+def on_host_key_changed(device, **_):
+    now = timezone.now()
+    lines = [
+        f"KHẨN CẤP: khoá máy chủ SSH của {device.name} đã đổi",
+        f"Lúc: {timezone.localtime(now):%H:%M, %d/%m/%Y}",
+        "EveSystem đã dừng kết nối, chưa gửi mật khẩu.",
+        "Vừa thay thiết bị hoặc cài lại thì xác nhận khoá mới. Không phải thì xem có máy giả mạo.",
+    ]
+    try:
+        with transaction.atomic():
+            _send(lines, device.get_absolute_url(), now)
+    except Exception:
+        log.exception("Chưa xếp được tin báo khoá máy chủ SSH đổi")

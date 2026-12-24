@@ -4,6 +4,7 @@ from accounts import views as accounts
 from alerts import views as alerts
 from audit import views as audit
 from backups import views as backups
+from connect import sessions
 from connect import views as connect
 from core import views as core
 from delivery import views as delivery
@@ -122,9 +123,25 @@ urlpatterns = [
         connect.account_delete,
         name="tai-khoan-tb-xoa",
     ),
+    path("thiet-bi/<int:device_pk>/ssh", sessions.session_new, name="ssh-mo"),
+    path(
+        "thiet-bi/<int:device_pk>/khoa-ssh/<int:pk>/bo",
+        sessions.host_key_forget,
+        name="khoa-ssh-bo",
+    ),
+    path("phien-ket-noi", sessions.session_list, name="ket-noi"),
+    path("phien-ket-noi/ngat-het", sessions.stop_all, name="phien-ngat-het"),
+    path("phien-ket-noi/<uuid:pk>/ngat", sessions.stop, name="phien-ngat"),
+    path("phien-ket-noi/<uuid:pk>/ghi", sessions.note, name="phien-ghi"),
+    path("cai-dat/ket-noi", sessions.settings_edit, name="cai-dat-ket-noi"),
     # Địa chỉ bắt đầu bằng cong/ do container cong trả lời, nơi duy nhất đọc được kho mật khẩu.
     path("cong/tai-khoan/<uuid:pk>/xem", connect.device_reveal, name="tai-khoan-tb-xem"),
     path("cong/snmp/<uuid:pk>/xem", connect.snmp_reveal, name="snmp-xem"),
+    path("cong/phien/<uuid:pk>", sessions.session_page, name="phien-mo"),
+    path("cong/phien/<uuid:pk>/ve", sessions.session_ticket, name="phien-ve"),
+    path("cong/phien/<uuid:pk>/giu", sessions.session_keep, name="phien-giu"),
+    path("cong/phien/<uuid:pk>/ban-ghi", sessions.recording_page, name="phien-xem"),
+    path("cong/phien/<uuid:pk>/ban-ghi/du-lieu", sessions.recording_data, name="phien-du-lieu"),
     path("ip", ipam.ip_home, name="ip"),
     path("ip/dai/them", ipam.subnet_edit, name="ip-dai-them"),
     path("ip/dai/<int:pk>/sua", ipam.subnet_edit, name="ip-dai-sua"),

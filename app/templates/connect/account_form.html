@@ -19,6 +19,9 @@
   <div class="stack only-key">{% include "parts/field.html" with field=form.key %}</div>
   <label class="check">{{ form.has_enable }}<span>{{ form.has_enable.label }}</span></label>
   <div class="stack only-enable">{% include "parts/field.html" with field=form.enable %}</div>
+  {% include "parts/field.html" with field=form.port %}
+  <label class="check">{{ form.old_crypto }}<span>{{ form.old_crypto.label }}</span></label>
+  <p class="muted">{{ form.old_crypto.help_text }}</p>
   <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{{ device.get_absolute_url }}">Huỷ</a></div>
 </form>
 {% if account %}<section class="card quick">

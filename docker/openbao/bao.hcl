@@ -45,6 +45,7 @@ initialize "tai_khoan_cau_hinh" {
         path "sys/mounts" { capabilities = ["read"] }
         path "sys/mounts/eve" { capabilities = ["create", "update"] }
         path "eve/config" { capabilities = ["create", "update"] }
+        path "eve/data/he-thong/khoa-file" { capabilities = ["create", "update"] }
         path "sys/policies/acl/*" { capabilities = ["create", "read", "update", "delete", "list"] }
         path "auth/approle/role/*" { capabilities = ["create", "read", "update", "delete", "list"] }
         path "sys/storage/raft/snapshot-force" { capabilities = ["create", "update", "sudo"] }

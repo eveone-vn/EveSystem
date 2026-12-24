@@ -7,6 +7,7 @@ python -m vault.setup nap      nạp bản chụp kho từ bàn phím, scripts/k
 import os
 import sys
 import time
+from base64 import b64encode
 
 from .client import MOUNT, Client, VaultProblem
 
@@ -87,6 +88,12 @@ def apply(client, secrets):
         set_secret(client, role, secrets[role])
 
 
+def make_file_key(client):
+    """Khoá mã hoá bản ghi phiên. Đã có thì giữ nguyên, không đọc ra."""
+    key = b64encode(os.urandom(32)).decode()
+    client.put("he-thong/khoa-file", key, only_new=True)
+
+
 def main(arguments):
     client = Client(os.environ["VAULT_URL"], "cau-hinh", os.environ["BAO_SETUP_SECRET"])
     secrets = {
@@ -99,6 +106,7 @@ def main(arguments):
         time.sleep(1)
         wait_until_open(client)
     apply(client, secrets)
+    make_file_key(client)
     print("Đã đặt quyền cho kho mật khẩu")
 
 

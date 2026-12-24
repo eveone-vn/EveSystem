@@ -94,6 +94,7 @@ def device_detail(request, pk):
             "expiries": of_device(device),
             "handovers": Handover.objects.filter(lines__device=device, cancel_reason="")[:3],
             "accounts": device.accounts.all(),
+            "host_keys": device.host_keys.select_related("confirmed_by"),
             "monitor": monitor,
             "open_incidents": device.incidents.open().select_related("site", "acked_by"),
             "incidents": device.incidents.all()[:HISTORY],
