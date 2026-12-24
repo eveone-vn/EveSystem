@@ -254,6 +254,46 @@ Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, 
 - **Không gửi trang này cho AI**: trợ lý bỏ qua hẳn trang đó.
 - **Xuất Markdown** cần mã MFA. File xuất ra còn tên máy, địa chỉ IP nên cất cẩn thận.
 
+## Trợ lý AI (v0.1.3, đang phát triển)
+
+AI chỉ đọc bản đã che mà anh bấm Gửi, chỉ trả lời bằng chữ. AI không chạy lệnh, không đăng nhập thiết bị, không thấy mật khẩu.
+
+### Kết nối lần đầu
+
+1. Trong ChatGPT, vào **Settings**, **Data controls**, tắt mục cho phép dùng nội dung để cải tiến model.
+2. Trong EveSystem, vào **Trợ lý AI**, **Kết nối AI**, bấm **Kết nối ChatGPT**.
+3. Bấm **Mở trang OpenAI**, đăng nhập rồi nhập mã ngắn đang hiện. Mã dùng được khoảng 15 phút.
+4. Trang tự đổi sang **Đã kết nối**. Bấm **Thử một câu**.
+
+> **Lưu ý:** Đây không phải cách kết nối chính thức của OpenAI nên có thể bị chặn bất cứ lúc nào. Khi đó trang báo rõ, các chức năng khác vẫn chạy. EveSystem không tự chuyển sang API key. Muốn dùng API key thì nhập ở **API key dự phòng**, rồi chọn **API key của OpenAI** ở **Cách dùng AI**.
+
+### Hỏi AI
+
+| Việc | Dùng khi |
+| --- | --- |
+| Hỏi đáp | Tra thiết bị, quy trình, việc đã ghi, sự cố, tài liệu trong Second Brain |
+| Giải thích lỗi | Dán đoạn nhật ký, thông báo lỗi |
+| Dịch, tóm tắt thông báo | Thông báo tiếng Anh của hãng. Bản gốc hiện cạnh bản dịch, số hoặc mã bị lệch thì có cảnh báo |
+| Gợi ý kịch bản | Chọn giúp một kịch bản đã duyệt, điền sẵn giá trị đọc được |
+| Soạn nháp kịch bản | Viết nháp để sửa. Lưu xong vẫn phải duyệt bằng mã MFA |
+| Tóm tắt việc đã làm | Gom việc đã ghi thành vài ý để đưa vào báo cáo |
+
+Trang sự cố, phát hiện bảo mật, Second Brain có nút hỏi thẳng về trang đang xem.
+
+1. Nhập câu hỏi, bấm **Che rồi cho xem trước**. Chưa có gì được gửi đi ở bước này.
+2. Đọc **Bản sẽ gửi cho AI**. Chữ tô vàng là chỗ đã che. Còn tên riêng, thông tin nhạy cảm nào thì gõ vào **Che thêm**.
+3. Bấm **Gửi bản đã che**. Còn chỗ giống mật khẩu thì nút Gửi bị khoá tới khi che hoặc sửa xong.
+4. Câu trả lời hiện dần, nhãn được đổi lại thành tên thật. Đóng trang thì câu trả lời vẫn được lưu.
+
+Câu trả lời của AI có thể sai. Đối chiếu lệnh, menu với tài liệu của hãng trước khi làm.
+
+### Hạn mức, tắt AI
+
+- Dùng gói ChatGPT: trang **Kết nối AI** hiện phần trăm hạn mức đã dùng, giờ dùng lại được khi hết.
+- Dùng API key: trần 20 USD mỗi tháng, sửa được. Tới 80% thì gửi tin qua kênh cảnh báo, tới 100% thì ngừng gọi AI. Số tiền là ước tính theo bảng giá, chưa gồm thuế.
+- **Tắt AI**: câu đang hỏi dừng lại, không có gì được gửi đi. Second Brain, các trang khác vẫn dùng bình thường.
+- **Ngắt kết nối**: xoá mã đăng nhập khỏi EveSystem.
+
 ## Chạy lệnh: thư viện kịch bản (v0.1.3, đang phát triển)
 
 Bản này soạn, duyệt, xem thử được. **Chưa gửi lệnh tới thiết bị nào.**

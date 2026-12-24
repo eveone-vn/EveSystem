@@ -1,4 +1,5 @@
-"""Gọi ra ngoài. Mọi địa chỉ đều cố định trong code, không theo chuyển hướng.
+"""Gọi ra ngoài. Địa chỉ cố định trong code, không theo chuyển hướng. Chỉ khi chạy thử mới đổi được
+sang OpenAI giả, bằng biến môi trường của container.
 
 Nội dung lỗi của hãng có thể chứa lại câu hỏi, nên không đưa vào nhật ký, không trả về nguyên văn.
 """

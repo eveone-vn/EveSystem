@@ -1,6 +1,7 @@
 import re
 
 from django import template
+from django.template.defaultfilters import floatformat
 from django.utils.html import format_html_join
 from django.utils.safestring import mark_safe
 
@@ -47,4 +48,4 @@ def marked(text):
 @register.filter
 def usd(value):
     """0,0231 đô la mà làm tròn hai số lẻ thì mất nghĩa."""
-    return f"{value:.2f}" if value >= 1 or not value else f"{value:.4f}"
+    return floatformat(value, 2 if value >= 1 or not value else 4)

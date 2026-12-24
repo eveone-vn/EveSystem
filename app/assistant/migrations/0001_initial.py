@@ -110,7 +110,7 @@ class Migration(migrations.Migration):
                             ("draft", "Soạn nháp kịch bản"),
                             ("summarize", "Tóm tắt việc đã làm"),
                             ("finding", "Giải thích kết quả kiểm tra"),
-                            ("test", "Thử kết nối"),
+                            ("test", "Thử AI"),
                         ],
                         max_length=20,
                         verbose_name="việc",

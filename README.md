@@ -18,6 +18,8 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
+| tro-ly | Lấy câu hỏi AI đã bấm Gửi, chuyển cho cong-ai, ghi câu trả lời |
+| cong-ai | Nơi duy nhất gọi OpenAI, giữ mã đăng nhập đã mã hoá, không tới được cơ sở dữ liệu |
 
 Container `khoi-tao` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
 

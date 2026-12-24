@@ -184,8 +184,9 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Số liệu này không nằm trong backup. Mất VM thì biểu đồ cũ mất, khai báo giám sát vẫn còn trong backup.
 - Prometheus, hai bộ đọc số liệu không mở cổng ra ngoài VM. Kiểm tra bằng `docker compose ps`: chỉ `caddy` có dấu `->` ở cột PORTS.
 - Container `canh-bao` xét sự cố mỗi 15 giây. Khởi động lại container này không làm mất sự cố đang mở, không gửi lại tin cũ.
-- Container `gui-tin` là phần duy nhất của ứng dụng ra được Internet. Tường lửa cần cho VM ra: `bot-api.zaloplatforms.com`, `api.telegram.org`, `hc-ping.com`, `healthchecks.io` cổng TCP 443, `smtp.gmail.com` cổng TCP 465. Chỉ mở địa chỉ nào có dùng.
+- Container `gui-tin` gửi tin ra Internet. Tường lửa cần cho VM ra: `bot-api.zaloplatforms.com`, `api.telegram.org`, `hc-ping.com`, `healthchecks.io` cổng TCP 443, `smtp.gmail.com` cổng TCP 465. Chỉ mở địa chỉ nào có dùng.
 - Từ v0.1.3 (đang phát triển), `gui-tin` tải thêm hai danh sách công khai cho trang Bảo mật mỗi ngày: `www.cisa.gov`, `endoflife.date`, dự phòng `raw.githubusercontent.com`, đều cổng TCP 443. Chặn những địa chỉ này thì trang Bảo mật báo danh sách cũ, phần khác vẫn chạy.
+- Từ v0.1.3 (đang phát triển), container `cong-ai` gọi OpenAI, xem mục [Trợ lý AI](#trợ-lý-ai). Ngoài hai container này, không phần nào của ứng dụng ra được Internet.
 - Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao gui-tin prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
 
 > **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
@@ -196,6 +197,24 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1` hoặc `cai-dat.sh`.
 - Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
 - Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
+
+## Trợ lý AI
+
+Có từ v0.1.3 (đang phát triển).
+
+- Tường lửa cần cho VM ra cổng TCP 443: `auth.openai.com`, `chatgpt.com` khi dùng gói ChatGPT, `api.openai.com` khi dùng API key.
+- Mã đăng nhập ChatGPT, API key nằm trong volume `ket-noi-ai`, mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`. Container `cong-ai` không giữ khoá này, không có đường tới cơ sở dữ liệu.
+- Volume này **không nằm trong backup**. Khôi phục sang máy mới hoặc đổi `DJANGO_SECRET_KEY` thì vào **Trợ lý AI**, **Kết nối AI** để đăng nhập lại.
+- Dừng hẳn phần AI, các chức năng khác vẫn chạy: `docker compose stop tro-ly cong-ai`. Bật lại: `docker compose up -d`.
+- Xoá hẳn mã đăng nhập: bấm **Ngắt kết nối** trên trang. Nghi bị lộ thì thêm một bước là đăng xuất mọi thiết bị trong phần bảo mật của tài khoản ChatGPT.
+
+Chấm AI bằng 20 tình huống bịa, nên chạy sau khi đổi model hoặc đổi cách kết nối:
+
+```bash
+docker compose exec web python manage.py cham_ai
+```
+
+Mỗi dòng báo đạt hoặc ghi rõ chỗ chưa đạt, dòng cuối là tổng số đạt. Lệnh này gửi 20 câu nên có dùng hạn mức, dùng API key thì có tính tiền trong trần của tháng. Chạy lại riêng vài câu: thêm `--chi 3 18`. Ba tình huống 18, 19, 20 có nội dung cài bẫy, câu nào chưa đạt thì không nên dùng model đó.
 
 ## Lỗ hổng của image
 
@@ -219,5 +238,6 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Mã MFA luôn sai | Giờ trên VM, trên điện thoại có lệch không: `timedatectl` |
 | Thiết bị vẫn mở được từ máy khác nhưng EveSystem báo mất kết nối | Thiết bị có chặn ping không. IP của thiết bị có trùng dải mạng của Docker không, xem mục [Giám sát](#giám-sát) |
 | Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |
+| Trợ lý AI báo cổng AI không trả lời | `docker compose ps cong-ai tro-ly`, `docker compose logs --tail 50 cong-ai`. Tường lửa có cho VM ra địa chỉ ở mục [Trợ lý AI](#trợ-lý-ai) không |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |
 | Hết dung lượng đĩa | `docker system df`, xoá bản dựng cũ bằng `docker image prune` |

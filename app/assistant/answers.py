@@ -24,7 +24,7 @@ class BadAnswer(Exception):
     pass
 
 
-def _json(text):
+def parse(text):
     start, end = text.find("{"), text.rfind("}")
     try:
         value = json.loads(text[start : end + 1]) if 0 <= start < end else None
@@ -169,4 +169,4 @@ def read(ask):
         raise BadAnswer
     if ask.job not in _READERS:
         return {}
-    return _READERS[ask.job](ask, _json(ask.answer), Masker(labels=ask.labels).reveal)
+    return _READERS[ask.job](ask, parse(ask.answer), Masker(labels=ask.labels).reveal)

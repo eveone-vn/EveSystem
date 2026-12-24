@@ -2,7 +2,7 @@
 {% block heading_title %}{{ ask.title }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'hoi-ai' %}">Trợ lý AI</a>{% endblock %}
 {% block heading %}{% if ask.state == "review" %}Xem bản đã che{% else %}{{ ask.title }}{% endif %}{% endblock %}
-{% block actions %}{% if ask.state != "review" %}{% include "assistant/state.html" %}{% endif %}{% endblock %}
+{% block actions %}{% if ask.state != "review" and not ask.is_busy %}{% include "assistant/state.html" %}{% endif %}{% endblock %}
 {% block content %}
 {% if ask.state == "review" %}{% include "assistant/review.html" %}
 {% else %}

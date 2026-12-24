@@ -56,6 +56,14 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | Dải được quét chỉ nhận IP nội bộ, lớn nhất /20, bỏ địa chỉ mạng, broadcast. Thêm dải, bỏ loại trừ phải nhập mã MFA | Gõ nhầm không quét ra ngoài công ty, người dùng nhờ phiên đang mở không tự nới phạm vi được |
 | 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB): thêm 5 container, EveSystem tự xét cảnh báo thay cho Alertmanager, thêm Chart.js 4.6.3, GridStack 14.1.1, không backup số liệu Prometheus, dung lượng ổ đĩa lấy 5 phút một lần | Anh Trung duyệt trong luồng v0.1.1 |
 | 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
+| 24/12/2026 | v0.1.3 thêm container `tro-ly` ngoài `cong-ai` đã nêu trong kế hoạch | `tro-ly` đọc cơ sở dữ liệu nhưng không ra Internet, `cong-ai` ra Internet nhưng không tới được cơ sở dữ liệu. Gộp chung thì một phần có cả hai đường |
+| 24/12/2026 | Gọi OpenAI bằng thư viện có sẵn của Python, chưa thêm SDK. API key hỗ trợ OpenAI trước, hãng khác thêm khi anh có key | Ít thư viện thì ít lỗ hổng phải theo dõi, chưa có key thì không thử được |
+| 24/12/2026 | Khoá mở mã đăng nhập ChatGPT sinh từ `DJANGO_SECRET_KEY`, gửi kèm từng yêu cầu, `cong-ai` không lưu | Lấy được ổ đĩa của `cong-ai` cũng không đọc được mã. Không thêm biến vào `.env` |
+| 24/12/2026 | Mã đăng nhập ChatGPT không nằm trong backup | Lộ kho backup không lộ tài khoản ChatGPT. Đổi lại khôi phục xong phải đăng nhập lại |
+| 24/12/2026 | Dùng API key thì ghi trước mức tốn nhất của câu hỏi rồi mới gọi | Không câu nào làm vượt trần tháng, kể cả khi mất điện giữa chừng |
+| 24/12/2026 | Bản AI trả về sai khuôn thì bỏ hẳn, không cố đọc. Kịch bản AI chọn phải có thật, đã duyệt | Nội dung cài bẫy trong nhật ký không tạo ra được nút bấm nào |
+| 24/12/2026 | Hỏi đáp chỉ gửi trang khớp ít nhất bằng nửa trang khớp nhất, bỏ trang mẫu chưa ai sửa | Gửi ra ngoài càng ít càng tốt, AI cũng đỡ nhiễu |
+| 24/12/2026 | Bộ chấm AI dùng quy tắc cố định, không nhờ AI chấm AI | Kết quả lặp lại được, so hai model công bằng |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 

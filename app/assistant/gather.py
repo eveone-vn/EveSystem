@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from django.utils.text import Truncator
 
 from brain import index, words
 from brain.models import Entry, Kind, NotForAi, Page
@@ -23,6 +24,8 @@ from .models import Ask, Job
 MOST_READ = 6000
 MOST_PINNED = 2000
 MOST_PER_PAGE = 1500
+# So với trang khớp nhất.
+CLOSE_ENOUGH = 0.5
 # Trần cho mọi việc. Dài hơn thì cắt, có ghi rõ là đã cắt.
 MOST_DATA = 24_000
 CUT = "\n(phần sau đã cắt bớt)"
@@ -117,9 +120,12 @@ def _history(device_id, skip):
 
 
 def _new(job, title, question, data="", platform="", **more):
+    # Tiêu đề không gửi đi nhưng vẫn không được lưu mật khẩu. Che trước rồi mới cắt ngắn.
+    masker = Masker()
+    title = masker.reveal(masker.mask(title).text)
     ask = Ask(
         job=job,
-        title=title[:200],
+        title=Truncator(title).chars(100),
         question=question,
         data=cut(data, MOST_DATA),
         rules=prompts.rules(job, platform),
@@ -127,9 +133,6 @@ def _new(job, title, question, data="", platform="", **more):
         **more,
     )
     cover(ask)
-    # Tiêu đề không gửi đi nhưng vẫn không được lưu mật khẩu.
-    masker = Masker()
-    ask.title = masker.reveal(masker.mask(title).text)[:200]
     return ask
 
 
@@ -229,17 +232,18 @@ def question(text, kind="", pk=""):
     if kind:
         _, title, body = source(kind, pk)
         add(kind, pk, title, body, MOST_READ)
+    # Trang mẫu có sẵn chưa ai sửa thì không có tác giả, đưa cho AI chỉ làm nhiễu.
+    written = Page.objects.alive().filter(is_pinned=True, author__isnull=False)
     pinned = Entry.objects.filter(
-        kind=Kind.PAGE,
-        object_id__in=[
-            str(p) for p in Page.objects.alive().filter(is_pinned=True).values_list("pk", flat=True)
-        ],
+        kind=Kind.PAGE, object_id__in=[str(pk) for pk in written.values_list("pk", flat=True)]
     )
     for entry in index.allowed_for_ai(pinned).order_by(index.NEWEST):
         if room > MOST_READ - MOST_PINNED:
             add(entry.kind, entry.object_id, entry.title, entry.body, MOST_PER_PAGE)
     terms = [word for word in words.split(text, 30) if word not in NOISE and len(word) > 1]
     found = index.closest(terms[:12])[:12]
+    # Trang chỉ trùng một từ chung chung thì không gửi đi.
+    found = [entry for entry in found if entry.rank >= found[0].rank * CLOSE_ENOUGH]
     bodies = index.bodies(found)
     for entry in found:
         if room < 300:
@@ -265,6 +269,13 @@ def _around(body, terms):
     at = min((spot for term in terms if (spot := plain.find(term)) >= 0), default=0)
     start = max(0, at - MOST_PER_PAGE // 3)
     return ("… " if start else "") + body[start : start + MOST_PER_PAGE]
+
+
+def trial(title, question, data, rules):
+    """Câu của bộ chấm: lời dặn của việc thật, lưu ở loại Thử AI."""
+    ask = _new(Job.TEST, title, question, data)
+    ask.rules = rules
+    return ask
 
 
 def connection_test():
