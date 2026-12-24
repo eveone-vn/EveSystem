@@ -79,11 +79,10 @@ Chưa bắt đầu, chờ anh Trung báo.
 
 1. Tối ưu mã nguồn, làm trước kiểm thử.
 2. Kiểm thử lại toàn bộ chức năng.
-3. Kiểm thử bảo mật tổng thể theo OWASP Top 10, rà thư viện.
+3. Kiểm thử bảo mật tổng thể theo OWASP Top 10, rà thư viện, rà quyền của tài khoản thường trên từng trang.
 4. Khôi phục EveSystem từ backup trên máy mới.
 5. Hoàn thiện tài liệu, kế hoạch chuyển sang hệ thống thật.
-6. Hai ghi nhận của vòng kiểm thử độc lập v0.1.4: xét lại việc dùng lại bản backup vừa lấy trong 60 giây khi mở phiên (`app/connect/gate.py`), nới ngưỡng thời gian của một bài thử lớp che khi máy đang tải nặng (`app/masking/tests/test_masking.py`).
-7. Sửa các lỗi anh Trung gặp khi dùng thử, tổng hợp ở bảng dưới.
+6. Sửa các lỗi anh Trung gặp khi dùng thử, tổng hợp ở bảng dưới.
 
 | Mã | Mức | Lỗi gặp khi dùng thử | Ngày báo |
 | --- | --- | --- | --- |

@@ -268,3 +268,5 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | Container `trinh-duyet` không mở được kết nối nào ra ngoài. `cong` nối vào nó rồi chuyển tiếp từng kết nối tới đúng IP, đúng cổng của phiên | Trang quản trị bị cài mã độc cũng không đi sang thiết bị khác được. Kế hoạch ban đầu để `cong` mở proxy, cách này bớt được một cổng nghe |
 | 25/12/2026 | Trình duyệt kiểm tra chứng chỉ thiết bị bằng khoá đã xác nhận, đổi khoá thì dừng, tối thiểu TLS 1.2 | Cùng cách với khoá máy chủ SSH, chứng chỉ RDP |
 | 25/12/2026 | Không lấy riêng `startup-config` của Cisco, Aruba, Ruijie, chỉ lưu `running-config` | Hai file gần như trùng nhau, khôi phục cần bản đang chạy. Chưa cảnh báo được khi quên `write memory`, để v0.1.5 xem lại |
+| 25/12/2026 | Mỗi lần mở phiên đều đọc cấu hình mới, không dùng lại bản vừa đọc | Mở phiên thứ hai liền sau phải chờ thêm vài giây, đổi lại nhật ký thay đổi không quy nhầm người sửa |
+| 25/12/2026 | Khai báo, kết nối lại nơi chép ra ngoài, tải bản cứu hộ phải xác minh bằng mật khẩu kèm MFA hoặc Face ID | Phiên đăng nhập bị chiếm thì không chuyển được backup sang chỗ khác |

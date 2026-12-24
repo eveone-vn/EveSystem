@@ -11,12 +11,8 @@ from configs import runner
 from configs.models import ConfigRun
 from inventory.models import Device
 
-from .models import Session
-
 # Thiết bị cấu hình dài mất hơn một phút mới đọc xong.
 WAIT = timedelta(minutes=3)
-# Vừa đọc xong thì dùng lại, đỡ phải chờ khi mở phiên thứ hai liền sau.
-FRESH = timedelta(seconds=60)
 # Lần backup lỗi còn hiệu lực để mở khẩn cấp.
 FAILED = timedelta(minutes=30)
 UPLOADED = timedelta(hours=24)
@@ -38,34 +34,14 @@ def lacks(device, now=None):
     return not device.configs.filter(taken_at__gte=since).exists()
 
 
-def _fresh(session, now):
-    """Bản vừa đọc xong mà từ lúc đó tới giờ chưa ai vào thiết bị."""
-    others = Session.objects.filter(device=session.device).exclude(pk=session.pk)
-    if others.live().exists():
-        return None
-    since = now - FRESH
-    if last := others.exclude(ended_at=None).order_by("-ended_at").first():
-        since = max(since, last.ended_at)
-    runs = ConfigRun.objects.filter(device=session.device, what=What.CONFIG, asked_at__gte=since)
-    return runs.filter(result__in=(Result.NEW, Result.SAME)).exclude(copy=None).first()
+def before(session):
+    """Yêu cầu backup của phiên này, None khi thiết bị chưa khai báo tài khoản tự đọc.
 
-
-def before(session, now=None):
-    """Yêu cầu backup của phiên này, None khi thiết bị chưa khai báo tài khoản tự đọc."""
-    now = now or timezone.now()
+    Luôn đọc mới, không dùng lại bản vừa đọc: có người sửa thẳng trên thiết bị ở giữa thì thay đổi
+    của họ sẽ bị tính cho phiên này.
+    """
     if not can_back_up(session.device):
         return None
-    if done := _fresh(session, now):
-        return ConfigRun.objects.create(
-            device=session.device,
-            why=Why.BEFORE,
-            session=session,
-            asked_by=session.user,
-            asked_at=done.asked_at,
-            done_at=done.done_at,
-            result=Result.SAME,
-            copy=done.copy,
-        )
     return runner.ask(session.device, Why.BEFORE, user=session.user, session=session)
 
 

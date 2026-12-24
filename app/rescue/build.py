@@ -126,7 +126,12 @@ def build(now=None):
         draft.unlink(missing_ok=True)
     archive, _ = Archive.objects.update_or_create(
         name=path.name,
-        defaults={"built_at": now, "size": size, "devices": len(newest)},
+        defaults={
+            "built_at": now,
+            "done_at": timezone.now(),
+            "size": size,
+            "devices": len(newest),
+        },
     )
     _drop_old()
     if broken:

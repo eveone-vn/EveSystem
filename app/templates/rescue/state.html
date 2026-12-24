@@ -31,8 +31,8 @@
   {% if row.trips %}<details class="more"><summary>Các lần chép gần đây</summary><ul class="rows">{% for trip in row.trips %}<li><span class="grow">{{ trip.started_at|date:"H:i d/m/Y" }}<span class="muted block">{% if not trip.done_at %}Đang chép{% elif trip.error %}{{ trip.error }}{% else %}{{ trip.files }} file, {{ trip.size|filesizeformat }}, đã kiểm tra lại{% endif %}</span></span></li>{% endfor %}</ul></details>{% endif %}
   <div class="buttons">
     {% if place.state == "tot" and not row.is_going %}<form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="chep"><button class="btn btn-primary" type="submit">{% icon "upload" %}Chép ngay</button></form>{% endif %}
-    {% if place.state == "loi" %}<form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="{% if place.kind == 'drive' and not place.linked_at %}noi{% else %}thu{% endif %}"><button class="btn btn-primary" type="submit">Thử lại</button></form>{% endif %}
-    {% if place.kind == "drive" and place.linked_at %}<form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="noi"><button class="btn" type="submit">Kết nối lại</button></form>{% endif %}
+    {% if place.state == "loi" and place.can_retry %}<form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="thu"><button class="btn btn-primary" type="submit">Thử lại</button></form>{% endif %}
+    {% if place.kind == "drive" and place.state != "ma" %}<a class="btn" href="{% url 'chep-sua' place.kind %}?noi=1">Kết nối lại</a>{% endif %}
     <a class="btn" href="{% url 'chep-sua' place.kind %}">Sửa</a>
     <form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="ngat"><button class="btn" type="submit">Ngắt</button></form>
   </div>

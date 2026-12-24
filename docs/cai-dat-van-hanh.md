@@ -192,7 +192,7 @@ Làm trong **Backup thiết bị** > **Bản cứu hộ, chép ra ngoài**. Mỗ
 2. **Control Panel** > **User & Group** > **Create**: tài khoản riêng, mật khẩu dài, chỉ Read/Write thư mục vừa tạo, No Access mọi thư mục khác. Ở **Application Permissions** chỉ Allow **SFTP**.
 3. **Control Panel** > **File Services** > **FTP**: bật **Enable SFTP service**.
 4. **Control Panel** > **Security** > **Firewall**: chỉ cho IP của VM vào cổng SFTP.
-5. Trong EveSystem bấm **Bật chép ra Synology**, nhập địa chỉ, cổng, tài khoản, thư mục, bấm **Lưu, kết nối thử**. So dấu vân tay rồi bấm **Đúng, xác nhận khoá này**.
+5. Trong EveSystem bấm **Bật chép ra Synology**, nhập địa chỉ, cổng, tài khoản, thư mục, xác minh bằng mật khẩu kèm MFA, bấm **Lưu, kết nối thử**. So dấu vân tay rồi bấm **Đúng, xác nhận khoá này**.
 6. Nên bật **Snapshot Replication** cho thư mục đó. Vì sao: VM bị chiếm quyền thì kẻ xấu cũng xoá được bản chép, snapshot thì không.
 
 ### Google Drive
@@ -203,7 +203,7 @@ Làm một lần trên [console.cloud.google.com](https://console.cloud.google.c
 2. **APIs & Services** > **Library**: tìm **Google Drive API**, bấm **Enable**.
 3. **Google Auth Platform** > **Branding**: đặt tên ứng dụng, email. **Audience**: chọn **External**, bấm **Publish app** để trạng thái là **In production**. Để **Testing** thì sau 7 ngày Google tự ngắt.
 4. **Clients** > **Create client**: chọn **TVs and Limited Input devices**, chép Client ID, Client secret.
-5. Trong EveSystem bấm **Bật chép ra Google Drive**, dán hai giá trị. EveSystem hiện một mã ngắn, nhập mã đó ở trang của Google, bấm Cho phép.
+5. Trong EveSystem bấm **Bật chép ra Google Drive**, dán hai giá trị, xác minh bằng mật khẩu kèm MFA. EveSystem hiện một mã ngắn, nhập mã đó ở trang của Google, bấm Cho phép.
 
 - EveSystem chỉ thấy file do chính nó tạo, không đọc được file khác trong Drive.
 - VM phải ra được `oauth2.googleapis.com`, `www.googleapis.com` cổng 443.
@@ -624,7 +624,7 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Có người sửa bằng Winbox mà không thấy bản backup mới | Trang backup của thiết bị có hiện **Báo ngay khi có người vào** không. `docker compose ps theo-doi nhat-ky`, `docker compose logs --tail 30 theo-doi` |
 | Chép ra ngoài báo Không thấy kho backup hằng ngày | Bản cứu hộ vẫn được chép. Kiểm tra ổ ở `EVE_BACKUP_DIR` còn gắn vào VM không, có file `config` không |
 | Chép ra Synology báo khoá máy chủ đổi | Vừa cài lại DSM thì xác nhận khoá mới. Không ai cài lại thì dừng, kiểm tra máy đang giữ IP đó |
-| Google Drive tự ngắt sau 7 ngày | Ứng dụng Google còn ở trạng thái **Testing**. Vào **Audience**, bấm **Publish app**, sau đó bấm **Kết nối lại** |
+| Google Drive tự ngắt sau 7 ngày | Ứng dụng Google còn ở trạng thái **Testing**. Vào **Audience**, bấm **Publish app**, sau đó bấm **Kết nối lại**, xác minh bằng MFA |
 | Trang quản trị báo trình duyệt đang bận | Có phiên khác đang mở, ngắt ở trang **Phiên kết nối**. Không có phiên nào thì `docker compose restart trinh-duyet` |
 | Trang quản trị báo thiết bị chỉ có TLS cũ | Nâng firmware. Chưa nâng được thì dùng **Mở web ở tab mới** |
 | Lưu cấu hình báo lỗi, hoặc cứ "Đang đọc thiết bị" | `docker compose ps doc-cau-hinh`, `docker compose logs --tail 30 doc-cau-hinh`. Thử mở SSH bằng tài khoản **Đọc cấu hình** ở trang thiết bị |

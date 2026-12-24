@@ -303,8 +303,8 @@ def is_due(place, now):
         return True
     if last.error or not last.done_at:
         return now - last.started_at >= RETRY
-    newest = Archive.objects.first()
-    if newest and newest.built_at > last.started_at:
+    # Lần chép bắt đầu trong lúc đang đóng file thì chưa thấy file đó, phải chép thêm lần nữa.
+    if Archive.objects.filter(done_at__gt=last.started_at).exists():
         return True
     return place.has_repo and repo_ok > last.started_at.timestamp()
 

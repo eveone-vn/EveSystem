@@ -69,7 +69,7 @@ Dùng khuôn mặt, vân tay hoặc Windows Hello thay cho mã 6 số. Mật kh�
 
 - Mỗi lần nhập tối đa 5 MB, 1.000 dòng. Chỉ nhận file `.xlsx`.
 - Trùng tên với thiết bị đã có thì báo lỗi, trừ khi chọn **Cập nhật thiết bị đã có cùng tên**. Ô để trống thì giữ thông tin cũ.
-- Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
+- Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử. Chỉ Super Admin làm được.
 - Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.1.2.
 - **Mã tài sản** để trống thì EveSystem tự đặt, ví dụ `TB-0042`. Mã đã có thì xoá trắng cũng không mất, tem đã dán vẫn đúng.
 
@@ -179,7 +179,7 @@ Menu **Hạ tầng**, mục **Backup thiết bị**. EveSystem tự lấy cấu 
 
 | Khi nào | EveSystem làm gì |
 | --- | --- |
-| Mở phiên SSH, Remote Desktop, trang quản trị trong EveSystem | Backup xong mới cho vào. Đóng phiên thì backup lại |
+| Mở phiên SSH, Remote Desktop, trang quản trị trong EveSystem | Đọc cấu hình mới từ thiết bị xong mới cho vào, kể cả khi vừa backup. Đóng phiên thì backup lại |
 | Chạy kịch bản có thay đổi, hoàn tác, khôi phục | Backup trước, backup sau |
 | Có người vào thẳng thiết bị bằng Winbox, Web GUI, SSH | Thiết bị báo tin đăng nhập, EveSystem backup ngay. Họ sửa xong 60 giây thì lấy thêm một bản |
 | Mỗi đêm lúc 02:10 | Đọc lại mọi thiết bị để không sót thay đổi nào |
@@ -259,8 +259,8 @@ EveSystem hỏng thì vẫn phải khôi phục được thiết bị. Vào **Ba
 
 1. Bấm **Đặt mật khẩu cứu hộ**. EveSystem tạo mật khẩu, chỉ hiện một lần. Cất một bản trong trình quản lý mật khẩu, một bản in để tủ khoá. Gõ lại mật khẩu từ nơi vừa cất, xác minh bằng MFA rồi bấm **Đã cất, dùng mật khẩu này**.
 2. Mỗi ngày EveSystem đóng một file `.7z` gồm bản mới nhất của mọi thiết bị, các bản đã ghim, hướng dẫn khôi phục từng thiết bị. Tường lửa, router có bản mới thì đóng lại ngay.
-3. Bật **Chép ra Synology**, **Chép ra Google Drive** theo hướng dẫn hiện ngay trên trang, chi tiết ở [Cài đặt, vận hành](cai-dat-van-hanh.md#chép-ra-synology-google-drive).
-4. Tải thử một file, mở bằng 7-Zip trên máy tính của anh để chắc chắn mật khẩu đúng.
+3. Bật **Chép ra Synology**, **Chép ra Google Drive** theo hướng dẫn hiện ngay trên trang, chi tiết ở [Cài đặt, vận hành](cai-dat-van-hanh.md#chép-ra-synology-google-drive). Khai báo, sửa, kết nối lại đều phải xác minh bằng mật khẩu kèm MFA hoặc Face ID.
+4. Bấm **Tải**, xác minh bằng MFA để tải thử một file, mở bằng 7-Zip trên máy tính của anh để chắc chắn mật khẩu đúng.
 
 > **Cảnh báo:** mất mật khẩu cứu hộ thì không ai mở được các file này.
 

@@ -43,7 +43,9 @@ class Archive(models.Model):
     KEEP = 14
 
     name = models.CharField("tên file", max_length=100, unique=True)
+    # built_at là lúc bắt đầu đóng: bản cấu hình đọc được sau lúc này chưa chắc có trong file.
     built_at = models.DateTimeField("đóng lúc")
+    done_at = models.DateTimeField("đóng xong lúc", default=timezone.now)
     size = models.BigIntegerField("dung lượng")
     devices = models.PositiveIntegerField("số thiết bị")
 
@@ -122,6 +124,11 @@ class Place(models.Model):
     def secret_path(self):
         """Mật khẩu SFTP, Client secret. Trang web ghi, chỉ container của nơi này đọc được."""
         return f"he-thong/chep-{self.kind}"
+
+    @property
+    def can_retry(self):
+        """Google chưa cho phép lần nào thì phải xin mã mới, việc đó đòi xác minh lại."""
+        return self.kind == self.Kind.NAS or self.linked_at is not None
 
     @property
     def is_waiting(self):

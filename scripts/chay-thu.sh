@@ -280,11 +280,18 @@ shell "from rescue.models import Place; row = Place.load('nas'); row.key_kind, r
 dc exec -T google-gia touch /tmp/da-cho-phep
 until_place nas "tot True *"
 until_place drive "tot True *"
-on_nas="$(dc exec -T synology-gia find /home/eve-backup/EveBackup -type f)"
-on_drive="$(dc exec -T google-gia python -c "import ssl, urllib.request as u; print(u.urlopen('https://127.0.0.1/kiem', context=ssl._create_unverified_context()).read().decode())")"
-for found in "$on_nas" "$on_drive"; do
-  [[ "$found" == *EveSystem-cuu-ho_*.7z* && "$found" == */config* ]] || fail "thiếu bản cứu hộ hoặc kho backup: ${found:0:500}"
+nas_files() { dc exec -T synology-gia find /home/eve-backup/EveBackup -type f; }
+drive_files() { dc exec -T google-gia python -c "import ssl, urllib.request as u; print(u.urlopen('https://127.0.0.1/kiem', context=ssl._create_unverified_context()).read().decode())"; }
+# Lần chép đầu có thể xong trước khi bản cứu hộ đóng xong, khi đó lần chép sau mới có file 7z.
+for side in nas drive; do
+  for _ in $(seq 60); do
+    found="$("${side}_files")"
+    [[ "$found" == *EveSystem-cuu-ho_*.7z* && "$found" == */config* ]] && continue 2
+    sleep 2
+  done
+  fail "thiếu bản cứu hộ hoặc kho backup ở $side: ${found:0:500}"
 done
+on_nas="$(nas_files)"
 archive="$(grep -m1 '\.7z$' <<< "$on_nas")"
 dc exec -T synology-gia cat "$archive" > "$WORK/cuu-ho.7z"
 for value in cau-hinh-thu FW-THU; do

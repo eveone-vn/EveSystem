@@ -22,10 +22,11 @@ Backup thiết bị tự động trước mọi thay đổi, nhật ký thay đ�
 - Lần cài đầu tiên Prometheus không còn báo chưa đọc được chứng chỉ (QA-27)
 - Bản giữ trước khi khôi phục, trước khi cập nhật được giữ 90 ngày
 - Cài bằng tài khoản `root` vẫn chạy đủ container (QA-36)
+- Khai nơi chép ra ngoài, tải bản cứu hộ phải xác minh bằng MFA. Chỉ Super Admin chuyển thiết bị sang Ngừng dùng
 
 ### Kiểm thử
 
-- QA, Security tìm được 5 lỗi mới, 3 lỗi mức Medium, 2 lỗi mức Low, đã sửa, kiểm tra lại đạt. Kiểm thử độc lập thêm một vòng tìm được 4 lỗi, 1 lỗi mức Medium, 3 lỗi mức Low, đã sửa, kiểm tra lại đạt. Thử nâng cấp từ v0.1.3 rồi quay về, dữ liệu còn nguyên
+- QA, Security tìm được 5 lỗi mới, 3 lỗi mức Medium, 2 lỗi mức Low, đã sửa, kiểm tra lại đạt. Kiểm thử độc lập thêm một vòng tìm được 4 lỗi, 1 lỗi mức Medium, 3 lỗi mức Low, đã sửa, kiểm tra lại đạt. Sau đó sửa thêm 4 mục mức Low. Thử nâng cấp từ v0.1.3 rồi quay về, dữ liệu còn nguyên
 - Đã thử trên MikroTik ảo RouterOS 7.24.8, hệ thống giả lập. Chưa kiểm chứng với FortiGate, Cisco, Aruba, Ruijie, Synology, Google Drive thật
 
 ### Cập nhật từ v0.1.3

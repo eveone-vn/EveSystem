@@ -63,7 +63,7 @@ class NasTests(CopyTestCase):
     def save(self, **data):
         fields = {"host": "127.0.0.1", "port": self.nas.port, "username": USER}
         fields |= {"secret": PASSWORD, "folder": "/EveBackup", "has_repo": "on"}
-        return self.client.post(f"{PAGE}/nas", fields | data)
+        return self.client.post(f"{PAGE}/nas", fields | self.proof() | data)
 
     def do(self, action, **data):
         return self.client.post(f"{PAGE}/nas/lam", {"viec": action} | data)
@@ -135,12 +135,22 @@ class NasTests(CopyTestCase):
         self.publish(running=True, last_success=int(later.timestamp()))
         self.assertFalse(copier.is_due(place, later))
         self.publish()
-        Archive.objects.update(built_at=later)
+        Archive.objects.update(done_at=later)
         self.assertTrue(copier.is_due(place, later))
-        Archive.objects.update(built_at=timezone.now() - timedelta(hours=1))
+        Archive.objects.update(done_at=timezone.now() - timedelta(hours=1))
         self.assertFalse(copier.is_due(place, later))
         self.do("chep")
         self.assertTrue(copier.is_due(self.place(), later))
+
+    def test_archive_finished_during_a_copy_is_copied_next(self):
+        self.start()
+        began = timezone.now()
+        self.copier.tick()
+        # Bắt đầu đóng trước lần chép, đóng xong sau lần chép.
+        Archive.objects.create(
+            name="b.7z", built_at=began - timedelta(seconds=5), size=1, devices=1
+        )
+        self.assertTrue(copier.is_due(self.place(), timezone.now()))
 
     def test_empty_source_never_wipes_the_copy(self):
         self.start()
@@ -258,6 +268,13 @@ class NasTests(CopyTestCase):
         self.save(host="localhost")
         self.assertEqual(self.place().key_text, "")
 
+    def test_nobody_changes_the_place_without_proof(self):
+        self.start()
+        for wrong in ({"password": "sai"}, {"code": "000000"}, {"password": "", "code": ""}):
+            with self.subTest(wrong):
+                self.assertEqual(self.save(folder="/Khac", **wrong).status_code, 200)
+                self.assertEqual(self.place().folder, "/EveBackup")
+
     def test_wrong_input_is_refused(self):
         for data in (
             {"host": "-oProxyCommand=x"},
@@ -298,9 +315,9 @@ class DriveTests(CopyTestCase):
         self.sent.append((path, values))
         return self.answers.pop(0)
 
-    def save(self, **data):
+    def save(self, query="", **data):
         fields = {"client_id": CLIENT, "secret": "bi-mat", "has_repo": "on", "rescue": SECRET}
-        return self.client.post(f"{PAGE}/drive", fields | data)
+        return self.client.post(f"{PAGE}/drive{query}", fields | self.proof() | data)
 
     def place(self):
         return Place.objects.get(kind="drive")
@@ -353,9 +370,23 @@ class DriveTests(CopyTestCase):
         self.ask()
         self.poll(error="access_denied")
         self.assertContains(self.client.get(PAGE), "Đã bấm từ chối")
-        self.client.post(f"{PAGE}/drive/lam", {"viec": "noi"})
+        # Xin mã mới là chọn lại tài khoản Google nhận backup nên phải xác minh.
+        for action in ("noi", "thu"):
+            self.client.post(f"{PAGE}/drive/lam", {"viec": action})
+            self.assertEqual(self.place().state, "loi")
+        self.assertRedirects(self.save(secret=""), PAGE)
         self.ask()
         self.assertEqual(self.place().state, "ma")
+
+    def test_linking_again_keeps_the_rest(self):
+        self.save()
+        self.ask()
+        self.poll(access_token="vao", refresh_token="lau-dai")
+        self.save(secret="")
+        self.assertIsNotNone(self.place().linked_at)
+        self.assertContains(self.client.get(f"{PAGE}/drive?noi=1"), "Google cấp mã mới")
+        self.assertRedirects(self.save("?noi=1", secret=""), PAGE)
+        self.assertIsNone(self.place().linked_at)
 
     def test_restart_asks_for_a_new_code(self):
         self.save()

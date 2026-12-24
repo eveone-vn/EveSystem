@@ -5,8 +5,12 @@
 {% block content %}
 <div class="columns">
 <form class="card" method="post" novalidate autocomplete="off">{% csrf_token %}
+  {% if is_relink %}<div class="note">{% icon "warning" %}<span>Lưu xong thì Google cấp mã mới, phải nhập lại mã đó. Các file đã chép vẫn còn nguyên.</span></div>{% endif %}
   {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
   {% for field in form %}{% if field.name == "has_repo" %}<label class="check">{{ field }}<span><strong>Chép cả backup hằng ngày của EveSystem</strong><span class="muted block">Để dựng lại EveSystem trên máy mới. Phần này khoá bằng RESTIC_PASSWORD.</span></span></label>{% else %}{% include "parts/field.html" %}{% endif %}{% endfor %}
+  <h2>Xác minh đúng là anh</h2>
+  {% include "parts/form.html" with form=proof %}
+  {% include "parts/passkey.html" with form=proof %}
   <div class="buttons"><button class="btn btn-primary" type="submit">Lưu, kết nối thử</button><a class="btn" href="{% url 'chep-ra-ngoai' %}">Huỷ</a></div>
 </form>
 <section class="card">

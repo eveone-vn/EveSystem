@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.3 ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
 - Phiên bản trước: v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã viết xong, QA, Security kiểm tra đạt, thêm một vòng kiểm thử độc lập đạt, chờ anh Trung đồng ý cập nhật VM. VM đang chạy v0.1.3. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
+- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã viết xong, QA, Security kiểm tra đạt, thêm một vòng kiểm thử độc lập đạt, đang chờ kiểm tra lại 4 mục Low sửa thêm, sau đó chờ anh Trung đồng ý cập nhật VM. VM đang chạy v0.1.3. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -148,7 +148,14 @@ Cập nhật: 25/12/2026
 
 Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đã sửa. Cách báo lỗ hổng xem ở [SECURITY.md](SECURITY.md).
 
-Không có lỗi chức năng nào đang mở.
+Đã sửa, chờ kiểm thử độc lập kiểm tra lại:
+
+| Mã | Mức | Lỗi | Cách sửa |
+| --- | --- | --- | --- |
+| QA-40 | Low | Lần chép ra ngoài bắt đầu đúng lúc đang đóng bản cứu hộ thì file đó phải chờ tới lần có backup mới mới được chép (`app/rescue/copier.py`) | Ghi thêm lúc đóng xong, file đóng xong sau khi bắt đầu chép thì chép thêm một lần |
+| QA-41 | Low | Mở phiên trong vòng 60 giây sau lần đọc trước thì dùng lại bản đó, sửa thẳng trên thiết bị ở giữa bị tính cho phiên mới (`app/connect/gate.py`) | Phiên nào cũng đọc mới từ thiết bị |
+| SEC-15 | Low | Khai nơi chép ra ngoài, tải bản cứu hộ chưa đòi xác minh lại (`app/rescue/views.py`) | Đòi mật khẩu kèm MFA hoặc Face ID |
+| SEC-16 | Low | Tài khoản thường chuyển được thiết bị sang Ngừng dùng. Chưa khai thác được vì EveSystem chỉ có tài khoản Super Admin (`app/inventory/views.py`) | Chỉ Super Admin làm được |
 
 ## Lỗi đã đóng của v0.1.4
 

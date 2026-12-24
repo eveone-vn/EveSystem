@@ -147,21 +147,14 @@ class GateTests(GateTestCase):
         with mock.patch.object(gate, "WAIT", timedelta(seconds=0.2)):
             self.assertIn(gate.NO_ANSWER, self.run_browser(self.new_session()))
 
-    def test_fresh_backup_is_shared_only_when_nobody_was_in(self):
+    def test_every_session_reads_the_device_again(self):
         self.add_backup()
         self.knows_key()
-        first, second, third = (self.new_session() for _ in range(3))
-        run = gate.before(first)
-        self.assertIsNone(run.done_at)
+        first, second = self.new_session(), self.new_session()
+        self.assertIsNone(gate.before(first).done_at)
         runner.work(self.pool)
-        again = gate.before(second)
-        self.assertTrue(again.is_good and again.copy)
-        now = timezone.now()
-        Session.objects.filter(pk=first.pk).update(started_at=now)
-        self.assertIsNone(gate.before(third).done_at)
-        Session.objects.filter(pk=first.pk).update(ended_at=now)
-        ConfigRun.objects.waiting().delete()
-        self.assertIsNone(gate.before(third).done_at)
+        # Vừa đọc xong vẫn đọc lại: có thể có người sửa thẳng trên thiết bị ở giữa.
+        self.assertIsNone(gate.before(second).done_at)
 
     def test_network_device_needs_a_way_to_back_up(self):
         self.assertContains(self.ask(), "Ghi lý do mở khẩn cấp")

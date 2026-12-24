@@ -16,7 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.confirm import is_confirmed
+from accounts.confirm import ConfirmForm, is_confirmed
 from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
@@ -130,26 +130,34 @@ def _save_password(request, new):
 
 
 @never_cache
-@sensitive_post_parameters("secret", "rescue")
+@sensitive_variables()
+@sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
 def place_edit(request, kind):
+    """Nơi chép quyết định bản backup đi đâu nên phải xác minh lại người đang làm."""
     place = _known_kind(kind)
     if not Rescue.load().password_at:
         messages.info(request, "Đặt mật khẩu bản cứu hộ trước, sau đó mới bật chép ra ngoài.")
         return redirect("cuu-ho-mat-khau")
-    form = FORMS[kind](request.POST or None, instance=place)
-    if request.method == "POST" and form.is_valid():
+    form, proof = (
+        FORMS[kind](request.POST or None, instance=place),
+        ConfirmForm(request, request.user),
+    )
+    is_relink = "noi" in request.GET and place.is_on
+    what = f"khai báo chép ra {place}"
+    if request.method == "POST" and form.is_valid() and is_confirmed(proof, what):
         try:
-            _save_place(form)
+            _save_place(form, is_relink)
         except VaultProblem:
             form.add_error(None, NOT_READY)
         else:
             return redirect("chep-ra-ngoai")
-    return render(request, "rescue/place.html", {"form": form, "place": place})
+    context = {"form": form, "proof": proof, "place": place, "is_relink": is_relink}
+    return render(request, "rescue/place.html", context)
 
 
 @transaction.atomic
-def _save_place(form):
+def _save_place(form, is_relink):
     place, secret = form.save(commit=False), form.cleaned_data["secret"]
     names = [*form.Meta.fields, "is_on"]
     place.is_on = True
@@ -157,7 +165,8 @@ def _save_place(form):
         place.key_kind = place.key_text = ""
         names += ["key_kind", "key_text"]
     place.save(update_fields=names)
-    more = {"linked_at": None} if secret or "client_id" in form.changed_data else {}
+    is_relink = is_relink or secret or "client_id" in form.changed_data
+    more = {"linked_at": None} if is_relink else {}
     place.move(State.TRY, new_kind="", new_key="", **more)
     if secret:
         vault().put(place.secret_path, secret)
@@ -165,7 +174,7 @@ def _save_place(form):
 
 @require_POST
 def place_do(request, kind):
-    """Các nút: xác nhận khoá, chép ngay, thử lại, kết nối lại, ngắt."""
+    """Các nút: xác nhận khoá, chép ngay, thử lại, ngắt."""
     place, action = _known_kind(kind), request.POST.get("viec")
     if action == "ngat":
         return _turn_off(request, place)
@@ -182,10 +191,8 @@ def place_do(request, kind):
     elif action == "chep" and place.state == State.GOOD:
         place.put(asked_at=timezone.now())
         messages.success(request, f"Đang chép ra {place}")
-    elif action == "thu" and place.state == State.BAD:
+    elif action == "thu" and place.state == State.BAD and place.can_retry:
         place.move(State.TRY)
-    elif action == "noi" and place.kind == Place.Kind.DRIVE:
-        place.move(State.TRY, linked_at=None, code="", code_until=None)
     return redirect("chep-ra-ngoai")
 
 
@@ -204,11 +211,15 @@ def _turn_off(request, place):
 
 
 @never_cache
-@require_safe
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
 @super_admin_only
 def download(request, pk):
     """Chạy trong container cong, nơi gắn thư mục bản cứu hộ. File đã khoá bằng mật khẩu cứu hộ."""
     archive = get_object_or_404(Archive, pk=pk)
+    form = ConfirmForm(request, request.user)
+    if request.method != "POST" or not is_confirmed(form, f"tải bản cứu hộ {archive.name}"):
+        return render(request, "rescue/download.html", {"archive": archive, "form": form})
     try:
         file = (Path(settings.RESCUE_ROOT) / archive.name).open("rb")
     except OSError:

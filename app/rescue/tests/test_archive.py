@@ -47,14 +47,18 @@ class RescueTestCase(RestoreTestCase):
         self.vault.data[Rescue.PASSWORD] = SECRET
         Rescue.objects.update_or_create(pk=1, defaults={"password_at": when or timezone.now()})
 
+    def proof(self):
+        """Mật khẩu đăng nhập kèm mã MFA còn dùng được."""
+        self.clear_wait()
+        AppDevice.objects.update(last_t=-1)
+        return {"password": LOGIN, "code": code_for(self.device)}
+
     def set_password(self, **data):
         """Đi đúng các bước trên trang: đọc mật khẩu vừa hiện, gõ lại."""
         page = self.client.get("/backup-thiet-bi/cuu-ho/mat-khau").content.decode()
         new = re.search(r'id="mat-khau-cuu-ho">([^<]+)<', page)[1]
         token = re.search(r'name="ma" value="([^"]+)"', page)[1]
-        self.clear_wait()
-        AppDevice.objects.update(last_t=-1)
-        fields = {"ma": token, "again": new, "password": LOGIN, "code": code_for(self.device)}
+        fields = {"ma": token, "again": new} | self.proof()
         return new, self.client.post("/backup-thiet-bi/cuu-ho/mat-khau", fields | data)
 
 
@@ -123,6 +127,7 @@ class ArchiveTests(RescueTestCase):
         self.lock(now - timedelta(minutes=1))
         build.tick(now)
         first = Archive.objects.get().built_at
+        self.assertGreater(Archive.objects.get().done_at, first)
         # Chưa có gì mới thì không đóng lại.
         self.assertFalse(build.is_due(now + timedelta(minutes=6)))
         ConfigCopy.objects.update(taken_at=now + timedelta(seconds=30))
@@ -204,11 +209,17 @@ class DownloadTests(RescueTestCase):
         self.fill()
         self.lock()
         archive = build.build()
-        answer = self.client.get(f"/cong/cuu-ho/{archive.pk}")
+        path, exports = f"/cong/cuu-ho/{archive.pk}", AuditEvent.objects.filter(action="export")
+        self.assertContains(self.client.get(path), "Mật khẩu đăng nhập")
+        for wrong in ({"password": "sai"}, {"code": "000000"}):
+            answer = self.client.post(path, self.proof() | wrong)
+            self.assertContains(answer, "chưa đúng")
+        self.assertFalse(exports.exists())
+        answer = self.client.post(path, self.proof())
         self.assertEqual(b"".join(answer.streaming_content)[:6], b"7z\xbc\xaf\x27\x1c")
-        self.assertTrue(AuditEvent.objects.filter(summary__contains=archive.name).exists())
+        self.assertIn(archive.name, exports.get().summary)
         (self.root / archive.name).unlink()
-        self.assertRedirects(self.client.get(f"/cong/cuu-ho/{archive.pk}"), PAGE)
+        self.assertRedirects(self.client.post(path, self.proof()), PAGE)
 
     def test_whole_set_comes_as_zip_with_guide(self):
         copy = self.fill()
