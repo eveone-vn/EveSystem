@@ -8,8 +8,9 @@ from django.utils import timezone
 from django.utils.text import Truncator
 
 from brain import index, words
-from brain.models import Entry, Kind, NotForAi, Page
+from brain.models import Entry, Kind, Page, closed_to_ai
 from brain.sources import BY_KIND
+from diagram import advice, graphs
 from inventory.models import Device, Site
 from masking.mask import Masker
 from playbooks import content as contents
@@ -94,7 +95,7 @@ def hide_more(ask, text):
 
 def source(kind, pk):
     """Dòng gốc, cùng nội dung như trên Second Brain."""
-    if NotForAi.objects.filter(kind=kind, object_id=str(pk)).exists():
+    if closed_to_ai(kind).filter(object_id=str(pk)).exists():
         raise NotAllowed(
             "Trang này đang đánh dấu Không gửi cho AI. Bỏ dấu trong Second Brain trước"
         )
@@ -159,6 +160,33 @@ def from_source(job, kind, pk):
     return _new(job, title, question, data, origin_kind=kind, origin_id=str(pk), sources=sources)
 
 
+def diagram(site_id):
+    """Nút, đường nối trên sơ đồ mạng của một địa điểm. Không gửi IP nào."""
+    site = Site.objects.filter(pk=site_id).first()
+    if site is None:
+        raise NotAllowed("Không còn địa điểm này")
+    if closed_to_ai(Kind.DIAGRAM).filter(object_id=str(site_id)).exists():
+        raise NotAllowed(
+            "Sơ đồ này đang đánh dấu Không gửi cho AI. Bỏ dấu trong Second Brain trước"
+        )
+    net = graphs.network(site)
+    if len(net.devices) < advice.FEWEST:
+        raise NotAllowed(f"Cần ít nhất {advice.FEWEST} thiết bị trên sơ đồ thì mới có gì để gợi ý")
+    data = advice.describe(net)
+    if len(data) > MOST_DATA:
+        raise NotAllowed("Sơ đồ quá lớn để AI đọc hết trong một lần")
+    question = "Xem giúp anh sơ đồ này, nên bố trí lại chỗ nào?"
+    return _new(
+        Job.LAYOUT,
+        f"Gợi ý bố trí sơ đồ {site.name}",
+        question,
+        data,
+        origin_kind=Kind.DIAGRAM,
+        origin_id=str(site_id),
+        sources=[_link(Kind.DIAGRAM, site_id, f"Sơ đồ mạng {site.name}")],
+    )
+
+
 def usable_playbooks():
     """Bản đã duyệt, đang chạy được của từng kịch bản, theo mã kịch bản."""
     versions = PlaybookVersion.objects.select_related("playbook").exclude(approved_at=None)
@@ -169,7 +197,7 @@ def _catalogue():
     found = usable_playbooks()
     if not found:
         raise NotAllowed("Chưa có kịch bản nào đã duyệt để gợi ý. Vào Chạy lệnh để soạn, duyệt")
-    blocked = set(NotForAi.objects.filter(kind=Kind.PLAYBOOK).values_list("object_id", flat=True))
+    blocked = set(closed_to_ai(Kind.PLAYBOOK).values_list("object_id", flat=True))
     lines = []
     for pk, version in found.items():
         if str(pk) in blocked:

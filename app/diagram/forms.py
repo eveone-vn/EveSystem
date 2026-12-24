@@ -1,6 +1,5 @@
 from django import forms
 from django.db.models import Q
-from django.utils import timezone
 
 from core.forms import NfcMixin
 from inventory.models import Device
@@ -55,8 +54,11 @@ class LinkForm(NfcMixin, forms.ModelForm):
 
     def save(self, commit=True):
         # Lưu lại nghĩa là người dùng đã xem, đã đúng.
-        self.instance.needs_check = False
-        self.instance.confirmed_at = timezone.now()
+        note = self.instance.note
+        self.instance.confirm()
+        # Ghi chú người dùng vừa gõ thì giữ, chỉ bỏ câu do gợi ý của AI để lại.
+        if "note" in self.changed_data:
+            self.instance.note = note
         return super().save(commit)
 
 

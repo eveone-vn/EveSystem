@@ -237,3 +237,8 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Container `nhat-ky` mở cổng 514 ra LAN, là container thứ hai mở cổng sau caddy. Cổng tra cứu không mở, tắt ghi, xoá qua HTTP | Thiết bị phải gửi thẳng vào được. Trang web bị chiếm quyền cũng không xoá được nhật ký |
 | 24/12/2026 | Lấy giờ EveSystem nhận được, nhận ra thiết bị theo địa chỉ gửi | Đồng hồ, tên máy trong dòng syslog do thiết bị tự ghi, có thể sai |
 | 24/12/2026 | Nhật ký thiết bị không nằm trong backup, không vào Second Brain | Quá nhiều dòng. Cần giữ lâu thì gửi song song sang NAS |
+| 24/12/2026 | Cấu hình thiết bị vào Second Brain là bản đã ẩn mật khẩu, khoá, lưu ở bảng riêng trong cơ sở dữ liệu, chỉ giữ bản mới nhất, tối đa 300.000 chữ | Trang web không mở được file cấu hình có mã hoá, nên container đọc cấu hình phải ghi sẵn bản đã ẩn thì mới tìm được |
+| 24/12/2026 | Đánh dấu Không gửi cho AI ở thiết bị, địa điểm thì trang cấu hình, sơ đồ đi kèm cũng bị chặn | Đánh dấu một lần là đủ, không sót trang |
+| 24/12/2026 | AI chỉ nhắc tới nút, đường nối bằng mã, EveSystem đối chiếu từng mã với sơ đồ thật rồi mới hiện nút Nhận | Model có thể bịa thiết bị không có thật |
+| 24/12/2026 | Đường nối nhận từ gợi ý AI ở trạng thái Cần xác nhận lại, chưa được tính là đường dự phòng | Sơ đồ phải đúng với dây thật. Tính sớm thì điểm yếu bị che mất trong khi chưa ai nối dây |
+| 24/12/2026 | Nhập Excel dựng chỉ mục Second Brain một lần ở cuối | 1.000 dòng từ 33 giây còn khoảng 20 giây trên máy thử, trang web tự ngắt sau 60 giây |

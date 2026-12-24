@@ -86,6 +86,29 @@ class ConfigCopy(models.Model):
         return self.change_id is None and self.reviewed_at is None and not self.is_first
 
 
+class ConfigText(models.Model):
+    """Bản cấu hình mới nhất đã ẩn mọi bí mật, để tìm trong Second Brain.
+
+    Bản gốc vẫn chỉ nằm trong file mã hoá. Chỗ nào chỉ nghi ngờ thì cả dòng đã bị che.
+    """
+
+    MOST = 300_000
+
+    device = models.OneToOneField(
+        Device, primary_key=True, on_delete=models.CASCADE, related_name="config_text"
+    )
+    copy = models.ForeignKey(ConfigCopy, on_delete=models.CASCADE, related_name="+")
+    text = models.TextField()
+    is_cut = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "cấu hình đã ẩn bí mật"
+        verbose_name_plural = "cấu hình đã ẩn bí mật"
+
+    def __str__(self):
+        return f"cấu hình {self.device}"
+
+
 class ConfigRunQuerySet(models.QuerySet):
     def waiting(self):
         return self.filter(done_at=None)

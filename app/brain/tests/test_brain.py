@@ -22,7 +22,9 @@ from backups.models import BackupJob, BackupSource
 from brain import documents, extract, index, words
 from brain.markdown import names, render
 from brain.models import Document, Entry, Kind, NotForAi, Page
+from diagram.models import Link, Zone
 from inventory.models import Device
+from ipam.models import IpAddress, Subnet, Vlan
 from plans.models import Procedure, ProcedureVersion
 from work.models import TaskNote
 from work.tests.helpers import WorkTestCase
@@ -204,6 +206,48 @@ class SearchTests(WorkTestCase):
                 self.assertEqual(self.client.get(index.url_of(entry)).status_code, 200)
         for query in ("", "?loai=thiet-bi", "?loai=lạ", "?tim=vlan&loai=trang&trang=99"):
             self.assertEqual(self.client.get(BASE + query).status_code, 200)
+
+    def test_diagram_follows_links_and_names(self):
+        core = self.add_device(name="SW-LOI", kind="switch")
+        link = Link.objects.create(a=core, a_port="Gi1/0/48", b=self.fw, b_port="port7")
+
+        def text():
+            return "".join(Entry.objects.filter(kind="diagram").values_list("body", flat=True))
+
+        self.assertIn(f"SW-LOI cổng Gi1/0/48 nối {self.fw.name} cổng port7", text())
+        core.name = "SW-LOI-MOI"
+        core.save()
+        self.assertIn("SW-LOI-MOI cổng Gi1/0/48", text())
+        zone = Zone.objects.create(site=self.hq, name="Máy chủ", trust="core")
+        self.assertIn("Vùng an ninh:\n- Máy chủ, Máy chủ, quản trị", text())
+        page = self.client.get(f"{BASE}/so-do/{self.hq.pk}")
+        self.assertContains(page, "SW-LOI-MOI cổng Gi1/0/48")
+        self.assertContains(page, f"/so-do?dia-diem={self.hq.pk}")
+        zone.delete()
+        link.delete()
+        self.assertEqual(text(), "")
+        page = self.client.get(f"{BASE}/so-do/{self.hq.pk}")
+        self.assertRedirects(page, f"/so-do?dia-diem={self.hq.pk}")
+
+    def test_subnet_lists_its_addresses(self):
+        vlan = Vlan.objects.create(site=self.hq, number=30, name="Camera")
+        net = Subnet.objects.create(site=self.hq, network="10.30.0.0/24", vlan=vlan)
+        IpAddress.objects.create(subnet=net, address="10.30.0.7", name="Đầu ghi tầng 3")
+        self.assertIn("Dải IP 10.30.0.0/24, VLAN 30, Camera", titles("dau ghi tang 3"))
+        self.assertIn(f"Sơ đồ mạng {self.hq.name}", titles("vlan 30 camera"))
+        IpAddress.objects.all().delete()
+        self.assertEqual(titles("dau ghi tang 3"), [])
+        self.hq.name = "Trụ sở mới"
+        self.hq.save()
+        self.assertIn("Địa điểm: Trụ sở mới", Entry.objects.get(kind="subnet").body)
+
+    def test_closed_site_closes_its_diagram(self):
+        core = self.add_device(name="SW-LOI", kind="switch")
+        Link.objects.create(a=core, a_port="Gi1/0/48", b=self.fw)
+        self.client.post(f"{BASE}/ai/site/{self.hq.pk}", {"chan": "1"})
+        self.assertEqual(titles("gi1/0/48", for_ai=True), [])
+        self.assertIn(f"Sơ đồ mạng {self.hq.name}", titles("gi1/0/48"))
+        self.assertContains(self.client.get(f"{BASE}/so-do/{self.hq.pk}"), "cũng không được gửi")
 
     def test_site_page(self):
         response = self.client.get(f"{BASE}/dia-diem/{self.hq.pk}")

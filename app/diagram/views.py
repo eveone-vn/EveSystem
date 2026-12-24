@@ -73,8 +73,12 @@ def _page(request, template, tab, site=None, sites=(), **context):
     context |= {"tabs": tabs, "site": site, "sites": sites}
     if graph := context.get("graph"):
         # Trang chỉ mang theo các hình dùng tới, trình duyệt vẽ lại lên từng ô.
-        context["icon_names"] = {*SIGNS, *(node["icon"] for node in graph.nodes)}
+        context["icon_names"] = icon_names(graph)
     return render(request, template, context)
+
+
+def icon_names(graph):
+    return {*SIGNS, *(node["icon"] for node in graph.nodes)}
 
 
 def _back(site, name="so-do"):
@@ -401,8 +405,7 @@ def link_delete(request, pk):
 @require_POST
 def link_confirm(request, pk):
     row = get_object_or_404(Link.objects.select_related("a", "b"), pk=pk)
-    row.needs_check = False
-    row.confirmed_at = timezone.now()
+    row.confirm()
     row.save()
     messages.success(request, f"Đã xác nhận {row}")
     return redirect(_network_of(row))

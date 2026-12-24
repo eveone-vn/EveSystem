@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from audit.log import record
 from audit.models import AuditEvent
+from brain.index import together
 from configs.views import device_context as config_context
 from core.look import ONE_YEAR
 from core.net import host_is_ip
@@ -379,8 +380,9 @@ def import_confirm(request, pk):
                 return redirect("thiet-bi")
             rows = excel.check(draft.rows, update)
             good = [r for r in rows if not r.errors]
-            for row in good:
-                row.form.save()
+            with together():
+                for row in good:
+                    row.form.save()
             if good:
                 record(
                     AuditEvent.Action.IMPORT,

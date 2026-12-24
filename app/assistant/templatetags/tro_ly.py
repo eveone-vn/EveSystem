@@ -16,7 +16,7 @@ PIECES = re.compile(rf"({LABEL.pattern.replace('(', '(?:')}|\(đã che\))")
 def ask_ai(context, kind, pk, *jobs):
     """Nút hỏi AI đặt ở trang khác. Tắt AI thì không hiện gì."""
     labels = {Job.EXPLAIN: "Nhờ AI giải thích", Job.FINDING: "Nhờ AI giải thích"}
-    labels[Job.SUGGEST] = "Gợi ý kịch bản"
+    labels |= {Job.SUGGEST: "Gợi ý kịch bản", Job.LAYOUT: "AI gợi ý bố trí"}
     is_on = AiSettings.load().is_on
     return {
         "buttons": [(job, labels[job]) for job in jobs] if is_on else [],

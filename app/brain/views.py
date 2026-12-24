@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -22,11 +23,12 @@ from . import documents, export, index, words
 from .forms import DocumentForm, PageForm
 from .links import pages_linking, resolve, titles_of
 from .markdown import render as render_markdown
-from .models import KEEP_DELETED, Document, Entry, Kind, NotForAi, Page
+from .models import FOLLOWS, KEEP_DELETED, Document, Entry, Kind, NotForAi, Page
 from .sources import GROUPS, device_facts, site_facts
 
 PER_PAGE = 20
 RELATED = 8
+SHORT = ("kind", "object_id", "title")
 
 
 def _hidden_from_ai(kind, pk):
@@ -92,9 +94,17 @@ def device_view(request, pk):
         "plans": device.plans.filter(is_active=True)[:RELATED],
         "expiries": device.expiries.filter(is_active=True)[:RELATED],
         "source_url": device.get_absolute_url(),
+        "auto": _auto(Kind.CONFIG, device_id=device.pk),
         "not_for_ai": _hidden_from_ai(Kind.DEVICE, pk),
     }
     return render(request, "brain/thing.html", context)
+
+
+def _auto(*kinds, **where):
+    found = Entry.objects.filter(kind__in=kinds, part=0, **where).order_by("kind", "title")
+    return [
+        {"title": entry.title, "url": index.url_of(entry)} for entry in found.only(*SHORT)[:RELATED]
+    ]
 
 
 @never_cache
@@ -111,11 +121,51 @@ def site_view(request, pk):
         "incidents": _incidents(site=site),
         "linking": pages_linking([site.name]).exclude(site=site)[:RELATED],
         "devices": site.devices.filter(is_active=True),
+        "auto": _auto(Kind.DIAGRAM, Kind.SUBNET, site_id=site.pk),
         "plans": site.plans.filter(is_active=True)[:RELATED],
         "expiries": site.expiries.filter(is_active=True)[:RELATED],
         "not_for_ai": _hidden_from_ai(Kind.SITE, pk),
     }
     return render(request, "brain/thing.html", context)
+
+
+AUTO = {
+    Kind.DIAGRAM: "Mở sơ đồ",
+    Kind.SUBNET: "Mở dải IP",
+    Kind.CONFIG: "Xem các bản cấu hình",
+}
+
+
+@never_cache
+@require_safe
+def auto_view(request, kind, pk):
+    """Trang tự sinh chỉ có chữ: sơ đồ, dải IP, cấu hình đã ẩn bí mật."""
+    rows = Entry.objects.filter(kind=kind, object_id=str(pk)).order_by("part")
+    first = rows.select_related("device", "site").first()
+    source = {
+        Kind.DIAGRAM: f"{reverse('so-do')}?dia-diem={pk}",
+        Kind.SUBNET: f"{reverse('ip')}?dai={pk}",
+        Kind.CONFIG: reverse("cau-hinh", args=[pk]),
+    }[kind]
+    if first is None:
+        # Địa điểm chưa khai gì trên sơ đồ thì không có chữ nào để hiện.
+        return redirect(source)
+    parts = Paginator(rows, 10).get_page(request.GET.get("trang"))
+    above = FOLLOWS.get(kind)
+    context = {
+        "kind": kind,
+        "pk": pk,
+        "title": first.title,
+        "about": first,
+        "parts": parts,
+        "source_url": source,
+        "source_name": AUTO[kind],
+        "is_config": kind == Kind.CONFIG,
+        "linking": pages_linking([first.title])[:RELATED],
+        "not_for_ai": _hidden_from_ai(kind, pk),
+        "closed_by": above and _hidden_from_ai(above, pk) and Kind(above).label,
+    }
+    return render(request, "brain/auto.html", context)
 
 
 def _tasks(**where):
@@ -238,7 +288,7 @@ def page_pin(request, pk):
 @require_POST
 def not_for_ai(request, kind, pk):
     """Đánh dấu hoặc bỏ đánh dấu không gửi cho AI."""
-    if kind not in (Kind.DEVICE, Kind.SITE, Kind.PAGE, Kind.DOCUMENT):
+    if kind not in (Kind.DEVICE, Kind.SITE, Kind.PAGE, Kind.DOCUMENT, *AUTO):
         raise Http404
     entry = get_object_or_404(Entry, kind=kind, object_id=pk, part=0)
     if request.POST.get("chan") == "1":

@@ -7,6 +7,8 @@ thì mới hiện nút mở. Chạy lệnh vẫn phải do anh duyệt ở trang
 import json
 import re
 
+from diagram import advice, graphs
+from inventory.models import Site
 from masking.mask import Masker
 from playbooks import content as contents
 from playbooks.inputs import InputType
@@ -160,7 +162,23 @@ def _draft(ask, value, reveal):
         return result | {"level": "", "problem": where + problem.message}
 
 
-_READERS = {Job.TRANSLATE: _translate, Job.SUGGEST: _suggest, Job.DRAFT: _draft}
+def _layout(ask, value, reveal):
+    raws, site = value.get("goi_y"), Site.objects.filter(pk=ask.origin_id).first()
+    if not isinstance(raws, list) or site is None:
+        raise BadAnswer
+    items, dropped = advice.read(
+        graphs.network(site), raws, lambda raw: reveal(_one_line(raw.get("ly_do"), 1500))
+    )
+    note = reveal(_text(value.get("nhan_xet"), 3000))
+    return {"note": note, "items": items, "dropped": dropped}
+
+
+_READERS = {
+    Job.TRANSLATE: _translate,
+    Job.SUGGEST: _suggest,
+    Job.DRAFT: _draft,
+    Job.LAYOUT: _layout,
+}
 
 
 def read(ask):

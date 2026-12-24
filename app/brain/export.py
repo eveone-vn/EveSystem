@@ -17,6 +17,9 @@ FILES = {
     Kind.BACKUP: "backup.md",
     Kind.PLAYBOOK: "kich-ban-lenh.md",
     Kind.FINDING: "bao-mat.md",
+    Kind.DIAGRAM: "so-do.md",
+    Kind.SUBNET: "dai-ip.md",
+    Kind.CONFIG: "cau-hinh.md",
     Kind.DOCUMENT: "tai-lieu.md",
 }
 # Tên Windows không cho đặt.

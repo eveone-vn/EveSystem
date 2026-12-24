@@ -255,7 +255,7 @@ def _status(room, data):
     device = None
     if "thiet_bi" in data:
         device = _device(room, data)
-        if reading.NotForAi.objects.filter(kind=Kind.DEVICE, object_id=device.pk).exists():
+        if reading.closed_to_ai(Kind.DEVICE).filter(object_id=device.pk).exists():
             raise Wrong("Không có số liệu của thiết bị này")
     return Outcome(room.cover("\n".join(room.desk.status(device))))
 
@@ -388,7 +388,7 @@ def _new_expiry(room, data, is_sure):
 
 def _own_row(rows, key, what):
     kind, pk, _ = key
-    if reading.NotForAi.objects.filter(kind=kind, object_id=pk).exists():
+    if reading.closed_to_ai(kind).filter(object_id=pk).exists():
         raise Wrong(f"Không có {what} này")
     row = rows.select_for_update(of=("self",)).filter(pk=int(pk)).first() if pk.isdigit() else None
     if row is None:
@@ -461,7 +461,7 @@ def _close_task(room, data, is_sure):
 def _fill(room, data):
     kind, pk, _ = data["kich_ban"]
     version = usable_playbooks().get(int(pk)) if pk.isdigit() else None
-    if version is None or reading.NotForAi.objects.filter(kind=kind, object_id=pk).exists():
+    if version is None or reading.closed_to_ai(kind).filter(object_id=pk).exists():
         raise Wrong("Không có kịch bản này trong danh sách đã duyệt")
     raw, names = data.get("gia_tri", {}), {f["key"]: f["label"] for f in version.content["inputs"]}
     if extra := set(raw) - set(names):

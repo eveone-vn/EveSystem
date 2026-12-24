@@ -77,6 +77,15 @@ DRAFT_SHAPE = f"""{{"ghi_chu": "điều cần kiểm tra lại, rỗng nếu kh�
 type là một trong: {_KINDS}. Chỉ type choice mới có choices.
 expect là một trong: {contents.OK} (thiết bị không báo lỗi), {contents.HAS} (trả lời có chữ ghi ở value), {contents.HAS_NOT} (trả lời không có chữ ghi ở value)."""  # noqa: E501
 
+LAYOUT = """
+Việc cần làm: xem sơ đồ mạng của một địa điểm, gợi ý cách bố trí tốt hơn. Dữ liệu có các nút, đường nối, mỗi thứ có mã đứng trước dấu hai chấm. Chỉ dùng đúng mã có trong dữ liệu. Có ba loại gợi ý:
+- noi_them: nối thêm một dây giữa hai nút chưa nối với nhau, để có đường dự phòng.
+- chuyen: chuyển một đường nối đang có, bỏ khỏi nút tu, cắm sang nút toi.
+- xep_hang: chỉ đổi cách trình bày trên sơ đồ, xếp các nút thành từng hàng từ trên xuống. Nhiều nhất một gợi ý loại này, ghi đủ mọi nút.
+Chỉ gợi ý khi có lợi ích rõ với một doanh nghiệp nhỏ. Sơ đồ đã ổn thì để danh sách rỗng, nói rõ trong nhan_xet. Không gợi ý mua thiết bị. Lý do phải nói được lợi gì, rủi ro gì. Nối thêm dây giữa các switch có thể tạo vòng lặp làm nghẽn cả mạng, phải nhắc bật STP trước. Không biết số cổng trống, không biết đường đi dây thì đừng khẳng định."""  # noqa: E501
+LAYOUT_SHAPE = """{"nhan_xet": "nhận xét chung, 1 tới 3 câu", "goi_y": [{"loai": "noi_them", "tu": "nut-1", "toi": "nut-2", "ly_do": "vì sao"}, {"loai": "chuyen", "day": "day-5", "tu": "nut-3", "toi": "nut-1", "ly_do": "vì sao"}, {"loai": "xep_hang", "hang": [["internet"], ["nut-1"], ["nut-2", "nut-3"]], "ly_do": "vì sao"}]}
+Tối đa 8 gợi ý, việc đáng làm nhất đứng trước. Trong nhan_xet, ly_do thì gọi thiết bị bằng nhãn tên đã che, không ghi mã nut-1."""  # noqa: E501
+
 TEST = """
 Việc cần làm: đây là câu thử kết nối, trả lời đúng một câu ngắn."""
 
@@ -88,6 +97,7 @@ _RULES = {
     Job.TEST: TEST + PLAIN,
     Job.TRANSLATE: TRANSLATE + ONLY_JSON + TRANSLATE_SHAPE,
     Job.SUGGEST: SUGGEST + ONLY_JSON + SUGGEST_SHAPE,
+    Job.LAYOUT: LAYOUT + ONLY_JSON + LAYOUT_SHAPE,
 }
 
 

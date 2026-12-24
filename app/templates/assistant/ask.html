@@ -1,4 +1,5 @@
-{% extends "app.html" %}{% load eve tro_ly %}
+{% extends "app.html" %}{% load eve static tro_ly %}
+{% block head %}{% if graph %}<script src="{% static 'js/cytoscape-3.35.1.min.js' %}" defer></script><script src="{% static 'js/diagram.js' %}" defer></script>{% endif %}{% endblock %}
 {% block heading_title %}{{ ask.title }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'hoi-ai' %}">Trợ lý AI</a>{% endblock %}
 {% block heading %}{% if ask.state == "review" %}Xem bản đã che{% else %}{{ ask.title }}{% endif %}{% endblock %}
@@ -14,10 +15,11 @@
     <form method="post" action="{% url 'hoi-ai-dung' ask.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "close" %}Dừng</button></form>
   </section>
   {% elif ask.state == "failed" %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ ask.error }}</span></div>
-  {% if ask.answer and ask.job not in "translate suggest draft" %}<section class="card"><h2>Phần đã nhận được</h2><p class="document-text">{{ ask.shown_answer }}</p></section>{% endif %}
+  {% if ask.answer and ask.job not in "translate suggest draft layout" %}<section class="card"><h2>Phần đã nhận được</h2><p class="document-text">{{ ask.shown_answer }}</p></section>{% endif %}
   {% elif ask.state == "dropped" %}<div class="note">{% icon "hide" %}<span>Anh đã chọn không gửi nội dung này.</span></div>
   {% elif ask.job == "translate" %}{% include "assistant/translation.html" %}
   {% elif ask.job == "suggest" %}{% include "assistant/suggestion.html" %}
+  {% elif ask.job == "layout" %}{% include "assistant/advice.html" %}
   {% elif ask.job == "draft" %}{% include "assistant/draft.html" %}
   {% else %}<section class="card">
     <div class="card-head"><h2>Trả lời</h2><span class="chip">Do AI viết, có thể sai</span></div>

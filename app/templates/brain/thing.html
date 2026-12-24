@@ -35,8 +35,9 @@
   </section>
   <section class="card">
     <h2>Trang liên quan</h2>
-    {% if linking or neighbours or plans or expiries or thing.site %}<ul class="link-list">
+    {% if linking or auto or neighbours or plans or expiries or thing.site %}<ul class="link-list">
       {% if thing.site %}<li>{% icon "place" %}<a class="row-link" href="{% url 'sb-dia-diem' thing.site.pk %}">{{ thing.site.name }}</a></li>{% endif %}
+      {% for item in auto %}<li>{% icon "map" %}<a class="row-link" href="{{ item.url }}">{{ item.title }}</a></li>{% endfor %}
       {% for item in linking %}<li>{% icon "brain" %}<a class="row-link" href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>{% endfor %}
       {% for item in plans %}<li>{% icon "maintenance" %}<a class="row-link" href="{% url 'ke-hoach-sua' item.pk %}">{{ item.name }}</a></li>{% endfor %}
       {% for item in expiries %}<li>{% icon "expiry" %}<a class="row-link" href="{% url 'het-han-sua' item.pk %}">{{ item.name }}</a></li>{% endfor %}

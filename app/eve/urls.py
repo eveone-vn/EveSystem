@@ -245,6 +245,9 @@ urlpatterns = [
     ),
     path("second-brain/thiet-bi/<int:pk>", brain.device_view, name="sb-thiet-bi"),
     path("second-brain/dia-diem/<int:pk>", brain.site_view, name="sb-dia-diem"),
+    path("second-brain/so-do/<int:pk>", brain.auto_view, {"kind": "diagram"}, name="sb-so-do"),
+    path("second-brain/dai-ip/<int:pk>", brain.auto_view, {"kind": "subnet"}, name="sb-dai-ip"),
+    path("second-brain/cau-hinh/<int:pk>", brain.auto_view, {"kind": "config"}, name="sb-cau-hinh"),
     # Đường dẫn này được Caddy cho phép file tới 21 MB, đổi thì sửa cả docker/caddy/Caddyfile.
     path("second-brain/tai-len", brain.document_add, name="sb-tai-len"),
     path("second-brain/tai-lieu/<uuid:pk>", brain.document_view, name="sb-tai-lieu"),
@@ -312,6 +315,7 @@ urlpatterns = [
     path("hoi-ai/<int:pk>/gui", assistant.ask_send, name="hoi-ai-gui"),
     path("hoi-ai/<int:pk>/bo", assistant.ask_drop, name="hoi-ai-bo"),
     path("hoi-ai/<int:pk>/dung", assistant.ask_stop, name="hoi-ai-dung"),
+    path("hoi-ai/<int:pk>/goi-y/<int:number>", assistant.advice_act, name="hoi-ai-goi-y"),
     path("hoi-ai/<int:pk>/lai", assistant.ask_again, name="hoi-ai-lai"),
     path("nhat-ky", logs.log_list, name="nhat-ky"),
     path("nhat-ky/nguon", logs.source_list, name="nhat-ky-nguon"),

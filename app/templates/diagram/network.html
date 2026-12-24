@@ -1,5 +1,5 @@
-{% extends "diagram/base.html" %}{% load eve %}
-{% block tools %}<button class="btn" type="button" data-edit aria-pressed="false" hidden>Chỉnh bố cục</button>{% endblock %}
+{% extends "diagram/base.html" %}{% load eve tro_ly %}
+{% block tools %}{% if site %}{% ask_ai "diagram" site.pk "layout" %}{% endif %}<button class="btn" type="button" data-edit aria-pressed="false" hidden>Chỉnh bố cục</button>{% endblock %}
 {% block diagram %}
 {% if not site %}<section class="card"><p>Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.</p></section>
 {% elif not graph.nodes %}<section class="card"><p>{{ site.name }} chưa có thiết bị nào. <a href="{% url 'thiet-bi-them' %}">Thêm thiết bị</a> rồi khai đường nối, sơ đồ tự vẽ.</p></section>

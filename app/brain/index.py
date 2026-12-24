@@ -1,6 +1,9 @@
 """Giữ chỉ mục tìm kiếm khớp với dữ liệu gốc."""
 
 import logging
+from collections import defaultdict
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db import transaction
@@ -8,8 +11,10 @@ from django.db.models import Count, F, Q
 from django.db.models.signals import post_delete, post_save
 from django.urls import reverse
 
+from inventory.models import Device
+
 from . import words
-from .models import Entry, Kind, NotForAi
+from .models import Entry, Kind, NotForAi, closed_to_ai
 from .sources import BY_KIND, GROUPS, SOURCES
 
 log = logging.getLogger("eve.brain")
@@ -100,11 +105,15 @@ def _changed(kind, pk):
     _write(kind, [row])
     if follow:
         column = "device_id" if kind == Kind.DEVICE else "site_id"
-        for other in (Kind.DEVICE, Kind.TASK, Kind.PLAN, Kind.EXPIRY, Kind.INCIDENT, Kind.FINDING):
-            if other != kind:
-                refresh(other, **{column: pk})
+        for other in (Kind.TASK, Kind.PLAN, Kind.EXPIRY, Kind.INCIDENT):
+            refresh(other, **{column: pk})
         if kind == Kind.DEVICE:
+            refresh(Kind.FINDING, device_id=pk)
             refresh(Kind.BACKUP, source__device_id=pk)
+            refresh(Kind.CONFIG, device_id=pk)
+        else:
+            refresh(Kind.DEVICE, site_id=pk)
+            refresh(Kind.SUBNET, site_id=pk)
 
 
 def _safely(change, *args):
@@ -116,14 +125,49 @@ def _safely(change, *args):
         log.exception("Chưa cập nhật được Second Brain cho %s %s", *args)
 
 
+_later = ContextVar("later", default=None)
+
+
+@contextmanager
+def together():
+    """Nhập cả file Excel: gom các trang bị ảnh hưởng, dựng mỗi trang một lần ở cuối."""
+    waiting = {}
+    token = _later.set(waiting)
+    try:
+        yield
+    finally:
+        _later.reset(token)
+    fresh = defaultdict(list)
+    for (kind, pk), is_new in waiting.items():
+        if is_new:
+            fresh[kind].append(pk)
+        else:
+            _safely(_changed, kind, pk)
+    for kind, pks in fresh.items():
+        _safely(_added, kind, pks)
+
+
+def _added(kind, pks):
+    refresh(kind, pk__in=pks)
+
+
+def _soon(kind, pk, is_new=False):
+    """Dựng lại một trang: ngay bây giờ, hoặc ở cuối nếu đang nhập cả loạt."""
+    waiting = _later.get()
+    if waiting is None:
+        _safely(_changed, kind, pk)
+    else:
+        waiting.setdefault((kind, pk), is_new)
+
+
 def watch():
     """Nối tín hiệu lưu, xoá của mọi bảng nguồn."""
     for source in SOURCES:
         kind = source.kind
 
-        def saved(instance, raw=False, kind=kind, **_):
+        def saved(instance, raw=False, created=False, kind=kind, **_):
             if not raw:
-                _safely(_changed, kind, instance.pk)
+                _soon(kind, instance.pk, is_new=created)
 
         def deleted(instance, kind=kind, **_):
             _safely(drop, kind, instance.pk)
@@ -131,15 +175,18 @@ def watch():
         key = f"brain:{kind}"
         post_save.connect(saved, sender=source.model, weak=False, dispatch_uid=key)
         post_delete.connect(deleted, sender=source.model, weak=False, dispatch_uid=key)
-        for model, column in source.children:
+        for model, owners in source.children:
 
-            def child_saved(instance, raw=False, kind=kind, column=column, **_):
-                if not raw:
-                    _safely(_changed, kind, getattr(instance, column))
+            def child_changed(instance, raw=False, created=False, kind=kind, owners=owners, **_):
+                # Thiết bị vừa thêm thì chưa trang nào nhắc tới.
+                if not raw and not (created and isinstance(instance, Device)):
+                    for pk in owners(instance):
+                        _soon(kind, pk)
 
-            post_save.connect(
-                child_saved, sender=model, weak=False, dispatch_uid=f"{key}:{model.__name__}"
-            )
+            for signal in (post_save, post_delete):
+                signal.connect(
+                    child_changed, sender=model, weak=False, dispatch_uid=f"{key}:{model.__name__}"
+                )
 
 
 def sync():
@@ -171,8 +218,7 @@ def _quoted(word):
 def allowed_for_ai(entries):
     """Bỏ các trang anh đánh dấu không gửi cho AI."""
     for kind in Kind:
-        hidden = NotForAi.objects.filter(kind=kind).values("object_id")
-        entries = entries.exclude(kind=kind, object_id__in=hidden)
+        entries = entries.exclude(kind=kind, object_id__in=closed_to_ai(kind).values("object_id"))
     return entries
 
 

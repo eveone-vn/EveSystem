@@ -26,6 +26,9 @@ class Kind(models.TextChoices):
     BACKUP = "backup", "Backup"
     PLAYBOOK = "playbook", "Kịch bản lệnh"
     FINDING = "finding", "Phát hiện bảo mật"
+    DIAGRAM = "diagram", "Sơ đồ mạng"
+    SUBNET = "subnet", "Dải IP"
+    CONFIG = "config", "Cấu hình thiết bị"
     PAGE = "page", "Trang của anh"
     DOCUMENT = "document", "Tài liệu tải lên"
 
@@ -189,6 +192,15 @@ class NotForAi(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.object_id}"
+
+
+# Đóng trang bên phải thì trang bên trái cũng đóng theo. Hai trang dùng chung một mã.
+FOLLOWS = {Kind.CONFIG: Kind.DEVICE, Kind.DIAGRAM: Kind.SITE}
+
+
+def closed_to_ai(kind):
+    """Các dấu làm trang loại này không được gửi cho AI."""
+    return NotForAi.objects.filter(kind__in=[kind, FOLLOWS.get(kind, kind)])
 
 
 class Entry(models.Model):

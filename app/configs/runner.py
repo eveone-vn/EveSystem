@@ -19,7 +19,7 @@ from vault.client import SecretLost, VaultProblem
 from vault.signals import host_key_changed
 
 from . import compare, devices, files
-from .models import ConfigCopy, ConfigRun
+from .models import ConfigCopy, ConfigRun, ConfigText
 from .signals import config_failed
 
 log = logging.getLogger("eve.configs")
@@ -123,6 +123,7 @@ def keep(device, data, *, platform="", is_text=True, file_name="", note="", chan
         if change and last.needs_look and last.taken_at >= change.started_at:
             last.change = change
         last.save(update_fields=["last_seen", "change"])
+        _share(last, text)
         return last, False
     copy = ConfigCopy(
         device=device,
@@ -147,7 +148,27 @@ def keep(device, data, *, platform="", is_text=True, file_name="", note="", chan
                 copy.added, copy.removed, copy.secrets = compare.count(before, text)
     files.write(copy, data)
     copy.save()
+    _share(copy, text)
     return copy, True
+
+
+def _share(copy, text):
+    """Cập nhật bản đã ẩn bí mật cho Second Brain. File nhị phân thì không có gì để tìm."""
+    if not copy.is_text:
+        ConfigText.objects.filter(device=copy.device).delete()
+        return
+    if ConfigText.objects.filter(device=copy.device, copy=copy).exists():
+        return
+    # Cắt ở cuối dòng: cắt giữa một bí mật thì nửa đầu có thể không còn nhận ra được.
+    kept = text if len(text) <= ConfigText.MOST else text[: ConfigText.MOST].rpartition("\n")[0]
+    ConfigText.objects.update_or_create(
+        device=copy.device,
+        defaults={
+            "copy": copy,
+            "text": "\n".join(compare.masked_lines(kept)),
+            "is_cut": len(kept) < len(text),
+        },
+    )
 
 
 def _read(run_what, target):

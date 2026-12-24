@@ -227,6 +227,23 @@ Mục **Sơ đồ** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy ch
 
 EveSystem tự chỉ ra: thiết bị chưa có đường nối, một cổng khai hai lần, nhiều thiết bị đi qua một mình một switch, chỉ có một đường Internet, đường nối cần xác nhận lại. Đây là gợi ý, EveSystem không tự sửa gì.
 
+### AI gợi ý bố trí (v0.1.3, đang phát triển)
+
+1. Mở **Sơ đồ**, **Mạng**, bấm **AI gợi ý bố trí**. Địa điểm cần có từ 3 thiết bị, đang bật Trợ lý AI.
+2. Đọc **Bản sẽ gửi cho AI**. Tên thiết bị, địa điểm đã được che, không có IP nào. Bấm **Gửi bản đã che**.
+3. Trang kết quả vẽ gợi ý bằng nét đứt, đánh số giống danh sách bên dưới. Mỗi gợi ý có lý do, bấm **Nhận** hoặc **Bỏ qua** từng mục.
+
+| Gợi ý | Bấm Nhận thì |
+| --- | --- |
+| Nối thêm một dây | Sơ đồ có thêm đường nối mới, hiện **Cần xác nhận lại** |
+| Chuyển một dây sang thiết bị khác | Đường nối đổi một đầu, bỏ tên cổng cũ ở đầu đó, hiện **Cần xác nhận lại** |
+| Xếp lại thành hàng | Chỉ đổi chỗ các ô trên sơ đồ |
+
+- Nhận gợi ý **không đổi gì trên thiết bị**. Nối dây thật xong thì bấm **Vẫn đúng** ở danh sách đường nối. Trước lúc đó phần kiểm tra sơ đồ chưa tính dây này là đường dự phòng.
+- **Hoàn tác** trả sơ đồ về đúng như trước. Đường nối đã xác nhận hoặc đã sửa tay thì phải đổi lại ở trang Sơ đồ.
+- Nối thêm dây giữa hai switch phải bật STP trước, nếu không sẽ có vòng lặp làm nghẽn cả mạng.
+- Gợi ý nhắc tới thiết bị, đường nối không có thật thì EveSystem tự bỏ, trang ghi rõ đã bỏ mấy mục.
+
 ### Máy chủ, backup
 
 - Thêm máy ảo ở **Thiết bị** với loại **Máy ảo**, sau đó bấm **Sửa** ở trang **Máy chủ** để chọn máy chủ đang chạy nó, vai trò, nơi backup.
@@ -486,6 +503,7 @@ Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, 
 
 - **Tìm**: gõ không dấu, gõ từ cùng nghĩa cũng ra, ví dụ `wifi` ra cả `Wi-Fi`. Cột **Loại trang** thu hẹp kết quả.
 - **Trang tự sinh** của thiết bị, địa điểm lấy thẳng từ danh mục nên luôn đúng số liệu mới nhất. Muốn thêm kinh nghiệm riêng thì bấm **Viết ghi chú**.
+- **Sơ đồ, dải IP, VLAN, cấu hình** cũng là trang tự sinh. Trang sơ đồ ghi từng đường nối, trang dải IP ghi VLAN cùng các địa chỉ đang dùng, trang cấu hình là bản sao lưu mới nhất đã ẩn mật khẩu, khoá. Đánh dấu **Không gửi cho AI** ở thiết bị, địa điểm thì trang cấu hình, sơ đồ của nó cũng không gửi.
 - **Trang của anh**: viết bằng Markdown. Gõ `[[tên trang]]`, `[[tên thiết bị]]` để nối sang trang khác, đổi tên trang thì liên kết cũ vẫn đúng.
 - Mỗi lần lưu là một bản mới. Mở **Lịch sử sửa** để xem, khôi phục. Khôi phục cũng là một bản mới nên không mất gì.
 - Có sẵn 3 trang ghim: cách vẽ sơ đồ, quy ước cấu hình, quy ước IP với VLAN. Đây là bản nháp, sửa lại cho đúng cách làm thật.

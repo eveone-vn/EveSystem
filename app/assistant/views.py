@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -16,7 +17,10 @@ from audit.models import AuditEvent
 from brain.models import Kind
 from brain.sources import BY_KIND
 from core.params import choice_param, query_without_page
+from diagram import advice, graphs
+from diagram.views import icon_names
 from gateway.net import AiError
+from inventory.models import Site
 from monitor.pages import data_page
 from playbooks.rules import Platform
 
@@ -56,6 +60,7 @@ ABOUT = {
 FROM = {
     Kind.INCIDENT: (Job.EXPLAIN, Job.SUGGEST),
     Kind.FINDING: (Job.FINDING,),
+    Kind.DIAGRAM: (Job.LAYOUT,),
 }
 
 
@@ -133,13 +138,17 @@ def home(request):
 @require_POST
 def ask_from(request, job, kind, pk):
     """Nút hỏi AI ở trang sự cố, phát hiện bảo mật."""
-    if job not in Job.values or job not in FROM.get(kind, ()):
+    if job not in Job.values or job not in FROM.get(kind, ()) or not pk.isdecimal():
         raise Http404
     back = redirect(BY_KIND[kind].url, pk)
+    if job == Job.LAYOUT:
+        back = redirect(reverse("so-do", query={"dia-diem": pk}))
     if not AiSettings.load().is_on:
         messages.warning(request, "AI đang tắt. Bật lại ở Trợ lý AI, Kết nối AI")
         return back
     try:
+        if job == Job.LAYOUT:
+            return _stored(gather.diagram(pk), request)
         return _stored(gather.from_source(Job(job), Kind(kind), pk), request)
     except gather.NotAllowed as problem:
         messages.warning(request, str(problem))
@@ -178,7 +187,50 @@ def _show(request, ask, hide=None, edit=None):
         "edit": edit or EditForm(initial={"question": ask.question, "data": ask.data}),
         "platform": Platform(ask.platform).label if ask.platform else "",
     }
+    if ask.job == Job.LAYOUT and ask.state == State.DONE:
+        context |= _advice(ask)
     return render(request, "assistant/ask.html", context)
+
+
+def _advice(ask):
+    site = Site.objects.filter(pk=ask.origin_id).first()
+    if site is None:
+        return {}
+    graph = advice.draw(graphs.network(site).graph, ask.result["items"])
+    return {"site": site, "graph": graph, "icon_names": icon_names(graph)}
+
+
+ADVICE = {
+    "nhan": (advice.NEW, advice.take, "Đã nhận"),
+    "hoan-tac": (advice.TAKEN, advice.undo, "Đã hoàn tác"),
+}
+
+
+@require_POST
+def advice_act(request, pk, number):
+    """Nhận, bỏ qua, hoàn tác một gợi ý. Mỗi lần chỉ một gợi ý."""
+    act = request.POST.get("viec")
+    with transaction.atomic():
+        rows = Ask.objects.select_for_update().filter(job=Job.LAYOUT, state=State.DONE)
+        ask = get_object_or_404(rows, pk=pk)
+        items = ask.result["items"]
+        if not 1 <= number <= len(items):
+            raise Http404
+        item, said = items[number - 1], ""
+        if act in ADVICE and item["state"] == ADVICE[act][0]:
+            _, work, said = ADVICE[act]
+            try:
+                work(int(ask.origin_id), item)
+            except advice.Stale as problem:
+                messages.warning(request, str(problem))
+                return redirect(ask)
+        elif act in ("bo-qua", "xem-lai") and item["state"] != advice.TAKEN:
+            item["state"] = advice.SKIPPED if act == "bo-qua" else advice.NEW
+        ask.save(update_fields=["result"])
+        if said:
+            record(AuditEvent.Action.UPDATE, f"{said} gợi ý của AI: {item['title']}", obj=ask)
+            messages.success(request, f"{said}: {item['title']}")
+    return redirect(ask)
 
 
 @never_cache

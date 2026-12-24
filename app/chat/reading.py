@@ -16,7 +16,7 @@ from alerts.models import Level as IncidentLevel
 from assistant import gather
 from backups.models import BackupJob
 from brain import index, words
-from brain.models import Entry, Kind, NotForAi
+from brain.models import Entry, Kind, closed_to_ai
 from expiry.models import Expiry
 from inventory.models import Device
 from masking.mask import Masker
@@ -28,7 +28,7 @@ from .models import Seen
 ENTRY_KEY = re.compile(r"([a-z]{1,20}):([0-9a-f-]{1,36})(?::(\d{1,6}))?")
 
 # Do người ngoài, thiết bị viết ra nên có thể chứa câu cài bẫy.
-OUTSIDE = {Kind.DOCUMENT, Kind.FINDING, Kind.BACKUP, Kind.INCIDENT}
+OUTSIDE = {Kind.DOCUMENT, Kind.FINDING, Kind.BACKUP, Kind.INCIDENT, Kind.CONFIG}
 MOST_FOUND = 4
 MOST_ROWS = 40
 SOON = 60
@@ -53,7 +53,7 @@ def short_key(entry):
 
 
 def is_closed(entry):
-    return NotForAi.objects.filter(kind=entry.kind, object_id=entry.object_id).exists()
+    return closed_to_ai(entry.kind).filter(object_id=entry.object_id).exists()
 
 
 def _seen(entry):
@@ -200,7 +200,7 @@ def _soon():
 
 
 def _closed_ids(kind):
-    return set(NotForAi.objects.filter(kind=kind).values_list("object_id", flat=True))
+    return set(closed_to_ai(kind).values_list("object_id", flat=True))
 
 
 def _devices():

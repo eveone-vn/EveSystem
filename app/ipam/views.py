@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from audit.log import record
 from audit.models import AuditEvent
+from brain.index import together
 from configs import runner
 from configs.models import ConfigRun
 from connect.sessions import super_admin_only
@@ -296,8 +297,9 @@ def import_confirm(request, pk):
                 return redirect("ip")
             rows = excel.check(draft.rows, request.POST.get("cap-nhat") == "1")
             good = [r for r in rows if not r.errors]
-            for row in good:
-                row.form.save()
+            with together():
+                for row in good:
+                    row.form.save()
             if good:
                 record(
                     AuditEvent.Action.IMPORT,

@@ -569,6 +569,10 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
 .prose th { background: var(--surface-2); font-weight: 600; }
 .prose .missing { color: var(--muted); border-bottom: 1px dashed var(--control); }
 .prose-short { max-height: 240px; overflow: auto; }
+.advice { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.advice > li { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 8px; }
+.advice h3 { margin: 0; }
+.advice .buttons { align-items: center; }
 .document-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Trợ lý AI */
 .scroll-tall { max-height: 520px; overflow-y: auto; }
