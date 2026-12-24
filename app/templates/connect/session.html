@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load eve static %}
+{% block title %}SSH {{ session.device.name }} | EveSystem{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/xterm-6.0.0.css' %}">{% endblock %}
+{% block head %}<script src="{% static 'js/xterm-6.0.0.min.js' %}" defer></script>
+<script src="{% static 'js/xterm-fit-0.11.0.min.js' %}" defer></script>
+<script src="{% static 'js/ssh.js' %}" defer></script>{% endblock %}
+{% block body %}
+<div class="ssh" data-ssh="{{ session.get_absolute_url }}" data-nonce="{{ nonce }}" data-state="cho">
+  <header class="ssh-top">
+    <h1>{% icon "term" %}{{ session.device.name }}, SSH</h1>
+    <span class="chip" data-ssh-state role="status">Đang chuẩn bị</span>
+    <span class="ssh-rec" data-ssh-rec hidden><i aria-hidden="true"></i>Đang ghi phiên, <span data-ssh-clock>00:00</span></span>
+    <span class="muted grow">{{ session.username }}. {{ session.why }}</span>
+    <button class="btn" type="button" data-ssh-stop>{% icon "close" %}Ngắt kết nối</button>
+  </header>
+  <div class="ssh-body">
+    <main class="ssh-main">
+      <div class="ssh-screen" data-ssh-screen></div>
+      <div class="ssh-ask" data-ssh-ask hidden>
+        <form class="card narrow" data-ssh-key hidden>
+          <h2>Xác nhận khoá máy chủ SSH</h2>
+          <p>Lần đầu EveSystem nối tới thiết bị này. So dấu vân tay dưới đây với thiết bị, đúng thì bấm xác nhận. Từ lần sau khoá đổi thì EveSystem tự dừng.</p>
+          <div><span class="muted" data-ssh-kind></span><code class="command" data-ssh-fingerprint></code></div>
+          <details><summary>Xem dấu vân tay trên thiết bị ở đâu?</summary><p class="muted">Linux: <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>. MikroTik, FortiGate, switch: nối thử bằng PuTTY từ máy cùng mạng quản trị, PuTTY hiện dấu vân tay ở lần đầu.</p></details>
+          <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Đúng, xác nhận</button><button class="btn" type="button" data-ssh-stop>Không đúng, dừng lại</button></div>
+        </form>
+        <form class="card narrow" data-ssh-password hidden autocomplete="off">
+          <h2>Nhập mật khẩu trên thiết bị</h2>
+          <p>Tài khoản <strong data-ssh-user></strong>. EveSystem không lưu mật khẩu này.</p>
+          <div class="field"><label for="mk">Mật khẩu</label><input id="mk" type="password" autocomplete="off" required maxlength="128"><span class="field-error" data-ssh-wrong hidden>{% icon "warning" %}Thiết bị không nhận mật khẩu, thử lại</span></div>
+          <div class="buttons"><button class="btn btn-primary" type="submit">Đăng nhập</button><button class="btn" type="button" data-ssh-stop>Huỷ</button></div>
+        </form>
+        <div class="card narrow" data-ssh-end hidden>
+          <h2>Phiên đã kết thúc</h2>
+          <p data-ssh-why role="alert"></p>
+          <div class="buttons"><a class="btn btn-primary" href="{% url 'ssh-mo' session.device_id %}{% if session.task_id %}?viec={{ session.task_id }}{% endif %}">Mở phiên mới</a><a class="btn" href="{{ session.device.get_absolute_url }}">Về trang thiết bị</a><button class="btn btn-link" type="button" data-ssh-look>Xem lại màn hình</button></div>
+        </div>
+      </div>
+      <div class="ssh-keys" role="group" aria-label="Phím không có trên điện thoại">{% for name, code in keys %}<button class="btn" type="button" data-ssh-send="{{ code }}">{{ name }}</button>{% endfor %}</div>
+    </main>
+    <aside class="ssh-side">
+      <div class="note note-error" id="loi-gui" role="alert" hidden></div>
+      <form class="stack" hx-post="{% url 'phien-ghi' session.pk %}" hx-target="#da-ghi" hx-disabled-elt="find button">{% csrf_token %}
+        <h2>Ghi vào Sổ việc</h2>
+        <div class="field"><label for="gn">{% if session.task %}Kết quả của việc {{ session.task.title }}{% else %}Đã làm gì, kết quả ra sao{% endif %}</label><textarea id="gn" name="text" rows="4" maxlength="2000" placeholder="Ví dụ: VPN thông, trễ 12 ms"></textarea></div>
+        <button class="btn" type="submit">{% icon "check" %}Lưu ghi chú</button>
+        <div id="da-ghi" role="status"></div>
+      </form>
+      {% if session.account.has_enable %}<div class="stack"><h2>Enable password</h2><p class="muted">EveSystem gõ lệnh enable rồi tự điền mật khẩu, không hiện ra màn hình.</p><button class="btn" type="button" data-ssh-enable disabled>Gõ enable</button></div>{% endif %}
+      <p class="muted">Phiên tự ngắt sau 15 phút không gõ. Nội dung màn hình được ghi lại, mã hoá, giữ {{ days }} ngày. Đăng xuất EveSystem thì phiên đóng theo.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

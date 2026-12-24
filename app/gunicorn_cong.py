@@ -14,3 +14,6 @@ accesslog = "-"
 logger_class = _web["QuietLogger"]
 # Không thay tiến trình định kỳ: làm vậy là cắt ngang phiên SSH đang mở.
 max_requests = 0
+# Dán một đoạn lệnh dài cũng không tới mức này.
+websocket_max_message_size = 64 * 1024
+asgi_lifespan = "on"

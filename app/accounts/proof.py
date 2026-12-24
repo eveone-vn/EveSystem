@@ -3,6 +3,8 @@
 Đăng nhập, xem mật khẩu, tạo mã dự phòng, đăng ký máy mới đều đi qua đây.
 """
 
+import time
+
 from django import forms
 
 from . import mfa, passkeys
@@ -65,3 +67,16 @@ def prove(form, what=""):
     locked = is_locked(request, user.get_username())
     form.add_error(None if locked else field, LOCKED if locked else text)
     return None
+
+
+FRESH_SECONDS = 15 * 60
+PROVED_AT = "xac_minh_luc"
+
+
+def remember(request):
+    """Ghi lại lúc vừa xác minh. Nằm trong phiên đăng nhập nên đăng xuất là mất."""
+    request.session[PROVED_AT] = time.time()
+
+
+def is_fresh(request):
+    return 0 <= time.time() - request.session.get(PROVED_AT, 0) < FRESH_SECONDS

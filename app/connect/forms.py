@@ -4,9 +4,12 @@ from django import forms
 from django.utils import timezone
 
 from accounts.confirm import ConfirmForm
+from accounts.proof import ProofForm
+from core.forms import NfcMixin, nfc
 from vault.client import vault
+from work.models import Task
 
-from .models import DeviceAccount
+from .models import ConnectSettings, DeviceAccount, Session
 
 Kind = DeviceAccount.Kind
 KEEP = "Để trống thì giữ như cũ."
@@ -47,7 +50,7 @@ class DeviceAccountForm(forms.ModelForm):
 
     class Meta:
         model = DeviceAccount
-        fields = ["purpose", "username", "kind", "has_enable"]
+        fields = ["purpose", "username", "kind", "has_enable", "port", "old_crypto"]
         widgets = {
             "purpose": forms.RadioSelect,
             "kind": forms.RadioSelect,
@@ -55,7 +58,14 @@ class DeviceAccountForm(forms.ModelForm):
                 attrs={"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}
             ),
         }
-        labels = {"has_enable": "Thiết bị cần enable password"}
+        labels = {
+            "has_enable": "Thiết bị cần enable password",
+            "old_crypto": "Cho phép thuật toán mã hoá cũ (SHA-1)",
+        }
+        help_texts = {
+            "old_crypto": "Chỉ bật cho switch, router đời cũ không nâng firmware được. "
+            "Mã hoá yếu hơn nên chỉ dùng trong mạng quản trị riêng."
+        }
         error_messages = {"username": {"required": "Nhập tên đăng nhập trên thiết bị"}}
 
     def __init__(self, *args, **kwargs):
@@ -130,3 +140,68 @@ class DeviceAccountForm(forms.ModelForm):
     def initial_names(self):
         kind, has_enable = self.initial["kind"], self.initial["has_enable"]
         return DeviceAccount(kind=kind, has_enable=has_enable).names
+
+
+class TaskChoice(forms.ModelChoiceField):
+    def label_from_instance(self, task):
+        return f"{task.title} (hạn {task.due_on:%d/%m/%Y})"
+
+
+class OpenForm(ProofForm):
+    """Lý do mở phiên, kèm MFA hoặc Face ID nếu lần xác minh trước đã quá 15 phút."""
+
+    account = forms.ModelChoiceField(
+        label="Tài khoản", queryset=None, empty_label=None, widget=forms.RadioSelect
+    )
+    reason = forms.ChoiceField(
+        label="Lý do", choices=Session.Reason.choices, widget=forms.RadioSelect
+    )
+    task = TaskChoice(label="Việc", queryset=None, required=False, empty_label="Chọn việc")
+    reason_text = forms.CharField(label="Ghi rõ lý do", max_length=200, required=False)
+    field_order = ("account", "reason", "task", "reason_text", "code", "passkey")
+
+    def __init__(self, request, device, *, skip_proof, initial):
+        accounts = device.accounts.all()
+        tasks = Task.objects.kept().filter(closed_at=None)
+        tasks = tasks.filter(device=device) | tasks.filter(device=None)
+        initial = {"account": accounts[0] if accounts else None} | initial
+        super().__init__(request, request.user, initial=initial)
+        self.fields["account"].queryset = accounts
+        self.fields["account"].label_from_instance = lambda account: (
+            f"{account.get_purpose_display()}: {account.username}"
+        )
+        self.fields["task"].queryset = tasks.order_by("due_on", "id")
+        if skip_proof:
+            del self.fields["code"], self.fields["passkey"]
+            self.passkey_ready = False
+
+    def clean_reason_text(self):
+        return nfc(self.cleaned_data["reason_text"])
+
+    def clean(self):
+        data = super().clean()
+        reason = data.get("reason")
+        if reason == Session.Reason.TASK and not data.get("task") and "task" not in self.errors:
+            self.add_error("task", "Chọn việc đang xử lý, hoặc chọn lý do khác")
+        if reason != Session.Reason.TASK:
+            data["task"] = None
+        if reason == Session.Reason.OTHER and not data.get("reason_text"):
+            self.add_error("reason_text", "Ghi rõ lý do")
+        if reason != Session.Reason.OTHER:
+            data["reason_text"] = ""
+        return data
+
+
+class NoteForm(NfcMixin, forms.Form):
+    text = forms.CharField(max_length=2000, error_messages={"required": "Chưa ghi gì"})
+
+
+class ConnectSettingsForm(forms.ModelForm):
+    class Meta:
+        model = ConnectSettings
+        fields = ["ask"]
+        widgets = {"ask": forms.RadioSelect}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["ask"].choices = ConnectSettings.Ask.choices

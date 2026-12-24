@@ -1,0 +1,17 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Mở SSH tới {{ device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% endblock %}
+{% block heading %}Mở SSH tới {{ device.name }}{% endblock %}
+{% block content %}
+<form class="card narrow open-form" method="post" novalidate>{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  {% include "connect/choices.html" with field=form.account %}
+  {% include "connect/choices.html" with field=form.reason %}
+  {% include "parts/field.html" with field=form.task %}
+  {% include "parts/field.html" with field=form.reason_text %}
+  {% if skip %}<p class="muted">Vừa xác minh chưa tới 15 phút nên không hỏi lại.</p>
+  {% else %}{{ form.passkey }}{% include "parts/field.html" with field=form.code %}{% include "parts/passkey.html" %}{% endif %}
+  <div class="note note-warning">{% icon "warning" %}<span>Nội dung phiên được ghi lại, mã hoá, giữ {{ days }} ngày.</span></div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "term" %}Mở phiên</button><a class="btn" href="{{ device.get_absolute_url }}">Huỷ</a></div>
+</form>
+{% endblock %}

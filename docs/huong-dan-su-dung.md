@@ -107,6 +107,27 @@ Chỉ Super Admin thêm, sửa, xem lại được. Trên trang thiết bị, th
 
 Xem lại mật khẩu, ví dụ để cắm dây console tại chỗ: bấm **Xem**, chọn lý do, nhập mật khẩu EveSystem kèm mã 6 số hoặc Face ID. Mật khẩu hiện 30 giây rồi ẩn, lần xem được ghi nhật ký kiểm toán, có tin báo qua kênh gửi cảnh báo.
 
+### Mở SSH trong trình duyệt
+
+Chỉ Super Admin dùng được. Thiết bị cần có IP quản trị, một tài khoản trong thẻ **Tài khoản EveSystem dùng**.
+
+1. Ở trang thiết bị, bấm **Mở SSH**, chọn tài khoản, lý do, nhập mã 6 số hoặc dùng Face ID rồi bấm **Mở phiên**.
+2. Lần đầu tới một thiết bị, EveSystem hiện dấu vân tay của khoá máy chủ SSH. So với thiết bị, đúng thì bấm **Đúng, xác nhận**.
+3. Làm việc như trong PuTTY. Bôi đen rồi `Ctrl C` để sao chép, `Ctrl V` để dán. Điện thoại có hàng phím Tab, Esc, Ctrl C, mũi tên ở dưới.
+4. Ghi kết quả vào ô **Ghi vào Sổ việc** rồi bấm **Lưu ghi chú**. Phiên chưa gắn với việc nào thì EveSystem tạo việc mới, việc này còn mở để anh chốt sau.
+5. Xong bấm **Ngắt kết nối**.
+
+| Điều cần biết | Chi tiết |
+| --- | --- |
+| Hỏi lại MFA, Face ID | Phiên đầu tiên, hiệu lực 15 phút cho các phiên sau. Muốn phiên nào cũng hỏi thì đổi ở **Cài đặt**, tab **Kết nối** |
+| Tự ngắt | Sau 15 phút không gõ, khi đăng xuất EveSystem, khi có người bấm ngắt ở trang **Phiên kết nối** |
+| Bản ghi | Chữ hiện trên màn hình được ghi lại, mã hoá, giữ 90 ngày. Không ghi phím bấm nên mật khẩu gõ ở chỗ không hiện chữ thì không bị lưu. Lệnh có mật khẩu nằm ngay trong dòng lệnh thì vẫn nằm trong bản ghi |
+| Enable password | Thiết bị có khai báo thì trang phiên có nút **Gõ enable**, EveSystem tự điền, không hiện mật khẩu |
+| Khoá máy chủ SSH đổi | EveSystem dừng, chưa gửi mật khẩu, có tin báo khẩn cấp. Vừa thay thiết bị hoặc cài lại thì bấm **Bỏ khoá cũ** ở trang thiết bị, mở SSH lại để xác nhận khoá mới |
+| Switch, router đời cũ | Báo "chỉ có thuật toán mã hoá cũ" thì nâng firmware. Không nâng được thì bật **Cho phép thuật toán mã hoá cũ** ở tài khoản thiết bị, chỉ nên dùng trong mạng quản trị riêng |
+
+Trang **Phiên kết nối** có các phiên đang mở, lịch sử, bản ghi. Có người lạ đang vào thiết bị thì bấm **Ngắt mọi phiên**, sau đó đổi mật khẩu EveSystem.
+
 ### In tem QR
 
 1. Ở **Thiết bị**, lọc danh sách cần in rồi bấm **In tem QR**. In một thiết bị thì bấm nút này ở trang của thiết bị đó.

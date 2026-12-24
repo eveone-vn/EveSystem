@@ -1,5 +1,5 @@
 #!/bin/bash
-# Backup EveSystem bằng restic: cơ sở dữ liệu, ảnh. Dữ liệu được mã hoá trước khi ghi ra đích.
+# Backup EveSystem bằng restic: cơ sở dữ liệu, ảnh, bản ghi phiên, kho mật khẩu. Dữ liệu được mã hoá trước khi ghi ra đích.
 #   eve-backup khoi-tao        tạo kho backup, chạy một lần
 #   eve-backup chay            backup ngay
 #   eve-backup truoc-cap-nhat  giữ một bản riêng để quay về, lượt backup sau trong ngày không xoá
@@ -45,6 +45,7 @@ store() { # $1: nhãn của cơ sở dữ liệu, $2: nhãn của ảnh, kho m�
   restic backup --host evesystem --tag "$1" --stdin-from-command --stdin-filename evesystem.dump \
     -- pg_dump --format=custom --no-password \
     && restic backup --host evesystem --tag "$2" /anh \
+    && restic backup --host evesystem --tag "$2" /tep \
     && restic backup --host evesystem --tag "$2" --stdin-from-command --stdin-filename "${VAULT_COPY#/}" \
       -- "$0" chup-kho
 }
@@ -137,15 +138,15 @@ find_data() { # $1: mã bản backup, rỗng là bản hằng ngày mới nhất
   [[ -n "$found" ]] && echo "$found"
 }
 
-# Ảnh được lưu ngay sau cơ sở dữ liệu, nên lấy bản ảnh đầu tiên từ lúc đó trở đi.
-find_photos() { # $1: thời gian của bản cơ sở dữ liệu
+# Ảnh, bản ghi phiên được lưu ngay sau cơ sở dữ liệu, nên lấy bản đầu tiên từ lúc đó trở đi.
+find_files() { # $1: thời gian của bản cơ sở dữ liệu, $2: thư mục
   local from time id last=""
   from="$(date -d "$1" +%s)"
   while read -r time id; do
     last="$id"
     (( $(date -d "$time" +%s) >= from )) && break
-  done < <(snapshots --path /anh)
-  [[ -n "$last" ]] && echo "$last"
+  done < <(snapshots --path "$2")
+  echo "${last:--}"
 }
 
 # Bản chụp kho lưu ngay sau ảnh. In ra mã, hoặc "khac-khoa" khi bản đó dùng khoá khác, "-" khi chưa có.
@@ -158,12 +159,11 @@ find_vault() { # $1: thời gian của bản cơ sở dữ liệu
   if restic snapshots --host evesystem --json | grep -q '"/kho-mat-khau-'; then echo khac-khoa; else echo -; fi
 }
 
-# In ra: mã cơ sở dữ liệu, mã ảnh, mã bản chụp kho, thời gian.
+# In ra: mã cơ sở dữ liệu, mã ảnh, mã bản ghi phiên, mã bản chụp kho, thời gian. Chưa có thì là "-".
 choose() {
-  local time id photos
+  local time id
   read -r time id < <(find_data "$1") || { echo "Không tìm thấy bản backup" >&2; return 1; }
-  photos="$(find_photos "$time" || true)"
-  echo "$id ${photos:--} $(find_vault "$time") $(date -d "$time" '+%d/%m/%Y %H:%M')"
+  echo "$id $(find_files "$time" /anh) $(find_files "$time" /tep) $(find_vault "$time") $(date -d "$time" '+%d/%m/%Y %H:%M')"
 }
 
 # Nạp trong một giao dịch. Lỗi ở bất kỳ đâu thì chưa COMMIT nên dữ liệu cũ còn nguyên.
@@ -188,6 +188,7 @@ case "${1:-lich}" in
   chup-kho) vault_copy ;;
   xuat-kho) restic dump "$2" "$VAULT_COPY" ;;
   xuat-anh) restic dump "$2" /anh ;;
+  xuat-tep) restic dump "$2" /tep ;;
   kiem-tra-kho) restic check ;;
   *) echo "Lệnh không có: $1" >&2; exit 2 ;;
 esac

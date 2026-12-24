@@ -142,3 +142,10 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Chỉ Super Admin thêm, sửa, xoá tài khoản thiết bị | Tài khoản này quyết định EveSystem vào thiết bị bằng quyền gì |
 | 24/12/2026 | Container `cong` dùng worker `asgi` có sẵn trong gunicorn 27 | Giữ được kết nối WebSocket lâu, không phải thêm máy chủ web thứ hai |
 | 24/12/2026 | SSH do container `cong` mở thẳng bằng paramiko, trình duyệt hiện bằng xterm.js 6.0.0 (MIT). Không dùng guacd cho SSH như kế hoạch đã duyệt, guacd chỉ còn cân nhắc cho RDP | paramiko có sẵn theo Netmiko nên cả phiên SSH, sao lưu cấu hình đi chung một lớp kiểm tra khoá máy chủ. Lưu được chữ của phiên để đọc lại, bớt một container có 60 lỗ hổng HIGH chưa có bản vá |
+| 24/12/2026 | Thêm paramiko 5.1.0 (LGPL 2.1), xterm.js 6.0.0 cùng addon-fit 0.11.0 (MIT). Danh sách lỗ hổng của PyPI, npm không có mục nào cho các bản này | Hai thư viện SSH, dòng lệnh phổ biến nhất, còn bảo trì. File xterm.js đặt sẵn trong mã nguồn, không tải từ Internet |
+| 24/12/2026 | Trang phiên SSH cho xterm.js tạo thẻ style bằng mã dùng một lần (nonce), các trang khác giữ nguyên. Không mở unsafe-inline | xterm.js tự tạo style lúc chạy. Nonce chỉ có hiệu lực cho đúng lần mở trang đó |
+| 24/12/2026 | Bản ghi phiên chỉ có chữ thiết bị in ra, không có phím bấm. Mã hoá AES-256-GCM từng khung, khoá nằm trong OpenBao | Phím bấm có mật khẩu. Sửa, cắt, đổi chỗ trong file thì bị phát hiện khi mở |
+| 24/12/2026 | Không ghi được bản ghi thì không mở phiên, đang mở thì ngắt | Không có phiên nào vào thiết bị mà không để lại dấu vết |
+| 24/12/2026 | Lần đầu nối phải có người xác nhận khoá máy chủ SSH, đổi khoá thì dừng trước khi gửi mật khẩu | Chặn máy giả mạo IP của thiết bị để lấy mật khẩu |
+| 24/12/2026 | Thuật toán SHA-1 tắt sẵn, bật riêng cho từng tài khoản thiết bị | paramiko 5 đã bỏ SHA-1, trong khi switch đời cũ chỉ có loại này. Bật riêng để biết thiết bị nào cần thay |
+| 24/12/2026 | Chỉ Super Admin mở phiên, xem bản ghi. Mỗi lần xem bản ghi đều có nhật ký | Bản ghi có thể chứa cấu hình, thông tin nhạy cảm |

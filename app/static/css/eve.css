@@ -62,6 +62,7 @@ a { color: var(--primary); }
 .today li { flex-wrap: wrap; }
 .today .grow { flex: 1 1 220px; overflow-wrap: anywhere; }
 .rows li + li { border-top: 1px solid var(--border); }
+.rows > li > .btn, .rows > li > form > .btn { flex: none; white-space: nowrap; }
 .muted { color: var(--muted); }
 .block { display: block; }
 .chip { padding: 2px 10px; border-radius: 4px; font-weight: 600; white-space: nowrap; background: var(--neutral-soft); color: var(--neutral); }
@@ -553,3 +554,37 @@ form:has(#id_size option[value=khac]:checked) .field:has(#id_width), form:has(#i
 /* Ô địa chỉ SSL chỉ hiện khi loại là chứng chỉ SSL. */
 .field:has(#id_ssl_address) { display: none; }
 form:has(#id_kind option[value=ssl]:checked) .field:has(#id_ssl_address) { display: flex; }
+
+/* Phiên SSH: chiếm hết màn hình, không có menu để không bấm nhầm. */
+.ssh { height: var(--screen); display: flex; flex-direction: column; }
+.ssh-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.ssh-top h1 { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 26px; }
+.ssh-top .grow { flex: 1 1 160px; }
+.ssh-rec { display: inline-flex; align-items: center; gap: 8px; color: var(--danger); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ssh-rec i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.ssh-rec[hidden], .ssh-ask[hidden], .ssh-ask > [hidden] { display: none; }
+.ssh-body { flex: 1; min-height: 0; display: flex; }
+.ssh-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: #1c2740; }
+.ssh-screen { flex: 1; min-height: 0; margin: 12px 0 12px 16px; overflow: hidden; }
+.ssh-ask { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px 16px; overflow: auto; background: rgb(16 24 40 / 0.6); }
+.ssh-side { flex: 0 0 320px; padding: 20px; display: flex; flex-direction: column; gap: 24px; overflow: auto; background: var(--bg); border-left: 1px solid var(--border); }
+.ssh-side .stack { gap: 12px; }
+.ssh-keys { display: none; gap: 6px; padding: 8px; background: var(--surface); overflow-x: auto; }
+.ssh-keys .btn { flex: 1 0 auto; min-width: 48px; padding: 0 10px; white-space: nowrap; }
+@media (pointer: coarse) { .ssh-keys { display: flex; } }
+@media (max-width: 900px) {
+  .ssh-top { padding: 8px 12px; }
+  .ssh-top .grow { display: none; }
+  .ssh-top h1 { flex: 1 1 calc(100% - 190px); min-width: 0; }
+  .ssh-top .chip, .ssh-rec { order: 1; }
+  .ssh-body { flex-direction: column; overflow: auto; }
+  .ssh-main { flex: 1 0 70%; }
+  .ssh-screen { margin: 8px 0 8px 8px; }
+  .ssh-side { flex: none; border-left: 0; border-top: 1px solid var(--border); overflow: visible; }
+}
+.recording { margin: 0; max-height: 70vh; overflow: auto; padding: 16px; border-radius: 8px; background: var(--surface-2); font: 15px/22px ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; white-space: pre-wrap; }
+
+/* Mở SSH: chỉ hiện ô của lý do đang chọn. */
+.open-form .field:has(#id_task), .open-form .field:has(#id_reason_text) { display: none; }
+.open-form:has([name=reason][value=viec]:checked) .field:has(#id_task),
+.open-form:has([name=reason][value=khac]:checked) .field:has(#id_reason_text) { display: flex; }

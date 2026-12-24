@@ -133,6 +133,8 @@ STATIC_URL = "/static/"
 STATIC_ROOT = Path(os.environ.get("STATIC_ROOT", BASE_DIR / "staticfiles"))
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+# Bản ghi phiên kết nối, đã mã hoá. Chỉ container cong ghi, đọc.
+RECORDING_ROOT = Path(os.environ.get("RECORDING_ROOT", BASE_DIR / "phien"))
 # Hai ổ dùng chung với container backup: một để đọc trạng thái, một để gửi yêu cầu.
 BACKUP_STATE_DIR = Path(os.environ.get("BACKUP_STATE_DIR", "/trang-thai"))
 BACKUP_REQUEST_DIR = Path(os.environ.get("BACKUP_REQUEST_DIR", "/srv/yeu-cau"))

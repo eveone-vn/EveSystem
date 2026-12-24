@@ -18,7 +18,13 @@ from inventory.tests.test_devices import InventoryTestCase
 from monitor.models import SnmpAccount
 from vault.tests.fake import FakeVault
 
-READ = {"purpose": "read", "username": "eve-doc", "kind": "password", "password": 'mat"khau-ê '}
+READ = {
+    "purpose": "read",
+    "username": "eve-doc",
+    "kind": "password",
+    "password": 'mat"khau-ê ',
+    "port": 22,
+}
 
 
 def ssh_key():

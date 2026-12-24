@@ -18,7 +18,7 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
 | openbao | Kho mật khẩu thiết bị, tự mở khoá khi khởi động |
-| cong | Cổng kết nối tới thiết bị, nơi duy nhất đọc được mật khẩu trong kho |
+| cong | Cổng kết nối: phiên SSH trong trình duyệt, nơi duy nhất đọc được mật khẩu trong kho |
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
 
 Container `khoi-tao`, `kho-cau-hinh` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.

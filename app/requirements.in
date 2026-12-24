@@ -12,3 +12,4 @@ Pillow==13.0.0
 weasyprint==70.0
 cryptography==51.0.1
 webauthn==3.1.0
+paramiko==5.1.0
