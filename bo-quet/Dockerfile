@@ -10,7 +10,8 @@ RUN mkdir /etc/bo-quet \
  && nmap --unprivileged -n -Pn --top-ports 1000 -oX - 127.0.0.1 | sed -n 's/.*<scaninfo .*services="\([^"]*\)".*/\1/p' > /etc/bo-quet/cong \
  && test "$(wc -c < /etc/bo-quet/cong)" -gt 3000 \
  && sed -i 's/$/,2375,2376,4786,6379,8291,8728,8729,9200,10443,11211,27017/' /etc/bo-quet/cong
-COPY docker/bo-quet/chi-mang-noi-bo.nft docker/bo-quet/khoi-dong.sh /etc/bo-quet/
-COPY app/scanner /srv/scanner
+COPY chi-mang-noi-bo.nft khoi-dong.sh /etc/bo-quet/
+COPY LICENSE README.md /srv/
+COPY scanner /srv/scanner
 WORKDIR /srv
 CMD ["sh", "/etc/bo-quet/khoi-dong.sh"]

@@ -15,5 +15,5 @@
   <a class="btn" href="{% url 'cai-dat' %}">{% icon "settings" %}Cài đặt</a>
   <form method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button class="btn" type="submit">{% icon "logout" %}Đăng xuất</button></form>
 </nav>
-<p class="muted">EveSystem {% version %}</p>
+<p class="muted">EveSystem {% version %}<br>{% include "parts/owner.html" %}</p>
 {% endblock %}

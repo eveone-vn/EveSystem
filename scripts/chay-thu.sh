@@ -163,7 +163,7 @@ for _ in $(seq 10); do docker logs "$PROJECT-gia-nghe" 2> /dev/null | grep san-s
 # Quét sâu: Greenbone giả nói đúng khuôn của bản thật, không gửi gói tin nào. Bản thật nặng 3 GB nên thử riêng.
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=thu -days 2 -keyout "$WORK/gmp.key" -out "$WORK/gmp.crt" 2> /dev/null
 docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-greenbone" --network "${PROJECT}_ra-quet" --user 0 \
-  -v "$PWD/app/scanner/tests/fake_greenbone.py:/gia.py:ro" -v "$WORK/gmp.crt:/gmp.crt:ro" -v "$WORK/gmp.key:/gmp.key:ro" \
+  -v "$PWD/bo-quet/scanner/tests/fake_greenbone.py:/gia.py:ro" -v "$WORK/gmp.crt:/gmp.crt:ro" -v "$WORK/gmp.key:/gmp.key:ro" \
   --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" python /gia.py /gmp.crt /gmp.key mat-khau-gmp > /dev/null
 gmp_ip="$(on_scan_net "$PROJECT-gia-greenbone")" gmp_mark="$(openssl x509 -in "$WORK/gmp.crt" -outform der | sha256sum | cut -d' ' -f1)"
 dc exec -T -e YEU="$weak_ip" -e LOAI_TRU="$spared_ip" -e GMP_IP="$gmp_ip" -e GMP_MARK="$gmp_mark" web python manage.py shell -v 0 -c "$(cat scripts/gia-lap/khai-bao-quet.py)"

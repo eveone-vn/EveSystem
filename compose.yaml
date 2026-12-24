@@ -367,11 +367,11 @@ services:
       start_period: 30s
       start_interval: 2s
 
-  # Bộ quét lỗ hổng: nơi duy nhất gửi gói tin dò cổng. Không có đường tới cơ sở dữ liệu, không giữ bí mật nào.
+  # Bộ quét lỗ hổng, phần riêng có giấy phép riêng ở bo-quet/LICENSE. Nơi duy nhất gửi gói tin dò cổng. Không có đường tới cơ sở dữ liệu, không giữ bí mật nào.
   # Lúc khởi động đặt tường lửa chỉ cho ra IP nội bộ, xong bỏ hết quyền rồi mới chạy.
   bo-quet:
     <<: *chung
-    build: {context: ., dockerfile: docker/bo-quet/Dockerfile}
+    build: bo-quet
     image: evesystem-bo-quet:${EVE_TAG:-dev}
     cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
     tmpfs: [/tmp]

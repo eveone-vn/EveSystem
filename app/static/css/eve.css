@@ -180,6 +180,9 @@ details > p, details > dl, details > form { padding-top: 8px; }
 [data-menu=gon] .menu-title { height: 1px; margin: 0 8px 8px; padding: 0; overflow: hidden; background: var(--border); color: transparent; }
 [data-menu=gon] .menu .menu-user { padding: 6px 2px; }
 [data-menu=gon] .menu .count { position: absolute; top: 2px; right: 0; margin: 0; min-width: 20px; padding: 0 5px; font-size: 14px; line-height: 20px; }
+.owner { color: var(--muted); font-size: 14px; }
+.menu .owner { padding: 0 12px 8px; }
+[data-menu=gon] .menu .owner { display: none; }
 [data-menu=gon] .menu-foot { flex-direction: column; gap: 0; }
 [data-menu=gon] .menu-foot small { font-size: 12px; line-height: 16px; }
 .page { flex: 1; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 24px; outline: none; }
