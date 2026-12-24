@@ -17,6 +17,7 @@ from expiry.items import of_device
 from monitor import agent
 from monitor.models import Monitor
 from monitor.pages import device_context
+from stock.models import Handover
 
 from . import excel
 from .forms import DeviceForm, ModuleForm, RackForm, SiteForm, UploadForm
@@ -83,6 +84,7 @@ def device_detail(request, pk):
             "history_count": history.count(),
             "plans": device.plans.filter(is_active=True) if device.is_active else [],
             "expiries": of_device(device),
+            "handovers": Handover.objects.filter(lines__device=device, cancel_reason="")[:3],
             "monitor": monitor,
             "open_incidents": device.incidents.open().select_related("site", "acked_by"),
             "incidents": device.incidents.all()[:HISTORY],

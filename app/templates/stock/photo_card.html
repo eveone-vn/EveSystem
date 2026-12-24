@@ -1,0 +1,8 @@
+{% load eve %}{% if photos %}<ul class="photos">{% for photo in photos %}<li>
+  <a href="{% url 'bien-ban-anh' photo.pk %}" target="_blank" rel="noopener"><img src="{% url 'bien-ban-anh' photo.pk %}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" alt="{{ alt }} {{ forloop.counter }}, thêm {{ photo.added_at|date:'d/m/Y H:i' }}"></a>
+  {% if not handover.is_locked %}<form method="post" action="{% url 'bien-ban-anh-xoa' photo.pk %}">{% csrf_token %}<button class="btn btn-wide" type="submit" aria-label="Xoá {{ alt|lower }} {{ forloop.counter }}">Xoá ảnh</button></form>{% endif %}
+</li>{% endfor %}</ul>{% endif %}
+{% if can_add and max_photos > 0 %}<form method="post" action="{% url 'bien-ban-anh-them' handover.pk %}" enctype="multipart/form-data">{% csrf_token %}{% if signed %}<input type="hidden" name="ban-ky" value="1">{% endif %}
+  {% include "work/photo_input.html" with send=True keep="Giữ cùng biên bản." %}
+  <noscript><button class="btn" type="submit">Gửi ảnh</button></noscript>
+</form>{% elif not photos %}<p class="muted">Không có ảnh.</p>{% endif %}

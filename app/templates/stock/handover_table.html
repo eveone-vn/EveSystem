@@ -1,0 +1,10 @@
+<table class="table">
+  <thead><tr><th scope="col">Số</th><th scope="col">Ngày</th><th scope="col">Nội dung</th><th scope="col">Người nhận, trả</th><th scope="col">Biên bản</th></tr></thead>
+  <tbody>{% for row in rows %}<tr>
+    <td class="first nowrap"><a href="{{ row.get_absolute_url }}">{{ row.code }}</a></td>
+    <td data-label="Ngày" class="nowrap">{{ row.day|date:"d/m/Y" }}</td>
+    <td data-label="Nội dung">{{ row.get_kind_display }}{% for line in row.lines.all|slice:":3" %}{% if forloop.first %} {% else %}, {% endif %}{{ line.name }}{% if line.quantity > 1 %} x{{ line.quantity }}{% endif %}{% empty %}, chưa chọn thiết bị{% endfor %}{% if row.lines.all|length > 3 %} cùng {{ row.lines.all|length|add:"-3" }} mục nữa{% endif %}</td>
+    <td data-label="Người nhận, trả">{{ row.person }}{% if row.person_title %}<span class="muted block">{{ row.person_title }}</span>{% endif %}</td>
+    <td data-label="Biên bản"><span class="chip{% if row.state.0 %} chip-{{ row.state.0 }}{% endif %}">{{ row.state.1 }}</span></td>
+  </tr>{% endfor %}</tbody>
+</table>

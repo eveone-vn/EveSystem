@@ -1,0 +1,10 @@
+{% load eve %}<table class="table">
+  <thead><tr><th scope="col">Tên</th><th scope="col" class="number">Tồn</th><th scope="col" class="number">Mức báo</th><th scope="col">Tình trạng</th><th scope="col">Thao tác</th></tr></thead>
+  <tbody>{% for item in page %}<tr>
+    <td class="first"><a href="{{ item.get_absolute_url }}">{{ item.name }}</a>{% if item.place %}<span class="muted block">{{ item.place }}</span>{% endif %}</td>
+    <td data-label="Tồn" class="number nowrap">{{ item.stock }} {{ item.unit|lower }}</td>
+    <td data-label="Mức báo" class="number">{{ item.min_level|default:"Không báo" }}</td>
+    <td data-label="Tình trạng"><span class="chip chip-{{ item.level.0 }}">{{ item.level.1 }}</span></td>
+    <td class="action"><div class="buttons"><a class="btn" href="{% url 'kho-nhap' %}?vat-tu={{ item.pk }}" aria-label="Nhập {{ item.name }}">Nhập</a>{% if item.stock %}<a class="btn" href="{% url 'kho-xuat' %}?vat-tu={{ item.pk }}" aria-label="Xuất {{ item.name }}">Xuất</a>{% endif %}</div></td>
+  </tr>{% endfor %}</tbody>
+</table>

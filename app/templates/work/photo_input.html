@@ -1,5 +1,5 @@
 {% load eve %}<div class="photo-input" data-photo-input>
   <label class="btn">{% icon "camera" %}<span>{{ label }}</span><input class="hidden-input" type="file" name="photos" accept="image/*" multiple data-shrink data-max="{{ max_photos }}"{% if send %} data-send{% endif %}></label>
-  <span class="muted" role="status" data-photo-status>Tối đa {{ max_photos }} ảnh mỗi lần. Ảnh được thu nhỏ, xoá vị trí GPS trước khi gửi. Tự xoá sau 12 tháng.</span>
+  <span class="muted" role="status" data-photo-status>Tối đa {{ max_photos }} ảnh mỗi lần. Ảnh được thu nhỏ, xoá vị trí GPS trước khi gửi. {{ keep|default:"Tự xoá sau 12 tháng." }}</span>
   <div class="thumbs" data-photo-preview></div>
 </div>

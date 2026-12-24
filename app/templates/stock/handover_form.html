@@ -1,0 +1,11 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if handover %}Sửa {{ handover }}{% else %}Tạo biên bản{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ban-giao' %}">Bàn giao</a>{% endblock %}
+{% block heading %}{% if handover %}Sửa {{ handover }}{% else %}Tạo biên bản{% endif %}{% endblock %}
+{% block content %}
+{% if device %}<div class="note">{% icon "device" %}<span>{{ device.name }} sẽ có sẵn trong biên bản.</span></div>{% endif %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  {% include "parts/form.html" with mark_required=True %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu biên bản</button><a class="btn" href="{% if handover %}{{ handover.get_absolute_url }}{% else %}{% url 'ban-giao' %}{% endif %}">Huỷ</a></div>
+</form>
+{% endblock %}

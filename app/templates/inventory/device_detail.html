@@ -27,7 +27,7 @@
     {% if device.parent %}<div><dt>Gắn vào</dt><dd><a href="{{ device.parent.get_absolute_url }}">{{ device.parent.name }}</a></dd></div>
     {% else %}<div><dt>Vị trí lắp đặt</dt><dd>{{ device.location|default:"Chưa ghi" }}</dd></div>{% endif %}
     <div><dt>Mã tài sản</dt><dd>{{ device.asset_code }}</dd></div>
-    <div><dt>Người giữ</dt><dd>{{ device.holder|default:"Chưa ghi" }}</dd></div>
+    <div><dt>Người giữ</dt><dd>{{ device.holder|default:"Chưa ghi" }}{% if handovers %}<span class="block">{% for row in handovers %}<a href="{{ row.get_absolute_url }}">{{ row.code }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% if device.is_active %}<a class="block" href="{% url 'bien-ban-them' %}?thiet-bi={{ device.pk }}{% if device.holder %}&amp;loai=thu-hoi{% endif %}">{% if device.holder %}Lập biên bản thu hồi{% else %}Lập biên bản bàn giao{% endif %}</a>{% endif %}</dd></div>
     <div><dt>Bảo hành tới</dt><dd>{% include "inventory/warranty.html" %}</dd></div>
     {% if device.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ device.note|linebreaksbr }}</dd></div>{% endif %}
   </dl>

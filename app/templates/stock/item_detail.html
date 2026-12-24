@@ -1,0 +1,49 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ item.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'kho' %}">Kho vật tư</a>{% endblock %}
+{% block heading %}{{ item.name }}{% endblock %}
+{% block actions %}
+<div class="buttons">
+  <a class="btn" href="{% url 'vat-tu-sua' item.pk %}">Sửa thông tin</a>
+  {% if item.is_active %}<a class="btn" href="{% url 'kho-nhap' %}?vat-tu={{ item.pk }}">{% icon "download" %}Nhập kho</a>
+  {% if item.stock %}<a class="btn" href="{% url 'kho-xuat' %}?vat-tu={{ item.pk }}">{% icon "upload" %}Xuất kho</a>{% endif %}{% endif %}
+</div>
+{% endblock %}
+{% block content %}
+{% if not item.is_active %}<div class="note">{% icon "warning" %}<span>Vật tư này đã ngừng dùng.</span></div>{% endif %}
+<div class="columns">
+<section class="card">
+  <h2>Phiếu: {{ page.paginator.count }}</h2>
+  {% if page.object_list %}<table class="table">
+    <thead><tr><th scope="col">Phiếu</th><th scope="col">Ngày</th><th scope="col" class="number">Số lượng</th><th scope="col">Lý do</th></tr></thead>
+    <tbody>{% for slip in page %}<tr>
+      <td class="first nowrap"><strong>{{ slip.code }}</strong></td>
+      <td data-label="Ngày">{{ slip.day|date:"d/m/Y" }}</td>
+      <td data-label="Số lượng" class="number nowrap">{% if slip.kind == "in" %}+{% else %}−{% endif %}{{ slip.quantity }}</td>
+      <td data-label="Lý do">{{ slip.reason }}{% if slip.device %}<span class="muted block">Dùng cho <a href="{{ slip.device.get_absolute_url }}">{{ slip.device.name }}</a></span>{% endif %}{% if slip.handover %}<span class="muted block">Theo <a href="{{ slip.handover.get_absolute_url }}">{{ slip.handover }}</a></span>{% endif %}<span class="muted block">{{ slip.by }}, {{ slip.at|date:"H:i d/m/Y" }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="phiếu" %}{% endif %}
+  <p class="muted">Phiếu đã lập không sửa, không xoá được. Ghi nhầm thì lập phiếu ngược lại.</p>
+  {% else %}<p>Chưa có phiếu nào. Lập phiếu nhập để có số tồn đầu tiên.</p>{% endif %}
+</section>
+<div class="stack">
+<section class="card">
+  <div class="card-head"><h2>Tồn {{ item.stock }} {{ item.unit|lower }}</h2><span class="chip chip-{{ item.level.0 }}">{{ item.level.1 }}</span></div>
+  <dl class="facts">
+    <div><dt>Mức báo sắp hết</dt><dd>{{ item.min_level|default:"Không báo" }}</dd></div>
+    <div><dt>Nơi cất</dt><dd>{{ item.place|default:"Chưa ghi" }}</dd></div>
+    {% if item.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ item.note|linebreaksbr }}</dd></div>{% endif %}
+  </dl>
+</section>
+<section class="card">
+  <h2>Kiểm kê</h2>
+  <p class="muted">Đếm thực tế rồi nhập vào đây. Lệch với sổ thì EveSystem tự lập phiếu cho phần chênh.</p>
+  <form class="stack" method="post" action="{% url 'vat-tu-kiem-ke' item.pk %}" novalidate>{% csrf_token %}
+    {% include "parts/form.html" %}
+    <button class="btn" type="submit">Lưu số đếm</button>
+  </form>
+</section>
+</div>
+</div>
+{% endblock %}

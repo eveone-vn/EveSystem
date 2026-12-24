@@ -137,7 +137,7 @@ Monitor.objects.create(device=fw, method='snmp3', account=snmp)
 Monitor.objects.create(device=off, method='ping')
 task = Task.objects.create(title='Việc có ảnh', kind='check', device=fw, site=site, assignee=User.objects.get())
 out = BytesIO(); Image.new('RGB', (900, 600), 'red').save(out, 'JPEG'); out.size = out.tell(); out.seek(0)
-photos.store(task, photos.clean_all([out]))
+photos.store(task.photos, photos.clean_all([out]))
 task.close()"
 dc exec -T backup eve-backup chay
 dc exec -T backup bash -c 'restic --no-cache dump --tag du-lieu latest evesystem.dump | pg_restore --list | grep -q core_jobrun' || fail "đọc lại bản backup"
