@@ -20,6 +20,7 @@ Sơ đồ, kết nối nhanh, kho mật khẩu.
 ### Kiểm thử
 
 - QA, Security (OWASP Top 10): 4 lỗi mức Low, đã sửa hết, không có lỗi Critical, High, Medium
+- Còn SEC-10, QA-27 (Low) của v0.1.1, kế hoạch nằm trong STATUS.md
 - Đã thử trên hệ thống giả lập. Chưa kiểm chứng với Windows Server, FortiGate, Cisco, Aruba, Ruijie, UniFi, điện thoại thật
 
 ### Cập nhật từ v0.1.1

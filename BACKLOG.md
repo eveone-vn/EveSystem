@@ -30,7 +30,7 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.1](https://claude.ai/artifa
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
-Danh sách đầy đủ nằm trong [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs), anh Trung chốt ngày 24/12/2026. Thứ tự dưới đây theo [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), chờ anh Trung duyệt.
+Danh sách đầy đủ nằm trong [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs), anh Trung chốt ngày 24/12/2026. Thứ tự dưới đây theo [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), anh Trung duyệt ngày 24/12/2026. Đã làm xong, gộp vào `main` ngày 24/12/2026.
 
 | STT | Mức | Việc | Vì sao xếp ở đây |
 | --- | --- | --- | --- |
@@ -65,6 +65,12 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.2](https://claude.ai/artifa
 2. Kiểm thử bảo mật tổng thể.
 3. Khôi phục EveSystem từ backup trên máy mới.
 4. Hoàn thiện tài liệu, chuyển sang hệ thống thật.
+5. Sửa các lỗi anh Trung gặp khi dùng thử v0.1.2, tổng hợp ở bảng dưới (anh Trung yêu cầu ngày 24/12/2026).
+6. Kiểm chứng phần v0.1.2 mới thử giả lập: SSH tới FortiGate, Cisco, Aruba, Ruijie, UniFi, Remote Desktop tới Windows Server, Face ID trên điện thoại, in tem QR.
+
+| Mã | Mức | Lỗi gặp khi dùng thử v0.1.2 | Ngày báo |
+| --- | --- | --- | --- |
+| | | Chưa có | |
 
 ## Sau nghiệm thu tổng thể: thử v0.1.1 trên hệ thống thật
 
