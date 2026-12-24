@@ -232,7 +232,7 @@ scripts/khoa-kho.sh tao
 
 - Khoá mở kho giữ nguyên, lệnh chỉ thêm các dòng còn thiếu vào `.env`. Quên lệnh này thì `docker compose` báo thiếu `BAO_CHAY_SECRET`, không thay đổi gì.
 - Các kịch bản có sẵn vào thư viện ở trạng thái Chờ duyệt, chưa chạy gì trên thiết bị.
-- Quay về v0.1.2: chạy `docker compose rm -sf chay-lenh tro-ly cong-ai bo-quet` trước khi `git checkout`, sau đó làm như phần Rollback.
+- Quay về v0.1.2: chạy `docker compose rm -sf chay-lenh tro-ly cong-ai bo-quet nhat-ky` trước khi `git checkout`, sau đó làm như phần Rollback.
 
 ### Quay về v0.1.0 từ v0.1.1
 

@@ -442,6 +442,8 @@ reach() { dc exec -T -u 10001 "$1" python -c "import socket; socket.create_conne
 if reach cong-ai "$postgres_ip" 5432; then fail "cong-ai tới được cơ sở dữ liệu"; fi
 if reach tro-ly "$prometheus_ip" 9090; then fail "tro-ly ra được mạng LAN"; fi
 if reach gui-tin cong-ai 8090; then fail "gui-tin tới được cong-ai"; fi
+# Chỉ xem chương trình chính. Lệnh hỏi còn sống không của Docker cũng là python nhưng chạy bằng quyền lúc đầu.
+program_rights() { dc exec -T "$1" sh -c 'grep -h "^CapEff" $(grep -lE "^PPid:.1$" /proc/[0-9]*/status)' | tr -d '\t'; }
 # Máy giả lập đóng vai một máy trong mạng nội bộ, mở thêm cổng 9999. Hai container chỉ tới được cổng đã khai báo.
 dc exec -T -d internet-gia python -m http.server 9999 --directory /gia-lap
 for _ in {1..10}; do reach internet-gia internet-gia 9999 && break; sleep 1; done
@@ -449,7 +451,7 @@ reach internet-gia internet-gia 9999 || fail "chưa mở được cổng thử h
 for name in cong-ai gui-tin; do
   reach "$name" internet-gia 8080 || fail "hàng rào chặn nhầm $name"
   if reach "$name" internet-gia 9999; then fail "$name tới được mạng nội bộ"; fi
-  [[ "$(dc exec -T "$name" sh -c 'cat /proc/[0-9]*/status' | grep -A40 '^Name:.python' | grep -m1 '^CapEff')" == *0000000000000000 ]] || fail "$name còn quyền đổi luật mạng"
+  [[ "$(program_rights "$name")" == CapEff:0000000000000000 ]] || fail "$name còn quyền đổi luật mạng"
 done
 ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
@@ -473,7 +475,7 @@ if ask_scanner 8.8.8.8; then fail "bo-quet nhận IP công khai"; fi
 if reach bo-quet 8.8.8.8 53; then fail "bo-quet ra được Internet"; fi
 if reach bo-quet "$postgres_ip" 5432; then fail "bo-quet tới được cơ sở dữ liệu"; fi
 if reach web "$(on_scan_net "$(dc ps -q bo-quet)")" 8091; then fail "web tới được bo-quet"; fi
-[[ "$(dc exec -T bo-quet sh -c 'grep -hE "^CapEff" $(grep -lE "^Name:.*python" /proc/[0-9]*/status)' | tr -d '\t')" == CapEff:0000000000000000 ]] || fail "bộ quét chưa bỏ hết quyền"
+[[ "$(program_rights bo-quet)" == CapEff:0000000000000000 ]] || fail "bộ quét chưa bỏ hết quyền"
 touched="$(docker logs "$PROJECT-gia-nghe" 2> /dev/null)"
 grep -x "ip $weak_ip" <<< "$touched" > /dev/null || fail "người nghe không thấy gói tin nào"
 if grep -E " (8\.8\.8\.8|${spared_ip//./\\.}|10\.99\.99\.[0-9]+)$" <<< "$touched" > /dev/null; then fail "có gói tin tới IP công khai, IP loại trừ hoặc dải chưa có văn bản"; fi
