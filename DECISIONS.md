@@ -125,3 +125,4 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Tồn kho cộng từ phiếu, không lưu cột riêng. PostgreSQL chặn xuất quá tồn, chặn sửa, xoá phiếu | Số tồn không thể lệch với phiếu, kể cả khi hai người xuất cùng lúc |
 | 24/12/2026 | Bấm "Đã ký xong" mới đổi người giữ, mới trừ kho | Biên bản lập nhưng chưa giao thì hồ sơ thiết bị, số tồn vẫn đúng thực tế |
 | 24/12/2026 | Ảnh của biên bản bàn giao giữ lâu dài, không xoá sau 12 tháng | Là bằng chứng ai đang giữ tài sản của công ty |
+| 24/12/2026 | Mã QR chứa tên miền kèm số thứ tự thiết bị, không chứa mã tài sản, IP | Sửa mã tài sản thì tem đã dán vẫn quét được, người ngoài nhặt được tem không biết gì thêm |

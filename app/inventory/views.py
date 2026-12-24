@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from audit.log import record
 from audit.models import AuditEvent
+from core.look import ONE_YEAR
 from core.params import choice_param, id_param, query_without_page, text_param
 from core.sheets import FileProblem
 from expiry.items import of_device
@@ -19,8 +20,8 @@ from monitor.models import Monitor
 from monitor.pages import device_context
 from stock.models import Handover
 
-from . import excel
-from .forms import DeviceForm, ModuleForm, RackForm, SiteForm, UploadForm
+from . import excel, labels
+from .forms import DeviceForm, LabelForm, ModuleForm, RackForm, SiteForm, UploadForm
 from .models import Device, ImportDraft, ModuleMove, Rack, Site
 
 PER_PAGE = 50
@@ -28,9 +29,8 @@ HISTORY = 10
 DRAFT = ImportDraft.Kind.DEVICE
 
 
-@never_cache
-@require_safe
-def device_list(request):
+def _filtered(request):
+    """Thiết bị theo bộ lọc trên địa chỉ trang. Danh sách, trang in tem cùng dùng."""
     text = text_param(request, "tim")
     chosen = {
         "dia_diem": id_param(request, "dia-diem"),
@@ -49,6 +49,13 @@ def device_list(request):
     if chosen["tu_rack"] is not None:
         devices = devices.filter(rack=chosen["tu_rack"]).order_by("-rack_unit", "name")
     devices = devices.filter(is_active=not chosen["ngung"])
+    return devices, chosen, text
+
+
+@never_cache
+@require_safe
+def device_list(request):
+    devices, chosen, text = _filtered(request)
     filter_count = sum(value not in ("", None, False) for value in chosen.values())
     return render(
         request,
@@ -379,3 +386,62 @@ def import_confirm(request, pk):
         return redirect("nhap-excel-xem", pk)
     messages.success(request, f"Đã nhập {len(good)} thiết bị")
     return redirect("thiet-bi")
+
+
+def _label_page(request, form, chosen=None):
+    """Một thiết bị hoặc cả danh sách đang lọc. chosen: các ô đang đánh dấu, rỗng là tất cả."""
+    if (pk := id_param(request, "thiet-bi")) is not None:
+        devices = Device.objects.filter(pk=pk)
+    else:
+        devices = _filtered(request)[0]
+    context = {
+        "form": form,
+        "items": [
+            {"device": row, "qr": labels.qr(row), "on": chosen is None or row.pk in chosen}
+            for row in devices[: labels.MAX_DEVICES]
+        ],
+        "total": devices.count(),
+        "query": request.GET.urlencode(),
+        "host_is_ip": labels.host_is_ip(),
+        "domain": labels.DOMAIN,
+    }
+    return render(request, "inventory/labels.html", context)
+
+
+@never_cache
+@require_safe
+def label_page(request):
+    size = labels.parse_size(request.COOKIES.get(labels.COOKIE, ""))
+    return _label_page(request, LabelForm(size=size))
+
+
+@never_cache
+@require_POST
+def label_pdf(request):
+    form = LabelForm(request.POST)
+    ids = [int(pk) for pk in request.POST.getlist("thiet-bi") if pk.isdecimal() and len(pk) < 10]
+    if not form.is_valid():
+        return _label_page(request, form, ids)
+    devices = list(Device.objects.filter(pk__in=ids[: labels.MAX_DEVICES]))
+    copies, size = form.cleaned_data["copies"], form.cleaned_data["mm"]
+    if not devices:
+        form.add_error(None, "Chọn ít nhất một thiết bị")
+    elif len(devices) * copies > labels.MAX_PAGES:
+        form.add_error("copies", f"Mỗi lần in tối đa {labels.MAX_PAGES} tem")
+    if form.errors:
+        return _label_page(request, form, ids)
+    record(AuditEvent.Action.EXPORT, f"Tem QR, {len(devices)} thiết bị")
+    file = labels.pdf(devices, size, copies)
+    response = FileResponse(file, as_attachment=True, filename="tem-qr.pdf")
+    # Mỗi máy tính nối một máy in riêng nên nhớ khổ nhãn trên từng trình duyệt.
+    value = f"{size[0]}x{size[1]}"
+    response.set_cookie(
+        labels.COOKIE, value, max_age=ONE_YEAR, secure=True, httponly=True, samesite="Lax"
+    )
+    return response
+
+
+@require_safe
+def label_open(request, pk):
+    """Địa chỉ trong mã QR."""
+    return redirect(get_object_or_404(Device, pk=pk))

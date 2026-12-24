@@ -77,6 +77,17 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Mở module: **Chuyển sang thiết bị khác** hoặc **Tháo ra**. Mỗi lần gắn, chuyển, tháo đều có ngày giờ, người làm trong mục **Gắn, tháo module**.
 - Module không mang tiếp module khác.
 
+### In tem QR
+
+1. Ở **Thiết bị**, lọc danh sách cần in rồi bấm **In tem QR**. In một thiết bị thì bấm nút này ở trang của thiết bị đó.
+2. Chọn khổ nhãn, số bản, bỏ chọn thiết bị không in, bấm **Tải PDF để in**.
+3. Mở file PDF, in ra máy in nhãn, chọn **Actual size**, không chọn **Fit**.
+
+- Tem có mã QR, tên thiết bị, mã tài sản. Không có IP trên tem lẫn trong mã QR.
+- Quét bằng điện thoại trong LAN hoặc VPN, đăng nhập xong thì mở đúng hồ sơ thiết bị.
+- Khổ nhãn chọn lần cuối được nhớ riêng trên từng máy tính.
+- Đổi tên miền của EveSystem thì phải in lại tem. Sửa tên thiết bị, mã tài sản thì tem cũ vẫn quét được.
+
 ## IP, VLAN
 
 1. Vào **IP, VLAN**, bấm **Thêm dải IP**: địa điểm, dải (ví dụ `10.10.0.0/24`), số VLAN nếu có, gateway, dải DHCP.
