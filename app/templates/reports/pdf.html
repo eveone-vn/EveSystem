@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+{% load so_lieu %}<html lang="vi">
 <head>
 <meta charset="utf-8">
 <title>{{ report.title }}, {{ report.place }}</title>
@@ -22,6 +22,7 @@ tr { break-inside: avoid; }
 .date { width: 28mm; }
 .left { width: 32mm; }
 .tiles td { width: 25%; border: 1.5mm solid #fff; padding: 3mm; background: #eef1f5; }
+.three td { width: 33.3%; }
 .tiles strong { display: block; font-size: 18pt; line-height: 1.3; }
 .bars td { border: 0; padding: 1mm 2mm 1mm 0; vertical-align: middle; }
 .bars .name { width: 40mm; }
@@ -40,6 +41,12 @@ tr { break-inside: avoid; }
   <td><strong>{{ report.overdue }}</strong>Quá hạn chưa xong</td>
   <td><strong>{{ report.closed_late }}</strong>Làm xong trễ hạn</td>
 </tr></table>
+<table class="tiles three"><tr>
+  <td><strong>{{ report.incidents|length }}</strong>Sự cố</td>
+  <td><strong>{{ report.outage|khoang }}</strong>Gián đoạn</td>
+  <td><strong>{% if report.backup_percent is None %}Chưa có{% else %}{{ report.backup_percent }}%{% endif %}</strong>Lần backup đạt</td>
+</tr></table>
+<p class="muted">Gián đoạn là thời gian có ít nhất một thiết bị chính mất kết nối, không tính giờ bảo trì.</p>
 <h2>Số việc theo loại</h2>
 <table class="bars">{% for kind in report.kinds %}<tr><td class="name">{{ kind.name }}</td><td><div class="bar" style="width: {% widthratio kind.count report.largest_kind 100 %}%"></div></td><td class="number">{{ kind.count }}</td></tr>{% endfor %}</table>
 <h2>Việc quá hạn chưa xong</h2>
@@ -47,6 +54,16 @@ tr { break-inside: avoid; }
   <thead><tr><th>Việc</th><th>Thiết bị</th><th>Địa điểm</th><th class="date">Hạn</th></tr></thead>
   <tbody>{% for task in overdue_shown %}<tr><td>{{ task.title }}</td><td>{{ task.device.name|default:"" }}</td><td>{{ task.site.name|default:"" }}</td><td class="date">{{ task.due_on|date:"d/m/Y" }}</td></tr>{% endfor %}</tbody>
 </table>{% if report.overdue > overdue_shown|length %}<p class="muted">Đang hiện {{ overdue_shown|length }} trên {{ report.overdue }} việc. Danh sách đủ nằm trong bản Excel.</p>{% endif %}{% else %}<p>Không có.</p>{% endif %}
+<h2>Sự cố trong tháng</h2>
+{% if incidents_shown %}<table>
+  <thead><tr><th>Sự cố</th><th>Địa điểm</th><th class="date">Mức</th><th class="date">Bắt đầu</th><th class="left">Kéo dài</th></tr></thead>
+  <tbody>{% for row in incidents_shown %}<tr><td>{{ row.title }}</td><td>{{ row.site.name|default:"" }}</td><td class="date">{{ row.get_level_display }}</td><td class="date">{{ row.started_at|date:"H:i d/m" }}</td><td class="left">{{ row.inside.total_seconds|khoang }}</td></tr>{% endfor %}</tbody>
+</table>{% if report.incidents|length > incidents_shown|length %}<p class="muted">Đang hiện {{ incidents_shown|length }} trên {{ report.incidents|length }} sự cố. Danh sách đủ nằm trong bản Excel.</p>{% endif %}{% else %}<p>Không có.</p>{% endif %}
+{% if report.backups %}<h2>Backup</h2>
+<table>
+  <thead><tr><th>Job</th><th>NAS</th><th class="number">Số lần</th><th class="number">Đạt</th><th class="left">Lần đạt cuối</th></tr></thead>
+  <tbody>{% for row in report.backups %}<tr><td>{{ row.job.name }}</td><td>{{ row.place }}</td><td class="number">{{ row.total }}</td><td class="number">{{ row.good }}</td><td class="left">{% if row.last %}{{ row.last|date:"H:i d/m/Y" }}{% else %}Không có{% endif %}</td></tr>{% endfor %}</tbody>
+</table>{% endif %}
 <h2>Thiết bị phải sửa nhiều</h2>
 {% if report.repaired %}<table>
   <thead><tr><th>Thiết bị</th><th>Địa điểm</th><th class="number">Số lần sửa</th><th class="date">Lần gần nhất</th></tr></thead>

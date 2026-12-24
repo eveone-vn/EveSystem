@@ -1,0 +1,362 @@
+# Danh sách số liệu đọc qua SNMP. Tự viết để chỉ hỏi thiết bị những gì EveSystem dùng, bản có sẵn của
+# snmp_exporter hỏi nhiều gấp chục lần, làm switch, router nhỏ tốn CPU.
+# Tên số liệu giữ theo MIB của hãng. Prometheus đổi về tên chung eve:* trong rules.yml.
+# Loại thiết bị nào đọc module nào: xem app/monitor/profiles.py.
+auths:
+  # snmp_exporter không chạy khi chưa có bộ mật khẩu nào. Bộ thật do canh-bao ghi vào /mat-khau-snmp.
+  chua-khai-bao: {version: 3, security_level: noAuthNoPriv, username: chua-khai-bao}
+
+modules:
+  # Mọi thiết bị có SNMP.
+  system:
+    get: [1.3.6.1.2.1.1.3.0]
+    metrics:
+      - {name: sysUpTime, oid: 1.3.6.1.2.1.1.3, type: gauge, help: Thời gian chạy của dịch vụ SNMP (1/100 giây)}
+
+  # Từng cổng mạng. Chỉ hỏi cổng đang bật (ifAdminStatus = 1).
+  ports:
+    walk:
+      - 1.3.6.1.2.1.2.2.1.8
+      - 1.3.6.1.2.1.2.2.1.14
+      - 1.3.6.1.2.1.2.2.1.20
+      - 1.3.6.1.2.1.31.1.1.1.6
+      - 1.3.6.1.2.1.31.1.1.1.10
+      - 1.3.6.1.2.1.31.1.1.1.15
+      - 1.3.6.1.2.1.31.1.1.1.1
+      - 1.3.6.1.2.1.31.1.1.1.18
+    filters:
+      - oid: 1.3.6.1.2.1.2.2.1.7
+        # Mục .1 phải đứng đầu: exporter so phần đầu của OID, đứng sau thì nó xoá mất .10, .15.
+        targets:
+          - 1.3.6.1.2.1.31.1.1.1.1
+          - 1.3.6.1.2.1.2.2.1.8
+          - 1.3.6.1.2.1.2.2.1.14
+          - 1.3.6.1.2.1.2.2.1.20
+          - 1.3.6.1.2.1.31.1.1.1.6
+          - 1.3.6.1.2.1.31.1.1.1.10
+          - 1.3.6.1.2.1.31.1.1.1.15
+          - 1.3.6.1.2.1.31.1.1.1.18
+        values: ["1"]
+    metrics:
+      - name: ifOperStatus
+        oid: 1.3.6.1.2.1.2.2.1.8
+        type: gauge
+        help: 1 là đang nối
+        indexes: &cong [{labelname: ifIndex, type: gauge}]
+        lookups: &ten-cong
+          - {labels: [ifIndex], labelname: ifName, oid: 1.3.6.1.2.1.31.1.1.1.1, type: DisplayString}
+      - {name: ifInErrors, oid: 1.3.6.1.2.1.2.2.1.14, type: counter, help: Gói lỗi chiều vào, indexes: *cong, lookups: *ten-cong}
+      - {name: ifOutErrors, oid: 1.3.6.1.2.1.2.2.1.20, type: counter, help: Gói lỗi chiều ra, indexes: *cong, lookups: *ten-cong}
+      - {name: ifHCInOctets, oid: 1.3.6.1.2.1.31.1.1.1.6, type: counter, help: Số byte chiều vào, indexes: *cong, lookups: *ten-cong}
+      - {name: ifHCOutOctets, oid: 1.3.6.1.2.1.31.1.1.1.10, type: counter, help: Số byte chiều ra, indexes: *cong, lookups: *ten-cong}
+      - {name: ifHighSpeed, oid: 1.3.6.1.2.1.31.1.1.1.15, type: gauge, help: Tốc độ cổng (Mbps), indexes: *cong, lookups: *ten-cong}
+      - {name: ifAlias, oid: 1.3.6.1.2.1.31.1.1.1.18, type: DisplayString, help: Mô tả cổng, indexes: *cong, lookups: *ten-cong}
+
+  # CPU, thời gian chạy theo HOST-RESOURCES-MIB: MikroTik, Windows, ESXi, Synology.
+  host:
+    get: [1.3.6.1.2.1.25.1.1.0]
+    walk: [1.3.6.1.2.1.25.3.3.1.2]
+    metrics:
+      - {name: hrSystemUptime, oid: 1.3.6.1.2.1.25.1.1, type: gauge, help: Thời gian chạy của máy (1/100 giây)}
+      - name: hrProcessorLoad
+        oid: 1.3.6.1.2.1.25.3.3.1.2
+        type: gauge
+        help: Phần trăm bận của từng nhân CPU
+        indexes: [{labelname: hrDeviceIndex, type: gauge}]
+
+  # RAM theo UCD-SNMP-MIB của net-snmp: Synology, Linux, UniFi.
+  memory:
+    get: [1.3.6.1.4.1.2021.4.5.0, 1.3.6.1.4.1.2021.4.6.0, 1.3.6.1.4.1.2021.4.14.0, 1.3.6.1.4.1.2021.4.15.0]
+    metrics:
+      - {name: memTotalReal, oid: 1.3.6.1.4.1.2021.4.5, type: gauge, help: RAM (KB)}
+      - {name: memAvailReal, oid: 1.3.6.1.4.1.2021.4.6, type: gauge, help: RAM trống (KB)}
+      - {name: memBuffer, oid: 1.3.6.1.4.1.2021.4.14, type: gauge, help: RAM làm vùng đệm (KB)}
+      - {name: memCached, oid: 1.3.6.1.4.1.2021.4.15, type: gauge, help: RAM làm bộ nhớ đệm (KB)}
+
+  # RAM, ổ đĩa theo HOST-RESOURCES-MIB.
+  storage:
+    walk:
+      - 1.3.6.1.2.1.25.2.3.1.2
+      - 1.3.6.1.2.1.25.2.3.1.3
+      - 1.3.6.1.2.1.25.2.3.1.4
+      - 1.3.6.1.2.1.25.2.3.1.5
+      - 1.3.6.1.2.1.25.2.3.1.6
+    metrics:
+      - name: hrStorageAllocationUnits
+        oid: 1.3.6.1.2.1.25.2.3.1.4
+        type: gauge
+        help: Số byte của một đơn vị
+        indexes: &o-dia [{labelname: hrStorageIndex, type: gauge}]
+        lookups: &ten-o-dia
+          - {labels: [hrStorageIndex], labelname: hrStorageDescr, oid: 1.3.6.1.2.1.25.2.3.1.3, type: DisplayString}
+          - {labels: [hrStorageIndex], labelname: hrStorageType, oid: 1.3.6.1.2.1.25.2.3.1.2, type: DisplayString}
+      - {name: hrStorageSize, oid: 1.3.6.1.2.1.25.2.3.1.5, type: gauge, help: Dung lượng (đơn vị), indexes: *o-dia, lookups: *ten-o-dia}
+      - {name: hrStorageUsed, oid: 1.3.6.1.2.1.25.2.3.1.6, type: gauge, help: Đã dùng (đơn vị), indexes: *o-dia, lookups: *ten-o-dia}
+
+  mikrotik:
+    get: [1.3.6.1.4.1.14988.1.1.4.4.0, 1.3.6.1.4.1.14988.1.1.3.10.0, 1.3.6.1.4.1.14988.1.1.3.11.0]
+    walk: [1.3.6.1.4.1.14988.1.1.3.100]
+    metrics:
+      - {name: mtxrLicVersion, oid: 1.3.6.1.4.1.14988.1.1.4.4, type: DisplayString, help: Bản RouterOS}
+      - {name: mtxrHlTemperature, oid: 1.3.6.1.4.1.14988.1.1.3.10, type: gauge, help: Nhiệt độ bo mạch (1/10 độ C)}
+      - {name: mtxrHlProcessorTemperature, oid: 1.3.6.1.4.1.14988.1.1.3.11, type: gauge, help: Nhiệt độ CPU (1/10 độ C)}
+      - name: mtxrGaugeValue
+        oid: 1.3.6.1.4.1.14988.1.1.3.100.1.3
+        type: gauge
+        help: Cảm biến của RouterOS 7
+        indexes: [{labelname: mtxrGaugeIndex, type: gauge}]
+        lookups:
+          - {labels: [mtxrGaugeIndex], labelname: mtxrGaugeName, oid: 1.3.6.1.4.1.14988.1.1.3.100.1.2, type: DisplayString}
+          - {labels: [mtxrGaugeIndex], labelname: mtxrGaugeUnit, oid: 1.3.6.1.4.1.14988.1.1.3.100.1.4, type: gauge}
+
+  fortigate:
+    get:
+      - 1.3.6.1.4.1.12356.101.4.1.1.0
+      - 1.3.6.1.4.1.12356.101.4.1.3.0
+      - 1.3.6.1.4.1.12356.101.4.1.4.0
+      - 1.3.6.1.4.1.12356.101.4.1.8.0
+      - 1.3.6.1.4.1.12356.101.4.1.20.0
+      - 1.3.6.1.4.1.12356.101.13.1.1.0
+    walk:
+      - 1.3.6.1.4.1.12356.101.4.3.2.1.2
+      - 1.3.6.1.4.1.12356.101.4.3.2.1.3
+      - 1.3.6.1.4.1.12356.101.4.3.2.1.4
+      - 1.3.6.1.4.1.12356.101.12.2.2.1.2
+      - 1.3.6.1.4.1.12356.101.12.2.2.1.3
+      - 1.3.6.1.4.1.12356.101.12.2.2.1.20
+      - 1.3.6.1.4.1.12356.101.13.2.1.1.11
+      - 1.3.6.1.4.1.12356.101.13.2.1.1.12
+    metrics:
+      - {name: fgSysVersion, oid: 1.3.6.1.4.1.12356.101.4.1.1, type: DisplayString, help: Bản FortiOS}
+      - {name: fgSysCpuUsage, oid: 1.3.6.1.4.1.12356.101.4.1.3, type: gauge, help: CPU (%)}
+      - {name: fgSysMemUsage, oid: 1.3.6.1.4.1.12356.101.4.1.4, type: gauge, help: RAM (%)}
+      - {name: fgSysSesCount, oid: 1.3.6.1.4.1.12356.101.4.1.8, type: gauge, help: Số phiên đang mở}
+      - {name: fgSysUpTime, oid: 1.3.6.1.4.1.12356.101.4.1.20, type: gauge, help: Thời gian chạy (1/100 giây)}
+      - {name: fgHaSystemMode, oid: 1.3.6.1.4.1.12356.101.13.1.1, type: gauge, help: 1 là chạy đơn}
+      - name: fgHwSensorEntValue
+        oid: 1.3.6.1.4.1.12356.101.4.3.2.1.3
+        type: DisplayString
+        help: Giá trị cảm biến
+        indexes: &cam-bien [{labelname: fgHwSensorEntIndex, type: gauge}]
+        lookups: &ten-cam-bien
+          - {labels: [fgHwSensorEntIndex], labelname: fgHwSensorEntName, oid: 1.3.6.1.4.1.12356.101.4.3.2.1.2, type: DisplayString}
+        # Thiết bị trả về chữ, ví dụ "51.569". Đuôi rỗng nghĩa là giữ nguyên tên số liệu.
+        regex_extracts:
+          "": [{regex: '^\s*(-?[0-9.]+)', value: $1}]
+      - {name: fgHwSensorEntAlarmStatus, oid: 1.3.6.1.4.1.12356.101.4.3.2.1.4, type: gauge, help: 1 là cảm biến đang báo động, indexes: *cam-bien, lookups: *ten-cam-bien}
+      - name: fgVpnTunEntStatus
+        oid: 1.3.6.1.4.1.12356.101.12.2.2.1.20
+        type: gauge
+        help: 2 là VPN đang nối
+        indexes: [{labelname: fgVpnTunEntIndex, type: gauge}, {labelname: fgVpnTunEntPhase2Index, type: gauge}]
+        lookups:
+          - {labels: [fgVpnTunEntIndex, fgVpnTunEntPhase2Index], labelname: fgVpnTunEntPhase1Name, oid: 1.3.6.1.4.1.12356.101.12.2.2.1.2, type: DisplayString}
+          - {labels: [fgVpnTunEntIndex, fgVpnTunEntPhase2Index], labelname: fgVpnTunEntPhase2Name, oid: 1.3.6.1.4.1.12356.101.12.2.2.1.3, type: DisplayString}
+      - name: fgHaStatsSyncStatus
+        oid: 1.3.6.1.4.1.12356.101.13.2.1.1.12
+        type: gauge
+        help: 1 là đã đồng bộ HA
+        indexes: [{labelname: fgHaStatsIndex, type: gauge}]
+        lookups:
+          - {labels: [fgHaStatsIndex], labelname: fgHaStatsHostname, oid: 1.3.6.1.4.1.12356.101.13.2.1.1.11, type: DisplayString}
+
+  esxi:
+    get: [1.3.6.1.4.1.6876.1.2.0, 1.3.6.1.4.1.6876.1.4.0]
+    metrics:
+      - {name: vmwProdVersion, oid: 1.3.6.1.4.1.6876.1.2, type: DisplayString, help: Bản ESXi}
+      - {name: vmwProdBuild, oid: 1.3.6.1.4.1.6876.1.4, type: DisplayString, help: Số build ESXi}
+
+  synology:
+    get:
+      - 1.3.6.1.4.1.6574.1.1.0
+      - 1.3.6.1.4.1.6574.1.2.0
+      - 1.3.6.1.4.1.6574.1.3.0
+      - 1.3.6.1.4.1.6574.1.4.1.0
+      - 1.3.6.1.4.1.6574.1.4.2.0
+      - 1.3.6.1.4.1.6574.1.5.3.0
+    metrics:
+      - {name: systemStatus, oid: 1.3.6.1.4.1.6574.1.1, type: gauge, help: 1 là bình thường}
+      - {name: temperature, oid: 1.3.6.1.4.1.6574.1.2, type: gauge, help: Nhiệt độ NAS}
+      - {name: powerStatus, oid: 1.3.6.1.4.1.6574.1.3, type: gauge, help: 1 là bình thường}
+      - {name: systemFanStatus, oid: 1.3.6.1.4.1.6574.1.4.1, type: gauge, help: 1 là bình thường}
+      - {name: cpuFanStatus, oid: 1.3.6.1.4.1.6574.1.4.2, type: gauge, help: 1 là bình thường}
+      - {name: dsmVersion, oid: 1.3.6.1.4.1.6574.1.5.3, type: DisplayString, help: Bản DSM}
+
+  # Ổ cứng, RAID, volume của Synology. Đọc thưa để ổ cứng còn được ngủ.
+  synology_disks:
+    walk:
+      - 1.3.6.1.4.1.6574.2.1.1.2
+      - 1.3.6.1.4.1.6574.2.1.1.5
+      - 1.3.6.1.4.1.6574.2.1.1.6
+      - 1.3.6.1.4.1.6574.2.1.1.13
+      - 1.3.6.1.4.1.6574.3.1.1.2
+      - 1.3.6.1.4.1.6574.3.1.1.3
+      - 1.3.6.1.4.1.6574.3.1.1.4
+      - 1.3.6.1.4.1.6574.3.1.1.5
+    metrics:
+      - name: diskStatus
+        oid: 1.3.6.1.4.1.6574.2.1.1.5
+        type: gauge
+        help: 1 bình thường, 4 phân vùng hệ thống lỗi, 5 hỏng
+        indexes: &o-cung [{labelname: diskIndex, type: gauge}]
+        lookups: &ten-o-cung
+          - {labels: [diskIndex], labelname: diskID, oid: 1.3.6.1.4.1.6574.2.1.1.2, type: DisplayString}
+      - {name: diskTemperature, oid: 1.3.6.1.4.1.6574.2.1.1.6, type: gauge, help: Nhiệt độ ổ cứng, indexes: *o-cung, lookups: *ten-o-cung}
+      - {name: diskHealthStatus, oid: 1.3.6.1.4.1.6574.2.1.1.13, type: gauge, help: "1 bình thường, 2 cảnh báo, 3 nguy cấp, 4 sắp hỏng", indexes: *o-cung, lookups: *ten-o-cung}
+      - name: raidStatus
+        oid: 1.3.6.1.4.1.6574.3.1.1.3
+        type: gauge
+        help: 1 bình thường, 11 suy giảm, 12 hỏng
+        indexes: &raid [{labelname: raidIndex, type: gauge}]
+        lookups: &ten-raid
+          - {labels: [raidIndex], labelname: raidName, oid: 1.3.6.1.4.1.6574.3.1.1.2, type: DisplayString}
+      - {name: raidFreeSize, oid: 1.3.6.1.4.1.6574.3.1.1.4, type: gauge, help: Còn trống (byte), indexes: *raid, lookups: *ten-raid}
+      - {name: raidTotalSize, oid: 1.3.6.1.4.1.6574.3.1.1.5, type: gauge, help: Dung lượng (byte), indexes: *raid, lookups: *ten-raid}
+
+  # Cisco IOS, IOS XE, NX-OS. Các OID 9.6.1.101 là của dòng CBS, SG (Small Business).
+  cisco:
+    get:
+      - 1.3.6.1.4.1.9.6.1.101.1.8.0
+    walk:
+      - 1.3.6.1.4.1.9.6.1.101.83.1.1.1.2
+      - 1.3.6.1.4.1.9.6.1.101.83.1.1.1.3
+      - 1.3.6.1.4.1.9.6.1.101.83.1.2.1.2
+      - 1.3.6.1.4.1.9.6.1.101.83.1.2.1.3
+      - 1.3.6.1.4.1.9.9.13.1.3.1.2
+      - 1.3.6.1.4.1.9.9.13.1.3.1.3
+      - 1.3.6.1.4.1.9.9.13.1.3.1.6
+      - 1.3.6.1.4.1.9.9.13.1.4.1.2
+      - 1.3.6.1.4.1.9.9.13.1.4.1.3
+      - 1.3.6.1.4.1.9.9.13.1.5.1.2
+      - 1.3.6.1.4.1.9.9.13.1.5.1.3
+      - 1.3.6.1.4.1.9.9.48.1.1.1.2
+      - 1.3.6.1.4.1.9.9.48.1.1.1.5
+      - 1.3.6.1.4.1.9.9.48.1.1.1.6
+      - 1.3.6.1.4.1.9.9.109.1.1.1.1.7
+      - 1.3.6.1.4.1.9.9.221.1.1.1.1.3
+      - 1.3.6.1.4.1.9.9.221.1.1.1.1.7
+      - 1.3.6.1.4.1.9.9.221.1.1.1.1.8
+    metrics:
+      - {name: cpmCPUTotal1minRev, oid: 1.3.6.1.4.1.9.9.109.1.1.1.1.7, type: gauge, help: CPU 1 phút (%), indexes: [{labelname: cpmCPUTotalIndex, type: gauge}]}
+      - {name: rlCpuUtilDuringLastMinute, oid: 1.3.6.1.4.1.9.6.1.101.1.8, type: gauge, help: CPU 1 phút (%) 101 là không đo}
+      - {name: ciscoMemoryPoolUsed, oid: 1.3.6.1.4.1.9.9.48.1.1.1.5, type: gauge, help: RAM đã dùng (byte), indexes: [{labelname: ciscoMemoryPoolType, type: gauge}], lookups: [{labels: [ciscoMemoryPoolType], labelname: ciscoMemoryPoolName, oid: 1.3.6.1.4.1.9.9.48.1.1.1.2, type: DisplayString}]}
+      - {name: ciscoMemoryPoolFree, oid: 1.3.6.1.4.1.9.9.48.1.1.1.6, type: gauge, help: RAM trống (byte), indexes: [{labelname: ciscoMemoryPoolType, type: gauge}], lookups: [{labels: [ciscoMemoryPoolType], labelname: ciscoMemoryPoolName, oid: 1.3.6.1.4.1.9.9.48.1.1.1.2, type: DisplayString}]}
+      - {name: cempMemPoolUsed, oid: 1.3.6.1.4.1.9.9.221.1.1.1.1.7, type: gauge, help: RAM đã dùng (byte), indexes: [{labelname: entPhysicalIndex, type: gauge}, {labelname: cempMemPoolIndex, type: gauge}], lookups: [{labels: [entPhysicalIndex, cempMemPoolIndex], labelname: cempMemPoolName, oid: 1.3.6.1.4.1.9.9.221.1.1.1.1.3, type: DisplayString}]}
+      - {name: cempMemPoolFree, oid: 1.3.6.1.4.1.9.9.221.1.1.1.1.8, type: gauge, help: RAM trống (byte), indexes: [{labelname: entPhysicalIndex, type: gauge}, {labelname: cempMemPoolIndex, type: gauge}], lookups: [{labels: [entPhysicalIndex, cempMemPoolIndex], labelname: cempMemPoolName, oid: 1.3.6.1.4.1.9.9.221.1.1.1.1.3, type: DisplayString}]}
+      - {name: ciscoEnvMonTemperatureStatusValue, oid: 1.3.6.1.4.1.9.9.13.1.3.1.3, type: gauge, help: Nhiệt độ, indexes: [{labelname: envIndex, type: gauge}], lookups: [{labels: [envIndex], labelname: name, oid: 1.3.6.1.4.1.9.9.13.1.3.1.2, type: DisplayString}]}
+      - {name: ciscoEnvMonTemperatureState, oid: 1.3.6.1.4.1.9.9.13.1.3.1.6, type: gauge, help: 1 bình thường 2 cảnh báo 3 nguy cấp 4 đã tắt 5 không có 6 hỏng, indexes: [{labelname: envIndex, type: gauge}], lookups: [{labels: [envIndex], labelname: name, oid: 1.3.6.1.4.1.9.9.13.1.3.1.2, type: DisplayString}]}
+      - {name: ciscoEnvMonFanState, oid: 1.3.6.1.4.1.9.9.13.1.4.1.3, type: gauge, help: Như ciscoEnvMonTemperatureState, indexes: [{labelname: envIndex, type: gauge}], lookups: [{labels: [envIndex], labelname: name, oid: 1.3.6.1.4.1.9.9.13.1.4.1.2, type: DisplayString}]}
+      - {name: ciscoEnvMonSupplyState, oid: 1.3.6.1.4.1.9.9.13.1.5.1.3, type: gauge, help: Như ciscoEnvMonTemperatureState, indexes: [{labelname: envIndex, type: gauge}], lookups: [{labels: [envIndex], labelname: name, oid: 1.3.6.1.4.1.9.9.13.1.5.1.2, type: DisplayString}]}
+      - {name: rlEnvMonFanState, oid: 1.3.6.1.4.1.9.6.1.101.83.1.1.1.3, type: gauge, help: Như ciscoEnvMonTemperatureState, indexes: [{labelname: envIndex, type: gauge}], lookups: [{labels: [envIndex], labelname: name, oid: 1.3.6.1.4.1.9.6.1.101.83.1.1.1.2, type: DisplayString}]}
+      - {name: rlEnvMonSupplyState, oid: 1.3.6.1.4.1.9.6.1.101.83.1.2.1.3, type: gauge, help: Như ciscoEnvMonTemperatureState, indexes: [{labelname: envIndex, type: gauge}], lookups: [{labels: [envIndex], labelname: name, oid: 1.3.6.1.4.1.9.6.1.101.83.1.2.1.2, type: DisplayString}]}
+
+  # Ruijie: tự viết theo MIB của hãng, bản có sẵn của snmp_exporter không có.
+  ruijie:
+    get:
+      - 1.3.6.1.4.1.4881.1.1.10.2.36.1.1.2.0
+    walk:
+      - 1.3.6.1.4.1.4881.1.1.10.2.1.1.41.1.3
+      - 1.3.6.1.4.1.4881.1.1.10.2.1.1.43.1.4
+      - 1.3.6.1.4.1.4881.1.1.10.2.1.1.44.1.4
+      - 1.3.6.1.4.1.4881.1.1.10.2.1.1.44.1.5
+      - 1.3.6.1.4.1.4881.1.1.10.2.35.1.1.1.3
+    metrics:
+      - {name: ruijieCPUUtilization1Min, oid: 1.3.6.1.4.1.4881.1.1.10.2.36.1.1.2, type: gauge, help: CPU 1 phút (%)}
+      - {name: ruijieMemoryPoolCurrentUtilization, oid: 1.3.6.1.4.1.4881.1.1.10.2.35.1.1.1.3, type: gauge, help: RAM (%), indexes: [{labelname: poolIndex, type: gauge}]}
+      - {name: ruijieSystemMultipleTemperatureCurrent, oid: 1.3.6.1.4.1.4881.1.1.10.2.1.1.44.1.5, type: gauge, help: Nhiệt độ, indexes: [{labelname: deviceIndex, type: gauge}, {labelname: slotIndex, type: gauge}, {labelname: tempIndex, type: gauge}], lookups: [{labels: [deviceIndex, slotIndex, tempIndex], labelname: name, oid: 1.3.6.1.4.1.4881.1.1.10.2.1.1.44.1.4, type: DisplayString}]}
+      - {name: ruijieSystemFanStatus, oid: 1.3.6.1.4.1.4881.1.1.10.2.1.1.43.1.4, type: gauge, help: 1 không có 2 không có điện 3 chờ 4 bình thường 5 bất thường 6 không rõ, indexes: [{labelname: deviceIndex, type: gauge}, {labelname: trayIndex, type: gauge}, {labelname: fanIndex, type: gauge}]}
+      - {name: ruijieSystemElectricalInformationStatus, oid: 1.3.6.1.4.1.4881.1.1.10.2.1.1.41.1.3, type: gauge, help: Như ruijieSystemFanStatus, indexes: [{labelname: deviceIndex, type: gauge}, {labelname: powerIndex, type: gauge}]}
+
+  # Chỉ Access Point có số liệu này. Switch UniFi chỉ có cổng mạng, một số có CPU, RAM ở host, memory.
+  unifi:
+    get:
+      - 1.3.6.1.4.1.41112.1.6.3.6.0
+    walk:
+      - 1.3.6.1.4.1.41112.1.6.1.2.1.6
+      - 1.3.6.1.4.1.41112.1.6.1.2.1.8
+    metrics:
+      - {name: unifiApSystemVersion, oid: 1.3.6.1.4.1.41112.1.6.3.6, type: DisplayString, help: Bản firmware}
+      - {name: unifiVapNumStations, oid: 1.3.6.1.4.1.41112.1.6.1.2.1.8, type: gauge, help: Số máy đang kết nối của từng SSID, indexes: [{labelname: unifiVapIndex, type: gauge}], lookups: [{labels: [unifiVapIndex], labelname: unifiVapEssId, oid: 1.3.6.1.4.1.41112.1.6.1.2.1.6, type: DisplayString}]}
+
+  # Aruba: tự viết. Ba dòng dùng ba bộ OID: Access Point Instant (14823), switch AOS-S (11), switch AOS-CX (47196).
+  # Cụm Instant trả số liệu của mọi Access Point qua Virtual Controller.
+  aruba:
+    get:
+      - 1.3.6.1.4.1.11.2.14.11.5.1.9.6.1.0
+    walk:
+      - 1.3.6.1.4.1.11.2.14.11.1.2.6.1.4
+      - 1.3.6.1.4.1.11.2.14.11.1.2.6.1.7
+      - 1.3.6.1.4.1.11.2.14.11.5.1.1.2.1.1.1.5
+      - 1.3.6.1.4.1.11.2.14.11.5.1.1.2.1.1.1.6
+      - 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2
+      - 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.7
+      - 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.8
+      - 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.10
+      - 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.11
+      - 1.3.6.1.4.1.14823.2.3.3.1.2.2.1.21
+      - 1.3.6.1.4.1.47196.4.1.1.3.11.2.1.1.3
+      - 1.3.6.1.4.1.47196.4.1.1.3.11.2.1.1.11
+      - 1.3.6.1.4.1.47196.4.1.1.3.11.3.1.1.5
+      - 1.3.6.1.4.1.47196.4.1.1.3.11.3.1.1.7
+      - 1.3.6.1.4.1.47196.4.1.1.3.11.5.1.1.4
+      - 1.3.6.1.4.1.47196.4.1.1.3.11.5.1.1.10
+      - 1.3.6.1.4.1.47196.4.1.1.3.22.1.0.1.1.3
+      - 1.3.6.1.4.1.47196.4.1.1.3.22.1.0.1.1.4
+    metrics:
+      - {name: aiAPCPUUtilization, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.7, type: gauge, help: CPU (%), indexes: [{labelname: aiAPMACAddress, type: PhysAddress48}], lookups: [{labels: [aiAPMACAddress], labelname: aiAPName, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2, type: DisplayString}]}
+      - {name: aiAPMemoryFree, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.8, type: gauge, help: RAM trống (byte), indexes: [{labelname: aiAPMACAddress, type: PhysAddress48}], lookups: [{labels: [aiAPMACAddress], labelname: aiAPName, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2, type: DisplayString}]}
+      - {name: aiAPTotalMemory, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.10, type: gauge, help: RAM (byte), indexes: [{labelname: aiAPMACAddress, type: PhysAddress48}], lookups: [{labels: [aiAPMACAddress], labelname: aiAPName, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2, type: DisplayString}]}
+      - {name: aiAPStatus, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.11, type: gauge, help: 1 đang chạy 2 mất, indexes: [{labelname: aiAPMACAddress, type: PhysAddress48}], lookups: [{labels: [aiAPMACAddress], labelname: aiAPName, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.1.1.2, type: DisplayString}]}
+      - {name: aiRadioClientNum, oid: 1.3.6.1.4.1.14823.2.3.3.1.2.2.1.21, type: gauge, help: Số máy đang kết nối, indexes: [{labelname: aiAPMACAddress, type: PhysAddress48}, {labelname: aiRadioIndex, type: gauge}]}
+      - {name: hpSwitchCpuStat, oid: 1.3.6.1.4.1.11.2.14.11.5.1.9.6.1, type: gauge, help: CPU (%)}
+      - {name: hpLocalMemTotalBytes, oid: 1.3.6.1.4.1.11.2.14.11.5.1.1.2.1.1.1.5, type: gauge, help: RAM (byte), indexes: [{labelname: slotIndex, type: gauge}]}
+      - {name: hpLocalMemFreeBytes, oid: 1.3.6.1.4.1.11.2.14.11.5.1.1.2.1.1.1.6, type: gauge, help: RAM trống (byte), indexes: [{labelname: slotIndex, type: gauge}]}
+      - {name: hpicfSensorStatus, oid: 1.3.6.1.4.1.11.2.14.11.1.2.6.1.4, type: gauge, help: 1 không rõ 2 hỏng 3 cảnh báo 4 tốt 5 không có, indexes: [{labelname: sensorIndex, type: gauge}], lookups: [{labels: [sensorIndex], labelname: name, oid: 1.3.6.1.4.1.11.2.14.11.1.2.6.1.7, type: DisplayString}]}
+      - {name: arubaWiredSystemInfoCpu, oid: 1.3.6.1.4.1.47196.4.1.1.3.22.1.0.1.1.3, type: gauge, help: CPU (%), indexes: [{labelname: moduleType, type: DisplayString}, {labelname: moduleName, type: DisplayString}]}
+      - {name: arubaWiredSystemInfoMemory, oid: 1.3.6.1.4.1.47196.4.1.1.3.22.1.0.1.1.4, type: gauge, help: RAM (%), indexes: [{labelname: moduleType, type: DisplayString}, {labelname: moduleName, type: DisplayString}]}
+      - {name: arubaWiredPSUStateEnum, oid: 1.3.6.1.4.1.47196.4.1.1.3.11.2.1.1.11, type: gauge, help: 1 tốt 2 không có 3 tới 6 lỗi 7 cảnh báo, indexes: [{labelname: groupIndex, type: gauge}, {labelname: slotIndex, type: gauge}], lookups: [{labels: [groupIndex, slotIndex], labelname: name, oid: 1.3.6.1.4.1.47196.4.1.1.3.11.2.1.1.3, type: DisplayString}]}
+      - {name: arubaWiredFanStateEnum, oid: 1.3.6.1.4.1.47196.4.1.1.3.11.5.1.1.10, type: gauge, help: 4 tốt 5 hỏng, indexes: [{labelname: groupIndex, type: gauge}, {labelname: trayIndex, type: gauge}, {labelname: slotIndex, type: gauge}], lookups: [{labels: [groupIndex, trayIndex, slotIndex], labelname: name, oid: 1.3.6.1.4.1.47196.4.1.1.3.11.5.1.1.4, type: DisplayString}]}
+      - {name: arubaWiredTempSensorTemperature, oid: 1.3.6.1.4.1.47196.4.1.1.3.11.3.1.1.7, type: gauge, help: Nhiệt độ (1/1000 độ C), indexes: [{labelname: groupIndex, type: gauge}, {labelname: slotTypeIndex, type: gauge}, {labelname: slotIndex, type: gauge}, {labelname: sensorIndex, type: gauge}], lookups: [{labels: [groupIndex, slotTypeIndex, slotIndex, sensorIndex], labelname: name, oid: 1.3.6.1.4.1.47196.4.1.1.3.11.3.1.1.5, type: DisplayString}]}
+
+  # Dell iDRAC 7 trở lên.
+  idrac:
+    get:
+      - 1.3.6.1.4.1.674.10892.5.1.1.8.0
+      - 1.3.6.1.4.1.674.10892.5.1.3.12.0
+      - 1.3.6.1.4.1.674.10892.5.2.5.0
+    walk:
+      - 1.3.6.1.4.1.674.10892.5.4.200.10.1.27
+      - 1.3.6.1.4.1.674.10892.5.4.600.12.1.5
+      - 1.3.6.1.4.1.674.10892.5.4.600.12.1.8
+      - 1.3.6.1.4.1.674.10892.5.4.700.12.1.5
+      - 1.3.6.1.4.1.674.10892.5.4.700.12.1.8
+      - 1.3.6.1.4.1.674.10892.5.4.700.20.1.5
+      - 1.3.6.1.4.1.674.10892.5.4.700.20.1.6
+      - 1.3.6.1.4.1.674.10892.5.4.700.20.1.8
+    metrics:
+      - {name: racFirmwareVersion, oid: 1.3.6.1.4.1.674.10892.5.1.1.8, type: DisplayString, help: Bản iDRAC}
+      - {name: systemModelName, oid: 1.3.6.1.4.1.674.10892.5.1.3.12, type: DisplayString, help: Model máy chủ}
+      - {name: systemPowerUpTime, oid: 1.3.6.1.4.1.674.10892.5.2.5, type: gauge, help: Máy chủ đã chạy bao lâu (giây)}
+      - {name: systemStateMemoryDeviceStatusCombined, oid: 1.3.6.1.4.1.674.10892.5.4.200.10.1.27, type: gauge, help: 3 tốt 4 cần để ý 5 nguy cấp 6 hỏng, indexes: [{labelname: chassisIndex, type: gauge}]}
+      - {name: powerSupplyStatus, oid: 1.3.6.1.4.1.674.10892.5.4.600.12.1.5, type: gauge, help: 3 tốt 4 cần để ý 5 nguy cấp 6 hỏng, indexes: [{labelname: chassisIndex, type: gauge}, {labelname: partIndex, type: gauge}], lookups: [{labels: [chassisIndex, partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.4.600.12.1.8, type: DisplayString}]}
+      - {name: coolingDeviceStatus, oid: 1.3.6.1.4.1.674.10892.5.4.700.12.1.5, type: gauge, help: 3 tốt 4 và 7 cần để ý còn lại là hỏng, indexes: [{labelname: chassisIndex, type: gauge}, {labelname: partIndex, type: gauge}], lookups: [{labels: [chassisIndex, partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.4.700.12.1.8, type: DisplayString}]}
+      - {name: temperatureProbeStatus, oid: 1.3.6.1.4.1.674.10892.5.4.700.20.1.5, type: gauge, help: Như coolingDeviceStatus, indexes: [{labelname: chassisIndex, type: gauge}, {labelname: partIndex, type: gauge}], lookups: [{labels: [chassisIndex, partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.4.700.20.1.8, type: DisplayString}]}
+      - {name: temperatureProbeReading, oid: 1.3.6.1.4.1.674.10892.5.4.700.20.1.6, type: gauge, help: Nhiệt độ (1/10 độ C), indexes: [{labelname: chassisIndex, type: gauge}, {labelname: partIndex, type: gauge}], lookups: [{labels: [chassisIndex, partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.4.700.20.1.8, type: DisplayString}]}
+
+  # Ổ cứng, RAID, pin của card RAID. Đọc thưa vì iDRAC trả lời chậm.
+  idrac_disks:
+    walk:
+      - 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.4
+      - 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.24
+      - 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.31
+      - 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.55
+      - 1.3.6.1.4.1.674.10892.5.5.1.20.130.15.1.6
+      - 1.3.6.1.4.1.674.10892.5.5.1.20.130.15.1.21
+      - 1.3.6.1.4.1.674.10892.5.5.1.20.140.1.1.4
+      - 1.3.6.1.4.1.674.10892.5.5.1.20.140.1.1.36
+    metrics:
+      - {name: physicalDiskState, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.4, type: gauge, help: 2 sẵn sàng 3 đang dùng 5 mất 6 bị chặn 7 hỏng 8 không RAID, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.55, type: DisplayString}]}
+      - {name: physicalDiskComponentStatus, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.24, type: gauge, help: 3 tốt 4 cần để ý 5 nguy cấp 6 hỏng, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.55, type: DisplayString}]}
+      - {name: physicalDiskSmartAlertIndication, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.31, type: gauge, help: 1 là SMART báo sắp hỏng, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.55, type: DisplayString}]}
+      - {name: batteryComponentStatus, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.15.1.6, type: gauge, help: 3 tốt 4 cần để ý 5 nguy cấp 6 hỏng, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.15.1.21, type: DisplayString}]}
+      - {name: virtualDiskState, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.140.1.1.4, type: gauge, help: 2 tốt 3 hỏng 4 suy giảm, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.140.1.1.36, type: DisplayString}]}

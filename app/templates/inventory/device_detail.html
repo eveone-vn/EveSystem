@@ -1,5 +1,6 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve so_lieu %}
 {% block heading_title %}{{ device.name }}{% endblock %}
+{% block head %}{% if periods %}{% include "monitor/chart_script.html" %}{% endif %}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
 {% block heading %}{{ device.name }}{% endblock %}
 {% block actions %}
@@ -11,6 +12,8 @@
 {% endblock %}
 {% block content %}
 {% if not device.is_active %}<div class="note">{% icon "warning" %}<span>Thiết bị này đã ngừng dùng.</span></div>{% endif %}
+{% for incident in open_incidents %}{% if forloop.first %}{% include "alerts/open_rows.html" with rows=open_incidents %}{% endif %}{% endfor %}
+{% if periods %}{% include "monitor/device_charts.html" %}{% endif %}
 <div class="columns columns-side">
 <section class="card">
   <h2>Thông tin</h2>
@@ -30,6 +33,24 @@
   </form>
 </section>
 <div class="stack">
+<section class="card">
+  <div class="card-head"><h2>Giám sát</h2>{% if monitor.is_on %}<span class="chip chip-primary">Đang giám sát</span>{% endif %}</div>
+  {% if not device.is_active %}<p>Thiết bị ngừng dùng thì không giám sát.</p>
+  {% elif monitor.is_on %}<ul class="rows signs">
+    <li class="sign-ok">{% icon "check" %}<span class="grow">{{ monitor.get_profile_display }}, {{ monitor.get_method_display }}{% if monitor.account %}, bộ {{ monitor.account.name }}{% endif %}</span></li>
+    {% if agent_problem %}<li class="sign-bad">{% icon "warning" %}<span class="grow">{{ agent_problem }}</span></li>{% endif %}
+    {% if monitor.is_gateway %}<li class="sign-ok">{% icon "check" %}<span class="grow">Thiết bị cửa ngõ của {{ device.site.name }}</span></li>{% endif %}
+    {% if not device.mgmt_ip %}<li class="sign-bad">{% icon "warning" %}<span class="grow">Chưa có IP quản trị nên chưa thu được số liệu</span></li>{% endif %}
+  </ul>
+  {% elif monitor %}<p>Đã ngừng giám sát. Khai báo cũ vẫn còn.</p>
+  {% else %}<p>Chưa giám sát thiết bị này.</p>{% endif %}
+  {% if device.is_active %}<a class="btn" href="{% url 'giam-sat' device.pk %}">{% if monitor.is_on %}Sửa khai báo{% else %}{% icon "link" %}Bật giám sát{% endif %}</a>{% if monitor.is_on %}<a class="btn" href="{% url 'bao-tri' %}?thiet-bi={{ device.pk }}">{% icon "pause" %}Đặt giờ bảo trì</a>{% endif %}{% endif %}
+</section>
+{% if monitor %}<section class="card">
+  <h2>Lịch sử cảnh báo: {{ incident_total }}</h2>
+  {% if incidents %}<ul class="rows">{% for incident in incidents %}<li><span class="grow"><a class="row-link" href="{{ incident.get_absolute_url }}"><strong>{{ incident.title }}</strong></a><span class="muted block">{{ incident.started_at|date:"H:i d/m/Y" }}, {% if incident.is_open %}đang mở{% else %}kéo dài {{ incident.lasted|khoang }}{% endif %}</span></span><span class="chip {{ incident.chip }}">{{ incident.get_level_display }}</span></li>{% endfor %}</ul>
+  {% else %}<p>Chưa có cảnh báo nào.</p>{% endif %}
+</section>{% endif %}
 {% if plans %}<section class="card">
   <h2>Kế hoạch đang áp dụng</h2>
   <ul class="rows">{% for plan in plans %}<li><span><a class="row-link" href="{% url 'ke-hoach-sua' plan.pk %}"><strong>{{ plan.name }}</strong></a><span class="muted block">{{ plan.repeats }}</span></span><span class="nowrap">Lần tới {{ plan.next_on|date:"d/m/Y" }}</span></li>{% endfor %}</ul>

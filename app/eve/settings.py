@@ -7,7 +7,6 @@ from pathlib import Path
 from .env import flag, required
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-VERSION = "0.1.0.dev1"
 
 SECRET_KEY = required("DJANGO_SECRET_KEY")
 DEBUG = flag("DJANGO_DEBUG")
@@ -22,6 +21,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "django_otp",
     "django_otp.plugins.otp_totp",
     "django_otp.plugins.otp_static",
@@ -34,12 +34,16 @@ INSTALLED_APPS = [
     "plans",
     "expiry",
     "reports",
+    "monitor",
+    "alerts",
+    "delivery",
+    "backups",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "core.middleware.BrowserPolicyMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
+    "core.middleware.EveSessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -126,6 +130,19 @@ MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 # Hai ổ dùng chung với container backup: một để đọc trạng thái, một để gửi yêu cầu.
 BACKUP_STATE_DIR = Path(os.environ.get("BACKUP_STATE_DIR", "/trang-thai"))
 BACKUP_REQUEST_DIR = Path(os.environ.get("BACKUP_REQUEST_DIR", "/srv/yeu-cau"))
+# Nơi ghi danh sách thiết bị, mật khẩu SNMP, địa chỉ hỏi số liệu trong mạng nội bộ của Docker.
+TARGET_DIR = Path(os.environ.get("TARGET_DIR", "/srv/muc-tieu"))
+SNMP_SECRET_DIR = Path(os.environ.get("SNMP_SECRET_DIR", "/srv/mat-khau-snmp"))
+AGENT_CERT_DIR = Path(os.environ.get("AGENT_CERT_DIR", "/srv/chung-chi"))
+SNMP_EXPORTER_URL = "http://snmp_exporter:9116"
+BLACKBOX_URL = "http://blackbox_exporter:9115"
+PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
+# Chỉ container gui-tin ra được Internet để gọi các địa chỉ này. Biến môi trường dành cho chạy thử.
+ZALO_URL = os.environ.get("ZALO_URL", "https://bot-api.zaloplatforms.com")
+TELEGRAM_URL = os.environ.get("TELEGRAM_URL", "https://api.telegram.org")
+MAIL_URL = os.environ.get("MAIL_URL", "smtps://smtp.gmail.com:465")
+PING_URL = os.environ.get("PING_URL", "https://hc-ping.com")
+PING_API_URL = os.environ.get("PING_API_URL", "https://healthchecks.io/api/v3")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},

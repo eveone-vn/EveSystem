@@ -1,10 +1,15 @@
 from django.urls import path
 
 from accounts import views as accounts
+from alerts import views as alerts
 from audit import views as audit
+from backups import views as backups
 from core import views as core
+from delivery import views as delivery
 from expiry import views as expiry
 from inventory import views as inventory
+from monitor import pages
+from monitor import views as monitor
 from plans import views as plans
 from reports import views as reports
 from work import views as work
@@ -15,6 +20,20 @@ urlpatterns = [
     path("dang-nhap/ma", accounts.code_view, name="nhap-ma"),
     path("dang-nhap/cai-mfa", accounts.setup_view, name="cai-mfa"),
     path("dang-xuat", accounts.logout_view, name="dang-xuat"),
+    path("tong-quan", pages.overview, name="tong-quan"),
+    path("tong-quan/them", pages.overview_new, name="tong-quan-them"),
+    path("tong-quan/so-lieu", pages.overview_tiles, name="tong-quan-so"),
+    path("tong-quan/bieu-do", pages.widget_charts, name="tong-quan-bieu-do"),
+    path("tong-quan/<int:pk>", pages.overview, name="tong-quan-xem"),
+    path("tong-quan/<int:pk>/sua", pages.overview_edit, name="tong-quan-sua"),
+    path("tong-quan/<int:pk>/xoa", pages.overview_delete, name="tong-quan-xoa"),
+    path("tong-quan/<int:pk>/them", pages.widget_new, name="tong-quan-them-o"),
+    path("tong-quan/<int:pk>/o/<int:number>", pages.widget, name="tong-quan-o"),
+    path("su-co", alerts.incident_list, name="su-co"),
+    path("su-co/xuat.xlsx", alerts.incident_export, name="su-co-xuat"),
+    path("su-co/<int:pk>", alerts.incident_detail, name="su-co-xem"),
+    path("su-co/<int:pk>/dien-bien", alerts.incident_live, name="su-co-song"),
+    path("su-co/<int:pk>/nhan", alerts.incident_ack, name="su-co-nhan"),
     path("tim", work.search, name="tim"),
     path("ghi-nhanh", work.quick, name="ghi-nhanh"),
     path("cong-viec", work.task_list, name="viec-danh-sach"),
@@ -30,6 +49,14 @@ urlpatterns = [
     path("thiet-bi/<int:pk>", inventory.device_detail, name="thiet-bi-chi-tiet"),
     path("thiet-bi/<int:pk>/sua", inventory.device_edit, name="thiet-bi-sua"),
     path("thiet-bi/<int:pk>/trang-thai", inventory.device_retire, name="thiet-bi-trang-thai"),
+    path("thiet-bi/<int:pk>/giam-sat", monitor.monitor_edit, name="giam-sat"),
+    path("thiet-bi/<int:pk>/giam-sat/thu", monitor.monitor_try, name="giam-sat-thu"),
+    path("thiet-bi/<int:pk>/giam-sat/bo-cai", monitor.monitor_agent, name="giam-sat-bo-cai"),
+    path(
+        "thiet-bi/<int:pk>/giam-sat/trang-thai", monitor.monitor_toggle, name="giam-sat-trang-thai"
+    ),
+    path("thiet-bi/<int:pk>/tinh-trang", pages.device_now, name="tinh-trang"),
+    path("thiet-bi/<int:pk>/bieu-do/<slug:key>", pages.chart_data, name="bieu-do"),
     path("thiet-bi/nhap", inventory.import_upload, name="nhap-excel"),
     path("thiet-bi/nhap/mau.xlsx", inventory.import_template, name="nhap-excel-mau"),
     path("thiet-bi/nhap/<uuid:pk>", inventory.import_preview, name="nhap-excel-xem"),
@@ -54,8 +81,35 @@ urlpatterns = [
     path("het-han/<int:pk>/trang-thai", expiry.expiry_toggle, name="het-han-trang-thai"),
     path("het-han/<int:pk>/gia-han", expiry.renew, name="het-han-gia-han"),
     path("thiet-bi/<int:pk>/gia-han", expiry.renew, {"warranty": True}, name="bao-hanh-gia-han"),
+    path("backup", backups.backup_list, name="backup"),
+    path("backup/nguon/them", backups.source_edit, name="backup-nguon-them"),
+    path("backup/nguon/<int:pk>", backups.source_edit, name="backup-nguon"),
+    path("backup/nguon/<int:pk>/ma", backups.source_renew, name="backup-nguon-ma"),
+    path("backup/nguon/<int:pk>/xoa", backups.source_delete, name="backup-nguon-xoa"),
+    path("backup/job/<int:pk>", backups.job_detail, name="backup-job"),
+    path("nhan/backup/<str:token>", backups.inbox, name="nhan-backup"),
     path("bao-cao", reports.monthly, name="bao-cao"),
+    path("bao-cao/gui/<int:pk>", reports.mail_result, name="bao-cao-gui-xem"),
     path("cai-dat", audit.settings_view, name="cai-dat"),
+    path("cai-dat/kenh-gui", delivery.channels, name="kenh-gui"),
+    path("cai-dat/kenh-gui/thu", delivery.channel_test, name="kenh-gui-thu"),
+    path("cai-dat/kenh-gui/thu/<int:pk>", delivery.channel_test_result, name="kenh-gui-thu-xem"),
+    path("cai-dat/kenh-gui/tim", delivery.channel_find, name="kenh-gui-tim"),
+    path("cai-dat/kenh-gui/tim/<int:pk>", delivery.channel_find_result, name="kenh-gui-tim-xem"),
+    path("cai-dat/kenh-gui/tim/<int:pk>/<int:number>", delivery.channel_pick, name="kenh-gui-chon"),
+    path("cai-dat/kenh-gui/tam-dung", delivery.ping_toggle, name="kenh-gui-dung"),
+    path("cai-dat/bao-tri", alerts.maintenance_list, name="bao-tri"),
+    path("cai-dat/bao-tri/<int:pk>/dung", alerts.maintenance_stop, name="bao-tri-dung"),
+    path("cai-dat/snmp", monitor.account_list, name="snmp"),
+    path("cai-dat/snmp/them", monitor.account_edit, name="snmp-them"),
+    path("cai-dat/snmp/<uuid:pk>", monitor.account_edit, name="snmp-sua"),
+    path("cai-dat/snmp/<uuid:pk>/xem", monitor.account_reveal, name="snmp-xem"),
+    path("cai-dat/snmp/<uuid:pk>/xoa", monitor.account_delete, name="snmp-xoa"),
+    path("cai-dat/nguong", alerts.threshold_list, name="nguong"),
+    path("cai-dat/nguong/goc", alerts.threshold_reset, name="nguong-goc"),
+    path("cai-dat/nguong/them", alerts.threshold_edit, name="nguong-them"),
+    path("cai-dat/nguong/<int:pk>", alerts.threshold_edit, name="nguong-sua"),
+    path("cai-dat/nguong/<int:pk>/xoa", alerts.threshold_delete, name="nguong-xoa"),
     path("cai-dat/mat-khau", accounts.password_view, name="doi-mat-khau"),
     path("cai-dat/ma-du-phong", accounts.backup_codes_view, name="ma-du-phong"),
     path("cai-dat/nhat-ky.xlsx", audit.export_view, name="xuat-nhat-ky"),

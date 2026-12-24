@@ -70,7 +70,7 @@ if (( ! trial )); then
     one_off backup truoc-khoi-phuc || { echo "Chưa giữ lại được dữ liệu hiện tại nên dừng ở đây, chưa thay đổi gì." >&2; exit 1; }
   fi
   stopped=1
-  dc stop caddy web worker backup > /dev/null 2>&1
+  dc stop caddy web worker canh-bao gui-tin backup > /dev/null 2>&1
 else
   one_off backup kiem-tra-kho
 fi
@@ -96,6 +96,7 @@ if (( trial )); then
 else
   manage sau_khoi_phuc --xoa-phien
   manage ghi_khoi_phuc "$data" "$when"
-  dc up -d --wait
+  # Docker đôi khi chưa kịp trả cổng 443 vừa dùng, thử lại một lần trước khi coi là lỗi.
+  dc up -d --wait || { echo "    Chưa mở được hệ thống, thử lại sau 5 giây"; sleep 5; dc up -d --wait; }
   echo "XONG: EveSystem đã chạy lại với dữ liệu lúc $when. Đăng nhập lại để dùng."
 fi

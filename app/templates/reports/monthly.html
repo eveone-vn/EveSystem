@@ -1,4 +1,4 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve so_lieu %}
 {% block heading_title %}{{ report.title }}{% endblock %}
 {% block heading %}{{ report.title }}{% endblock %}
 {% block content %}
@@ -16,6 +16,28 @@
       <div class="tile"><strong>{{ report.closed_late }}</strong>Làm xong trễ hạn</div>
     </div>
     <p class="muted">Tính theo ngày làm, chưa làm thì theo hạn. Bấm vào từng mục để đối chiếu với Sổ việc.</p>
+  </section>
+  <section class="card">
+    <h2>Sự cố, backup trong tháng</h2>
+    <div class="tiles">
+      <div class="tile"><strong>{{ report.incidents|length }}</strong>Sự cố</div>
+      <div class="tile"><strong>{{ report.outage|khoang }}</strong>Gián đoạn</div>
+      <div class="tile"><strong>{% if report.backup_percent is None %}Chưa có{% else %}{{ report.backup_percent }}%{% endif %}</strong>Lần backup đạt</div>
+    </div>
+    <p class="muted">Gián đoạn là thời gian có ít nhất một tường lửa, router, switch, máy chủ, thiết bị lưu trữ mất kết nối. Không tính giờ bảo trì. Backup không tính những đêm NAS không gửi kết quả.</p>
+    {% if report.incidents %}<h3>Kéo dài nhất</h3>
+    <ul class="rows">{% for row in report.incidents|slice:":5" %}
+      <li><span class="grow"><a class="row-link" href="{{ row.get_absolute_url }}"><strong>{{ row.title }}</strong></a><span class="muted block">{{ row.started_at|date:"H:i d/m/Y" }}, kéo dài {{ row.inside.total_seconds|khoang }}</span></span><span class="chip {{ row.chip }}">{{ row.get_level_display }}</span></li>
+    {% endfor %}</ul>{% endif %}
+    {% if report.backups %}<h3>Kết quả từng job backup</h3>
+    <table class="table">
+      <thead><tr><th scope="col">Job</th><th scope="col">Số lần đạt</th><th scope="col">Lần đạt cuối</th></tr></thead>
+      <tbody>{% for row in report.backups %}<tr>
+        <td class="first"><a href="{{ row.job.get_absolute_url }}"><strong>{{ row.job.name }}</strong></a><span class="muted block">{{ row.place }}</span></td>
+        <td class="nowrap" data-label="Số lần đạt">{{ row.good }} trên {{ row.total }}</td>
+        <td class="nowrap" data-label="Lần đạt cuối">{% if row.last %}{{ row.last|date:"H:i d/m/Y" }}{% else %}Không có{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table>{% endif %}
   </section>
   <section class="card">
     <h2>Thiết bị phải sửa nhiều</h2>
@@ -47,15 +69,35 @@
       <select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Tất cả địa điểm</option>{% for site in sites %}<option value="{{ site.pk }}"{% if site == report.site %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
     <noscript><button class="btn" type="submit">Xem</button></noscript>
   </form>
-  <form class="card" method="post" novalidate>{% csrf_token %}
+  <form class="card" id="bao-cao" method="post" novalidate>{% csrf_token %}
     <h2>Nhận xét của IT</h2>
     {% include "parts/form.html" %}
     <button class="btn" type="submit">Lưu nhận xét</button>
     <h2>Tải báo cáo</h2>
     <p class="muted">Nhận xét đang gõ được lưu luôn khi tải.</p>
+    <button class="btn" type="submit" name="tep" value="xem" formtarget="_blank">{% icon "eye" %}Xem trước PDF</button>
     <button class="btn btn-primary" type="submit" name="tep" value="pdf">{% icon "download" %}Tải PDF cho quản lý</button>
     <button class="btn" type="submit" name="tep" value="excel">{% icon "download" %}Tải Excel chi tiết</button>
   </form>
+  <section class="card" id="gui">
+    <h2>Gửi báo cáo qua email</h2>
+    {% if not can_mail %}<p>Khai báo hộp thư Gmail ở <a href="{% url 'kenh-gui' %}">Kênh gửi</a> trước, sau đó gửi được từ đây.</p>
+    {% elif asking %}<p>Gửi 1 email kèm {{ file }}.pdf, {{ file }}.xlsx tới <strong>{{ sending.cleaned_data.to }}</strong>?</p>
+    <p>Tiêu đề: {{ sending.cleaned_data.subject }}</p>
+    {% if report.is_running %}<div class="note note-warning">{% icon "warning" %}<span>Tháng này chưa hết nên số liệu còn thay đổi.</span></div>{% endif %}
+    {% if not form.instance.text %}<div class="note note-warning">{% icon "warning" %}<span>Chưa có nhận xét của IT.</span></div>{% endif %}
+    <p class="muted">Gửi rồi không thu hồi được. File Excel có nội dung, kết quả của từng việc.</p>
+    <input type="hidden" form="bao-cao" name="to" value="{{ sending.cleaned_data.to }}"><input type="hidden" form="bao-cao" name="subject" value="{{ sending.cleaned_data.subject }}">
+    <div class="buttons"><button class="btn btn-primary" type="submit" form="bao-cao" name="gui" value="dong-y">{% icon "send" %}Đồng ý, gửi</button><a class="btn" href="{{ request.get_full_path }}#gui">Quay lại</a></div>
+    {% else %}{% if row %}<div data-result role="status">{% include "delivery/result.html" %}</div>{% endif %}
+    {% for field in sending %}{% include "parts/field.html" %}{% endfor %}
+    <button class="btn btn-primary" type="submit" form="bao-cao" name="gui" value="hoi">{% icon "send" %}Gửi báo cáo</button>
+    <p class="muted">Chưa gửi ngay, còn một bước hỏi lại.</p>{% endif %}
+  </section>
+  {% if sent %}<section class="card">
+    <h2>Đã gửi</h2>
+    <ul class="rows signs">{% for item in sent %}<li class="sign-ok">{% icon "check" %}<span class="grow"><strong>{{ item }}</strong><span class="muted block">{{ item.done_at|date:"H:i d/m/Y" }}, tới {{ item.to }}</span></span></li>{% endfor %}</ul>
+  </section>{% endif %}
 </div>
 </div>
 {% endblock %}

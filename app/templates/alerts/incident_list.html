@@ -1,0 +1,27 @@
+{% extends "app.html" %}{% load eve kenh %}
+{% block heading_title %}Sự cố{% endblock %}
+{% block heading %}Sự cố{% endblock %}
+{% block actions %}<div class="buttons"><a class="btn" href="{% url 'su-co-xuat' %}?{{ query }}">{% icon "download" %}Xuất Excel</a></div>{% endblock %}
+{% block content %}
+{% delivery_notice %}
+<section class="card">
+  <h2>Đang mở: {{ open|length }}</h2>
+  {% if open %}{% include "alerts/incident_table.html" with rows=open %}
+  {% else %}<p class="sign-ok">{% icon "check" %} {% if filtering %}Không có sự cố nào đang mở khớp bộ lọc{% else %}Không có sự cố nào đang mở{% endif %}</p>{% endif %}
+</section>
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field"><label for="dia-diem">Địa điểm</label>
+      <select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Tất cả địa điểm</option>{% for site in sites %}<option value="{{ site.pk }}"{% if site.pk == chosen.dia_diem %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="muc">Mức</label>
+      <select id="muc" name="muc" data-autosubmit><option value="">Tất cả mức</option>{% for value, label in levels %}<option value="{{ value }}"{% if value == chosen.muc %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="ngay">Thời gian</label>
+      <select id="ngay" name="ngay" data-autosubmit>{% for value, label in days %}<option value="{{ value }}"{% if value == chosen.ngay %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <noscript><button class="btn" type="submit">Lọc</button></noscript>
+  </form>
+  <h2>Đã hết, {{ days_label|lower }}: {{ page.paginator.count }}</h2>
+  {% if page.object_list %}{% include "alerts/incident_table.html" with rows=page.object_list %}
+  {% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="sự cố" %}{% endif %}
+  {% else %}<p>Không có sự cố nào trong thời gian này.</p>{% endif %}
+</section>
+{% endblock %}

@@ -14,6 +14,11 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Từ lần đăng nhập trước có từ 5 lần nhập sai hoặc có lần bị tạm khoá thì trang **Hôm nay** hiện cảnh báo kèm đường dẫn tới nhật ký.
 - Đổi mật khẩu, tạo lại mã dự phòng trong **Cài đặt**. Đổi mật khẩu thì các máy khác bị đăng xuất.
 
+## Giờ hiển thị
+
+- Mọi ngày giờ trong EveSystem, kể cả nhật ký kiểm toán, báo cáo, lịch việc định kỳ, đều là giờ Việt Nam.
+- Đồng hồ ở đầu trang lấy giờ của máy chủ làm chuẩn. Máy đang xem để sai giờ hoặc sai múi giờ thì đồng hồ vẫn đúng.
+
 ## Bắt đầu với hệ thống trống
 
 1. **Địa điểm**: thêm trụ sở, chi nhánh.
@@ -29,6 +34,7 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Vào **Ngày hết hạn**, bấm **Thêm mục** để ghi bản quyền, chứng chỉ SSL, tên miền, hợp đồng. Ngày bảo hành ghi ở trang thiết bị, tự có trong danh sách.
 - Mục còn không quá 60 ngày thì hiện trên trang Hôm nay, đổi màu khi còn 30 ngày, 7 ngày. Mục quá hạn vẫn hiện cho tới khi gia hạn hoặc ngừng theo dõi.
 - Gia hạn xong thì bấm **Gia hạn**, ghi ngày mới. Ngày cũ nằm trong nhật ký kiểm toán.
+- Chứng chỉ SSL: ghi thêm **Địa chỉ dùng chứng chỉ**, ví dụ `mail.congty.example` hoặc `10.0.0.5:8443`. EveSystem đọc ngày hết hạn từ chứng chỉ đang chạy mỗi 6 giờ, đổi chứng chỉ thì ngày tự đổi theo. Không đọc được thì giữ ngày cũ, ghi lý do ngay dưới tên mục.
 
 ## Sổ việc, ảnh, tra cứu
 
@@ -36,7 +42,7 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Việc đã chốt không sửa, không xoá được. Cần thêm thông tin thì dùng **Ghi bổ sung**. Cơ sở dữ liệu cũng chặn việc sửa.
 - Việc tạo nhầm: mở việc, chọn **Không làm việc này**, ghi lý do. Việc đã huỷ không tính vào báo cáo, vẫn xem được khi lọc trạng thái **Đã huỷ**.
 - Giờ xong nhỏ hơn giờ bắt đầu thì màn hình hỏi lại, đánh dấu xác nhận nếu đúng là việc làm qua nửa đêm.
-- Ô tìm ở đầu trang tìm cả thiết bị lẫn việc. Trang **Công việc** lọc theo từ khoá, loại, thiết bị, địa điểm, trạng thái, thời gian.
+- Ô tìm ở đầu trang tìm cả thiết bị lẫn việc, gõ không dấu cũng ra: `tuong lua` ra "tường lửa". Trang **Công việc** lọc theo từ khoá, loại, thiết bị, địa điểm, trạng thái, thời gian.
 - Ảnh được trình duyệt thu nhỏ còn tối đa 1920 px, xoá vị trí GPS trước khi gửi. Máy chủ ghi lại ảnh lần nữa để loại dữ liệu ẩn.
 - Mỗi lần gửi tối đa 5 ảnh, mỗi việc tối đa 20 ảnh. Ảnh tự xoá sau 12 tháng, phần chữ vẫn giữ.
 
@@ -51,6 +57,170 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Trùng tên với thiết bị đã có thì báo lỗi, trừ khi chọn **Cập nhật thiết bị đã có cùng tên**. Ô để trống thì giữ thông tin cũ.
 - Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
 - Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.1.2.
+
+## Bật giám sát cho thiết bị
+
+1. Trên thiết bị: bật SNMPv3, tạo tài khoản **chỉ đọc**, chỉ cho IP của EveSystem hỏi.
+2. Trong EveSystem: mở thiết bị, bấm **Bật giám sát**. Thiết bị phải có IP quản trị.
+3. Bấm **Thêm bộ mật khẩu mới**, nhập đúng tên, thuật toán, mật khẩu đã đặt trên thiết bị. Nhiều thiết bị dùng chung một bộ được.
+4. Bấm **Thử kết nối**. EveSystem nói rõ chỗ cần sửa nếu chưa đạt.
+5. Thử đạt thì bấm **Lưu, bật giám sát**. Số liệu đầu tiên có sau khoảng 1 phút.
+
+- Thiết bị không có SNMP thì chọn **Chỉ kiểm tra kết nối**, không cần mật khẩu.
+- Chỉ dùng **SNMP v2c** cho thiết bị cũ vì community đi trên mạng không mã hoá.
+- Mỗi địa điểm chọn một **thiết bị cửa ngõ**, thường là tường lửa. Mất thiết bị này thì EveSystem hiểu là cả địa điểm mất kết nối.
+- Đổi mật khẩu SNMP: đổi trên thiết bị trước, sau đó vào **Cài đặt**, **Mật khẩu SNMP** sửa bộ tương ứng.
+- Quên mật khẩu: Super Admin bấm **Xem** ở bộ đó, nhập lại mật khẩu đăng nhập kèm mã MFA. Mật khẩu hiện 30 giây, lần xem nằm trong nhật ký kiểm toán.
+
+### Loại thiết bị, số liệu đọc được
+
+Chọn đúng **Loại thiết bị** để EveSystem biết phải hỏi gì. Chọn **Loại khác** thì chỉ có kết nối, thời gian chạy, cổng mạng.
+
+| Loại | Số liệu | Bật ở đâu |
+| --- | --- | --- |
+| MikroTik | CPU, RAM, ổ đĩa, nhiệt độ, nguồn, quạt, từng cổng | Winbox: **IP**, **SNMP** |
+| FortiGate | CPU, RAM, số phiên, VPN IPsec, đồng bộ HA, cảm biến, từng cổng | **System**, **SNMP**; cổng quản trị phải bật **SNMP** trong Administrative Access |
+| Windows Server | CPU, RAM, ổ đĩa, card mạng, dịch vụ tự chạy đang dừng | Bộ cài agent, xem bên dưới |
+| VMware ESXi | CPU, RAM, datastore, card mạng | Bật SNMP bằng `esxcli system snmp set` |
+| Synology | CPU, RAM, nhiệt độ, volume, RAID, từng ổ đĩa, nguồn, quạt | **Control Panel**, **Terminal & SNMP**, thẻ **SNMP** |
+| Linux | CPU, RAM, ổ đĩa, card mạng | Bộ cài agent, xem bên dưới |
+| Cisco (IOS, IOS XE, NX-OS, CBS, SG) | CPU, RAM, nhiệt độ, nguồn, quạt, từng cổng kèm gói lỗi. CBS, SG không có RAM | IOS: lệnh `snmp-server`; CBS, SG: trang web, mục **SNMP** |
+| Ruijie | CPU, RAM, nhiệt độ, nguồn, quạt, từng cổng | Trang web hoặc lệnh `snmp-server` |
+| UniFi | Số máy đang kết nối Wi-Fi của Access Point, từng cổng | UniFi Network: **Settings**, tìm chữ **SNMP** |
+| Aruba (Instant, AOS-S, AOS-CX) | CPU, RAM, số máy đang kết nối Wi-Fi, từng Access Point trong cụm, nguồn, quạt, từng cổng | Trang web, mục **SNMP** |
+| Dell iDRAC 7 trở lên | Ổ cứng, SMART, RAID, pin card RAID, RAM, nguồn, quạt, nhiệt độ | **iDRAC Settings**, **Services**, **SNMP Agent** |
+
+- Datastore VMFS của ESXi hiện bằng 8 ký tự đầu của mã, ví dụ "datastore 5c18205f", vì SNMP của ESXi không trả về tên. Xem mã trong vSphere Client, mục **Storage**, cột **Location**.
+- Dell iDRAC là một thiết bị riêng, khai báo tách với hệ điều hành chạy trên máy chủ đó vì hai bên có IP khác nhau. Thời gian chạy là của máy chủ, không phải của iDRAC.
+- Aruba Instant: khai báo IP của Virtual Controller. EveSystem đọc mọi Access Point trong cụm, mất một cái thì báo Cảnh báo.
+- Switch UniFi chỉ có tình trạng kết nối, từng cổng. USW Flex, USW Ultra không có SNMP, chọn **Chỉ kiểm tra kết nối**.
+- Aruba Instant On, camera, máy in, UPS: chọn **Loại khác**, có thời gian chạy, từng cổng nếu thiết bị có SNMP.
+- Số liệu của các loại trên đã thử với thiết bị giả lập, agent Linux đã cài thử trên Ubuntu 24.04. **Chưa kiểm chứng trên thiết bị thật.** Thiết bị thật thiếu số liệu nào thì gửi tên hãng, model, firmware để bổ sung.
+
+### Xem biểu đồ của một thiết bị
+
+Mở trang thiết bị đang được giám sát:
+
+- Phía trên là tình trạng hiện tại: còn kết nối hay không, CPU, RAM, thời gian chạy liên tục, ổ đĩa, phần cứng, cổng mạng.
+- Bên dưới là biểu đồ. Chọn 1 giờ, 24 giờ, 7 ngày hoặc 90 ngày. Thiết bị có nhiều cổng, nhiều ổ đĩa thì chọn ngay trên biểu đồ.
+- Bấm "Bảng số liệu" để xem con số của từng thời điểm.
+- Chỗ đường biểu đồ bị ngắt là lúc không thu được số liệu.
+- Dưới mỗi ổ đĩa, datastore, volume có **ngày dự báo đầy**, tính từ tốc độ tăng trong 28 ngày qua. Chưa đủ 7 ngày số liệu thì ghi rõ là chưa đủ. Một lần chép dữ liệu lớn hoặc dọn ổ đĩa gần như không làm lệch dự báo. Đây là ước tính để lên kế hoạch, không phải ngày chính xác.
+
+### Cài agent trên Windows Server
+
+Nên dùng agent vì dịch vụ SNMP của Windows chỉ có SNMP v2c, không mã hoá, không báo dịch vụ đang dừng.
+
+1. Mở máy chủ trong EveSystem, bấm **Bật giám sát**, chọn loại **Windows Server**, cách lấy số liệu **Agent**.
+2. Điền IP mà máy chủ sẽ thấy khi EveSystem kết nối tới, bấm **Tải bộ cài**.
+3. Chép file zip sang máy chủ, làm theo file `HUONG-DAN.txt` bên trong. Không phải khởi động lại máy chủ.
+4. Quay lại EveSystem, bấm **Thử kết nối**, đạt thì bấm **Lưu, bật giám sát**.
+
+- VM chạy EveSystem đang dùng mạng **NAT** của VMware Workstation thì máy chủ thấy IP của máy tính Windows chạy VMware, không thấy IP của VM. Điền IP của máy tính đó.
+- Mỗi bộ cài chỉ dùng cho một máy, có khoá riêng bên trong. Cài xong thì xoá bộ cài.
+
+### Cài agent trên Linux
+
+Dùng cho Ubuntu, Debian, Rocky, Proxmox, các bản Linux có systemd.
+
+1. Mở máy chủ trong EveSystem, bấm **Bật giám sát**, chọn loại **Linux**, cách lấy số liệu **Agent**.
+2. Điền IP của EveSystem như phần Windows Server, bấm **Tải bộ cài**, được file `.tar.gz`.
+3. Chép file sang máy chủ, chạy ba lệnh:
+
+   ```bash
+   tar -xzf evesystem-agent-*.tar.gz
+   cd eve-agent
+   sudo bash cai-dat.sh
+   ```
+
+4. Quay lại EveSystem, bấm **Thử kết nối**, đạt thì bấm **Lưu, bật giám sát**.
+
+- Agent chạy bằng tài khoản riêng, chỉ đọc số liệu, chỉ trả lời IP của EveSystem kể cả khi máy không bật tường lửa.
+- Script tự mở cổng TCP 9100 trên ufw hoặc firewalld. Có tường lửa khác thì tự mở cổng này cho IP của EveSystem.
+- Gỡ bỏ: `sudo bash go-bo.sh` trong thư mục `eve-agent`.
+
+## Trang Tổng quan
+
+Mở mục Tổng quan trên menu, điện thoại thì nằm ở thanh dưới. Có sẵn một trang gồm băng thông Internet, địa điểm, ổ đĩa gần đầy, CPU cao nhất, mục sắp hết hạn. Số liệu tự làm mới mỗi phút.
+
+Sửa bố cục chỉ làm trên máy tính:
+
+1. Bấm "Sửa bố cục".
+2. Kéo tên biểu đồ để di chuyển, kéo góc dưới bên phải để đổi kích thước. Không kéo được thì dùng các nút trên từng biểu đồ.
+3. Bấm nút có hình con mắt gạch chéo để ẩn. Biểu đồ đã ẩn nằm trong khung "Đang ẩn", hiện lại hoặc bỏ hẳn từ đó.
+4. Bấm "Lưu bố cục". Chưa bấm thì bố cục cũ vẫn giữ nguyên.
+
+"Thêm biểu đồ" cho chọn biểu đồ của từng thiết bị. "Thêm trang" tạo trang riêng, ví dụ một trang cho máy chủ. Mỗi tài khoản có bố cục riêng, tối đa 10 trang.
+
+Trang này tự làm mới nhưng không giữ phiên đăng nhập: sau 30 phút không thao tác vẫn tự đăng xuất.
+
+## Sự cố, cảnh báo
+
+EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự cố, hiện ở trang Hôm nay, trang Tổng quan, mục Sự cố trên menu.
+
+| Mức | Khi nào |
+| --- | --- |
+| Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu |
+| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80% hoặc dự báo đầy trong 14 ngày; nguồn, quạt, HA cần kiểm tra; thiết bị khởi động lại ngoài giờ bảo trì; thiết bị còn kết nối nhưng 10 phút không đọc được số liệu |
+
+- **Mất đường mạng của một địa điểm:** chỉ có một sự cố cho cả địa điểm, thiết bị phía sau không báo riêng. Muốn vậy phải đánh dấu "cửa ngõ" cho router hoặc tường lửa trong phần khai báo giám sát.
+- **Đã nhận:** bấm khi bắt đầu xử lý để ngừng nhắc. Chưa ai nhận thì nhắc lại sau 30 phút, sau đó 2 giờ, rồi mỗi 4 giờ.
+- **Tự hết:** thiết bị trả lời đều trong 1 phút thì sự cố tự đóng. Ổ đĩa phải xuống thấp hơn ngưỡng 2% mới đóng, để không báo đi báo lại quanh một con số.
+- **Khởi động lại:** chỉ báo một tin, không nhắc lại, không cần bấm Đã nhận, tự đóng sau 1 giờ. Khởi động lại có kế hoạch thì đặt giờ bảo trì trước. Thiết bị chỉ có SNMP thì dịch vụ SNMP khởi động lại cũng có thể bị tính là khởi động lại. Thiết bị chạy liên tục trên 490 ngày thì lần khởi động lại đầu tiên không báo, vì bộ đếm của nhiều hãng tự quay về 0 ở ngày 497.
+- **Ngoài giờ làm việc:** mức Khẩn cấp vẫn gửi ngay, mức Cảnh báo để tới tin sáng. Giờ làm việc đặt ở Cài đặt, mục Kênh gửi, mặc định 08:00 tới 17:30, thứ Hai tới thứ Bảy.
+- **Tin sáng:** gửi khi bắt đầu giờ làm việc, gồm cảnh báo ngoài giờ, việc hôm nay, mục sắp hết hạn. Ngày nghỉ không gửi. Tin có tên việc, tên mục hết hạn nên không ghi mật khẩu, IP vào các tên đó.
+- **Tự tạo việc:** sự cố Khẩn cấp kéo dài quá 15 phút thì có một việc trong Sổ việc. Trang của việc hiện giờ bắt đầu, giờ hết, thời gian gián đoạn.
+- **Tài khoản EveSystem bị khoá:** mỗi lần khoá có một tin, tối đa 5 tin mỗi giờ.
+- **Lịch sử:** lọc theo địa điểm, mức, thời gian, bấm "Xuất Excel" để tải về.
+
+**Giờ bảo trì:** đặt ở Cài đặt, mục Bảo trì, hoặc nút "Đặt giờ bảo trì" ở trang thiết bị. Trong giờ này sự cố vẫn được ghi, không gửi tin, không tạo việc. Hết giờ mà chưa hoạt động lại thì gửi tin ngay. Xong sớm thì bấm Kết thúc. Tắt máy chủ ảo hoá thì chọn cả địa điểm vì máy ảo cũng mất kết nối theo.
+
+Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
+
+## Kênh gửi cảnh báo
+
+Mở **Cài đặt**, mục **Kênh gửi**. Khai báo cả chat lẫn email: một kênh lỗi thì kênh còn lại vẫn tới.
+
+**Zalo Bot**
+
+1. Mở Zalo trên điện thoại, tìm Official Account "Zalo Bot Manager", tạo bot, chép Bot Token.
+2. Ở EveSystem chọn Zalo Bot, dán Bot Token, bấm "Lưu kênh chat".
+3. Nhắn một tin bất kỳ cho bot vừa tạo, quay lại bấm "Tìm người nhận", chọn đúng tên.
+4. Bấm "Gửi thử".
+
+Gói miễn phí có 3.000 tin mỗi tháng, trang này hiện số tin đã dùng. **Telegram** làm tương tự, tạo bot bằng BotFather.
+
+**Email Gmail**
+
+1. Bật 2-Step Verification cho tài khoản Google, tạo App Password riêng cho EveSystem.
+2. Nhập địa chỉ Gmail, App Password, người nhận, bấm "Lưu email", bấm "Gửi thử".
+3. "Người nhận báo cáo tháng" là người quản lý nhận báo cáo, không nhận cảnh báo. Email chỉ đi khi bấm Gửi báo cáo ở trang Báo cáo.
+
+**Báo khi EveSystem ngừng chạy**
+
+VM tắt hoặc mất Internet thì EveSystem không tự gửi tin được. Healthchecks.io chờ tín hiệu mỗi 5 phút, quá 15 phút không thấy thì gửi email.
+
+1. Tạo tài khoản ở healthchecks.io, thêm một check, đặt Period 5 phút, Grace Time 10 phút. Không đặt tên công ty vào tên check.
+2. Chép ping URL vào EveSystem, bấm Lưu.
+3. Sắp tắt VM lâu thì bấm Tạm dừng trước, xong việc bấm Bật lại. Nút này cần API key loại read-write của project trên Healthchecks.io.
+
+Khoá, mật khẩu lưu có mã hoá, không hiện lại trên trang. Một kênh lỗi thì EveSystem tự thử lại, trang Hôm nay hiện lý do. Mất Internet lâu thì các tin bị giữ lại được gộp thành một tin khi có mạng.
+
+## Theo dõi backup của Synology
+
+Trang **Backup** cho biết job nào của Active Backup for Business đạt, job nào lỗi trong 7 ngày gần nhất. NAS tự gửi kết quả về EveSystem trong mạng nội bộ, không cần Internet.
+
+1. Thêm NAS vào mục **Thiết bị**, loại **Lưu trữ**, ghi **IP quản trị**.
+2. Mở **Backup**, bấm **Thêm nguồn**, chọn NAS rồi bấm **Lưu**.
+3. EveSystem hiện một địa chỉ riêng cho NAS này. Sao chép ngay, địa chỉ chỉ hiện một lần. Trong đó có mã bí mật nên không gửi qua chat, email.
+4. Trên DSM mở **Control Panel**, **Notification**, **Webhooks**, thêm loại **Custom**, dán địa chỉ, chọn **POST**.
+5. Bấm gửi thử trên DSM. Trang **Backup** có giờ của tin gần nhất là đạt.
+
+Danh sách job tự có sau lần chạy đầu tiên. Job lỗi, chỉ xong một phần hoặc quá 26 giờ không có kết quả thì có cảnh báo. Job chạy hằng tuần thì bấm vào tên job, đổi số giờ thành 170. Tin sáng có thêm một dòng tổng kết backup trong 24 giờ.
+
+- **Từ chối một tin gửi từ IP khác**: NAS có nhiều IP thì ghi đúng IP đó vào ô **IP gửi tin**.
+- **Tin chưa đọc được kết quả**: tin thử của DSM nằm ở đây là bình thường. Nếu là kết quả backup thật thì báo lại để bổ sung cách đọc. Ngôn ngữ thông báo của DSM phải là tiếng Anh.
+- Quên địa chỉ hoặc nghi bị lộ: mở nguồn đó, bấm **Tạo địa chỉ mới**, dán lại vào DSM.
 
 ## Quy trình, kế hoạch định kỳ
 
@@ -70,10 +240,15 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 1. Vào **Báo cáo**, chọn tháng, địa điểm. Mặc định là tháng trước.
 2. Ghi **Nhận xét của IT**, phần này nằm ở đầu bản PDF.
 3. Bấm **Tải PDF cho quản lý** hoặc **Tải Excel chi tiết**. Mỗi lần tải đều ghi vào nhật ký kiểm toán.
+4. Muốn gửi email: kiểm tra ô **Gửi tới**, **Tiêu đề**, bấm **Gửi báo cáo**, đọc lại rồi bấm **Đồng ý, gửi**. Email có PDF, Excel đính kèm, gửi rồi không thu hồi được.
 
 - Việc thuộc tháng nào thì tính theo ngày làm, chưa làm thì theo hạn. Bấm vào con số để mở **Công việc** với đúng bộ lọc đó.
 - Mục sắp hết hạn tính tới ngày lập báo cáo, không phải ngày cuối tháng.
-- Bản Excel có 4 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sắp hết hạn.
+- **Gián đoạn** là thời gian có ít nhất một tường lửa, router, switch, máy chủ, thiết bị lưu trữ mất kết nối. Nhiều thiết bị mất cùng lúc chỉ tính một lần, không tính giờ bảo trì.
+- **Lần backup đạt** tính trên các kết quả NAS đã gửi. Đêm nào NAS không gửi gì thì không nằm trong tỷ lệ này, xem cột "Lần đạt cuối" của từng job.
+- Bản Excel có 6 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sự cố, backup, sắp hết hạn. Nội dung, kết quả của từng việc đều nằm trong bản này, cân nhắc trước khi gửi ra ngoài phòng IT.
+- Email lỗi thì trang báo ngay lý do, sửa xong bấm gửi lại. EveSystem không tự gửi lại báo cáo.
+- Tin sáng đầu tiên của tháng nhắc gửi báo cáo tháng trước. Đã khai người nhận thì trang Hôm nay cũng nhắc trong 10 ngày đầu tháng, gửi xong thì hết nhắc.
 
 ## Cài đặt
 

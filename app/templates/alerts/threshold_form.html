@@ -1,0 +1,24 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Ngưỡng riêng{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'nguong' %}">Ngưỡng cảnh báo</a>{% endblock %}
+{% block heading %}{% if row %}Ngưỡng riêng của {{ row.device.name }}{% else %}Thêm ngưỡng riêng{% endif %}{% endblock %}
+{% block content %}
+<form class="card quick limit-form" method="post" novalidate>{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  {% include "parts/field.html" with field=form.device %}
+  <fieldset class="choices"><legend>Số liệu</legend>
+    <div class="choice-grid">{% for radio in form.metric %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+    {% for error in form.metric.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
+  </fieldset>
+  <label class="check">{{ form.is_muted }}<span>Không báo số liệu này. Biểu đồ vẫn có, chỉ không tạo sự cố, không gửi tin.</span></label>
+  <div class="grid when-loud">
+    <div class="only-lost">{% include "parts/field.html" with field=form.seconds %}</div>
+    <div class="only-percent">{% include "parts/field.html" with field=form.warning %}</div>
+    <div class="only-disk">{% include "parts/field.html" with field=form.critical %}</div>
+  </div>
+  {% include "parts/field.html" with field=form.reason %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% url 'nguong' %}">Huỷ</a></div>
+</form>
+{% if row %}<section class="card quick"><h2>Bỏ ngưỡng riêng</h2><p>Thiết bị dùng lại ngưỡng mặc định.</p>
+  <form method="post" action="{% url 'nguong-xoa' row.pk %}">{% csrf_token %}<button class="btn" type="submit">Bỏ ngưỡng riêng</button></form></section>{% endif %}
+{% endblock %}

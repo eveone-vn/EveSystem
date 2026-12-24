@@ -1,0 +1,1 @@
+{% load eve %}<span class="limit"><label for="{{ field.id_for_label }}">{{ before }}<span class="hidden-text">, {{ field.label }}</span></label>{{ field }}<span>{{ unit }}</span></span>{% for error in field.errors %}<span class="field-error" id="{{ field.id_for_label }}_error">{% icon "warning" %}{{ error }}</span>{% endfor %}

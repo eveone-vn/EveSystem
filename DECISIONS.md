@@ -31,7 +31,17 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Phát hiện lỗi thì Claude chủ động sửa, không cần hỏi lại | Anh Trung yêu cầu trong thread lập kế hoạch |
 | 23/12/2026 | Nghiệm thu v0.1.0, gộp vào `main`, gắn tag `v0.1.0` | Anh Trung dùng thử trên VM đạt, yêu cầu gộp |
 | 23/12/2026 | Đánh số phiên bản liên tiếp: v0.1.0, v0.1.1, v0.1.2, v0.1.3, v0.1.4. Tên cũ v0.1, v0.2, v0.3, v0.4, v1.0 không dùng nữa, tài liệu cũ còn ghi tên cũ thì hiểu theo thứ tự này. Nhánh phát triển đặt là `dev/<phiên bản>` để không trùng tên tag | Anh Trung yêu cầu: "Phiên bản đầu sẽ là v0.1.0. Các phiên bản sau sẽ là v0.1.1 và +1 cho các bản tiếp theo" |
+| 23/12/2026 | Đưa vào v0.1.1: tìm kiếm không dấu, cảnh báo qua Zalo hoặc Telegram khi đăng nhập sai nhiều lần, báo khi chính EveSystem ngừng chạy | Anh Trung đồng ý trong thread lập kế hoạch, chuyển sang luồng phát triển v0.1.1 xử lý |
+| 23/12/2026 | Chốt [yêu cầu v0.1.1](https://claude.ai/artifact/GrA9mssbDPsU1ALpo7NKDw): 19 chức năng F14 tới F32, kèm bảng ngưỡng cảnh báo mặc định | Anh Trung nhắn “chốt” trong luồng v0.1.1 |
+| 23/12/2026 | v0.1.1 theo dõi 11 loại thiết bị. Loại không có thiết bị thật thì thử bằng dữ liệu giả lập, ghi rõ chưa kiểm chứng trên thiết bị thật | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
+| 23/12/2026 | Super Admin xem lại được mật khẩu SNMP sau khi nhập lại mật khẩu kèm mã MFA, hiện 30 giây, mỗi lần xem đều ghi nhật ký kiểm toán. Chỉ áp dụng cho mật khẩu SNMP | Anh Trung yêu cầu trên trang câu hỏi, xác nhận cách làm khi chốt yêu cầu |
+| 23/12/2026 | Gửi email bằng Gmail cá nhân tạm thời, Microsoft 365, mail server bổ sung ở bản sau | Anh Trung yêu cầu trên trang câu hỏi |
+| 23/12/2026 | Giờ làm việc mặc định 08:00 tới 17:30, thứ Hai tới thứ Bảy, sửa được trong phần cài đặt | Anh Trung xác nhận khi chốt yêu cầu |
+| 23/12/2026 | v0.1.1 chỉ theo dõi Active Backup for Business, Veeam chuyển vào backlog | Anh Trung xác nhận khi chốt yêu cầu |
+| 23/12/2026 | Toàn hệ thống dùng múi giờ Việt Nam: VM, EveSystem, tài liệu cài đặt. Trang quản trị có đồng hồ giờ Việt Nam | Anh Trung yêu cầu trong luồng v0.1.1 |
 | 23/12/2026 | GitHub tự gắn tag, tạo release khi gộp phiên bản mới vào `main`, số phiên bản lấy từ CHANGELOG.md | Anh Trung yêu cầu trong thread lập kế hoạch |
+| 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB): thêm 5 container, EveSystem tự xét cảnh báo thay cho Alertmanager, thêm Chart.js 4.6.3, GridStack 14.1.1, không backup số liệu Prometheus, dung lượng ổ đĩa lấy 5 phút một lần | Anh Trung duyệt trong luồng v0.1.1 |
+| 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
@@ -42,3 +52,51 @@ Do Developer chọn để thực hiện quyết định sửa lỗi ở trên.
 | 23/12/2026 | Thêm thư viện `cryptography` 51.0.1, giấy phép Apache-2.0 hoặc BSD-3-Clause | Mã hoá khoá MFA (SEC-08) bằng AES-GCM. Đây là thư viện mã hoá phổ biến nhất của Python, không tự viết phần mã hoá |
 | 23/12/2026 | Tự dựng image cho postgres, caddy từ bản chính thức | Bỏ chương trình `gosu` không dùng tới, lấy bản vá Alpine mới nhất (SEC-01) |
 | 23/12/2026 | Quét image bằng Trivy 0.76.2 trên GitHub | Biết sớm lỗ hổng của hệ điều hành trong image, pip-audit chỉ xem được thư viện Python |
+
+## Lựa chọn kỹ thuật của v0.1.1
+
+Do Developer chọn khi thực hiện kế hoạch đã duyệt.
+
+| Ngày | Nội dung | Lý do |
+| --- | --- | --- |
+| 24/12/2026 | Số liệu gắn với mã thiết bị trong EveSystem, không gắn với IP | Đổi IP, đổi tên thiết bị thì biểu đồ vẫn liền mạch |
+| 24/12/2026 | Prometheus giữ tối đa 90 ngày hoặc 20 GB, tới mức nào trước thì bỏ phần cũ | Không để số liệu làm đầy ổ đĩa của VM, kéo theo cơ sở dữ liệu ngừng ghi |
+| 24/12/2026 | Tạm chấp nhận lỗ hổng trong thư viện Go của Prometheus, snmp_exporter, blackbox_exporter tới 31/03/2027 | Đây đã là bản mới nhất, ba container không mở cổng ra ngoài VM. Danh sách nằm trong `.trivyignore.yaml` |
+| 24/12/2026 | Mật khẩu SNMP mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`, bản cho snmp_exporter chỉ nằm trong RAM | Mất file backup hoặc ổ đĩa cũng không lộ mật khẩu SNMP |
+| 24/12/2026 | Nút Thử kết nối dùng chính snmp_exporter, blackbox_exporter | Thử đạt thì thu số liệu cũng đạt, không có hai cách hỏi khác nhau |
+| 24/12/2026 | Số liệu mỗi hãng đổi về một bộ tên chung `eve:*` ngay trong Prometheus | Biểu đồ, cảnh báo viết một lần, thêm hãng mới chỉ sửa cấu hình đọc số liệu |
+| 24/12/2026 | Windows Server dùng windows_exporter 0.32.1 kèm mTLS, chỉ mở cổng 9182 cho IP của EveSystem | Dịch vụ SNMP của Windows chỉ có v2c, không mã hoá, không báo được dịch vụ đang dừng |
+| 24/12/2026 | Tự viết file cấu hình của snmp_exporter, chỉ hỏi đúng OID cần dùng | Cấu hình mẫu hỏi hàng nghìn giá trị mỗi lượt, làm CPU của thiết bị nhỏ tăng cao |
+| 24/12/2026 | Thêm Chart.js 4.6.3, GridStack 14.1.1, đều giấy phép MIT, file đặt sẵn trong mã nguồn | Vẽ biểu đồ, kéo thả bố cục. Trang không tải gì từ Internet, chạy được với chính sách CSP đang có |
+| 24/12/2026 | Thiết bị còn kết nối khi trả lời ping hoặc trả lời SNMP, agent | Windows Server thường chặn ping, chỉ dựa vào ping sẽ báo mất kết nối nhầm |
+| 24/12/2026 | Trang tự làm mới không kéo dài phiên đăng nhập | Màn hình Tổng quan để mở cả ngày vẫn tự đăng xuất sau 30 phút không thao tác |
+| 24/12/2026 | Trình duyệt chỉ gửi tên biểu đồ, câu truy vấn Prometheus luôn viết sẵn trong code | Không ai gửi được câu truy vấn tuỳ ý qua trang web |
+| 24/12/2026 | Sự cố mất kết nối chỉ đóng khi thiết bị trả lời đều trong 1 phút, ổ đĩa phải xuống dưới ngưỡng 2% | Thiết bị chập chờn, ổ đĩa dao động quanh ngưỡng không tạo ra nhiều tin |
+| 24/12/2026 | Các bộ phận lưu trữ hỏng của một thiết bị nằm chung một sự cố | Một ổ cứng hỏng thường kéo theo RAID, volume cùng báo lỗi |
+| 24/12/2026 | Sự cố, tin chờ gửi nằm trong PostgreSQL | Khởi động lại VM giữa lúc có sự cố không mất, không gửi trùng tin |
+| 24/12/2026 | Thanh dưới của điện thoại đổi thành Hôm nay, Tổng quan, Ghi việc, Sự cố, Thêm | Sự cố cần mở nhanh nhất trên điện thoại, Công việc chuyển vào mục Thêm |
+| 24/12/2026 | Chỉ container `gui-tin` ra được Internet, trang web nhờ nó qua hàng đợi | Trang web bị xâm nhập cũng không tự gửi dữ liệu ra ngoài được |
+| 24/12/2026 | Không thêm thư viện để gọi Zalo, Telegram, gửi email | Python có sẵn, ít thư viện thì ít lỗ hổng phải theo dõi |
+| 24/12/2026 | Ngừng báo Healthchecks.io khi bộ xét cảnh báo, Prometheus hoặc mọi kênh gửi đều hỏng quá 15 phút | VM còn chạy mà không cảnh báo được thì cũng phải biết |
+| 24/12/2026 | Nút Tạm dừng dùng API key của Healthchecks.io, không bắt buộc | Healthchecks.io chỉ cho tạm dừng bằng API key hoặc trên trang của họ |
+| 24/12/2026 | Thời gian gián đoạn hiện ở đầu trang của việc, không ghi vào ô Kết quả | Không ghi đè nội dung đang gõ dở, việc đã chốt vẫn thấy đúng số liệu |
+| 24/12/2026 | Tin báo tài khoản bị khoá tối đa 5 tin mỗi giờ, chỉ báo tài khoản có thật | Kẻ dò mật khẩu không làm hết hạn mức tin Zalo được |
+| 24/12/2026 | Bật máy trễ quá 3 giờ so với giờ làm việc thì bỏ tin sáng | Cảnh báo bị giữ lại được gửi như tin thường, không mất |
+| 24/12/2026 | Viết F30 trước khi thử được trên NAS thật, phần đọc tin nhận nhiều dạng, tin không hiểu thì giữ lại để xem, không đoán là đạt | Không phải chờ NAS mới làm tiếp. Câu chữ thật khác thì chỉ sửa một file `backups/reading.py` |
+| 24/12/2026 | Địa chỉ nhận tin của NAS chỉ hiện một lần, cơ sở dữ liệu lưu dấu vết SHA-256, nhật ký truy cập che mã | Xem được cơ sở dữ liệu, nhật ký cũng không gửi tin giả được |
+| 24/12/2026 | Bỏ nút Gửi thử ở trang Backup, dùng nút gửi thử của DSM | EveSystem tự gửi cho chính mình không chứng minh được NAS gửi tới |
+| 24/12/2026 | Số giờ chờ kết quả đặt riêng được cho từng job, mặc định 26 giờ | Job chạy hằng tuần không bị báo nhầm mỗi ngày |
+| 24/12/2026 | Đọc hạn SSL không kiểm tra người cấp chứng chỉ | Thiết bị trong LAN thường dùng chứng chỉ tự ký, chứng chỉ đã hết hạn cũng phải đọc được ngày. Kết nối này không gửi dữ liệu gì |
+| 24/12/2026 | Tìm không dấu bằng extension `unaccent` có sẵn trong PostgreSQL, tìm được cả tên loại thiết bị | Không thêm phần mềm. Gõ `tuong lua` ra mọi thiết bị loại Tường lửa |
+| 24/12/2026 | Linux dùng node_exporter 1.13.1 kèm mTLS như Windows, chỉ mở cổng 9100 cho IP của EveSystem | Giấy phép Apache 2.0, do nhóm Prometheus duy trì. SNMP của Linux phải cài, cấu hình riêng, đọc thiếu số liệu |
+| 24/12/2026 | Agent Linux chạy bằng tài khoản riêng không có quyền, systemd chặn mọi IP khác ngoài EveSystem | Máy không bật tường lửa thì agent vẫn không trả lời máy lạ |
+| 24/12/2026 | Cisco, Ruijie, UniFi, Aruba, Dell iDRAC chỉ đọc qua SNMP, tự viết danh sách OID theo MIB của hãng | Không cài gì lên thiết bị mạng. Chưa có thiết bị thật nên ghi rõ chưa kiểm chứng |
+| 24/12/2026 | Ổ cứng SMART báo sắp hỏng là Cảnh báo, ổ đã hỏng hoặc RAID suy giảm là Khẩn cấp | Ổ sắp hỏng còn thời gian đặt mua, thay trong giờ làm việc |
+| 24/12/2026 | Dự báo ngày đầy lấy tốc độ tăng ở giữa trong mọi cặp ngày của 28 ngày qua, không dùng `predict_linear` của Prometheus | Một lần chép dữ liệu lớn hoặc dọn ổ đĩa không làm báo nhầm |
+| 24/12/2026 | Ổ đĩa đầy, sắp đầy theo dự báo chung một sự cố | Báo dự báo rồi, chạm 80% không báo lại lần nữa, chỉ báo lại khi lên mức Khẩn cấp |
+| 24/12/2026 | Khởi động lại chỉ báo một tin, không nhắc, không cần nhận. Bỏ qua khi bộ đếm thời gian chạy đã trên 490 ngày | Chuyện đã xảy ra xong nên nhắc lại không có ích. Bộ đếm 32 bit tự về 0 ở ngày 497, không phân biệt được với khởi động lại |
+| 24/12/2026 | Gián đoạn trong báo cáo là thời gian có ít nhất một thiết bị chính mất kết nối, không cộng dồn từng thiết bị | Quản lý hiểu được con số, một switch hỏng không bị nhân lên theo số thiết bị phía sau |
+| 24/12/2026 | Email báo cáo chỉ thử gửi một lần mỗi lần bấm, đang gửi mà mất điện thì không tự gửi lại | Người nhận là quản lý, gửi trùng hoặc gửi muộn không đúng ý thì không thu hồi được |
+| 24/12/2026 | File PDF, Excel nằm tạm trong hàng đợi, gửi xong thì xoá | Không giữ thêm bản sao, tháng nào cũng tạo lại được từ số liệu |
+| 24/12/2026 | Thiết bị còn trả lời ping mà 10 phút không đọc được SNMP, agent thì có một Cảnh báo | Cảnh báo ổ đĩa, RAID dựa vào số liệu này, mất số liệu mà không báo thì tưởng là đang ổn |
+| 24/12/2026 | Có một thiết bị phía sau trả lời đều thì đóng sự cố mất kết nối cả địa điểm, chờ kiểm tra đủ một lượt mới báo riêng thiết bị còn im lặng | Cửa ngõ có thể được kiểm tra sau cùng, báo ngay sẽ nhầm các thiết bị khác |

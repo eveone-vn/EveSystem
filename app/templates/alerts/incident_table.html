@@ -1,0 +1,4 @@
+<table class="table">
+  <thead><tr><th scope="col">Sự cố</th><th scope="col">Mức</th><th scope="col">Bắt đầu</th><th scope="col">Kéo dài</th><th scope="col">Trạng thái</th><th scope="col">Người nhận</th></tr></thead>
+  <tbody>{% for incident in rows %}{% include "alerts/incident_row.html" %}{% endfor %}</tbody>
+</table>

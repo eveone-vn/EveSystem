@@ -1,0 +1,33 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Backup{% endblock %}
+{% block heading %}Backup{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'backup-nguon-them' %}">{% icon "plus" %}Thêm nguồn</a>{% endblock %}
+{% block content %}
+{% for job in bad %}<div class="note note-{% if job.late or job.last_state == 'partial' %}warning{% else %}error{% endif %}">{% icon "warning" %}<span><strong>{% if job.late %}{{ job.name }} quá {{ job.max_hours }} giờ không có kết quả.{% elif job.last_state == "partial" %}{{ job.name }} chỉ xong một phần.{% else %}{{ job.name }} lỗi lúc {{ job.last_at|date:"H:i d/m" }}.{% endif %}</strong> {% if job.last_ok_at %}Bản đạt gần nhất lúc {{ job.last_ok_at|date:"H:i d/m/Y" }}.{% else %}Chưa có bản nào đạt từ khi theo dõi.{% endif %} Mở Active Backup for Business trên {{ job.source }} để xem nguyên nhân.</span></div>
+{% endfor %}
+{% if jobs %}<section class="card">
+  <div class="card-head"><h2>Kết quả từng job: {{ jobs|length }}</h2><span class="muted">7 ngày gần nhất, cũ bên trái</span></div>
+  <table class="table">
+    <thead><tr><th scope="col">Job</th><th scope="col">NAS</th><th scope="col">Lần gần nhất</th><th scope="col">Kết quả</th><th scope="col">7 ngày qua</th></tr></thead>
+    <tbody>{% for job in jobs %}
+      <tr>
+        <td class="first"><a href="{{ job.get_absolute_url }}"><strong>{{ job.name }}</strong></a></td>
+        <td data-label="NAS">{{ job.source }}</td>
+        <td data-label="Lần gần nhất" class="nowrap">{{ job.last_at|date:"H:i d/m" }}</td>
+        <td data-label="Kết quả">{% if not job.is_watched %}<span class="chip">Không theo dõi</span>{% elif job.late %}<span class="chip chip-warning">Quá giờ</span>{% else %}<span class="chip {% if job.is_ok %}chip-ok{% elif job.last_state == 'partial' %}chip-warning{% else %}chip-danger{% endif %}">{{ job.get_last_state_display }}</span>{% endif %}</td>
+        <td data-label="7 ngày qua"><span class="nights">{% for night in job.nights %}{% if night.row %}<span class="night night-{{ night.row.state }}" role="img" aria-label="{{ night.day|date:'d/m' }}: {{ night.row.get_state_display }}" title="{{ night.day|date:'d/m' }}: {{ night.row.get_state_display }}">{% if night.row.state == "ok" %}{% icon "check" %}{% elif night.row.state == "partial" %}{% icon "warning" %}{% else %}{% icon "close" %}{% endif %}</span>{% elif night.is_blank %}<span class="night" role="img" aria-label="{{ night.day|date:'d/m' }}: chưa có" title="{{ night.day|date:'d/m' }}: chưa có"></span>{% else %}<span class="night night-none" role="img" aria-label="{{ night.day|date:'d/m' }}: không có kết quả" title="{{ night.day|date:'d/m' }}: không có kết quả">{% icon "wait" %}</span>{% endif %}{% endfor %}</span></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="nights-key"><span class="ink-ok">{% icon "check" %}Đạt</span><span class="ink-warning">{% icon "warning" %}Thiếu một phần</span><span class="ink-danger">{% icon "close" %}Lỗi</span><span class="ink-warning">{% icon "wait" %}Không có kết quả</span></p>
+</section>{% elif sources %}<section class="card"><h2>Chưa có kết quả nào</h2><p>Job đầu tiên chạy xong trên NAS thì hiện ở đây. Danh sách job tự có, không phải nhập tay.</p></section>{% endif %}
+<section class="card">
+  <h2>Nguồn báo kết quả</h2>
+  {% if sources %}<ul class="rows signs">{% for source in sources %}<li class="{% if source.refused_at %}sign-warn{% elif source.last_at %}sign-ok{% endif %}">{% if source.refused_at %}{% icon "warning" %}{% elif source.last_at %}{% icon "check" %}{% else %}{% icon "wait" %}{% endif %}<span class="grow"><strong>{{ source }}, Active Backup for Business</strong>
+      <span class="muted block">{% if source.last_at %}Tin gần nhất {{ source.last_at|date:"H:i d/m/Y" }}{% else %}Chưa nhận tin nào{% endif %}</span>
+      {% if source.refused_at %}<span class="block">Từ chối một tin gửi từ {{ source.refused_ip }} lúc {{ source.refused_at|date:"H:i d/m" }} vì khác IP đã khai báo. Đúng là NAS này thì ghi IP đó vào ô IP gửi tin.</span>{% endif %}
+      {% if source.unread %}<details><summary>Tin chưa đọc được kết quả: {{ source.unread|length }}</summary><p class="muted">Tin thử của DSM nằm ở đây là bình thường. Nếu là kết quả backup thật thì báo lại để bổ sung cách đọc.</p>{% for row in source.unread %}<p class="sample"><span class="muted block">{{ row.at|date:"H:i d/m/Y" }}</span>{{ row.text|default:"(tin trống)"|truncatechars:300 }}</p>{% endfor %}</details>{% endif %}</span>
+    <a class="btn nowrap" href="{% url 'backup-nguon' source.pk %}" aria-label="Sửa {{ source }}">Sửa</a></li>{% endfor %}</ul>
+  {% else %}<p>Chưa có nguồn nào. Thêm NAS Synology đang chạy Active Backup for Business để biết ngay khi một job lỗi hoặc không chạy.</p>{% endif %}
+</section>
+{% endblock %}

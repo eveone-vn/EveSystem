@@ -6,6 +6,17 @@ Mọi lệnh chạy trên VM, trong thư mục EveSystem. Tài khoản không th
 
 Yêu cầu: Ubuntu Server 24.04, từ 2 core, 4 GB RAM, 20 GB đĩa trống, Docker Engine kèm Docker Compose, cổng 80, 443 còn trống.
 
+Đặt múi giờ Việt Nam cho VM trước khi cài. EveSystem tự tính theo giờ Việt Nam, bước này để nhật ký của Ubuntu khớp giờ với EveSystem:
+
+```bash
+sudo timedatectl set-timezone Asia/Ho_Chi_Minh
+timedatectl
+```
+
+Kết quả đúng: `Time zone: Asia/Ho_Chi_Minh (+07, +0700)`, `System clock synchronized: yes`.
+
+Sau đó cài EveSystem:
+
 ```bash
 scripts/tao-env.sh <IP của VM hoặc tên miền nội bộ>
 docker compose up -d --build --wait
@@ -16,7 +27,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 5 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 9 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
@@ -57,7 +68,7 @@ Chép `eve-root.crt` về Windows, mở file, bấm **Install Certificate**, ch�
 - Giữ 7 bản ngày, 4 bản tuần, 6 bản tháng. Backup nhiều lần trong ngày thì giữ bản mới nhất của ngày.
 - Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng: 5 bản gần nhất mỗi loại, lượt backup hằng ngày không xoá.
 - Trạng thái hiện ở trang **Hôm nay**, trang **Cài đặt**.
-- File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
+- File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA, mật khẩu SNMP khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
 
 ### Đưa kho backup ra khỏi VM
 
@@ -112,14 +123,14 @@ scripts/khoi-phuc.sh <mã bản backup>
 4. Chạy `scripts/khoi-phuc.sh`. Không chạy lệnh `khoi-tao` vì kho đã có.
 5. Đăng nhập bằng tài khoản, mật khẩu cũ:
    - `DJANGO_SECRET_KEY` giống máy cũ: ứng dụng xác thực, mã dự phòng cũ dùng tiếp.
-   - `DJANGO_SECRET_KEY` mới: khoá MFA không giải mã được. Chạy `docker compose exec web python manage.py dat_lai_mfa <tên>`, đăng nhập lại để quét mã QR mới.
+   - `DJANGO_SECRET_KEY` mới: khoá MFA không giải mã được. Chạy `docker compose exec web python manage.py dat_lai_mfa <tên>`, đăng nhập lại để quét mã QR mới. Mật khẩu SNMP cũng phải nhập lại trong **Cài đặt**, **Mật khẩu SNMP**.
 
 ## Cập nhật phiên bản
 
 ```bash
 docker compose exec backup eve-backup truoc-cap-nhat
 git log -1 --format=%h
-git pull
+git pull --ff-only origin "$(git branch --show-current)"
 docker compose up -d --build --wait
 ```
 
@@ -133,13 +144,21 @@ scripts/khoi-phuc.sh <mã bản backup ở lệnh 1>
 
 Phải khôi phục cả dữ liệu vì phiên bản mới có thể đã đổi cấu trúc bảng.
 
+### Quay về v0.1.0 từ v0.1.1
+
+v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:
+
+```bash
+docker compose rm -sf canh-bao gui-tin prometheus snmp_exporter blackbox_exporter
+```
+
 ### Riêng máy cài từ bản a80968f trở về trước
 
 - Bản cũ chưa có lệnh `truoc-cap-nhat`, nên tải mã nguồn mới, dựng image rồi mới giữ dữ liệu, hệ thống cũ vẫn chạy trong lúc này:
 
 ```bash
 git log -1 --format=%h
-git pull
+git pull --ff-only origin "$(git branch --show-current)"
 docker compose build
 docker compose run --rm --no-deps backup truoc-cap-nhat
 docker compose up -d --wait
@@ -158,6 +177,24 @@ docker compose exec postgres psql -U postgres -d evesystem -c "GRANT pg_read_all
 ```
 
 Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực trên điện thoại vẫn dùng như cũ.
+
+## Giám sát
+
+- Container `prometheus` giữ số liệu 90 ngày trong volume `prometheus-data`. Vượt 20 GB thì tự bỏ phần cũ nhất.
+- Số liệu này không nằm trong backup. Mất VM thì biểu đồ cũ mất, khai báo giám sát vẫn còn trong backup.
+- Prometheus, hai bộ đọc số liệu không mở cổng ra ngoài VM. Kiểm tra bằng `docker compose ps`: chỉ `caddy` có dấu `->` ở cột PORTS.
+- Container `canh-bao` xét sự cố mỗi 15 giây. Khởi động lại container này không làm mất sự cố đang mở, không gửi lại tin cũ.
+- Container `gui-tin` là phần duy nhất của ứng dụng ra được Internet. Tường lửa cần cho VM ra: `bot-api.zaloplatforms.com`, `api.telegram.org`, `hc-ping.com`, `healthchecks.io` cổng TCP 443, `smtp.gmail.com` cổng TCP 465. Chỉ mở địa chỉ nào có dùng.
+- Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao gui-tin prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
+
+> **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì báo lại trước khi sửa vì phải dừng toàn bộ container.
+
+- Mật khẩu SNMP lưu có mã hoá trong cơ sở dữ liệu. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
+- Agent trên Windows Server dùng cổng TCP 9182, trên Linux dùng TCP 9100, hai bên kiểm tra chứng chỉ của nhau. Chứng chỉ gốc nằm trong cơ sở dữ liệu, khoá riêng lưu dạng mã hoá, có trong backup.
+- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, mật khẩu SNMP, tải, cài lại bộ cài agent trên từng máy chủ.
+- Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1` hoặc `cai-dat.sh`.
+- Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
+- Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
 
 ## Lỗ hổng của image
 
@@ -179,5 +216,7 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Báo không đọc được khoá MFA | `DJANGO_SECRET_KEY` trong `.env` đã đổi. Trả lại giá trị cũ hoặc chạy `dat_lai_mfa` |
 | Trình duyệt báo kết nối bị ngắt khi mở bằng tên khác | Chỉ mở được bằng đúng địa chỉ ghi ở `EVE_HOST` |
 | Mã MFA luôn sai | Giờ trên VM, trên điện thoại có lệch không: `timedatectl` |
+| Thiết bị vẫn mở được từ máy khác nhưng EveSystem báo mất kết nối | Thiết bị có chặn ping không. IP của thiết bị có trùng dải mạng của Docker không, xem mục [Giám sát](#giám-sát) |
+| Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |
 | Hết dung lượng đĩa | `docker system df`, xoá bản dựng cũ bằng `docker image prune` |

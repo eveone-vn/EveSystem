@@ -2,7 +2,7 @@
 
 Ứng dụng web hỗ trợ System Admin: kế hoạch bảo trì, sổ việc, thiết bị, báo cáo. Chạy trong mạng nội bộ, không mở ra Internet.
 
-Phiên bản đã nghiệm thu: v0.1.0. Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md), việc sắp làm xem ở [BACKLOG.md](BACKLOG.md).
+Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md), việc sắp làm xem ở [BACKLOG.md](BACKLOG.md).
 
 ## Thành phần
 
@@ -13,6 +13,11 @@ Phiên bản đã nghiệm thu: v0.1.0. Tiến độ xem ở [STATUS.md](STATUS.
 | worker | Bộ chạy nền, cứ 10 phút tìm việc tới hạn, tự chạy bù sau khi tắt máy |
 | postgres | Cơ sở dữ liệu |
 | backup | Backup có mã hoá lúc 02:00 hằng ngày, lỡ giờ thì chạy bù |
+| prometheus | Thu, lưu số liệu của thiết bị trong 90 ngày, tối đa 20 GB |
+| snmp_exporter | Đọc SNMP từ thiết bị |
+| blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
+| canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
+| gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
 
 Container `khoi-tao` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
 
@@ -33,7 +38,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 ```
 
 - Lệnh 1 tạo file `.env` chứa mật khẩu ngẫu nhiên. File này chỉ nằm trên VM, không đưa lên GitHub.
-- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 5 container phải là `Up`.
+- Lệnh 2 dựng, chạy hệ thống. Kiểm tra bằng `docker compose ps`, cả 9 container phải là `Up`.
 - Lệnh 3 tạo kho backup, chỉ chạy một lần.
 - Lệnh 4 tạo tài khoản quản trị, hỏi mật khẩu từ 12 ký tự. Lần đăng nhập đầu tiên sẽ hướng dẫn cài MFA rồi hiện 8 mã dự phòng.
 
@@ -47,7 +52,7 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 - Sai mật khẩu hoặc mã MFA 5 lần từ cùng một máy thì khoá 15 phút.
 - Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập. Đổi mật khẩu thì các máy khác bị đăng xuất.
 - Nhật ký kiểm toán chỉ thêm được. Cơ sở dữ liệu chặn cả sửa lẫn xoá.
-- Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`.
+- Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`. Mật khẩu SNMP cũng vậy, đổi thì phải nhập lại.
 
 ## Phát triển
 

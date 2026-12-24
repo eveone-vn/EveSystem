@@ -1,0 +1,19 @@
+# Chỉ dùng khi chạy thử: gui-tin gọi máy giả lập thay cho Zalo, Telegram, Gmail, Healthchecks.io.
+services:
+  gui-tin:
+    environment:
+      ZALO_URL: http://internet-gia:8080
+      TELEGRAM_URL: http://internet-gia:8080
+      PING_URL: http://internet-gia:8080
+      PING_API_URL: http://internet-gia:8080
+      MAIL_URL: smtp://internet-gia:2525
+    depends_on:
+      internet-gia: {condition: service_started}
+  internet-gia:
+    image: evesystem-app:${EVE_TAG:-dev}
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    command: ["python", "/gia-lap/internet.py"]
+    volumes: ["./scripts/gia-lap:/gia-lap:ro"]
+    networks: [ra-internet]

@@ -1,4 +1,5 @@
 from django import template
+from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
@@ -43,12 +44,38 @@ ICONS = {
     "settings": (
         '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
     ),
+    "link": ('<path d="M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>'),
+    "eye": (
+        '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+    ),
     "check": ('<path d="M4 12l5 5L20 6"/>'),
     "warning": ('<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>'),
     "back": ('<path d="M15 5l-7 7 7 7"/>'),
     "download": ('<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>'),
     "shield": ('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/>'),
     "logout": ('<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>'),
+    "dash": (
+        '<rect x="3" y="3" width="8" height="10" rx="1.500"/><rect x="13" y="3" width="8" height="6" rx="1.500"/><rect x="13" y="11" width="8" height="10" rx="1.500"/><rect x="3" y="15" width="8" height="6" rx="1.500"/>'
+    ),
+    "bell": ('<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>'),
+    "wait": ('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    "hide": (
+        '<path d="M3 3l18 18M10 5.200A10 10 0 0 1 12 5c6 0 10 7 10 7a18 18 0 0 1-3 3.700M6 7.500A17 17 0 0 0 2 12s4 7 10 7c1.500 0 2.800-.4 4-1"/>'
+    ),
+    "right": ('<path d="M9 5l7 7-7 7"/>'),
+    "wide": ('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>'),
+    "thin": ('<path d="M3 12h6M15 12h6M6 8l4 4-4 4M18 8l-4 4 4 4"/>'),
+    "edit": ('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
+    "send": ('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
+    "pause": ('<path d="M8 5v14M16 5v14"/>'),
+    "backup": (
+        '<path d="M4 7c0-2 16-2 16 0v10c0 2-16 2-16 0zM4 7c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/>'
+    ),
+    "up": ('<path d="M5 15l7-7 7 7"/>'),
+    "down": ('<path d="M5 9l7 7 7-7"/>'),
+    "tall": ('<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>'),
+    "short": ('<path d="M12 3v6M12 15v6M8 6l4 4 4-4M8 18l4-4 4 4"/>'),
+    "close": ('<path d="M6 6l12 12M18 6L6 18"/>'),
 }
 
 
@@ -59,3 +86,10 @@ def icon(name):
         '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">{}</svg>',
         mark_safe(ICONS[name]),  # noqa: S308 (nội dung cố định trong file này)
     )
+
+
+@register.inclusion_tag("parts/clock.html")
+def clock():
+    """Giờ máy chủ, trình duyệt lấy làm mốc rồi tự chạy tiếp."""
+    now = timezone.now()
+    return {"now": now, "stamp": f"{now.timestamp() * 1000:.0f}"}

@@ -1,0 +1,23 @@
+{% load eve so_lieu %}<div class="stack">
+<p>{% if incident.site and incident.kind != "site" %}{{ incident.site.name }}, b{% else %}B{% endif %}ắt đầu {{ incident.started_at|date:"H:i" }} ngày {{ incident.started_at|date:"d/m/Y" }}, {% if incident.is_open %}<strong>đã kéo dài {{ incident.lasted|khoang }}</strong>{% else %}<strong>kéo dài {{ incident.lasted|khoang }}</strong>, hết lúc {{ incident.ended_at|date:"H:i" }} ngày {{ incident.ended_at|date:"d/m/Y" }}{% endif %}.</p>
+<div class="columns columns-side-end">
+<div class="stack">
+  <section class="card"><h2>Diễn biến</h2>
+    <ul class="rows signs">{% for event in events %}<li class="{{ event.look }}">{% icon event.icon %}<span class="grow"><strong>{{ event.at|date:"H:i:s, d/m/Y" }}</strong><span class="block">{{ event.text }}</span></span></li>{% endfor %}
+    {% if remind_at %}<li>{% icon "bell" %}<span class="grow"><strong>{{ remind_at|date:"H:i, d/m/Y" }}</strong><span class="block">Nhắc lại nếu chưa ai nhận</span></span></li>{% endif %}</ul></section>
+  {% if strip %}<section class="card"><div class="card-head"><h2>Kết nối 24 giờ</h2><span class="muted">Mỗi ô là 30 phút</span></div>
+    <div class="strip" role="img" aria-label="Kết nối của {{ incident.device }} trong 24 giờ, mỗi ô 30 phút">{% for look in strip %}<span class="strip-{{ look }}"></span>{% endfor %}</div>
+    <div class="ends muted"><span>24 giờ trước</span><span>Bây giờ</span></div>
+    <div class="legend"><span><i class="strip-good"></i>Có kết nối</span><span><i class="strip-part"></i>Chập chờn</span><span><i class="strip-bad"></i>Mất kết nối</span><span><i class="strip-none"></i>Không có số liệu</span></div></section>{% endif %}
+</div>
+{% if incident.device %}<section class="card"><h2>Kiểm tra nhanh</h2>
+  {% if down %}<p class="sign-bad">{% icon "warning" %} Không đọc được số liệu hiện tại</p>{% endif %}
+  <ul class="rows signs">
+    {% for device, online in around.gateways %}<li class="{% if online %}sign-ok{% elif online is False %}sign-bad{% endif %}">{% if online %}{% icon "check" %}{% else %}{% icon "warning" %}{% endif %}<span class="grow"><strong>Cửa ngõ {{ device.name }} {% if online %}vẫn kết nối{% elif online is False %}cũng mất kết nối{% else %}chưa có số liệu{% endif %}</strong>{% if online %}<span class="block">Đường mạng tới địa điểm vẫn thông</span>{% endif %}</span></li>{% endfor %}
+    {% if around.rest %}<li class="{% if around.rest_online == around.rest %}sign-ok{% else %}sign-warn{% endif %}">{% if around.rest_online == around.rest %}{% icon "check" %}{% else %}{% icon "warning" %}{% endif %}<span class="grow"><strong>{{ around.rest_online }} trên {{ around.rest }} thiết bị khác ở {{ incident.site.name }} vẫn kết nối</strong></span></li>{% endif %}
+    {% if incident.parts %}{% for part in incident.parts %}<li class="sign-bad">{% icon "warning" %}<span class="grow"><strong>{{ part }}</strong></span></li>{% endfor %}{% endif %}
+    <li>{% icon "work" %}<span class="grow">{% if last_task %}<strong>Việc gần nhất: {{ last_task.day|date:"d/m/Y" }}</strong><span class="block"><a href="{{ last_task.get_absolute_url }}">{{ last_task.title }}</a></span>{% else %}Chưa ghi việc nào cho thiết bị này{% endif %}</span></li>
+  </ul>
+  <a class="btn" href="{{ incident.device.get_absolute_url }}">{% icon "device" %}Mở thiết bị</a>
+</section>{% endif %}
+</div></div>

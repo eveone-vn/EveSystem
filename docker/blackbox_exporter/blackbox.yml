@@ -1,0 +1,26 @@
+modules:
+  ping:
+    prober: icmp
+    timeout: 5s
+    icmp: {preferred_ip_protocol: ip4}
+  # Nút Thử kết nối của agent. Đưa chứng chỉ giống hệt Prometheus.
+  agent:
+    prober: http
+    timeout: 8s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_body_not_matches_regexp: ["windows_os_info|node_os_info"]
+      tls_config:
+        ca_file: /chung-chi/ca.crt
+        cert_file: /chung-chi/client.crt
+        key_file: /chung-chi/client.key
+        min_version: TLS13
+  # Chỉ đọc ngày hết hạn, không gửi gì qua kết nối này. Bỏ kiểm tra người cấp vì thiết bị trong
+  # LAN thường dùng chứng chỉ tự ký, chứng chỉ đã hết hạn cũng phải đọc được ngày.
+  ssl:
+    prober: tcp
+    timeout: 8s
+    tcp:
+      preferred_ip_protocol: ip4
+      tls: true
+      tls_config: {insecure_skip_verify: true}

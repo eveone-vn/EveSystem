@@ -3,9 +3,11 @@
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-copy]");
   if (!button) return;
-  const items = document.querySelectorAll(`#${button.dataset.copy} li`);
+  const source = document.getElementById(button.dataset.copy);
+  const items = source.querySelectorAll("li");
+  const lines = items.length ? [...items] : [source];
   try {
-    await navigator.clipboard.writeText([...items].map((li) => li.textContent).join("\n"));
+    await navigator.clipboard.writeText(lines.map((line) => line.textContent.trim()).join("\n"));
     button.textContent = "Đã sao chép";
   } catch {
     button.textContent = "Không sao chép được, bôi đen rồi chép tay";
@@ -23,6 +25,31 @@ document.addEventListener("click", (event) => {
   const open = button.form.toggleAttribute("data-open");
   button.setAttribute("aria-expanded", String(open));
 });
+
+// Đồng hồ giờ Việt Nam: lấy giờ máy chủ làm chuẩn, đồng hồ hoặc múi giờ của máy đang xem sai cũng không ảnh hưởng.
+const clock = document.querySelector("[data-clock]");
+if (clock) {
+  const visit = performance.getEntriesByType("navigation")[0];
+  const arrived = performance.timeOrigin + (visit?.responseStart || performance.now());
+  const ahead = Number(clock.dataset.clock) - arrived;
+  // Giờ Việt Nam luôn là UTC+7, không có giờ mùa hè.
+  const zone = 7 * 60 * 60 * 1000;
+  const weekdays = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+  const show = (name, text) => {
+    const part = clock.querySelector(`[data-part=${name}]`);
+    if (part.textContent !== text) part.textContent = text;
+  };
+  const tick = () => {
+    const now = Date.now() + ahead;
+    const local = new Date(now + zone);
+    const [day, time] = local.toISOString().split("T");
+    show("gio", time.slice(0, 5));
+    show("giay", time.slice(5, 8));
+    show("ngay", `${weekdays[local.getUTCDay()]}, ${day.split("-").reverse().join("/")}`);
+    setTimeout(tick, 1000 - (now % 1000));
+  };
+  tick();
+}
 
 // Đưa con trỏ tới ô đầu tiên bị sai để sửa được ngay.
 const focusWrong = () => document.querySelector("[aria-invalid=true]")?.focus();
@@ -217,4 +244,42 @@ document.addEventListener("change", async (event) => {
     (ready.files.length ? `Sẵn sàng gửi ${ready.files.length} ảnh, đã xoá vị trí GPS.` : "") +
     (failed.length ? ` Không đọc được: ${failed.join(", ")}. Đổi sang ảnh JPEG hoặc PNG rồi chọn lại.` : "");
   if ("send" in input.dataset && ready.files.length) input.form.requestSubmit();
+});
+
+// Mật khẩu vừa xem: đếm ngược rồi xoá khỏi trang. Chuyển tab đi rồi quay lại vẫn tính đúng giờ.
+const secret = document.querySelector("[data-hide-after]");
+if (secret) {
+  const until = Date.now() + Number(secret.dataset.hideAfter) * 1000;
+  const leave = () => {
+    secret.remove();
+    location.replace(secret.dataset.hideTo);
+  };
+  const timer = setInterval(() => {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    if (left > 0) return (secret.querySelector("[data-left]").textContent = left);
+    clearInterval(timer);
+    leave();
+  }, 250);
+  // Bấm nút quay lại của trình duyệt thì không hiện lại mật khẩu từ bộ nhớ đệm.
+  addEventListener("pagehide", () => secret.remove());
+}
+
+// Nút chạy lâu: đổi chữ trong lúc chờ kết quả.
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const { elt } = event.detail;
+  if (!elt.dataset.busy) return;
+  const label = elt.querySelector("span");
+  const before = label.textContent;
+  label.textContent = elt.dataset.busy;
+  elt.addEventListener("htmx:afterRequest", () => (label.textContent = before), { once: true });
+});
+
+// Đổi sang loại thiết bị không có agent thì chuyển sang SNMPv3, không để lựa chọn bị ẩn.
+document.addEventListener("change", (event) => {
+  const form = event.target.closest(".monitor-form");
+  if (!form || event.target.name !== "profile") return;
+  const picked = form.querySelector("[name=method]:checked");
+  if (picked && !picked.closest("label").checkVisibility()) {
+    form.querySelector("[name=method][value=snmp3]").checked = true;
+  }
 });

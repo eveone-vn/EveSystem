@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 5 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# EveSystem chạy bằng 10 container. Chỉ caddy mở cổng ra mạng nội bộ.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
 
@@ -60,7 +60,7 @@ services:
       - media:/srv/media
       - trang-thai:/trang-thai:ro
       - yeu-cau:/srv/yeu-cau
-    networks: [web, du-lieu]
+    networks: [web, du-lieu, giam-sat]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -152,10 +152,105 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
+  # Đưa danh sách thiết bị cho Prometheus, so số liệu với ngưỡng. Không ra được LAN, Internet.
+  canh-bao:
+    <<: *ung-dung
+    command: ["python", "manage.py", "chay_canh_bao"]
+    environment: *moi-truong
+    volumes:
+      - muc-tieu:/srv/muc-tieu
+      - mat-khau-snmp:/srv/mat-khau-snmp
+      - chung-chi:/srv/chung-chi
+    networks: [du-lieu, giam-sat]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      # Mỗi lượt 15 giây chạm vào file này một lần.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/canh_bao -mmin -2)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io. Phần duy nhất của ứng dụng ra được Internet.
+  gui-tin:
+    <<: *ung-dung
+    command: ["python", "manage.py", "chay_gui_tin"]
+    environment: *moi-truong
+    networks: [du-lieu, ra-internet]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/gui_tin -mmin -3)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  # Lưu số liệu 90 ngày. Vượt 20 GB thì bỏ bớt phần cũ nhất, không để đầy ổ đĩa của VM.
+  prometheus:
+    <<: *chung
+    build: docker/prometheus
+    image: evesystem-prometheus:${EVE_TAG:-dev}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=90d
+      - --storage.tsdb.retention.size=20GB
+    mem_limit: 1g
+    stop_grace_period: 60s
+    volumes:
+      - prometheus-data:/prometheus
+      - muc-tieu:/muc-tieu:ro
+      - chung-chi:/chung-chi:ro
+    networks: [giam-sat, ra-lan]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 30s
+      timeout: 5s
+      # Sau khi tắt máy đột ngột, Prometheus cần thêm thời gian đọc lại số liệu.
+      start_period: 120s
+      start_interval: 2s
+
+  snmp_exporter:
+    <<: *chung
+    build: docker/snmp_exporter
+    image: evesystem-snmp-exporter:${EVE_TAG:-dev}
+    user: "10001:10001"
+    command: ["--config.file=/etc/snmp_exporter/snmp.yml", "--config.file=/mat-khau-snmp/*.yml"]
+    mem_limit: 256m
+    volumes:
+      - mat-khau-snmp:/mat-khau-snmp:ro
+    networks: [giam-sat, ra-lan]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9116/-/healthy"]
+      <<: &nhip {interval: 30s, timeout: 5s, start_period: 30s, start_interval: 2s}
+
+  blackbox_exporter:
+    <<: *chung
+    build: docker/blackbox_exporter
+    image: evesystem-blackbox-exporter:${EVE_TAG:-dev}
+    user: "10001:10001"
+    mem_limit: 256m
+    # Cho phép ping bằng tài khoản thường, không cần quyền NET_RAW.
+    sysctls: {net.ipv4.ping_group_range: "10001 10001"}
+    volumes:
+      - chung-chi:/chung-chi:ro
+    networks: [giam-sat, ra-lan]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9115/-/healthy"]
+      <<: *nhip
+
 networks:
   ra-ngoai: {}
   web: {internal: true}
   du-lieu: {internal: true}
+  giam-sat: {internal: true}
+  # Để ba container thu số liệu hỏi được thiết bị trong LAN, qua VPN.
+  ra-lan: {}
+  ra-internet: {}
 
 volumes:
   caddy-data:
@@ -165,3 +260,11 @@ volumes:
   postgres-data:
   trang-thai:
   yeu-cau:
+  prometheus-data:
+  muc-tieu:
+  # Mật khẩu SNMP đã giải mã chỉ nằm trong RAM, không ghi xuống ổ đĩa. canh-bao ghi lại mỗi lần khởi động.
+  mat-khau-snmp: &trong-ram
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev"}
+  # Chứng chỉ để hỏi agent trên Windows Server, kèm khoá riêng.
+  chung-chi: *trong-ram
