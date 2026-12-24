@@ -1,0 +1,45 @@
+{% extends "app.html" %}{% load eve tro_ly %}
+{% block heading_title %}Trợ lý AI{% endblock %}
+{% block heading %}Trợ lý AI{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'hoi-ai-ket-noi' %}">{% icon "settings" %}Kết nối AI</a>{% endblock %}
+{% block content %}
+{% if not setup.is_on %}<div class="note">{% icon "pause" %}<span>AI đang tắt, không có gì được gửi đi. Câu trả lời cũ vẫn xem được. <a href="{% url 'hoi-ai-ket-noi' %}">Bật lại</a></span></div>
+{% elif is_near %}<div class="note note-warning">{% icon "warning" %}<span>Đã dùng {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD của tháng này. Tới trần thì ngừng gọi AI.</span></div>{% endif %}
+<div class="columns columns-wide">
+<div class="stack">
+  {% if setup.is_on %}<section class="card">
+    <nav class="tabs" aria-label="Việc nhờ AI">{% for value, label in jobs %}<a href="?viec={{ value }}"{% if value == slug %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+    <p>{{ about_job }}</p>
+    {% if about.0 %}<div class="note">{% icon "brain" %}<span>Hỏi về trang: {{ about.2 }}</span></div>{% endif %}
+    <form class="stack" method="post" novalidate>{% csrf_token %}
+      {% for error in form.non_field_errors %}<div class="note note-warning" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+      {% for field in form %}{% include "parts/field.html" %}{% endfor %}
+      <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "shield" %}Che rồi cho xem trước</button></div>
+    </form>
+    <p class="muted">Chưa gửi gì ở bước này. EveSystem che IP, tên, mật khẩu rồi hiện bản sẽ gửi để anh xem.</p>
+  </section>{% endif %}
+  <section class="card">
+    <h2>Đã hỏi</h2>
+    {% if page.object_list %}<ul class="rows">{% for ask in page %}
+      <li><span class="grow"><a class="row-link" href="{{ ask.get_absolute_url }}"><strong>{{ ask.title }}</strong></a><span class="muted block">{{ ask.get_job_display }}, {{ ask.created_at|date:"H:i d/m/Y" }}</span></span>{% include "assistant/state.html" %}</li>{% endfor %}
+    </ul>
+    {% include "parts/pager.html" with unit="câu" %}
+    {% else %}<p>Chưa hỏi câu nào.</p>{% endif %}
+  </section>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>AI được làm gì</h2>
+    <ul class="rows signs">
+      <li class="sign-ok">{% icon "check" %}<span>Đọc bản đã che mà anh bấm Gửi</span></li>
+      <li class="sign-ok">{% icon "check" %}<span>Trả lời bằng chữ, soạn nháp để anh sửa</span></li>
+      <li class="sign-bad">{% icon "close" %}<span>Không chạy lệnh, không đăng nhập thiết bị, không thấy mật khẩu</span></li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Lưu bao lâu</h2>
+    <p>Câu hỏi, câu trả lời giữ 12 tháng. Bản không gửi thì xoá sau 7 ngày.</p>
+  </section>
+</div>
+</div>
+{% endblock %}

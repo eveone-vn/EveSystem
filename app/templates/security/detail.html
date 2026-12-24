@@ -1,4 +1,4 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve tro_ly %}
 {% block heading_title %}{{ finding.title }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'bao-mat' %}">Bảo mật</a>{% endblock %}
 {% block heading %}{{ finding.title }}{% endblock %}
@@ -9,6 +9,7 @@
   {% if shown.why %}<section class="card"><h2>Vì sao nguy hiểm</h2><p class="document-text">{{ shown.why }}</p></section>{% endif %}
   {% if shown.evidence %}<section class="card"><div class="card-head"><h2>Bằng chứng</h2><span class="muted">Thấy lần cuối {{ finding.last_seen|date:"H:i d/m/Y" }}</span></div><p class="document-text">{{ shown.evidence }}</p></section>{% endif %}
   {% if shown.fix %}<section class="card"><h2>Cách sửa</h2><p class="document-text">{{ shown.fix }}</p>{% if finding.link %}<p>Nguồn: <a href="{{ finding.link }}" target="_blank" rel="noopener noreferrer">{{ finding.link }}</a></p>{% endif %}<p class="muted">EveSystem không tự sửa mục này.</p></section>{% endif %}
+  {% ask_ai "finding" finding.pk "finding" %}
   <section class="card"><h2>Diễn biến</h2><ul class="rows">{% for event in events %}<li><span>{{ event.text }}<span class="muted block">{{ event.at|date:"H:i d/m/Y" }}, {% if event.user %}{{ event.user.get_username }}{% else %}EveSystem{% endif %}</span></span></li>{% endfor %}</ul></section>
 </div>
 <div class="stack">

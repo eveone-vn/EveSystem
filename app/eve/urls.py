@@ -2,6 +2,7 @@ from django.urls import path
 
 from accounts import views as accounts
 from alerts import views as alerts
+from assistant import views as assistant
 from audit import views as audit
 from backups import views as backups
 from brain import views as brain
@@ -122,6 +123,25 @@ urlpatterns = [
         playbooks.playbook_approve,
         name="kb-duyet",
     ),
+    path("hoi-ai", assistant.home, name="hoi-ai"),
+    path("hoi-ai/ket-noi", assistant.connection, name="hoi-ai-ket-noi"),
+    path("hoi-ai/ket-noi/cho", assistant.connection_live, name="hoi-ai-cho"),
+    path("hoi-ai/ket-noi/dang-nhap", assistant.sign_in, name="hoi-ai-dang-nhap"),
+    path("hoi-ai/ket-noi/huy", assistant.sign_in_cancel, name="hoi-ai-huy"),
+    path("hoi-ai/ket-noi/ngat", assistant.disconnect, name="hoi-ai-ngat"),
+    path("hoi-ai/ket-noi/model", assistant.refresh_models, name="hoi-ai-model"),
+    path("hoi-ai/ket-noi/khoa", assistant.save_key, name="hoi-ai-khoa"),
+    path("hoi-ai/ket-noi/bat-tat", assistant.switch, name="hoi-ai-bat-tat"),
+    path("hoi-ai/ket-noi/thu", assistant.try_out, name="hoi-ai-thu"),
+    path("hoi-ai/tu/<str:job>/<str:kind>/<str:pk>", assistant.ask_from, name="hoi-ai-tu"),
+    path("hoi-ai/<int:pk>", assistant.ask_view, name="hoi-ai-xem"),
+    path("hoi-ai/<int:pk>/song", assistant.ask_live, name="hoi-ai-song"),
+    path("hoi-ai/<int:pk>/che", assistant.ask_hide, name="hoi-ai-che"),
+    path("hoi-ai/<int:pk>/sua", assistant.ask_edit, name="hoi-ai-sua"),
+    path("hoi-ai/<int:pk>/gui", assistant.ask_send, name="hoi-ai-gui"),
+    path("hoi-ai/<int:pk>/bo", assistant.ask_drop, name="hoi-ai-bo"),
+    path("hoi-ai/<int:pk>/dung", assistant.ask_stop, name="hoi-ai-dung"),
+    path("hoi-ai/<int:pk>/lai", assistant.ask_again, name="hoi-ai-lai"),
     path("bao-mat", security.finding_list, name="bao-mat"),
     path("bao-mat/<int:pk>", security.finding_detail, name="phat-hien"),
     path("bao-mat/<int:pk>/viec", security.finding_task, name="phat-hien-viec"),

@@ -1,0 +1,9 @@
+{% load eve %}<section class="card">
+  <div class="card-head"><h2>Tóm tắt</h2><span class="chip">Do AI viết, có thể sai</span></div>
+  <ul class="points">{% for point in ask.result.points %}<li>{{ point }}</li>{% endfor %}</ul>
+</section>
+{% if ask.result.missing or ask.result.added %}<div class="note note-warning" role="alert">{% icon "warning" %}<span>Con số, mã trong bản dịch khác bản gốc, đọc lại chỗ này.{% if ask.result.missing %} Thiếu: {{ ask.result.missing|join:", " }}.{% endif %}{% if ask.result.added %} Thêm: {{ ask.result.added|join:", " }}.{% endif %}</span></div>{% endif %}
+<div class="side-by-side">
+  <section class="card"><h2>Bản gốc</h2><p class="document-text" lang="en">{{ ask.data }}</p></section>
+  <section class="card"><div class="card-head"><h2>Bản dịch</h2>{% if not ask.result.missing and not ask.result.added %}<span class="chip chip-ok">Số, mã khớp bản gốc</span>{% endif %}</div><p class="document-text" id="ban-dich">{{ ask.result.text }}</p><div class="buttons"><button class="btn" type="button" data-copy="ban-dich">Sao chép bản dịch</button></div></section>
+</div>

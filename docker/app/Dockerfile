@@ -13,7 +13,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
  && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin eve \
- && install -d -o eve -g eve /srv/static /srv/media /srv/yeu-cau /srv/muc-tieu
+ && install -d -o eve -g eve /srv/static /srv/media /srv/yeu-cau /srv/muc-tieu /ket-noi
 COPY --from=thu-vien /venv /venv
 ENV PATH=/venv/bin:$PATH STATIC_ROOT=/srv/static MEDIA_ROOT=/srv/media XDG_CACHE_HOME=/tmp
 WORKDIR /app

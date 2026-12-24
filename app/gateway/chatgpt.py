@@ -9,6 +9,7 @@ import base64
 import itertools
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -22,13 +23,14 @@ log = logging.getLogger("eve.cong-ai")
 
 # Mã công khai của Codex CLI, không phải bí mật.
 CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
-AUTH = "https://auth.openai.com"
+# Biến môi trường chỉ dùng khi chạy thử với OpenAI giả.
+AUTH = os.environ.get("OPENAI_AUTH_URL", "https://auth.openai.com")
 CODE_URL = f"{AUTH}/api/accounts/deviceauth/usercode"
 POLL_URL = f"{AUTH}/api/accounts/deviceauth/token"
 TOKEN_URL = f"{AUTH}/oauth/token"
 CALLBACK = f"{AUTH}/deviceauth/callback"
 VERIFY_URL = f"{AUTH}/codex/device"
-BACKEND = "https://chatgpt.com/backend-api/codex"
+BACKEND = os.environ.get("CHATGPT_URL", "https://chatgpt.com") + "/backend-api/codex"
 # Danh sách model tuỳ theo phiên bản này, thiếu thì OpenAI báo lỗi 400.
 CLIENT_VERSION = "0.173.0"
 AUTH_CLAIM = "https://api.openai.com/auth"

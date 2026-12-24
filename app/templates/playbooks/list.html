@@ -1,7 +1,7 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve tro_ly %}
 {% block heading_title %}Chạy lệnh{% endblock %}
 {% block heading %}Chạy lệnh{% endblock %}
-{% block actions %}<a class="btn" href="{% url 'kich-ban-them' %}">{% icon "plus" %}Soạn kịch bản</a>{% endblock %}
+{% block actions %}{% ai_is_on as with_ai %}<div class="buttons">{% if with_ai %}<a class="btn" href="{% url 'hoi-ai' %}?viec=soan-nhap">{% icon "ai" %}Nhờ AI soạn nháp</a>{% endif %}<a class="btn" href="{% url 'kich-ban-them' %}">{% icon "plus" %}Soạn kịch bản</a></div>{% endblock %}
 {% block content %}
 <div class="note">{% icon "warning" %}<span>Phần chạy trên thiết bị chưa có. Bản này soạn, duyệt, xem thử lệnh được, chưa gửi lệnh tới thiết bị nào.</span></div>
 <section class="card">

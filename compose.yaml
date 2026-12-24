@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 10 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# EveSystem chạy bằng 12 container. Chỉ caddy mở cổng ra mạng nội bộ.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
 
@@ -60,7 +60,7 @@ services:
       - media:/srv/media
       - trang-thai:/trang-thai:ro
       - yeu-cau:/srv/yeu-cau
-    networks: [web, du-lieu, giam-sat]
+    networks: [web, du-lieu, giam-sat, ai]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -173,7 +173,7 @@ services:
       start_period: 60s
       start_interval: 2s
 
-  # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io, tải danh sách lỗ hổng, vòng đời sản phẩm. Phần duy nhất của ứng dụng ra được Internet.
+  # Gửi tin qua Zalo, Telegram, Gmail, báo Healthchecks.io, tải danh sách lỗ hổng, vòng đời sản phẩm.
   gui-tin:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_gui_tin"]
@@ -187,6 +187,40 @@ services:
       interval: 60s
       timeout: 5s
       start_period: 60s
+      start_interval: 2s
+
+  # Lấy câu hỏi AI anh đã bấm Gửi, chuyển cho cong-ai, ghi câu trả lời. Không ra được Internet.
+  tro-ly:
+    <<: *ung-dung
+    command: ["python", "manage.py", "chay_tro_ly"]
+    environment: *moi-truong
+    networks: [du-lieu, ai]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      # Một câu trả lời dài nhất 8 phút, trong lúc đó file này chưa được chạm vào.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/tro_ly -mmin -12)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  # Cổng AI: nơi duy nhất gọi OpenAI. Không có đường tới cơ sở dữ liệu, thiết bị, không có khoá nào trong biến môi trường.
+  cong-ai:
+    <<: *chung
+    image: evesystem-app:${EVE_TAG:-dev}
+    command: ["python", "-m", "gateway.server"]
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    volumes:
+      - ket-noi-ai:/ket-noi
+    networks: [ai, ra-ai]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
       start_interval: 2s
 
   # Lưu số liệu 90 ngày. Vượt 20 GB thì bỏ bớt phần cũ nhất, không để đầy ổ đĩa của VM.
@@ -251,6 +285,9 @@ networks:
   # Để ba container thu số liệu hỏi được thiết bị trong LAN, qua VPN.
   ra-lan: {}
   ra-internet: {}
+  # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
+  ai: {internal: true}
+  ra-ai: {}
 
 volumes:
   caddy-data:
@@ -261,6 +298,8 @@ volumes:
   trang-thai:
   yeu-cau:
   prometheus-data:
+  # Mã đăng nhập ChatGPT, API key, đã mã hoá. Không nằm trong backup, khôi phục xong thì kết nối lại.
+  ket-noi-ai:
   muc-tieu:
   # Mật khẩu SNMP đã giải mã chỉ nằm trong RAM, không ghi xuống ổ đĩa. canh-bao ghi lại mỗi lần khởi động.
   mat-khau-snmp: &trong-ram

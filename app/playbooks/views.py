@@ -8,9 +8,10 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from accounts.forms import CodeForm
 from accounts.views import confirm_code
+from assistant.models import Ask, Job, State
 from audit.log import record
 from audit.models import AuditEvent
-from core.params import choice_param
+from core.params import choice_param, id_param
 
 from . import content as contents
 from .examples import EXAMPLES
@@ -91,7 +92,7 @@ def _inputs(version):
     ]
 
 
-def _show(request, playbook, version, form=None, lines=None):
+def _show(request, playbook, version, form=None, lines=None, from_ai=None):
     context = {
         "playbook": playbook,
         "version": version,
@@ -101,9 +102,17 @@ def _show(request, playbook, version, form=None, lines=None):
         "platforms": [p.label for p in contents.platforms(version.content)],
         "refusal": version.refusal(),
         "form": form or ValuesForm(version.content, contents.platforms(version.content)),
+        "from_ai": from_ai,
         "lines": lines,
     }
     return render(request, "playbooks/detail.html", context)
+
+
+def _asked(request, job):
+    """Câu AI đã trả lời, khi mở trang từ một gợi ý. AI chỉ điền sẵn, kiểm tra vẫn như cũ."""
+    if not (pk := id_param(request, "tu-ai")):
+        return None
+    return Ask.objects.filter(pk=pk, job=job, state=State.DONE).first()
 
 
 def _version(pk, number=None):
@@ -117,7 +126,12 @@ def _version(pk, number=None):
 @never_cache
 @require_safe
 def playbook_view(request, pk, number=None):
-    return _show(request, *_version(pk, number))
+    playbook, version = _version(pk, number)
+    form, ask = None, _asked(request, Job.SUGGEST)
+    if ask and ask.result.get("playbook") == pk:
+        form = ValuesForm(version.content, contents.platforms(version.content))
+        form.initial = {f"o-{key}": value for key, value in ask.result["values"].items()}
+    return _show(request, playbook, version, form, from_ai=ask if form else None)
 
 
 @never_cache
@@ -142,13 +156,13 @@ def playbook_edit(request, pk=None):
     with transaction.atomic():
         playbook = get_object_or_404(Playbook.objects.select_for_update(), pk=pk) if pk else None
         current = playbook.number if playbook else 0
+        ask = None if playbook else _asked(request, Job.DRAFT)
         content = playbook.latest.content if playbook else None
+        shown = ask.result["content"] if ask else content
         initial = {"base": current}
-        if content:
-            initial |= {"name": content["name"], "summary": content["summary"]}
-        form = PlaybookForm(
-            request.POST or None, playbook=playbook, content=content, initial=initial
-        )
+        if shown:
+            initial |= {"name": shown["name"], "summary": shown["summary"]}
+        form = PlaybookForm(request.POST or None, playbook=playbook, content=shown, initial=initial)
         if request.method == "POST" and form.is_valid():
             if "kiem-tra" in request.POST:
                 preview = form.level
@@ -164,6 +178,12 @@ def playbook_edit(request, pk=None):
                 messages.success(request, "Kịch bản không có gì thay đổi")
                 return redirect(playbook)
             elif saved := _save(form, playbook or Playbook(), request.user):
+                if ask:
+                    record(
+                        AuditEvent.Action.CREATE,
+                        f"Kịch bản {saved} sửa từ bản nháp do AI soạn, câu hỏi {ask.pk}",
+                        obj=saved.playbook,
+                    )
                 messages.success(request, f"Đã lưu {saved}. Bản này chờ duyệt, chưa chạy được.")
                 return redirect(saved.playbook)
     context = {
@@ -179,6 +199,7 @@ def playbook_edit(request, pk=None):
         "max_steps": contents.MAX_STEPS,
         "examples": [(platform.label, EXAMPLES[platform]) for platform in Platform],
         "preview": Level(preview) if preview else None,
+        "from_ai": ask,
     }
     return render(request, "playbooks/form.html", context)
 

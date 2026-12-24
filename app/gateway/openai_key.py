@@ -1,9 +1,11 @@
 """Hỏi OpenAI bằng API key, cách kết nối chính thức, tính tiền theo lượng dùng."""
 
+import os
+
 from . import responses
 from .net import AiError
 
-URL = "https://api.openai.com/v1/responses"
+URL = os.environ.get("OPENAI_API_URL", "https://api.openai.com") + "/v1/responses"
 # Gồm cả phần model tự suy nghĩ. Trần này giữ cho một câu hỏi không tốn quá khoảng 0,1 USD.
 MOST_TOKENS = 8000
 

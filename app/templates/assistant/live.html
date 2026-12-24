@@ -1,0 +1,4 @@
+{% load eve %}<div hx-get="{% url 'hoi-ai-song' ask.pk %}" hx-trigger="load delay:1000ms" hx-swap="outerHTML" class="stack">
+  <p class="muted">{% icon "wait" %} {% if ask.state == "waiting" %}Đang xếp hàng, chờ bộ trợ lý lấy câu hỏi…{% elif not ask.answer %}AI đang đọc, đang nghĩ. Câu khó có thể mất một, hai phút…{% else %}AI đang viết…{% endif %}</p>
+  {% if ask.answer %}{% if ask.job in "translate suggest draft" %}<p>Đã nhận {{ ask.answer|length }} chữ. Đủ rồi thì EveSystem kiểm tra lại rồi mới hiện.</p>{% else %}<p class="document-text">{{ ask.shown_answer }}</p>{% endif %}{% endif %}
+</div>

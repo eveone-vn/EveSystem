@@ -63,6 +63,12 @@ def _drop_old_backup_results():
     drop_old()
 
 
+def _drop_old_asks():
+    from assistant.models import drop_old
+
+    drop_old()
+
+
 def _compare_patches():
     from security.findings import reopen_expired
     from security.patches import compare
@@ -81,6 +87,7 @@ JOBS = [
     Job("doi-chieu-second-brain", timedelta(days=1), _sync_brain),
     Job("don-thung-rac-second-brain", timedelta(days=1), _empty_brain_trash),
     Job("xoa-ket-qua-backup-cu", timedelta(days=1), _drop_old_backup_results),
+    Job("xoa-hoi-ai-cu", timedelta(days=1), _drop_old_asks),
     Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),
 ]
 

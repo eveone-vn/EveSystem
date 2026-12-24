@@ -4,6 +4,7 @@
 {% block heading %}{% if playbook %}Sửa: {{ name }}{% else %}Soạn kịch bản{% endif %}{% endblock %}
 {% block content %}
 {% if preview %}<div class="note note-success" role="status">{% icon "check" %}<span>Nội dung đạt quy tắc, mức: {{ preview.label|lower }}. Chưa lưu.</span></div>{% endif %}
+{% if from_ai %}<div class="note note-warning">{% icon "ai" %}<span>Bản nháp do AI viết, chưa lưu. Đọc từng lệnh, đối chiếu tài liệu của hãng rồi mới lưu.{% if from_ai.result.note %} AI nhắc: {{ from_ai.result.note }}{% endif %}</span></div>{% endif %}
 <form class="card wide-form" method="post" novalidate>{% csrf_token %}
   {% if playbook %}<p class="muted">Lưu sẽ tạo bản mới ở trạng thái chờ duyệt. Bản cũ giữ nguyên để đối chiếu.</p>{% endif %}
   {% if not form.steps_error and not form.inputs_error %}{% for error in form.non_field_errors %}<div class="note note-warning" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}{% endif %}

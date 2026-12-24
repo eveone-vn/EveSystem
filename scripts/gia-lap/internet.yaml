@@ -1,4 +1,5 @@
-# Chỉ dùng khi chạy thử: gui-tin gọi máy giả lập thay cho Zalo, Telegram, Gmail, Healthchecks.io.
+# Chỉ dùng khi chạy thử: gui-tin gọi máy giả lập thay cho Zalo, Telegram, Gmail, Healthchecks.io,
+# cong-ai gọi máy giả lập thay cho OpenAI.
 services:
   gui-tin:
     environment:
@@ -9,6 +10,13 @@ services:
       MAIL_URL: smtp://internet-gia:2525
     depends_on:
       internet-gia: {condition: service_started}
+  cong-ai:
+    environment:
+      OPENAI_AUTH_URL: http://internet-gia:8080
+      CHATGPT_URL: http://internet-gia:8080
+      OPENAI_API_URL: http://internet-gia:8080
+    depends_on:
+      internet-gia: {condition: service_started}
   internet-gia:
     image: evesystem-app:${EVE_TAG:-dev}
     init: true
@@ -16,4 +24,4 @@ services:
     tmpfs: [/tmp]
     command: ["python", "/gia-lap/internet.py"]
     volumes: ["./scripts/gia-lap:/gia-lap:ro"]
-    networks: [ra-internet]
+    networks: [ra-internet, ra-ai]

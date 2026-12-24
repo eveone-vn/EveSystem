@@ -1,0 +1,74 @@
+{% extends "app.html" %}{% load eve tro_ly %}
+{% block heading_title %}Kết nối AI{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'hoi-ai' %}">Trợ lý AI</a>{% endblock %}
+{% block heading %}Kết nối AI{% endblock %}
+{% block content %}
+{% if is_down %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ chatgpt.reason }}</span></div>{% endif %}
+<div class="columns">
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>Đăng nhập ChatGPT</h2>{% if chatgpt.state == "on" %}{% if chatgpt.until %}<span class="chip chip-warning">Hết hạn mức</span>{% else %}<span class="chip chip-ok">Đã kết nối</span>{% endif %}{% elif chatgpt.state == "waiting" %}<span class="chip chip-primary">Đang chờ anh nhập mã</span>{% elif chatgpt.state == "refused" %}<span class="chip chip-danger">Phải đăng nhập lại</span>{% else %}<span class="chip">Chưa kết nối</span>{% endif %}</div>
+    {% if chatgpt.state == "waiting" %}
+    {% include "assistant/waiting.html" %}
+    <div class="note note-warning">{% icon "warning" %}<span>Chỉ nhập mã khi chính anh vừa bấm Kết nối. Không gửi mã này cho người khác.</span></div>
+    <form method="post" action="{% url 'hoi-ai-huy' %}">{% csrf_token %}<button class="btn" type="submit">Huỷ</button></form>
+    {% elif chatgpt.state == "on" %}
+    <ul class="rows signs">
+      <li class="sign-ok">{% icon "check" %}<span>Gói: {{ chatgpt.plan|default:"OpenAI không cho biết"|capfirst }}</span></li>
+      {% if chatgpt.until %}<li class="sign-warn">{% icon "wait" %}<span>Hết hạn mức, dùng lại được từ {{ chatgpt.until|date:"H:i d/m/Y" }}<span class="muted block">EveSystem không tự chuyển sang API key.</span></span></li>
+      {% elif chatgpt.used is not None %}<li class="sign-{% if chatgpt.used >= 80 %}warn{% else %}ok{% endif %}">{% icon "check" %}<span>Hạn mức: đã dùng {{ chatgpt.used|floatformat }}%</span></li>
+      {% else %}<li>{% icon "check" %}<span>Hạn mức: hỏi một câu thì mới biết</span></li>{% endif %}
+      <li class="sign-ok">{% icon "shield" %}<span>Mã đăng nhập đã mã hoá<span class="muted block">Không hiện trên trang, không ghi vào nhật ký, không nằm trong backup.</span></span></li>
+    </ul>
+    <div class="buttons">{% if setup.is_on and not is_paid %}<form method="post" action="{% url 'hoi-ai-thu' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "ai" %}Thử một câu</button></form>{% endif %}<form method="post" action="{% url 'hoi-ai-ngat' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "close" %}Ngắt kết nối</button></form></div>
+    {% else %}
+    {% if chatgpt.reason and not is_down %}<div class="note note-warning" role="alert">{% icon "warning" %}<span>{{ chatgpt.reason }}</span></div>{% endif %}
+    <p>Dùng hạn mức của gói ChatGPT, không tính tiền theo câu hỏi. Bấm Kết nối để nhận một mã ngắn, rồi nhập mã đó ở trang của OpenAI.</p>
+    <div class="buttons"><form method="post" action="{% url 'hoi-ai-dang-nhap' %}">{% csrf_token %}<button class="btn btn-primary" type="submit"{% if is_down %} disabled{% endif %}>{% icon "link" %}Kết nối ChatGPT</button></form>{% if chatgpt.state == "refused" %}<form method="post" action="{% url 'hoi-ai-ngat' %}">{% csrf_token %}<button class="btn" type="submit">Xoá đăng nhập cũ</button></form>{% endif %}</div>
+    {% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>API key dự phòng</h2>{% if has_key %}<span class="chip chip-ok">Đã lưu</span>{% else %}<span class="chip">Chưa nhập</span>{% endif %}</div>
+    <p>Cách kết nối chính thức của OpenAI, tính tiền theo lượng dùng. Chỉ dùng khi anh tự chuyển ở mục Cách dùng AI.</p>
+    <form class="stack" method="post" action="{% url 'hoi-ai-khoa' %}" novalidate autocomplete="off">{% csrf_token %}
+      {% include "parts/field.html" with field=key.key %}
+      <div class="buttons"><button class="btn" type="submit">{% icon "check" %}Lưu API key</button>{% if has_key %}<button class="btn" type="submit" name="xoa" value="1">Xoá API key</button>{% endif %}</div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Cách dùng AI</h2>
+    <form class="stack" method="post" novalidate>{% csrf_token %}
+      <fieldset class="choices"><legend>Gửi câu hỏi qua</legend>
+        <div class="choice-grid">{% for radio in use.way %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+        {% for error in use.way.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}</fieldset>
+      {% include "parts/field.html" with field=use.chatgpt_model %}
+      {% include "parts/field.html" with field=use.openai_model %}
+      {% include "parts/field.html" with field=use.monthly_usd %}
+      <div class="buttons"><button class="btn btn-primary" type="submit">Lưu cách dùng</button></div>
+    </form>
+    {% if chatgpt.state == "on" %}<form method="post" action="{% url 'hoi-ai-model' %}">{% csrf_token %}<button class="btn btn-link" type="submit">Lấy lại danh sách model của gói</button></form>{% endif %}
+  </section>
+</div>
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>{% if setup.is_on %}Tắt AI{% else %}AI đang tắt{% endif %}</h2>{% if setup.is_on %}<span class="chip chip-ok">Đang bật</span>{% else %}<span class="chip">Đang tắt</span>{% endif %}</div>
+    <p>{% if setup.is_on %}Tắt thì câu đang hỏi dừng lại, không có dữ liệu nào gửi đi. Các chức năng khác vẫn chạy.{% else %}Không có dữ liệu nào gửi đi. Bật lại thì vẫn phải xem bản đã che trước khi gửi.{% endif %}</p>
+    <form method="post" action="{% url 'hoi-ai-bat-tat' %}">{% csrf_token %}{% if setup.is_on %}<button class="btn" type="submit">{% icon "pause" %}Tắt AI</button>{% else %}<input type="hidden" name="bat" value="1"><button class="btn btn-primary" type="submit">{% icon "check" %}Bật AI</button>{% endif %}</form>
+  </section>
+  <section class="card">
+    <h2>Tiền API tháng này</h2>
+    <div class="meter{% if is_near %} meter-warning{% endif %}"><div><span>Đã dùng</span><span class="nowrap">{{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD</span></div><progress max="100" value="{{ percent }}">{{ percent }}%</progress></div>
+    <p class="muted">Số ước tính theo bảng giá OpenAI tra ngày 24/12/2026, chưa gồm thuế. Số chính xác xem trên trang của OpenAI.</p>
+    {% if is_paid and has_key and setup.is_on %}<form method="post" action="{% url 'hoi-ai-thu' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "ai" %}Thử một câu bằng API key</button></form>{% endif %}
+  </section>
+  <div class="note note-warning">{% icon "warning" %}<span>Đăng nhập bằng gói ChatGPT không phải cách kết nối chính thức của OpenAI. OpenAI có thể chặn bất cứ lúc nào, khi đó trang này báo rõ.</span></div>
+  <section class="card">
+    <h2>Trước khi dùng</h2>
+    <ul class="rows signs">
+      <li class="sign-warn">{% icon "warning" %}<span>Tắt cài đặt dùng nội dung để cải tiến model<span class="muted block">Trong ChatGPT: Settings, Data controls. OpenAI có thể đổi tên mục này.</span></span></li>
+      <li class="sign-warn">{% icon "warning" %}<span>Hỏi quy định của công ty về dùng AI</span></li>
+    </ul>
+  </section>
+</div>
+</div>
+{% endblock %}

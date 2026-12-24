@@ -83,6 +83,7 @@ IDENTITY = [
         re.compile(
             r"(?i)\b(?:(?:password|publickey) for (?:invalid user )?|username[= ]+\"?|user=\"?"
             r"|(?:snmp-server|net|system,info) user |login:\s*"
+            r"|(?:failure|failed) for (?:invalid )?user |user (?=\S+ logged (?:in|out)\b)"
             r"|(?:user|ppp secret) add\b[^\n]{0,300}?\bname=\"?)"
             r"(?P<value>[^\s\"\ue000\ue001,;:]+)"
         ),

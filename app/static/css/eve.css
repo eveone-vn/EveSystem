@@ -428,7 +428,13 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
 .prose th { background: var(--surface-2); font-weight: 600; }
 .prose .missing { color: var(--muted); border-bottom: 1px dashed var(--control); }
 .prose-short { max-height: 240px; overflow: auto; }
-.document-text { white-space: pre-wrap; }
+.document-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Trợ lý AI */
+.scroll-tall { max-height: 520px; overflow-y: auto; }
+.side-by-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px; align-items: start; }
+.points { padding-left: 24px; display: flex; flex-direction: column; gap: 8px; }
+.big-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.big-code strong { padding: 8px 20px; border: 1px solid var(--control); border-radius: 8px; background: var(--surface-2); font: 600 30px/44px ui-monospace, Consolas, monospace; letter-spacing: 3px; user-select: all; }
 
 @media (min-width: 768px) { .phone { display: none !important; } }
 

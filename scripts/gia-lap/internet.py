@@ -1,22 +1,67 @@
-"""Giả làm Zalo, Telegram, Healthchecks.io (cổng 8080), Gmail (cổng 2525) khi chạy thử.
+"""Giả làm Zalo, Telegram, Healthchecks.io, OpenAI (cổng 8080), Gmail (cổng 2525) khi chạy thử.
 
 Mỗi tin nhận được ghi một dòng JSON ra màn hình. Có file /tmp/hong-chat thì chat báo lỗi.
+Có file /tmp/da-nhap-ma thì OpenAI coi như anh đã nhập mã. Có file /tmp/tra-loi thì OpenAI
+trả lời đúng nội dung file đó, không có thì trả lời một câu có sẵn.
 """
 
 import json
 import socketserver
 import threading
-from base64 import b64decode
+import time
+from base64 import b64decode, urlsafe_b64encode
 from email import message_from_bytes, policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 def show(**row):
     print(json.dumps(row, ensure_ascii=False), flush=True)
 
 
+def jwt(**claims):
+    return f"x.{urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip('=')}.x"
+
+
 class Web(BaseHTTPRequestHandler):
+    def _openai(self, path, body):
+        """Trả True khi địa chỉ này là của OpenAI."""
+        if path == "/api/accounts/deviceauth/usercode":
+            answer = {"device_auth_id": "may-1", "user_code": "WXYZ-12345", "interval": 3}
+            self._answer(200, answer)
+        elif path == "/api/accounts/deviceauth/token":
+            done = Path("/tmp/da-nhap-ma").exists()
+            answer = {"authorization_code": "ma", "code_verifier": "kiem"} if done else {}
+            self._answer(200 if done else 403, answer)
+        elif path == "/oauth/token":
+            about = {"https://api.openai.com/auth": {"chatgpt_plan_type": "plus"}}
+            answer = {"access_token": jwt(exp=time.time() + 3600), "id_token": jwt(**about)}
+            self._answer(200, answer | {"refresh_token": "MA-LAM-MOI-THU"})
+        elif path.endswith("/responses"):
+            show(kenh="ai", duong_dan=path, noi_dung=json.loads(body))
+            self._stream()
+        else:
+            return False
+        return True
+
+    def _stream(self):
+        file = Path("/tmp/tra-loi")
+        text = file.read_text() if file.exists() else "Đây là câu trả lời giả để chạy thử."
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("x-codex-primary-used-percent", "12")
+        self.end_headers()
+        usage = {"input_tokens": 900, "output_tokens": 120}
+        rows = [
+            {"type": "response.output_text.delta", "delta": text[at : at + 40]}
+            for at in range(0, len(text), 40)
+        ]
+        for row in [*rows, {"type": "response.completed", "response": {"usage": usage}}]:
+            self.wfile.write(b"data: " + json.dumps(row).encode() + b"\n\n")
+            self.wfile.flush()
+            time.sleep(0.05)
+
     def _answer(self, status, body):
         raw = json.dumps(body).encode()
         self.send_response(status)
@@ -25,11 +70,16 @@ class Web(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):
+        if urlsplit(self.path).path == "/backend-api/codex/models":
+            return self._answer(200, {"models": [{"slug": "gpt-gia-lap"}]})
         show(kenh="ping", duong_dan=self.path)
         self._answer(200, {})
 
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])) or "{}")
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self._openai(urlsplit(self.path).path, body):
+            return
+        body = json.loads(body or "{}")
         if self.path.endswith("/pause"):
             show(kenh="pause", key=self.headers["X-Api-Key"])
             return self._answer(200, {})

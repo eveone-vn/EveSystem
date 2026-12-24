@@ -168,15 +168,35 @@ def _quoted(word):
     return f"'{word}':*" if word else ""
 
 
+def allowed_for_ai(entries):
+    """Bỏ các trang anh đánh dấu không gửi cho AI."""
+    for kind in Kind:
+        hidden = NotForAi.objects.filter(kind=kind).values("object_id")
+        entries = entries.exclude(kind=kind, object_id__in=hidden)
+    return entries
+
+
+def closest(terms, kinds=None):
+    """Mục có bất kỳ từ nào trong câu hỏi, khớp nhiều đứng trước. Chỉ gồm trang được gửi cho AI."""
+    raw = " | ".join(filter(None, map(_quoted, terms)))
+    if not raw:
+        return []
+    query = SearchQuery(raw, search_type="raw", config="simple")
+    found = allowed_for_ai(Entry.objects.filter(vector=query))
+    if kinds:
+        found = found.filter(kind__in=kinds)
+    return _best(
+        found.annotate(rank=SearchRank(F("vector"), query)).order_by("-rank", NEWEST, "id")
+    )
+
+
 def search(text, kinds=None, for_ai=False):
     """Các mục khớp mọi từ, mỗi trang gốc chỉ lấy phần khớp nhất. Trả về (mục, từ đã tìm)."""
     found = Entry.objects.all()
     if kinds:
         found = found.filter(kind__in=kinds)
     if for_ai:
-        for kind in Kind:
-            hidden = NotForAi.objects.filter(kind=kind).values("object_id")
-            found = found.exclude(kind=kind, object_id__in=hidden)
+        found = allowed_for_ai(found)
     terms = words.split(text)
     if not terms:
         return list(found.filter(part=0).defer(*HEAVY).order_by(NEWEST, "title")[:MOST]), []

@@ -258,6 +258,34 @@ ok "nhận kết quả backup từ NAS, từ chối IP lạ, không lộ mã tro
 [[ "$(shell "from inventory.models import Device; print(Device.objects.search('tuong lua thu').get())")" == FW-THU ]] || fail "tìm không dấu"
 ok "đọc ngày hết hạn chứng chỉ, tìm không dấu"
 
+# Trợ lý AI đi hết đường thật, chỉ có OpenAI là máy giả lập.
+dc exec -T internet-gia touch /tmp/da-nhap-ma
+shell "from assistant.client import call; call('connect')"
+ai_state() { shell "from assistant.client import call; print(call('state')['chatgpt']['state'])"; }
+for _ in $(seq 15); do [[ "$(ai_state)" == on ]] && break; sleep 1; done
+[[ "$(ai_state)" == on ]] || fail "đăng nhập ChatGPT bằng mã ngắn: $(ai_state)"
+shell "
+from django.utils import timezone
+from assistant import gather
+ask = gather.pasted('explain', 'FW-THU 10.20.30.40 loi, password=Hoa-Sen-88')
+ask.state, ask.sent_at = 'waiting', timezone.now(); ask.save()"
+ai_answer() { shell "from assistant.models import Ask; row = Ask.objects.get(); print(row.state, row.shown_answer or row.error)"; }
+for _ in $(seq 20); do [[ "$(ai_answer)" == done* ]] && break; sleep 1; done
+[[ "$(ai_answer)" == "done Đây là câu trả lời giả"* ]] || fail "hỏi AI: $(ai_answer)"
+asked="$(outside | grep '"ai"')"
+[[ "$asked" == *"[THIETBI-1] [MANG-1].40"* ]] || fail "nội dung tới AI"
+if grep -E "FW-THU|10\.20\.30|Hoa-Sen" <<< "$asked" > /dev/null; then fail "nội dung tới AI chưa che"; fi
+ai_disk="$(dc exec -T cong-ai sh -c 'cat /ket-noi/*')"
+[[ -n "$ai_disk" ]] || fail "mã đăng nhập chưa được cất"
+if grep -aE "MA-LAM-MOI-THU|Hoa-Sen" <<< "$ai_disk$(dc logs web tro-ly cong-ai 2>&1)" > /dev/null; then fail "lộ mã đăng nhập ChatGPT"; fi
+[[ -z "$(dc exec -T cong-ai env | grep -E 'SECRET|PASSWORD' || true)" ]] || fail "cong-ai có mật khẩu trong biến môi trường"
+postgres_ip="$(docker inspect "$(dc ps -q postgres)" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
+reach() { dc exec -T "$1" python -c "import socket; socket.create_connection(('$2', $3), 3)" 2> /dev/null; }
+if reach cong-ai "$postgres_ip" 5432; then fail "cong-ai tới được cơ sở dữ liệu"; fi
+if reach tro-ly "$prometheus_ip" 9090; then fail "tro-ly ra được mạng LAN"; fi
+if reach gui-tin cong-ai 8090; then fail "gui-tin tới được cong-ai"; fi
+ok "trợ lý AI: chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
+
 if dc exec -T canh-bao python -c "import socket; socket.create_connection(('$prometheus_ip', 9090), 3)" 2> /dev/null; then fail "canh-bao ra được mạng LAN"; fi
 ok "bộ xét cảnh báo không ra được mạng LAN, Internet"
 

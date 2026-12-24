@@ -1,0 +1,52 @@
+{% load eve tro_ly %}
+{% if ask.is_blocked %}<div class="note note-error" role="alert">{% icon "warning" %}<span>Còn chỗ giống mật khẩu nên chưa gửi được. Che thêm hoặc sửa nội dung bên dưới.</span></div>
+{% elif not setup.is_on %}<div class="note">{% icon "pause" %}<span>AI đang tắt nên chưa gửi được. <a href="{% url 'hoi-ai-ket-noi' %}">Bật lại</a></span></div>
+{% else %}<div class="note">{% icon "shield" %}<span>Đây là toàn bộ nội dung sẽ rời EveSystem. Xem kỹ phần tô vàng rồi bấm Gửi.</span></div>{% endif %}
+<div class="columns columns-wide">
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>Bản sẽ gửi cho AI</h2><span class="chip{% if ask.hidden %} chip-warning{% endif %}">Đã che {{ ask.hidden }} chỗ</span></div>
+    <h3>Câu hỏi</h3>
+    <pre class="command">{{ ask.masked_question|marked }}</pre>
+    {% if ask.masked_data %}<h3>Nội dung kèm theo</h3>
+    <pre class="command scroll-tall" tabindex="0" aria-label="Nội dung kèm theo, bản đã che">{{ ask.masked_data|marked }}</pre>{% endif %}
+    <details class="more"><summary>So với bản gốc, chỉ anh thấy</summary><pre class="command scroll-tall" tabindex="0" aria-label="Bản gốc">{{ ask.question }}{% if ask.data %}
+
+{{ ask.data }}{% endif %}</pre><p class="muted">Mật khẩu, khoá, ghi chú trong cấu hình không được lưu nên ở đây cũng chỉ thấy nhãn.</p></details>
+    <details class="more"><summary>Lời dặn gửi kèm</summary><pre class="command">{{ ask.rules }}</pre></details>
+  </section>
+  <div class="buttons">
+    <form method="post" action="{% url 'hoi-ai-gui' ask.pk %}">{% csrf_token %}<input type="hidden" name="ban" value="{{ seen }}"><button class="btn btn-primary" type="submit"{% if ask.is_blocked or not setup.is_on %} disabled{% endif %}>{% icon "send" %}Gửi bản đã che</button></form>
+    <form method="post" action="{% url 'hoi-ai-bo' ask.pk %}">{% csrf_token %}<button class="btn" type="submit">Không gửi</button></form>
+  </div>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>Che thêm</h2>
+    <form class="stack-small" method="post" action="{% url 'hoi-ai-che' ask.pk %}" novalidate>{% csrf_token %}
+      {% include "parts/field.html" with field=hide.text %}
+      <div class="buttons"><button class="btn" type="submit">{% icon "hide" %}Che thêm</button></div>
+    </form>
+    <details class="more"{% if edit.is_bound or ask.is_blocked %} open{% endif %}><summary>Sửa nội dung</summary>
+      <form class="stack-small" method="post" action="{% url 'hoi-ai-sua' ask.pk %}" novalidate>{% csrf_token %}
+        {% for field in edit %}{% include "parts/field.html" %}{% endfor %}
+        <div class="buttons"><button class="btn" type="submit">Lưu, che lại</button></div>
+      </form></details>
+  </section>
+  <section class="card">
+    <h2>Gửi đi đâu</h2>
+    <dl class="facts">
+      <div><dt>Việc</dt><dd>{{ ask.get_job_display }}{% if platform %}, {{ platform }}{% endif %}</dd></div>
+      <div><dt>Gửi qua</dt><dd>{{ setup.get_way_display }}{% if is_paid %}, tính tiền{% endif %}</dd></div>
+      {% if setup.model %}<div><dt>Model</dt><dd>{{ setup.model }}</dd></div>{% endif %}
+    </dl>
+    <p class="muted">Bảng đối chiếu nhãn với tên thật ở lại EveSystem. AI trả lời bằng nhãn, EveSystem đổi lại thành tên thật khi hiện cho anh.</p>
+    <a class="btn btn-link" href="{% url 'hoi-ai-ket-noi' %}">Đổi cách kết nối</a>
+  </section>
+  {% if sources %}<section class="card">
+    <h2>Lấy từ {{ sources|length }} trang</h2>
+    <ul class="link-list">{% for item in sources %}<li>{% icon "brain" %}<a class="row-link" href="{% url item.url item.id %}">{{ item.title }}</a></li>{% endfor %}</ul>
+    <p class="muted">Trang nào không muốn dùng với AI thì mở trang đó, bấm Không gửi trang này cho AI.</p>
+  </section>{% endif %}
+</div>
+</div>

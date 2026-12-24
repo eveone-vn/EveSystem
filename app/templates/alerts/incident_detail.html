@@ -1,4 +1,4 @@
-{% extends "app.html" %}{% load eve so_lieu %}
+{% extends "app.html" %}{% load eve so_lieu tro_ly %}
 {% block heading_title %}{{ incident.title }}{% endblock %}
 {% block head %}{% include "monitor/chart_script.html" %}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'su-co' %}">Sự cố</a>{% endblock %}
@@ -15,6 +15,7 @@
     <div class="field grow"><label for="ghi-chu">Ghi chú, không bắt buộc</label><input id="ghi-chu" name="ghi-chu" maxlength="300" autocomplete="off"></div>
     <button class="btn btn-primary" type="submit">{% icon "check" %}Đã nhận</button></form>{% endif %}
 </section>{% endif %}
+{% ask_ai "incident" incident.pk "explain" "suggest" %}
 <div data-live="{% url 'su-co-song' incident.pk %}">{% include "alerts/incident_live.html" %}</div>
 {% if chart %}<section class="card chart" data-chart="{% bieu_do incident.device chart incident.item period %}">
   <div class="card-head"><h2>{{ chart.title }} trong 24 giờ</h2><span data-now></span></div>

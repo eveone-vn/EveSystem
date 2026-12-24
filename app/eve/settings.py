@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "backups",
     "playbooks",
     "security",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -141,6 +142,8 @@ SNMP_EXPORTER_URL = "http://snmp_exporter:9116"
 BLACKBOX_URL = "http://blackbox_exporter:9115"
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
 # Chỉ container gui-tin ra được Internet để gọi các địa chỉ này. Biến môi trường dành cho chạy thử.
+# Cổng AI nằm trong mạng Docker nội bộ, chỉ nó gọi ra hãng AI.
+AI_GATEWAY_URL = os.environ.get("AI_GATEWAY_URL", "http://cong-ai:8090")
 ZALO_URL = os.environ.get("ZALO_URL", "https://bot-api.zaloplatforms.com")
 TELEGRAM_URL = os.environ.get("TELEGRAM_URL", "https://api.telegram.org")
 MAIL_URL = os.environ.get("MAIL_URL", "smtps://smtp.gmail.com:465")
