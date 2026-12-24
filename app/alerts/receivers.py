@@ -11,6 +11,8 @@ from django.utils import timezone
 from accounts.signals import passkey_added
 from configs.signals import config_failed
 from delivery import outbox
+from journal.signals import config_changed, devices_silent
+from rescue.signals import copy_failed
 from vault.signals import host_key_changed, secret_revealed
 
 from .models import Message
@@ -19,12 +21,14 @@ from .words import link
 log = logging.getLogger("eve.alerts")
 # Có người dò mật khẩu liên tục thì không để họ làm hết hạn mức tin Zalo.
 MAX_PER_HOUR = 5
+# Syslog giả mạo được, nên tin hỏi lý do cũng có mức tối đa.
+MAX_CHANGES = 12
 
 
-def _send(lines, path, now):
+def _send(lines, path, now, kind=Message.Kind.SECURITY):
     text = "\n".join([*lines, f"Xem: {link(path)}"])
     message = Message.objects.create(
-        kind=Message.Kind.SECURITY, due_at=now, released_at=now, subject=lines[0], text=text
+        kind=kind, due_at=now, released_at=now, subject=lines[0], text=text
     )
     outbox.queue(lines[0], text, message)
 
@@ -121,3 +125,59 @@ def on_config_failed(run, **_):
             _send(lines, run.device.get_absolute_url(), now)
     except Exception:
         log.exception("Chưa xếp được tin báo lỗi đọc cấu hình")
+
+
+@receiver(config_changed)
+def on_config_changed(entry, **_):
+    """Hỏi lý do. Tin không có tên tài khoản, địa chỉ IP, nội dung cấu hình."""
+    now, kind = timezone.now(), Message.Kind.CHANGE
+    recent = Message.objects.filter(kind=kind, released_at__gt=now - timedelta(hours=1)).count()
+    if recent >= MAX_CHANGES:
+        return
+    lines = [
+        f"Cấu hình {entry.device.name} vừa thay đổi",
+        f"Lúc: {timezone.localtime(entry.ended_at):%H:%M, %d/%m/%Y}",
+        f"Cách sửa: {entry.get_how_display()}{f', bằng {entry.via}' if entry.via else ''}",
+        f"Đã đổi: {entry.what}",
+        "Mở đường dẫn để ghi lý do. Không phải mình sửa thì kiểm tra ngay ai đã vào thiết bị.",
+    ]
+    if recent == MAX_CHANGES - 1:
+        lines.append("Có quá nhiều thay đổi, trong 1 giờ tới xem tiếp ở Nhật ký thay đổi.")
+    try:
+        with transaction.atomic():
+            _send(lines, entry.get_absolute_url(), now, kind)
+    except Exception:
+        log.exception("Chưa xếp được tin báo thay đổi cấu hình")
+
+
+@receiver(devices_silent)
+def on_devices_silent(devices, **_):
+    names = ", ".join(device.name for device in devices[:10])
+    if len(devices) > 10:
+        names += f", {len(devices) - 10} thiết bị khác"
+    lines = [
+        f"Cảnh báo: {len(devices)} thiết bị chưa báo tin đăng nhập về EveSystem",
+        f"Thiết bị: {names}",
+        "Có người vào sửa thẳng thì EveSystem không backup kịp. Bật gửi nhật ký trên thiết bị.",
+    ]
+    try:
+        with transaction.atomic():
+            _send(lines, reverse("backup-thiet-bi"), timezone.now(), Message.Kind.CHANGE)
+    except Exception:
+        log.exception("Chưa xếp được tin báo thiết bị chưa gửi nhật ký")
+
+
+@receiver(copy_failed)
+def on_copy_failed(place, error, **_):
+    now = timezone.now()
+    lines = [
+        f"Cảnh báo: chưa chép được backup ra {place}",
+        f"Lúc: {timezone.localtime(now):%H:%M, %d/%m/%Y}",
+        f"Lỗi: {error}",
+        "Backup trong EveSystem vẫn còn đủ. EveSystem thử lại sau mỗi 30 phút.",
+    ]
+    try:
+        with transaction.atomic():
+            _send(lines, reverse("chep-ra-ngoai"), now)
+    except Exception:
+        log.exception("Chưa xếp được tin báo lỗi chép ra ngoài")

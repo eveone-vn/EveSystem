@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 18 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# EveSystem chạy bằng 22 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
 # nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
@@ -94,7 +94,9 @@ services:
     volumes:
       - static:/srv/static:ro
       - tep-cong:/srv/cong
-    networks: [web, du-lieu, kho, ra-lan]
+      - cuu-ho:/srv/cuu-ho:ro
+      - khoi-phuc:/srv/khoi-phuc
+    networks: [web, du-lieu, kho, ra-lan, trinh-duyet]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       kho-cau-hinh: {condition: service_completed_successfully}
@@ -106,8 +108,29 @@ services:
       start_period: 30s
       start_interval: 2s
 
-  # Đọc cấu hình, bảng ARP của thiết bị mỗi đêm. Trong kho chỉ đọc được tài khoản Đọc cấu hình,
-  # không đọc được tài khoản quản trị.
+  # Trình duyệt mở trang quản trị của thiết bị. Tự chặn mọi kết nối đi ra: cong gọi vào, cong nối tới thiết bị, chỉ
+  # đúng thiết bị của phiên đó. Đóng phiên cuối cùng thì tự thoát, Docker chạy lại container sạch.
+  trinh-duyet:
+    <<: [*hang-rao, *chung]
+    build: docker/trinh-duyet
+    image: evesystem-trinh-duyet:${EVE_TAG:-dev}
+    environment:
+      # Số trang quản trị mở cùng lúc, 1 hoặc 2.
+      BROWSERS: ${EVE_TRINH_DUYET:-1}
+    # Hồ sơ của Chromium chỉ nằm trong RAM.
+    tmpfs: [/tmp]
+    mem_limit: 1536m
+    pids_limit: 600
+    networks: [trinh-duyet]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8092), 4).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  # Đọc cấu hình, bảng ARP của thiết bị mỗi đêm, đóng bản cứu hộ. Trong kho chỉ đọc được tài khoản Backup, Đọc cấu
+  # hình, không đọc được tài khoản quản trị.
   doc-cau-hinh:
     <<: *ung-dung
     command: ["python", "manage.py", "doc_cau_hinh"]
@@ -118,6 +141,7 @@ services:
     mem_limit: 512m
     volumes:
       - tep-cong:/srv/cong
+      - cuu-ho:/srv/cuu-ho
     networks: [du-lieu, kho, ra-lan]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -126,6 +150,25 @@ services:
     healthcheck:
       # Mỗi vài giây chạm vào file này một lần, một lượt đọc chậm nhất là vài phút.
       test: ["CMD-SHELL", "test -n \"$$(find /tmp/doc_cau_hinh -mmin -12)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  # Nghe nhật ký tập trung để biết ai vừa đăng nhập, vừa sửa thiết bị rồi nhờ doc-cau-hinh backup. Đọc nội dung
+  # do thiết bị gửi tới nên không có đường ra LAN, Internet, không có khoá mở kho mật khẩu.
+  theo-doi:
+    <<: *ung-dung
+    command: ["python", "manage.py", "theo_doi"]
+    environment:
+      <<: *moi-truong
+    mem_limit: 384m
+    networks: [du-lieu, tra-nhat-ky]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/theo_doi -mmin -5)\""]
       interval: 60s
       timeout: 5s
       start_period: 60s
@@ -143,6 +186,9 @@ services:
       VAULT_ROLE: chay
       VAULT_SECRET: ${BAO_CHAY_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     mem_limit: 512m
+    volumes:
+      # File .backup của lần khôi phục đang làm, chỉ mở được bằng khoá trong phiếu cấp quyền.
+      - khoi-phuc:/srv/khoi-phuc:ro
     networks: [du-lieu, kho, ra-lan]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -155,6 +201,54 @@ services:
       timeout: 5s
       start_period: 60s
       start_interval: 2s
+
+  # Chép bản cứu hộ, kho backup hằng ngày sang Synology bằng SFTP. Chỉ đọc được nguồn. Chạy bằng tài khoản sở hữu
+  # kho backup trên VM vì file của restic chỉ chủ sở hữu mới đọc được.
+  chep-nas:
+    <<: &chep
+      <<: *ung-dung
+      build: {context: app, dockerfile: ../docker/app/Dockerfile, target: chep}
+      image: evesystem-chep:${EVE_TAG:-dev}
+      mem_limit: 768m
+      volumes:
+        - cuu-ho:/srv/cuu-ho:ro
+        - trang-thai:/trang-thai:ro
+        - type: bind
+          source: ${EVE_BACKUP_DIR:?Thiếu EVE_BACKUP_DIR trong .env}
+          target: /kho
+          read_only: true
+          bind: {create_host_path: false}
+      depends_on:
+        khoi-tao: {condition: service_completed_successfully}
+        kho-cau-hinh: {condition: service_completed_successfully}
+        postgres: {condition: service_healthy}
+      healthcheck:
+        # Lúc đang chép cũng chạm vào file này mỗi 20 giây.
+        test: ["CMD-SHELL", "test -n \"$$(find /tmp/chep_ra_ngoai -mmin -5)\""]
+        interval: 60s
+        timeout: 5s
+        start_period: 60s
+        start_interval: 2s
+    command: ["python", "manage.py", "chep_ra_ngoai", "nas"]
+    user: "${EVE_UID:-1000}:${EVE_GID:-1000}"
+    environment:
+      <<: *moi-truong
+      VAULT_ROLE: chep-nas
+      VAULT_SECRET: ${BAO_CHEP_NAS_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    networks: [du-lieu, kho, ra-lan]
+
+  # Chép ra Google Drive. Chỉ ra được Internet ở cổng 443, không tới được máy nào trong mạng nội bộ.
+  chep-drive:
+    <<: [*hang-rao, *chep]
+    command: ["python", "fence.py", "python", "manage.py", "chep_ra_ngoai", "drive"]
+    environment:
+      <<: *moi-truong
+      VAULT_ROLE: chep-drive
+      VAULT_SECRET: ${BAO_CHEP_DRIVE_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      FENCE_USER: "${EVE_UID:-1000}:${EVE_GID:-1000}"
+      FENCE_PORTS: "443"
+      FENCE_ALLOW: postgres:5432 openbao:8200
+    networks: [du-lieu, kho, ra-internet]
 
   # Kho mật khẩu thiết bị. Tự mở khoá bằng BAO_SEAL_KEY mỗi lần khởi động.
   openbao:
@@ -191,6 +285,8 @@ services:
       BAO_DOC_SECRET: ${BAO_DOC_SECRET}
       BAO_CHAY_SECRET: ${BAO_CHAY_SECRET}
       BAO_BACKUP_SECRET: ${BAO_BACKUP_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      BAO_CHEP_NAS_SECRET: ${BAO_CHEP_NAS_SECRET}
+      BAO_CHEP_DRIVE_SECRET: ${BAO_CHEP_DRIVE_SECRET}
     networks: [kho]
     depends_on:
       openbao: {condition: service_healthy}
@@ -401,6 +497,9 @@ services:
       - muc-tieu:/muc-tieu:ro
       - chung-chi:/chung-chi:ro
     networks: [giam-sat, ra-lan]
+    depends_on:
+      # Lần cài đầu tiên, canh-bao cấp chứng chỉ rồi Prometheus mới đọc.
+      canh-bao: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9090/-/ready"]
       interval: 30s
@@ -487,6 +586,8 @@ networks:
   # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
   ai: {internal: true}
   ra-ai: {}
+  # Chỉ có cong cùng trinh-duyet.
+  trinh-duyet: {internal: true}
   # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.
   quet: {internal: true}
   ra-quet: {}
@@ -509,10 +610,16 @@ volumes:
   kho-data:
   # Bản ghi phiên SSH, cấu hình thiết bị, đã mã hoá bằng khoá nằm trong kho mật khẩu.
   tep-cong:
+  # Bản cứu hộ 7z, đã khoá bằng mật khẩu cứu hộ. Không nằm trong backup vì đóng lại được.
+  cuu-ho:
   muc-tieu:
   # Mật khẩu SNMP đã giải mã chỉ nằm trong RAM, không ghi xuống ổ đĩa. canh-bao ghi lại mỗi lần khởi động.
   mat-khau-snmp: &trong-ram
     driver: local
     driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev"}
+  # File khôi phục cong trao cho chay-lenh, mã hoá bằng khoá dùng một lần. Tắt máy là mất.
+  khoi-phuc:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=128m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev"}
   # Chứng chỉ để hỏi agent trên Windows Server, kèm khoá riêng.
   chung-chi: *trong-ram

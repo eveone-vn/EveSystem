@@ -5,7 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 WORK="$(mktemp -d)"
-FILES=(-f compose.yaml -f scripts/gia-lap/internet.yaml)
+FILES=(-f compose.yaml -f scripts/gia-lap/internet.yaml -f scripts/gia-lap/google.yaml)
+# Container chép ra Google Drive không nhận tài khoản root. Chạy bằng root thì dùng tài khoản 1000 như trên VM.
+OWNER="$(id -u):$(id -g)"
+[[ "$OWNER" == 0:* ]] && OWNER=1000:1000
 [[ -n "${EVE_COMPOSE_EXTRA:-}" ]] && FILES+=(-f "$EVE_COMPOSE_EXTRA")
 PROJECT=evesystem-thu ENV="$WORK/env" IP=127.0.0.1
 dc() { docker compose -p "$PROJECT" --env-file "$ENV" "${FILES[@]}" "$@"; }
@@ -30,7 +33,7 @@ page() { curl -sk --noproxy '*' --max-time 10 --resolve "eve.internal:443:$IP" -
 new_env() { # $1: thư mục kho backup, $2: mật khẩu của kho
   {
     echo "EVE_HOST=eve.internal"; echo "EVE_BIND_IP=$IP"; echo "EVE_BACKUP_DIR=$1"
-    echo "EVE_UID=$(id -u)"; echo "EVE_GID=$(id -g)"; echo "RESTIC_PASSWORD=$2"
+    echo "EVE_UID=${OWNER%:*}"; echo "EVE_GID=${OWNER#*:}"; echo "RESTIC_PASSWORD=$2"
     for name in DJANGO_SECRET_KEY DB_SUPERUSER_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD DB_BACKUP_PASSWORD; do
       echo "$name=$(openssl rand -hex 32)"
     done
@@ -40,7 +43,7 @@ new_env() { # $1: thư mục kho backup, $2: mật khẩu của kho
   source "$ENV"
 }
 new_env "$WORK/kho" "$(openssl rand -hex 32)"
-mkdir "$WORK/kho"
+mkdir "$WORK/kho" && chown "$OWNER" "$WORK/kho"
 
 # Bản thật đọc mỗi 60 giây, ổ đĩa 5 phút. Rút ngắn để khỏi chờ, phần còn lại của cấu hình giữ nguyên.
 mkdir "$WORK/prometheus"
@@ -102,6 +105,7 @@ for _ in {1..20}; do
 done
 [[ "$found" == *UDP-thu* && "$found" == *TCP-thu* ]] || fail "nhật ký thiết bị: $found"
 [[ "$found" == *'"remote_ip"'* ]] || fail "nhật ký không có địa chỉ gửi"
+found_log="$found"
 if logs insert/jsonline '{"_msg":"gia"}'; then fail "ghi được nhật ký qua HTTP"; fi
 if logs delete/run_task 'filter=*'; then fail "xoá được nhật ký qua HTTP"; fi
 if curl -s --noproxy '*' --max-time 3 "http://$IP:9428/health" > /dev/null; then fail "cổng tra cứu nhật ký mở ra ngoài"; fi
@@ -196,7 +200,7 @@ photos.store(task.photos, photos.clean_all([out]))
 task.close()"
 
 # Kho mật khẩu: mỗi container đúng quyền của mình, trang web không đọc được mật khẩu nào.
-for name in canh-bao chay-lenh cong doc-cau-hinh web; do
+for name in canh-bao chay-lenh chep-drive chep-nas cong doc-cau-hinh web; do
   [[ "$(dc exec -T "$name" python manage.py shell -v 0 -c "$(cat scripts/gia-lap/quyen-kho.py)")" == DUNG ]] || fail "quyền của $name trong kho mật khẩu"
 done
 device_secret() { dc exec -T cong python manage.py shell -v 0 -c "from connect.models import DeviceAccount; print(DeviceAccount.objects.get().secret('password'))"; }
@@ -253,6 +257,81 @@ sleep 1; shell "from core.backup import request_backup; request_backup()"
 for _ in $(seq 40); do sleep 0.5; [[ "$(dc logs backup)" == *"theo yêu cầu"*"Backup xong"* ]] && break; done
 [[ "$(state)" == "Thành công" && "$(dc logs backup)" == *"theo yêu cầu"*"Backup xong"* ]] || fail "nút Backup ngay"
 ok "trang web xem được trạng thái, yêu cầu được backup"
+# Bản cứu hộ: đóng trong doc-cau-hinh, chép sang Synology giả bằng SFTP, sang Google giả bằng rclone.
+rescue_password="$(openssl rand -hex 16)" nas_ip="$(docker inspect "$(dc ps -q synology-gia)" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
+shell "
+from django.utils import timezone
+from accounts.models import User
+from rescue.models import Place, Rescue
+from vault.client import vault
+vault().put(Rescue.PASSWORD, '$rescue_password')
+setup = Rescue.load(); setup.password_at, setup.password_by = timezone.now(), User.objects.get(); setup.save()
+nas = Place.load('nas'); nas.host, nas.username, nas.folder = '$nas_ip', 'eve-backup', '/EveBackup'
+vault().put(nas.secret_path, 'Mat-khau-SFTP-1')
+drive = Place.load('drive'); drive.client_id = 'ma-ung-dung-thu'
+vault().put(drive.secret_path, 'bi-mat-thu')
+for place in (nas, drive): place.is_on, place.state = True, 'thu'; place.save()"
+place() { shell "from rescue.models import Place; row = Place.load('$1'); print(row.state, bool(row.last_ok), row.error, *row.trips.values_list('error', flat=True)[:1])"; }
+until_place() { for _ in $(seq 60); do [[ "$(place "$1")" == $2 ]] && return; sleep 2; done; fail "chép ra $1: $(place "$1")"; }
+until_place nas "khoa *"
+until_place drive "ma *"
+# Người dùng so khoá máy chủ của Synology rồi xác nhận, nhập mã ở trang của Google.
+shell "from rescue.models import Place; row = Place.load('nas'); row.key_kind, row.key_text, row.state = row.new_kind, row.new_key, 'thu'; row.save()"
+dc exec -T google-gia touch /tmp/da-cho-phep
+until_place nas "tot True *"
+until_place drive "tot True *"
+nas_files() { dc exec -T synology-gia find /home/eve-backup/EveBackup -type f; }
+drive_files() { dc exec -T google-gia python -c "import ssl, urllib.request as u; print(u.urlopen('https://127.0.0.1/kiem', context=ssl._create_unverified_context()).read().decode())"; }
+# Lần chép đầu có thể xong trước khi bản cứu hộ đóng xong, khi đó lần chép sau mới có file 7z.
+for side in nas drive; do
+  for _ in $(seq 60); do
+    found="$("${side}_files")"
+    [[ "$found" == *EveSystem-cuu-ho_*.7z* && "$found" == */config* ]] && continue 2
+    sleep 2
+  done
+  fail "thiếu bản cứu hộ hoặc kho backup ở $side: ${found:0:500}"
+done
+on_nas="$(nas_files)"
+archive="$(grep -m1 '\.7z$' <<< "$on_nas")"
+dc exec -T synology-gia cat "$archive" > "$WORK/cuu-ho.7z"
+for value in cau-hinh-thu FW-THU; do
+  if grep -aqF "$value" "$WORK/cuu-ho.7z"; then fail "bản cứu hộ chưa khoá"; fi
+done
+opened="$(dc exec -T -e MAT_KHAU="$rescue_password" doc-cau-hinh python -c "
+import os, tempfile, pathlib, py7zr
+newest = max(pathlib.Path('/srv/cuu-ho').glob('*.7z'))
+with tempfile.TemporaryDirectory() as root, py7zr.SevenZipFile(newest, password=os.environ['MAT_KHAU']) as box:
+    box.extractall(root)
+    print(any(b'cau-hinh-thu' in path.read_bytes() for path in pathlib.Path(root).rglob('*') if path.is_file()))")"
+[[ "$opened" == True ]] || fail "mở bản cứu hộ bằng mật khẩu"
+if dc logs web cong doc-cau-hinh chep-nas chep-drive openbao postgres 2>&1 | grep -E "$rescue_password|Mat-khau-SFTP-1|bi-mat-thu|MA-GOOGLE-THU" > /dev/null; then fail "lộ mật khẩu cứu hộ, mã của nơi chép trong nhật ký"; fi
+ok "bản cứu hộ khoá bằng mật khẩu, chép đủ sang Synology, Google Drive cùng kho backup"
+
+# Có người đăng nhập thẳng vào thiết bị: theo-doi thấy trong nhật ký rồi nhờ doc-cau-hinh backup.
+sender="$(grep -o '"remote_ip":"[^"]*"' <<< "$found_log" | head -1 | cut -d'"' -f4)"
+shell "
+from connect.models import DeviceAccount
+from inventory.models import Device, Site
+device = Device.objects.create(name='RT-THU', kind='router', site=Site.objects.get(name='Trụ sở'), mgmt_ip='$sender')
+DeviceAccount.objects.create(device=device, purpose='backup', username='eve-backup', platform='mikrotik_routeros')"
+seen() { shell "from configs.models import ConfigRun; print(ConfigRun.objects.filter(device__name='RT-THU').count())"; }
+for _ in $(seq 20); do
+  # theo-doi đọc lại danh sách thiết bị mỗi lượt, gửi lại vài lần cho chắc.
+  echo "<134>Dec 24 10:00:00 RT-THU system,info,account user anh-trung logged in from 10.0.0.9 via winbox" > "/dev/udp/$IP/514"
+  sleep 2
+  [[ "$(seen)" == [1-9]* ]] && break
+done
+[[ "$(seen)" == [1-9]* ]] || fail "theo-doi không thấy lần đăng nhập"
+shell "
+from configs.models import ConfigRun
+from connect.models import DeviceAccount
+from inventory.models import Device
+device = Device.objects.get(name='RT-THU')
+ConfigRun.objects.filter(device=device).delete()
+DeviceAccount.objects.filter(device=device).delete()
+Device.objects.filter(pk=device.pk).update(is_active=False, mgmt_ip=None)"
+ok "đăng nhập thẳng vào thiết bị thì EveSystem tự backup"
+
 kept="$(dc exec -T backup eve-backup truoc-cap-nhat | grep -oE '[0-9a-f]{8}$')" || fail "giữ dữ liệu trước khi cập nhật"
 for _ in 1 2; do dc exec -T backup eve-backup chay > /dev/null; done
 list="$(dc exec -T backup eve-backup danh-sach)"
@@ -260,6 +339,25 @@ list="$(dc exec -T backup eve-backup danh-sach)"
 # restic luôn giữ thêm bản cũ nhất khi chưa đủ số bản.
 (( $(grep -vc "trước khi" <<< "$list") <= 2 )) || fail "dọn bớt bản backup trong ngày"
 ok "bản giữ trước khi cập nhật còn nguyên sau 2 lượt backup trong ngày"
+
+# Kho backup đã đổi. Lượt chép sau phải giữ lại file bị thay ở da-xoa, dọn phần cũ mà không báo lỗi.
+for kind in nas drive; do
+  shell "
+from django.utils import timezone
+from rescue.models import Place
+place = Place.load('$kind'); place.asked_at = timezone.now(); place.save()"
+  for _ in $(seq 60); do
+    again="$(shell "
+from rescue.models import Place
+place = Place.load('$kind'); trip = place.trips.first()
+print(trip.started_at > place.asked_at and (trip.error or bool(trip.done_at)))")"
+    [[ "$again" == False ]] || break
+    sleep 2
+  done
+  [[ "$again" == True ]] || fail "chép ra $kind lượt sau: $again"
+done
+dc exec -T synology-gia find /home/eve-backup/EveBackup/da-xoa -type f | grep -q . || fail "không giữ file đã bị thay ở nơi chép"
+ok "chép lượt sau: file bị thay còn giữ ở nơi chép"
 
 restore() { EVE_PROJECT="$PROJECT" EVE_ENV_FILE="$ENV" scripts/khoi-phuc.sh "$@"; }
 names() { shell "from inventory.models import Site; print(*Site.objects.values_list('name', flat=True))"; }
@@ -287,7 +385,7 @@ new_machine() {
   page "$LOGIN" | grep "<h1>Đăng nhập</h1>" > /dev/null || fail "trang đăng nhập trên máy mới"
   ok "khôi phục trên máy mới chỉ với kho backup, khoá mở kho"
 }
-cp -R "$WORK/kho" "$WORK/kho-moi"
+cp -Rp "$WORK/kho" "$WORK/kho-moi"
 shell "from inventory.models import Site; Site.objects.create(name='Sau backup')"
 shell "
 from connect.models import DeviceAccount
@@ -299,7 +397,7 @@ restore --thu | grep "ĐẠT:" > /dev/null || fail "thử khôi phục"
 [[ -z "$(docker volume ls -q --filter name=thu-khoi-phuc)" ]] || fail "thử khôi phục chưa dọn chỗ tạm"
 ok "thử khôi phục không đụng dữ liệu đang dùng"
 
-# Docker mặc định chỉ đủ khoảng 30 mạng, mỗi hệ thống dùng 13. Lần thử ở trên dọn xong mới dựng máy mới,
+# Docker mặc định chỉ đủ khoảng 30 mạng, mỗi hệ thống dùng 14. Lần thử ở trên dọn xong mới dựng máy mới,
 # nếu không có lúc ba hệ thống cùng chạy, Docker báo hết dải IP.
 (trap - EXIT; new_machine) & new_pid=$!
 
@@ -457,6 +555,20 @@ for name in cong-ai gui-tin; do
 done
 ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
+
+# Trình duyệt riêng: chỉ tới nơi cong cho phép, tự nó không gọi ra được đâu, đóng xong thì container chạy lại sạch.
+browser_run() { docker inspect "$(dc ps -q trinh-duyet)" --format '{{.State.StartedAt}}'; }
+[[ "$(program_rights trinh-duyet)" == CapEff:0000000000000000 ]] || fail "trinh-duyet còn quyền đổi luật mạng"
+cong_ip="$(docker inspect "$(dc ps -q cong)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_trinh-duyet\").IPAddress}}")"
+[[ -n "$cong_ip" ]] || fail "không đọc được địa chỉ của cong"
+if reach trinh-duyet "$cong_ip" 8000; then fail "trinh-duyet tự gọi được cong"; fi
+if reach web "$(docker inspect "$(dc ps -q trinh-duyet)" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')" 8092; then fail "web tới được trinh-duyet"; fi
+started="$(browser_run)"
+browsed="$(dc exec -T -e NOI_DEN="$prometheus_ip:9090" cong python manage.py shell -v 0 -c "$(cat scripts/gia-lap/trinh-duyet.py)" 2> /dev/null)"
+[[ "$browsed" == DUNG ]] || fail "trình duyệt riêng: $browsed"
+for _ in $(seq 10); do [[ "$(browser_run)" != "$started" ]] && break; sleep 1; done
+[[ "$(browser_run)" != "$started" ]] || fail "trinh-duyet không chạy lại sau khi đóng phiên"
+ok "trình duyệt riêng: tới đúng thiết bị đã mở, không tới nơi khác, xong thì xoá sạch"
 
 # Lần quét xếp hàng từ đầu, giờ xem kết quả.
 scan_state() { shell "

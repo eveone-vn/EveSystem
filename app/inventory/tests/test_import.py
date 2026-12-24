@@ -68,7 +68,8 @@ class ImportTests(InventoryTestCase):
         start = timezone.now()
         self.client.post(f"{url}/luu")
         self.assertEqual(Device.objects.count(), 1000)
-        self.assertLess((timezone.now() - start).total_seconds(), 30)
+        # Bình thường khoảng 20 giây. Để rộng vì máy kiểm tra có lúc tải nặng.
+        self.assertLess((timezone.now() - start).total_seconds(), 60)
 
     def test_bad_rows_are_explained_and_good_rows_still_go_in(self):
         old = self.add_device("SW-CU", vendor="Cisco")

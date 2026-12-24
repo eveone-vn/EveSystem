@@ -5,7 +5,9 @@
 {% block content %}
 <form class="card narrow" method="post" novalidate>{% csrf_token %}
   <input type="text" name="username" value="{{ request.user.username }}" autocomplete="username" hidden>
-  {% include "parts/form.html" %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <fieldset class="choices"><legend>Tải gì</legend>{% for radio in form.what %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</fieldset>
+  {{ form.passkey }}{% include "parts/field.html" with field=form.reason %}{% include "parts/field.html" with field=form.password %}{% include "parts/field.html" with field=form.code %}
   {% include "parts/passkey.html" %}
   <div class="note note-warning">{% icon "warning" %}<span>File tải về không mã hoá, có thể có mật khẩu, khoá VPN. Dùng xong thì xoá. Lần tải này được ghi nhật ký, có tin báo cho anh.</span></div>
   <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "download" %}Tải file</button><a class="btn" href="{{ copy.get_absolute_url }}">Quay lại</a></div>

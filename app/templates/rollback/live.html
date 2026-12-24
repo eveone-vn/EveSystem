@@ -1,0 +1,13 @@
+{% load eve %}<div class="stack"{% if row.is_live %} hx-get="{% url 'dua-ve-song' row.pk %}" hx-trigger="load delay:2s" hx-swap="outerHTML"{% endif %}>
+{% if row.is_live %}<section class="card run-now" role="status">
+  <div><h2>{% if row.stop_asked %}Đang dừng{% elif row.state == "waiting" %}Đang chờ bộ chạy lệnh{% else %}Đang làm trên {{ row.device.name }}{% endif %}</h2>
+  <p class="muted">{% if row.is_slow %}Bộ chạy lệnh chưa nhận. Có thể đang làm việc khác, hoặc container chay-lenh đang dừng. Quá 5 phút thì phải duyệt lại.{% elif row.kind == "khoi-phuc" %}Đã nạp file thì không dừng được nữa, chờ thiết bị khởi động lại.{% else %}Bấm dừng thì không gửi thêm lệnh, thu hồi quyền ngay.{% endif %}</p></div>
+  <form method="post" action="{% url 'dung-khan-cap' %}">{% csrf_token %}<button class="btn btn-danger btn-big" type="submit">{% icon "stop" %}Dừng khẩn cấp</button></form>
+</section>
+{% else %}<div class="note {% if row.state == 'done' %}note-success{% elif row.state == 'kept' %}note-warning{% else %}note-error{% endif %}" role="status">{% if row.state == "done" %}{% icon "check" %}{% else %}{% icon "warning" %}{% endif %}<span><strong>{{ row.get_state_display }}.</strong> {{ row.note }}, lúc {{ row.ended_at|date:"H:i:s d/m/Y" }}</span></div>{% endif %}
+<section class="card">
+  <h2>Đã làm gì</h2>
+  {% if lines %}<ol class="command-list">{% for line in lines %}<li><div class="card-head">{% if line.is_block %}<h3>Gửi lệnh</h3>{% else %}<span class="grow">{{ line.text|default:"Thiết bị không trả lời gì thêm" }}</span>{% endif %}<span class="chips"><span class="muted">{{ line.at|date:"H:i:s" }}</span>{% if line.kind == "ok" %}<span class="chip chip-ok">Đạt</span>{% elif line.kind == "bad" %}<span class="chip chip-danger">Không đạt</span>{% endif %}</span></div>{% if line.is_block %}<pre class="command" tabindex="0">{{ line.text }}</pre>{% endif %}</li>{% endfor %}</ol>
+  {% else %}<p>Đang lấy bản backup trước khi làm.</p>{% endif %}
+</section>
+</div>

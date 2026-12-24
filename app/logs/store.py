@@ -128,21 +128,28 @@ def _severity(row):
     return int(head) if head.isdecimal() and int(head) < len(NAMES) else None
 
 
+def _line(row):
+    return Line(
+        stamp=row["_time"],
+        at=_time(row["_time"]),
+        address=row.get("remote_ip", ""),
+        text=row.get("_msg", ""),
+        app=row.get("app_name", ""),
+        host=row.get("hostname", ""),
+        severity=_severity(row),
+    )
+
+
 def lines(look, limit):
     """Các dòng mới nhất khớp điều kiện, mới trước cũ sau."""
     rows = _ask(f"{look.query} | sort by (_time desc) limit {limit}", limit)
-    return [
-        Line(
-            stamp=row["_time"],
-            at=_time(row["_time"]),
-            address=row.get("remote_ip", ""),
-            text=row.get("_msg", ""),
-            app=row.get("app_name", ""),
-            host=row.get("hostname", ""),
-            severity=_severity(row),
-        )
-        for row in rows
-    ]
+    return [_line(row) for row in rows]
+
+
+def follow(look, pattern, limit):
+    """Các dòng khớp mẫu viết sẵn trong code, cũ trước mới sau, để đọc tiếp từ chỗ đang dở."""
+    query = f"{look.query} _msg:~{_quote(pattern)} | sort by (_time) limit {limit}"
+    return [_line(row) for row in _ask(query, limit)]
 
 
 def count(look):

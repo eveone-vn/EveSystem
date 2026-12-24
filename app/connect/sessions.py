@@ -1,10 +1,8 @@
 """Các trang của phiên kết nối. Phần nối tới thiết bị nằm ở gateway.py."""
 
 import secrets
-from functools import wraps
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
@@ -15,6 +13,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.proof import is_fresh, prove, remember
+from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from core.middleware import CONTENT_SECURITY_POLICY
@@ -24,9 +23,10 @@ from inventory.models import Device
 from vault.client import SecretLost, VaultProblem
 from work.models import Kind, Task
 
-from . import recording, tickets
-from .forms import ConnectSettingsForm, NoteForm, OpenForm
+from . import gate, recording, tickets
+from .forms import ConnectSettingsForm, NoteForm, OpenForm, OpenWebForm, platform_of
 from .models import ConnectSettings, DeviceAccount, HostKey, Session
+from .tips import tip_for
 
 Protocol = DeviceAccount.Protocol
 PER_PAGE = 25
@@ -43,16 +43,6 @@ KEYS = [
 ]
 
 
-def super_admin_only(view):
-    @wraps(view)
-    def inner(request, *arguments, **named):
-        if not request.user.is_superuser:
-            raise PermissionDenied
-        return view(request, *arguments, **named)
-
-    return inner
-
-
 @never_cache
 @sensitive_post_parameters("code", "passkey")
 @require_http_methods(["GET", "POST"])
@@ -61,30 +51,44 @@ def session_new(request, device_pk):
     device = get_object_or_404(Device, pk=device_pk, is_active=True)
     accounts = device.accounts.exclude(protocol=Protocol.API)
     wanted = request.GET.get("bang")
-    protocol = wanted if wanted in DeviceAccount.PORTS else Protocol.SSH
-    if not any(account.protocol == protocol for account in accounts) and accounts:
+    is_web = wanted == Protocol.WEB
+    protocol = wanted if is_web or wanted in DeviceAccount.PORTS else Protocol.SSH
+    if not is_web and accounts and not any(row.protocol == protocol for row in accounts):
         protocol = accounts[0].protocol
-    name = Protocol(protocol).label
-    if not device.mgmt_ip or not accounts:
+    name = "trang quản trị" if is_web else Protocol(protocol).label
+    if not device.mgmt_ip or not (accounts or is_web):
         text = "Cần có IP quản trị, tài khoản EveSystem dùng trên thiết bị rồi mới mở được phiên."
+        if is_web:
+            text = "Cần có IP quản trị rồi mới mở được trang quản trị."
         messages.warning(request, text)
         return redirect(device)
     always = ConnectSettings.load().ask == ConnectSettings.Ask.ALWAYS
-    skip = not always and is_fresh(request)
+    failed = gate.failed(device) if request.GET.get("khan-cap") else None
+    lacks = gate.lacks(device)
+    # Mở khẩn cấp là bỏ qua một lớp bảo vệ nên luôn hỏi lại MFA.
+    skip = not (always or failed or lacks) and is_fresh(request)
     task = id_param(request, "viec")
     initial = {"reason": Session.Reason.TASK, "task": task} if task else {}
     if change := id_param(request, "phieu"):
         initial = {"reason": Session.Reason.CHANGE, "change": change}
-    form = OpenForm(request, device, protocol, skip_proof=skip, initial=initial)
+    is_emergency = bool(failed or lacks)
+    named = {"skip_proof": skip, "initial": initial, "is_emergency": is_emergency}
+    if is_web:
+        form = OpenWebForm(request, device, **named)
+    else:
+        form = OpenForm(request, device, protocol, **named)
     if request.method == "POST" and form.is_valid():
         if skip or prove(form, f"mở {name} tới {device}"):
             if not skip:
                 remember(request)
             data = form.cleaned_data
+            account = data.get("account")
             session = Session.objects.create(
                 device=device,
-                account=data["account"],
-                username=data["account"].username,
+                account=account,
+                username=account.username if account else "",
+                web_port=data.get("web_port"),
+                is_plain=data.get("way") == OpenWebForm.PLAIN,
                 kind=protocol,
                 user=request.user,
                 reason=data["reason"],
@@ -92,10 +96,12 @@ def session_new(request, device_pk):
                 task=data["task"] or (data["change"] and data["change"].task),
                 change=data["change"],
                 ip=client_ip(request),
+                emergency=data.get("emergency", ""),
             )
             return redirect(session)
     context = {"device": device, "form": form, "skip": skip, "days": recording.KEEP_DAYS}
-    context |= {"name": name, "protocol": protocol}
+    context |= {"name": name, "protocol": protocol, "failed": failed, "lacks": lacks}
+    context["can_back_up"] = gate.can_back_up(device)
     return render(request, "connect/open.html", context)
 
 
@@ -225,8 +231,11 @@ def session_page(request, pk):
     # Ký tự điều khiển không nằm được trong thuộc tính HTML nên viết dạng số.
     keys = [(name, code.encode().hex()) for name, code in KEYS]
     context = {"session": session, "nonce": nonce, "days": recording.KEEP_DAYS, "keys": keys}
-    reading = session.device.accounts.filter(purpose="read").exclude(platform="")
-    context["can_read"] = reading.exists()
+    context["can_read"] = gate.can_back_up(session.device)
+    if session.kind == Session.Kind.SSH:
+        platform = platform_of(session.device)
+        context["has_safe_mode"] = platform == DeviceAccount.Platform.MIKROTIK
+        context["tip"] = tip_for(platform)
     response = render(request, f"connect/session_{session.kind}.html", context)
     # Màn hình tự tạo thẻ style. Chỉ thẻ có đúng mã này được nhận, chỉ ở trang này.
     policy = CONTENT_SECURITY_POLICY.replace(

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from accounts import views as accounts
+from accounts.roles import super_admin_only
 from alerts import views as alerts
 from assistant import views as assistant
 from audit import views as audit
@@ -8,10 +9,10 @@ from backups import views as backups
 from brain import views as brain
 from changes import views as changes
 from chat import views as chat
+from configs import pages as config_pages
 from configs import views as configs
 from connect import sessions
 from connect import views as connect
-from connect.sessions import super_admin_only
 from core import views as core
 from delivery import views as delivery
 from diagram import views as diagram
@@ -21,12 +22,16 @@ from expiry import views as expiry
 from hardening import views as hardening
 from inventory import views as inventory
 from ipam import views as ipam
+from journal import views as journal
 from logs import views as logs
 from monitor import pages
 from monitor import views as monitor
 from plans import views as plans
 from playbooks import views as playbooks
 from reports import views as reports
+from rescue import views as rescue
+from rollback import pages as rollback_pages
+from rollback import views as rollback
 from runs import pages as run_pages
 from runs import views as runs
 from scans import views as scans
@@ -162,13 +167,29 @@ urlpatterns = [
     path("cong/chay/<int:pk>", run_pages.run_new, name="chay-moi"),
     path("cong/cap-quyen", run_pages.grant_new, name="cap-quyen"),
     path("cong/hoan-tac/<int:pk>", run_pages.run_undo, name="chay-hoan-tac"),
+    path("cong/hoan-tac-sua/<int:pk>", rollback_pages.undo, name="hoan-tac-sua"),
+    path("cong/khoi-phuc/<uuid:pk>", rollback_pages.restore, name="khoi-phuc"),
     path("cong/ho-so-hang", run_pages.proof_new, name="hang-ho-so"),
     path("cong/cau-hinh/<int:device_pk>", configs.compare_page, name="cau-hinh"),
     path("cong/cau-hinh/<int:device_pk>/nap", configs.upload, name="cau-hinh-nap"),
     path("cong/cau-hinh/ban/<uuid:pk>/tai", configs.download, name="cau-hinh-tai"),
     path("thiet-bi/<int:device_pk>/luu-cau-hinh", configs.ask, name="cau-hinh-luu"),
+    path("backup-thiet-bi", config_pages.device_list, name="backup-thiet-bi"),
+    path("backup-thiet-bi/tat-ca", config_pages.ask_all, name="backup-tb-tat-ca"),
+    path("backup-thiet-bi/<int:device_pk>", config_pages.device_page, name="backup-tb"),
+    path("backup-thiet-bi/dua-ve/<uuid:pk>", rollback.page, name="dua-ve"),
+    path("backup-thiet-bi/dua-ve/<uuid:pk>/song", rollback.live, name="dua-ve-song"),
+    path("backup-thiet-bi/ban/<uuid:pk>/ghim", config_pages.pin, name="backup-tb-ghim"),
+    path("backup-thiet-bi/chep-ra-ngoai", rescue.places, name="chep-ra-ngoai"),
+    path("backup-thiet-bi/cuu-ho/mat-khau", rescue.password, name="cuu-ho-mat-khau"),
+    path("backup-thiet-bi/chep-ra-ngoai/<slug:kind>", rescue.place_edit, name="chep-sua"),
+    path("backup-thiet-bi/chep-ra-ngoai/<slug:kind>/lam", rescue.place_do, name="chep-lam"),
+    path("backup-thiet-bi/chep-ra-ngoai/<slug:kind>/xem", rescue.place_state, name="chep-xem"),
+    path("cong/cuu-ho/<int:pk>", rescue.download, name="cuu-ho-tai"),
     path("cau-hinh/lan/<int:pk>", configs.run_status, name="cau-hinh-lan"),
     path("cau-hinh/ban/<uuid:pk>/da-xem", configs.reviewed, name="cau-hinh-da-xem"),
+    path("nhat-ky-thay-doi", journal.entry_list, name="nhat-ky-thay-doi"),
+    path("nhat-ky-thay-doi/<int:pk>", journal.entry_page, name="nhat-ky-thay-doi-xem"),
     path("thay-doi", changes.change_list, name="thay-doi"),
     path("thay-doi/them", changes.change_edit, name="thay-doi-them"),
     path("thay-doi/<int:pk>", changes.change_page, name="thay-doi-xem"),
@@ -400,7 +421,15 @@ urlpatterns = [
 
 # Nơi quyết định chạy lệnh gì, quét ở đâu, gửi gì cho AI, nơi gom mọi số liệu: chỉ Super Admin.
 # Lọc theo đầu địa chỉ để trang thêm sau này không bị quên. Dừng khẩn cấp thì ai cũng bấm được.
-SUPER_ADMIN = ("chay-lenh", "tro-chuyen", "hoi-ai", "second-brain", "nhat-ky", "bao-mat")
+SUPER_ADMIN = (
+    "backup-thiet-bi",
+    "bao-mat",
+    "chay-lenh",
+    "hoi-ai",
+    "nhat-ky",
+    "second-brain",
+    "tro-chuyen",
+)
 for route in urlpatterns:
     if str(route.pattern).startswith(SUPER_ADMIN) and route.name != "dung-khan-cap":
         route.callback = super_admin_only(route.callback)

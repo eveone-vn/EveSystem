@@ -56,7 +56,7 @@ clean_up() {
   restic forget --host evesystem --tag du-lieu --tag anh --group-by host,tags,paths \
     --keep-daily 7 --keep-weekly 4 --keep-monthly 6 \
     && restic forget --host evesystem --tag truoc-khoi-phuc --tag truoc-cap-nhat --group-by host,tags,paths \
-      --keep-last 5 --prune
+      --keep-last 10 --keep-within 90d --prune
 }
 
 keep_before_update() {

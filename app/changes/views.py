@@ -10,10 +10,10 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from configs.models import ConfigCopy, ConfigRun
-from connect.sessions import super_admin_only
 from core.params import id_param, text_param
 from inventory.models import Device
 from work.models import Task

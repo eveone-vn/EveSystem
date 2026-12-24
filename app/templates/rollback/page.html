@@ -1,0 +1,20 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ row }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'backup-tb' row.device_id %}">Backup {{ row.device.name }}</a>{% endblock %}
+{% block heading %}{{ row }}{% endblock %}
+{% block content %}
+<div class="columns columns-wide">
+{% include "rollback/live.html" %}
+<section class="card">
+  <h2>Lần này</h2>
+  <dl class="facts">
+    <div><dt>Thiết bị</dt><dd><a href="{{ row.device.get_absolute_url }}">{{ row.device.name }}</a></dd></div>
+    {% if row.entry %}<div><dt>Hoàn tác của</dt><dd><a href="{{ row.entry.get_absolute_url }}">{{ row.entry }}</a></dd></div>{% endif %}
+    <div><dt>Người duyệt</dt><dd>{{ row.user }}, có MFA</dd></div>
+    <div><dt>Lúc</dt><dd>{{ row.asked_at|date:"H:i:s d/m/Y" }}</dd></div>
+  </dl>
+  {% if row.after and row.copy %}<div class="buttons">{% if row.after.pk != row.before_id and row.before_id %}<a class="btn" href="{% url 'cau-hinh' row.device_id %}?moi={{ row.after_id }}&amp;cu={{ row.before_id }}">{% icon "eye" %}So với trước khi làm</a>{% endif %}<a class="btn" href="{% url 'cau-hinh' row.device_id %}?moi={{ row.after_id }}&amp;cu={{ row.copy_id }}">{% icon "eye" %}So với bản cần về</a></div>{% endif %}
+  <p class="muted">Lịch sử này không sửa, không xoá được.</p>
+</section>
+</div>
+{% endblock %}

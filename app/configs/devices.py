@@ -187,7 +187,7 @@ REFUSED = re.compile(
 )
 
 
-def _mikrotik_config(transport):
+def mikrotik_config(transport):
     text, _ = run_command(transport, "/export show-sensitive")
     if REFUSED.search(text[:500]):  # RouterOS 6 không có show-sensitive, mặc định đã hiện
         text, _ = run_command(transport, "/export")
@@ -288,7 +288,7 @@ def read_config(target):
 @_guard
 def _config_by_ssh(target, transport):
     if target.platform == Platform.MIKROTIK:
-        text = _mikrotik_config(transport)
+        text = mikrotik_config(transport)
     elif target.platform == Platform.LINUX:
         text = _linux_config(transport, target.files)
     else:
@@ -346,7 +346,11 @@ def mac_text(text):
 
 # Dòng đổi mỗi lần đọc dù không ai sửa gì.
 NOISE = {
-    Platform.MIKROTIK: re.compile(r"(?m)\A#[^\n]* by RouterOS [^\n]*\n"),
+    # Kho khoá mặc định do RouterOS tự thêm một lúc sau khi khởi động, không phải ai sửa.
+    Platform.MIKROTIK: re.compile(
+        r"(?m)\A#[^\n]* by RouterOS [^\n]*\n"
+        r"|^/system keymat-provider\n(?:add [^\n]*\bname=default\b[^\n]*\n)(?=/|#|\Z)"
+    ),
     Platform.FORTIGATE: re.compile(r"(?m)^#(?:conf_file_ver|buildno|config-version)=[^\n]*\n"),
     Platform.CISCO_IOS: re.compile(
         r"(?m)^(?:Building configuration|Current configuration *:|! Last configuration change"

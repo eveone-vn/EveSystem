@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from brain.index import together
@@ -125,9 +126,9 @@ def device_edit(request, pk=None):
         return redirect("dia-diem-them")
     if parent:
         blank = Device(parent=parent, site=parent.site, kind=Device.Kind.MODULE)
-        form = DeviceForm(request.POST or None, instance=blank)
+        form = DeviceForm(request.POST or None, instance=blank, user=request.user)
     else:
-        form = DeviceForm(request.POST or None, instance=device)
+        form = DeviceForm(request.POST or None, instance=device, user=request.user)
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
@@ -194,6 +195,7 @@ def _move_module(request, module, parent, note):
 
 
 @require_POST
+@super_admin_only
 def device_retire(request, pk):
     device = get_object_or_404(Device, pk=pk)
     device.is_active = request.POST.get("dang-dung") == "1"
@@ -342,7 +344,7 @@ def import_preview(request, pk):
         messages.warning(request, "Bản xem trước không còn. Chọn lại file.")
         return redirect("nhap-excel")
     update = _update_chosen(request.GET)
-    rows = excel.check(draft.rows, update)
+    rows = excel.check(draft.rows, request.user, update)
     good = [r for r in rows if not r.errors]
     return render(
         request,
@@ -362,7 +364,7 @@ def import_preview(request, pk):
 @require_safe
 def import_errors(request, pk):
     draft = get_object_or_404(ImportDraft, pk=pk, user=request.user, kind=DRAFT)
-    rows = excel.check(draft.rows, _update_chosen(request.GET))
+    rows = excel.check(draft.rows, request.user, _update_chosen(request.GET))
     name = f"dong-loi-{timezone.localdate():%Y-%m-%d}.xlsx"
     return FileResponse(excel.errors_file(rows), as_attachment=True, filename=name)
 
@@ -378,7 +380,7 @@ def import_confirm(request, pk):
             if draft is None:
                 messages.warning(request, "File này đã nhập rồi hoặc đã hết hạn.")
                 return redirect("thiet-bi")
-            rows = excel.check(draft.rows, update)
+            rows = excel.check(draft.rows, request.user, update)
             good = [r for r in rows if not r.errors]
             with together():
                 for row in good:

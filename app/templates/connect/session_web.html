@@ -1,0 +1,12 @@
+{% extends "connect/session.html" %}{% load eve static %}
+{% block screen_scripts %}<script src="{% static 'js/web.js' %}" type="module"></script>{% endblock %}
+{% block trust %}<h2>Xác nhận chứng chỉ của trang quản trị</h2>
+          <p>Lần đầu EveSystem mở trang quản trị này. So dấu vân tay dưới đây với chứng chỉ trên thiết bị, đúng thì bấm xác nhận. Từ lần sau chứng chỉ đổi thì EveSystem tự dừng.</p>
+          <div><span class="muted"><span data-live-kind></span></span><code class="command" data-live-fingerprint></code></div>
+          <details><summary>Xem dấu vân tay ở đâu?</summary><p class="muted">Dùng máy tính cắm thẳng vào thiết bị hoặc cùng VLAN quản trị, mở trang quản trị bằng Chrome, bấm vào cảnh báo cạnh địa chỉ, chọn Certificate details, dòng SHA-256 Fingerprints, Certificate.</p></details>{% endblock %}
+{% block more %}<div class="stack"><h2>Phím, bộ nhớ tạm</h2>
+        <p class="muted">Dán mật khẩu: bấm nút đầu, bấm vào ô mật khẩu rồi bấm Ctrl V. Bộ nhớ tạm chỉ chuyển khi bấm nút. Trên điện thoại chỉ xem, bấm được, muốn gõ chữ thì dùng máy tính.</p>
+        <div class="buttons"><button class="btn" type="button" data-live-do="paste" data-live-needs disabled data-done="Đã gửi, bấm Ctrl V trong trang để dán" data-failed="Trình duyệt không cho đọc bộ nhớ tạm, hoặc bộ nhớ tạm trống">Gửi bộ nhớ tạm lên trang</button><button class="btn" type="button" data-live-do="copy" data-live-needs disabled data-done="Đã lấy về máy mình" data-failed="Chưa bôi đen, sao chép gì trong trang, hoặc trình duyệt không cho ghi">Lấy bộ nhớ tạm về</button><button class="btn" type="button" data-live-do="reload" data-live-needs disabled>Tải lại trang quản trị</button></div>
+        <p class="muted" data-live-clipboard role="status"></p></div>
+      {% if session.is_plain %}<div class="note note-warning">{% icon "warning" %}<span>Trang này chạy HTTP. Mật khẩu gõ vào đi qua mạng nội bộ không mã hoá.</span></div>{% endif %}
+      <p class="muted">Trình duyệt này chỉ tới được {{ session.device.mgmt_ip }} cổng {{ session.web_port }}, không ra Internet, không tải file lên, xuống. Phiên tự ngắt sau 15 phút không thao tác, xong thì mọi dữ liệu trong trình duyệt bị xoá. EveSystem không quay lại màn hình, không lưu mật khẩu gõ trên trang.</p>{% endblock %}

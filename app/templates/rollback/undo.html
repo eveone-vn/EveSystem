@@ -1,0 +1,29 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Hoàn tác {{ entry.device.name }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ entry.get_absolute_url }}">Thay đổi trên {{ entry.device.name }}</a>{% endblock %}
+{% block heading %}Hoàn tác trên {{ entry.device.name }}{% endblock %}
+{% block content %}
+<div class="columns columns-wide">
+<section class="card">
+  <h2>Lần sửa lúc {{ entry.ended_at|date:"H:i d/m/Y" }}</h2>
+  <p>{{ entry.what }}{% if entry.before %}. Hoàn tác xong thì cấu hình về đúng bản {{ entry.before.taken_at|date:"H:i d/m/Y" }}{% endif %}.</p>
+  {% if problem %}<div class="note note-error">{% icon "warning" %}<span>{{ problem }}</span></div>{% endif %}
+  {% if commands %}<h3>{% if is_steps %}Lệnh ngược để xem{% else %}Lệnh sẽ chạy{% endif %}</h3>
+  <pre class="command" tabindex="0" aria-label="Lệnh ngược">{{ commands }}</pre>
+  <p class="muted">{% if is_steps %}EveSystem không gõ các lệnh này mà bấm Undo của chính RouterOS từng bước, mỗi bước đọc lại cấu hình, trùng bản cũ thì dừng. {% endif %}Mật khẩu trong lệnh đã được che.</p>{% endif %}
+  {% for note in notes %}<div class="note note-warning">{% icon "warning" %}<span>{{ note }}</span></div>{% endfor %}
+</section>
+{% if refusal %}<section class="card">
+  <h2>Chưa hoàn tác tự động được</h2>
+  <div class="note note-warning">{% icon "warning" %}<span>{{ refusal }}.</span></div>
+  <p>{% if commands %}Có thể gõ tay các lệnh bên cạnh trong phiên SSH, hoặc khôi phục nguyên thiết bị.{% else %}Có thể khôi phục nguyên thiết bị về bản trước.{% endif %}</p>
+  <div class="buttons">{% if entry.before and entry.before.platform %}<a class="btn btn-primary" href="{% url 'khoi-phuc' entry.before_id %}">{% icon "back" %}Khôi phục bản {{ entry.before.taken_at|date:"H:i d/m" }}</a>{% endif %}<a class="btn" href="{{ entry.get_absolute_url }}">Quay lại</a></div>
+</section>
+{% else %}<form class="card" method="post" novalidate>{% csrf_token %}
+  <h2>Xác minh rồi hoàn tác</h2>
+  <ul class="steps"><li>EveSystem backup trước, backup sau, so với bản cũ.</li><li>Có ai vừa sửa thêm thì dừng, không đụng gì.</li><li>{% if is_steps %}Không về được đúng bản cũ thì làm lại như lúc chưa hoàn tác.{% else %}Lệnh nào báo lỗi thì dừng ở đó, báo cho anh.{% endif %}</li></ul>
+  {% include "runs/proof_fields.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "back" %}Duyệt, hoàn tác</button><a class="btn" href="{{ entry.get_absolute_url }}">Quay lại</a></div>
+</form>{% endif %}
+</div>
+{% endblock %}

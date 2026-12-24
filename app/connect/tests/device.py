@@ -1,5 +1,8 @@
 """Thiết bị giả trả lời SSH, chạy trong tiến trình kiểm thử."""
 
+import io
+import os
+import re
 import socket
 import threading
 import time
@@ -46,7 +49,10 @@ class _Rules(paramiko.ServerInterface):
         """MikroTik, Linux: chạy một lệnh, in kết quả rồi đóng kênh."""
         command = command.decode()
         self.device.commands.append(command)
-        text = self.device.answers.get(command)
+        if command.startswith("scp -f "):
+            threading.Thread(target=self._scp, args=(channel, command[7:]), daemon=True).start()
+            return True
+        text = self.device.reply(command)
 
         def answer():
             time.sleep(0.05)  # để phần nhận lệnh kịp báo thành công trước
@@ -57,6 +63,52 @@ class _Rules(paramiko.ServerInterface):
         threading.Thread(target=answer, daemon=True).start()
         return True
 
+    def _scp(self, channel, name):
+        data = self.device.files.get(name)
+        if data is None:
+            channel.sendall(b"\1scp: not allowed\n")
+        else:
+            channel.recv(1)
+            channel.sendall(f"C0644 {len(data)} {name}\n".encode())
+            channel.recv(1)
+            channel.sendall(data + b"\0")
+            channel.recv(1)
+        channel.close()
+
+
+class _Open(paramiko.SFTPHandle):
+    def stat(self):
+        return paramiko.SFTPAttributes()
+
+
+class _Files(paramiko.SFTPServerInterface):
+    def __init__(self, server, *_, **__):
+        self.device = server.device
+
+    def stat(self, path):
+        if path not in self.device.folders:
+            return paramiko.SFTP_NO_SUCH_FILE
+        attributes = paramiko.SFTPAttributes()
+        attributes.st_mode = 0o40755
+        return attributes
+
+    def remove(self, path):
+        self.device.removed.append(path)
+        return paramiko.SFTP_OK
+
+    def open(self, path, flags, attr):
+        if flags & os.O_CREAT:
+            if not self.device.can_write:
+                return paramiko.SFTP_PERMISSION_DENIED
+            handle = _Open(flags)
+            handle.filename, handle.writefile = path, io.BytesIO()
+            return handle
+        if (data := self.device.files.get(path.strip("/"))) is None:
+            return paramiko.SFTP_NO_SUCH_FILE
+        handle = _Open(flags)
+        handle.filename, handle.readfile = path, io.BytesIO(data)
+        return handle
+
 
 class FakeDevice:
     """old: chỉ biết thuật toán SHA-1 như switch đời cũ."""
@@ -66,12 +118,31 @@ class FakeDevice:
         self.old, self.client_key = old, None
         self.tried, self.sizes, self.typed = [], [], b""
         # Lệnh nào trả lời gì. pages: chia trang kiểu --More--, mỗi trang ngần ấy dòng.
+        self.files, self.makes_backups = {}, False
+        # Đóng vai Synology: thư mục nào có, có cho ghi không, file nào đã bị xoá.
+        self.folders, self.can_write, self.removed = set(), True, []
         self.answers, self.commands, self.pages, self.prompt = {}, [], 0, "sw1>"
+        # True, False: MikroTik đang bật, tắt Safe Mode. None: hãng khác.
+        self.safe = None
         self.server = socket.create_server(("127.0.0.1", 0))
         self.port = self.server.getsockname()[1]
         self.links = []
         case.addCleanup(self.close)
         threading.Thread(target=self._accept, daemon=True).start()
+
+    def reply(self, command):
+        """Trả lời một lệnh. MikroTik giả: tạo, xoá được file .backup."""
+        if match := re.match(r'/system backup save name=(\S+) password="(\S+)"', command):
+            if self.makes_backups:
+                data = b"\xef\xa8\x91\x73%s" + match[2].encode() + b"." * 200
+                self.files[f"{match[1]}.backup"] = data.replace(
+                    b"%s", (len(data) + 2).to_bytes(4, "little")
+                )
+                return "Saving system configuration\nConfiguration backup saved\n"
+        if match := re.match(r'/file remove \[find name="(\S+)"\]', command):
+            self.files.pop(match[1], None)
+            return ""
+        return self.answers.get(command)
 
     def close(self):
         # shutdown để luồng đang chờ accept() thoát ra, nếu không cổng vẫn mở.
@@ -104,6 +175,7 @@ class FakeDevice:
 
             key = _OldRsa(key=key.key)
         transport.add_server_key(key)
+        transport.set_subsystem_handler("sftp", paramiko.SFTPServer, _Files)
         rules = _Rules(self)
         try:
             transport.start_server(server=rules)
@@ -133,6 +205,12 @@ class FakeDevice:
             self.typed += data
             for byte in data:
                 char = bytes([byte])
+                if char == b"\x18" and self.safe is not None:
+                    self.safe = not self.safe
+                    word = "Taking Safe Mode session" if self.safe else "Releasing Safe Mode"
+                    self.prompt = "[eve@RT] <SAFE> " if self.safe else "[eve@RT] > "
+                    channel.sendall(f"\r\n{word}... Success!\r\n\r{self.prompt}".encode())
+                    continue
                 if char not in b"\r\n":
                     line += char
                     if not silent:

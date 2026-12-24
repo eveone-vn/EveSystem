@@ -47,3 +47,11 @@ class FenceTests(SimpleTestCase):
                 self.assertRaises((ValueError, OSError)),
             ):
                 fence.rules("443", text, ROUTES)
+
+    def test_program_never_runs_as_root(self):
+        self.assertEqual(fence.owner("1000:1001"), ("1000", "1001"))
+        # Cài bằng root thì kho backup do root sở hữu.
+        self.assertEqual(fence.owner("0:0"), ("0", "0"))
+        for text in ("1000", "", "eve:eve", "-1:5"):
+            with self.subTest(text), self.assertRaises(ValueError):
+                fence.owner(text)

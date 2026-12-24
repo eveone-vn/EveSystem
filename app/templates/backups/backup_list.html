@@ -1,6 +1,6 @@
 {% extends "app.html" %}{% load eve %}
-{% block heading_title %}Backup{% endblock %}
-{% block heading %}Backup{% endblock %}
+{% block heading_title %}Backup máy chủ{% endblock %}
+{% block heading %}Backup máy chủ{% endblock %}
 {% block actions %}<a class="btn" href="{% url 'backup-nguon-them' %}">{% icon "plus" %}Thêm nguồn</a>{% endblock %}
 {% block content %}
 {% for job in bad %}<div class="note note-{% if job.late or job.last_state == 'partial' %}warning{% else %}error{% endif %}">{% icon "warning" %}<span><strong>{% if job.late %}{{ job.name }} quá {{ job.max_hours }} giờ không có kết quả.{% elif job.last_state == "partial" %}{{ job.name }} chỉ xong một phần.{% else %}{{ job.name }} lỗi lúc {{ job.last_at|date:"H:i d/m" }}.{% endif %}</strong> {% if job.last_ok_at %}Bản đạt gần nhất lúc {{ job.last_ok_at|date:"H:i d/m/Y" }}.{% else %}Chưa có bản nào đạt từ khi theo dõi.{% endif %} Mở Active Backup for Business trên {{ job.source }} để xem nguyên nhân.</span></div>

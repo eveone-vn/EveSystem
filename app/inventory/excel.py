@@ -43,7 +43,7 @@ def read(file):
     return sheets.read(file, COLUMNS, "name", "thiết bị")
 
 
-def check(raw_rows, update=False):
+def check(raw_rows, user, update=False):
     """Kiểm tra từng dòng bằng đúng quy tắc của màn hình thêm thiết bị."""
     kinds = {key(label): value for value, label in Device.Kind.choices} | KIND_ALIASES
     sites = {key(s.name): s for s in Site.objects.all()}
@@ -72,7 +72,7 @@ def check(raw_rows, update=False):
         if values.get("rack"):
             rack = racks.get((site.pk if site else None, key(values["rack"])))
             data["rack"] = rack.pk if rack else "0"
-        row.form = DeviceForm(data, instance=old if old and update else None)
+        row.form = DeviceForm(data, instance=old if old and update else None, user=user)
         if row.updates and old.parent_id and site != old.site:
             message = f"Module này gắn vào {old.parent}, muốn đổi địa điểm thì chuyển thiết bị đó"
             row.errors.append((TITLES["site"], values["site"], message))

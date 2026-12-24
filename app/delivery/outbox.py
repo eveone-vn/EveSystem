@@ -29,6 +29,7 @@ WHAT = {
     Message.Kind.REMINDER: "tin nhắc lại",
     Message.Kind.RECOVERY: "tin báo đã hết",
     Message.Kind.MORNING: "tin sáng",
+    Message.Kind.CHANGE: "tin thay đổi cấu hình",
 }
 
 

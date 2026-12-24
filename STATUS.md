@@ -1,10 +1,10 @@
 # Trạng thái dự án EveSystem
 
-Cập nhật: 24/12/2026
+Cập nhật: 25/12/2026
 
-- Phiên bản mới nhất trên `main`: v0.1.3 ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3). Anh Trung cho gộp trước, dùng thử sau, lỗi gặp khi dùng thử sửa ở v0.1.4
-- Phiên bản trước: v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.3 xong, đang chạy trên VM. Tiếp theo là v0.1.4 (sửa lỗi, bổ sung), v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
+- Phiên bản mới nhất trên `main`: v0.1.4 ngày 25/12/2026, [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4)
+- Phiên bản trước: v0.1.3, v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã qua QA, Security, hai vòng kiểm thử độc lập, đang chạy trên VM, đã gộp vào `main` theo đồng ý của anh Trung. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -38,6 +38,7 @@ Cập nhật: 24/12/2026
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
 - v0.1.3: dùng thử khi tiện, đăng nhập ChatGPT để chấm model thật.
+- v0.1.4: dùng thử khi tiện, khai tài khoản Backup khi thêm thiết bị mạng, đặt mật khẩu cứu hộ, nối Synology, Google Drive.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -94,9 +95,24 @@ Cập nhật: 24/12/2026
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
 - Viết xong toàn bộ chức năng F401 tới F427. QA, Security xong ngày 24/12/2026 trên hệ thống giả lập, tìm được 2 lỗi, đã sửa, kiểm tra lại đạt, xem [Báo cáo kiểm thử EveSystem v0.1.3](https://claude.ai/artifact/HGvSZof5Cjgyp6Z1ytP36W). Lên VM ngày 24/12/2026: đủ 18 container, dữ liệu giữ nguyên. Gộp vào `main` cùng ngày theo yêu cầu của anh Trung, kèm phần bản quyền.
 
+## v0.1.4 Sửa lỗi, bổ sung chức năng
+
+- Anh Trung chốt [yêu cầu F501 tới F515](https://claude.ai/artifact/K1Fsrbn7N2GToF1KpGqmCk), báo bắt đầu ngày 24/12/2026. [Kế hoạch kỹ thuật](https://claude.ai/artifact/Y5w9ovpntNZJrRR6iUGrE5), [danh sách việc](https://claude.ai/artifact/7mQwUk9mgEdW2iFi8QcsTe).
+- Đợt 1 (F501, F504, F508, `app/connect/gate.py`, `app/configs`): backup trước, sau mỗi phiên, mở khẩn cấp, trang Backup thiết bị, ghim, tải bằng MFA.
+- Đợt 2 (F502, F503, F505, F506, `app/journal`, container `theo-doi`): nghe nhật ký để backup khi sửa thẳng, nhật ký thay đổi, hỏi lý do.
+- Đợt 3 (F507, F512 tới F514, `app/rescue`, container `chep-nas`, `chep-drive`): file khôi phục nguyên thiết bị, bản cứu hộ 7z, chép ra Synology, Google Drive.
+- Đợt 4 (F509 tới F511, `app/rollback`, `app/connect/safe_mode.py`): hoàn tác, Safe Mode, khôi phục nguyên thiết bị trên MikroTik.
+- Đợt 5 (F515, `app/connect/web.py`, container `trinh-duyet`): mở trang quản trị của thiết bị trong EveSystem.
+- Đã thử thật với MikroTik CHR 7.24.8 ảo: backup khi mở phiên, khi đăng nhập thẳng, hoàn tác 11 giây, khôi phục nguyên thiết bị 56 giây, Safe Mode khi mất kết nối, WebFig qua HTTPS, HTTP.
+- Chưa thử: FortiGate, Cisco, Aruba, Ruijie thật, Synology, Google Drive thật (mới thử với máy chủ giả lập), Winbox thật.
+- QA, Security xong ngày 25/12/2026 trên hệ thống giả lập: 15 trên 15 chức năng đạt, 5 lỗi mới, 2 lỗi tồn từ v0.1.1, đã sửa hết, xem [Báo cáo kiểm thử EveSystem v0.1.4](https://claude.ai/artifact/Wm6MBtVF9g71xHsLS5YQyA).
+- Kiểm thử độc lập hai vòng theo yêu cầu của anh Trung: 8 lỗi (1 Medium, 7 Low), đã sửa, kiểm tra lại đạt, xem [Báo cáo kiểm thử độc lập](https://claude.ai/artifact/HXuhCKYBHFFBJvRLWMdZzj).
+- Đã thử trên máy thử: từ v0.1.3 có sẵn thiết bị, mật khẩu trong kho lên v0.1.4 rồi quay về v0.1.3, dữ liệu còn nguyên cả hai chiều.
+- Lên VM ngày 25/12/2026: đủ 22 container, dữ liệu giữ nguyên, trang web ngừng khoảng 26 giây. Gộp vào `main` cùng ngày.
+
 ## Bước tiếp theo
 
-1. Anh Trung dùng thử v0.1.3 trên VM, báo bắt đầu v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. Anh Trung báo bắt đầu thì làm v0.1.5. Việc thử trên hệ thống thật nằm ở các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
@@ -132,9 +148,27 @@ Cập nhật: 24/12/2026
 
 Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đã sửa. Cách báo lỗ hổng xem ở [SECURITY.md](SECURITY.md).
 
-| Mã | Mức | Lỗi | Kế hoạch |
+Không có lỗi chức năng nào đang mở.
+
+## Lỗi đã đóng của v0.1.4
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
 | --- | --- | --- | --- |
-| QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
+| QA-27 (v0.1.1) | Low | Lần cài đầu tiên Prometheus ghi lỗi chưa đọc được chứng chỉ | Đạt 25/12/2026: container chạy lại từ đầu không còn dòng lỗi |
+| QA-33 | Medium | Từ lượt chép thứ hai, chép bản cứu hộ ra ngoài báo lỗi khi dọn thư mục giữ bản cũ (`app/rescue/copier.py`) | Đạt 25/12/2026: chép ba lượt liền trên hệ thống chạy thử |
+| QA-34 | Medium | File bị thay ở nơi chép bị xoá ngay, không giữ đủ 30 ngày (`app/rescue/copier.py`) | Đạt 25/12/2026: file cũ còn nguyên sau lượt chép kế tiếp |
+| QA-35 | Low | Sửa ngay sau khi phiên vừa đóng thì nhật ký thay đổi ghi chưa rõ ai sửa, dù thiết bị có báo tên (`app/journal/write.py`) | Đạt 25/12/2026: bài thử tự động |
+| QA-36 | Medium | Cài EveSystem bằng tài khoản `root` thì container `chep-drive` không khởi động, việc cập nhật dừng giữa chừng (`app/fence.py`) | Đạt 25/12/2026: cập nhật từ v0.1.3 bằng `root` chạy đủ container, chương trình vẫn không có quyền sửa luật mạng |
+| SEC-10 (v0.1.1) | Low | Đổi IP của thiết bị đang có mật khẩu, khai báo giám sát chưa giới hạn cho Super Admin (`app/inventory/forms.py`, `app/monitor`) | Đạt 25/12/2026: tài khoản thường bị từ chối ở cả biểu mẫu, nhập Excel |
+| SEC-13 | Low | Một dòng nhật ký dài bất thường làm tốn CPU khi đọc (`app/journal/parse.py`) | Đạt 25/12/2026: trường hợp xấu nhất từ 215 ms còn 10 ms |
+| QA-37 | Medium | Cấu hình đã khác từ trước, backup trước phiên mới thấy, thì nhật ký thay đổi ghi nhầm cho người vừa mở phiên (`app/journal/write.py`) | Đạt 25/12/2026, kiểm thử độc lập: thay đổi có từ trước ghi Chưa rõ ai sửa, sửa trong phiên vẫn ghi đúng phiên |
+| QA-38 | Low | Khoá máy chủ Synology đổi ngay sau một lần chép lỗi thì gửi hai tin giống nhau (`app/rescue/copier.py`) | Đạt 25/12/2026, kiểm thử độc lập: đúng một tin |
+| QA-39 | Low | Không đọc được kho backup hằng ngày thì bản cứu hộ cũng không được chép ra ngoài (`app/rescue/copier.py`) | Đạt 25/12/2026, kiểm thử độc lập: bản cứu hộ vẫn tới nơi chép, lần chép vẫn báo lỗi |
+| SEC-14 | Low | Quyền của một container trong kho mật khẩu rộng hơn mức cần (`app/vault/setup.py`) | Đạt 25/12/2026, kiểm thử độc lập: mỗi container chỉ đọc được đúng mục nó cần |
+| QA-40 | Low | Lần chép ra ngoài bắt đầu đúng lúc đang đóng bản cứu hộ thì file đó phải chờ tới lần có backup mới mới được chép (`app/rescue/copier.py`) | Đạt 25/12/2026, kiểm thử độc lập: lần chép mới tự chạy ngay sau khi đóng xong |
+| QA-41 | Low | Mở phiên trong vòng 60 giây sau lần đọc trước thì dùng lại bản đó, sửa thẳng trên thiết bị ở giữa bị tính cho phiên mới (`app/connect/gate.py`) | Đạt 25/12/2026, kiểm thử độc lập: phiên nào cũng đọc mới từ thiết bị |
+| SEC-15 | Low | Khai nơi chép ra ngoài, tải bản cứu hộ chưa đòi xác minh lại (`app/rescue/views.py`) | Đạt 25/12/2026, kiểm thử độc lập: thiếu, sai mật khẩu hoặc mã MFA đều bị từ chối |
+| SEC-16 | Low | Tài khoản thường chuyển được thiết bị sang Ngừng dùng. Chưa khai thác được vì EveSystem chỉ có tài khoản Super Admin (`app/inventory/views.py`) | Đạt 25/12/2026, kiểm thử độc lập: tài khoản thường bị từ chối |
 
 ## Lỗi đã đóng của v0.1.3
 

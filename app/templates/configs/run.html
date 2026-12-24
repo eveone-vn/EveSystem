@@ -1,4 +1,4 @@
-{% load eve %}{% if not run %}<div class="note note-warning">{% icon "warning" %}<span>Chưa có thiết bị nào ở đây bật Đọc bảng ARP trong tài khoản Đọc cấu hình.</span></div>
+{% load eve %}{% if not run %}<div class="note note-warning">{% icon "warning" %}<span>Chưa có thiết bị nào ở đây bật Đọc bảng ARP trong tài khoản Backup hoặc Đọc cấu hình.</span></div>
 {% elif run.is_late %}<div class="note note-error">{% icon "warning" %}<span>Chờ quá lâu, container doc-cau-hinh có thể đang dừng.</span></div>
 {% elif not run.done_at %}<p class="muted" hx-get="{% url 'cau-hinh-lan' run.pk %}" hx-trigger="load delay:2s" hx-target="closest [data-result]">{% icon "wait" %} Đang đọc thiết bị, thường mất vài giây tới một phút…</p>
 {% elif run.result == "loi" %}<div class="note note-error">{% icon "warning" %}<span>{{ run.error }}</span></div>

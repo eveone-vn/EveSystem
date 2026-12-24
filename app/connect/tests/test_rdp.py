@@ -181,7 +181,7 @@ class GatewayTests(RdpTestCase):
                 _, answer = await self.screen(browser, target, token)
                 self.assertEqual((answer["type"], answer["code"]), ("websocket.close", 1008))
 
-        with mock.patch("connect.live_rdp.SCREEN", 0.5):
+        with mock.patch("connect.screen.SCREEN", 0.5):
             self.assertIn("không mở được màn hình", self.run_browser(session, script))
         self.assertEqual(self.windows.received, b"")
 

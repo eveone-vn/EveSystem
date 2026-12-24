@@ -13,8 +13,18 @@ REASONS = [
 
 
 class DownloadForm(ConfirmForm):
+    WHOLE, TEXT = "bo", "chu"
+    what = forms.ChoiceField(
+        label="Tải gì",
+        choices=[
+            (WHOLE, "Bộ khôi phục: các file của bản này kèm hướng dẫn từng bước, dạng zip"),
+            (TEXT, "Chỉ file cấu hình"),
+        ],
+        initial=WHOLE,
+        widget=forms.RadioSelect,
+    )
     reason = forms.ChoiceField(label="Lý do tải", choices=[(text, text) for text in REASONS])
-    field_order = ("reason", "password", "code", "passkey")
+    field_order = ("what", "reason", "password", "code", "passkey")
 
 
 class ConfigUploadForm(NfcMixin, forms.Form):
@@ -36,3 +46,10 @@ class ConfigUploadForm(NfcMixin, forms.Form):
         if file.size > MAX_MB * 1024 * 1024:
             raise forms.ValidationError(f"File lớn hơn {MAX_MB} MB")
         return file
+
+
+class PinForm(NfcMixin, forms.Form):
+    """Nút Ghim, Bỏ ghim trên từng bản."""
+
+    ghim = forms.BooleanField(required=False)
+    note = forms.CharField(max_length=200, required=False)

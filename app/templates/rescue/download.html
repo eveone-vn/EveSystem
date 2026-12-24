@@ -1,0 +1,13 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Tải bản cứu hộ{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'chep-ra-ngoai' %}">Bản cứu hộ, chép ra ngoài</a>{% endblock %}
+{% block heading %}Tải bản cứu hộ {{ archive.built_at|date:"H:i d/m/Y" }}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <input type="text" name="username" value="{{ request.user.username }}" autocomplete="username" hidden>
+  <p>File {{ archive.name }}, {{ archive.devices }} thiết bị, {{ archive.size|filesizeformat }}. Mở bằng 7-Zip với mật khẩu cứu hộ đã cất.</p>
+  {% include "parts/form.html" %}
+  {% include "parts/passkey.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "download" %}Tải file</button><a class="btn" href="{% url 'chep-ra-ngoai' %}">Quay lại</a></div>
+</form>
+{% endblock %}

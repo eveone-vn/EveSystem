@@ -5,7 +5,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
-from connect.sessions import super_admin_only
+from accounts.roles import super_admin_only
 from inventory.models import Device
 from vault.client import SecretLost, VaultProblem
 

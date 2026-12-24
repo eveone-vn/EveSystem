@@ -1,0 +1,1 @@
+<span class="chip{% if row.state == 'done' %} chip-ok{% elif row.state == 'left' %} chip-danger{% elif row.state == 'kept' %} chip-warning{% else %} chip-primary{% endif %}">{% if row.state == "kept" %}Không làm được{% else %}{{ row.get_state_display }}{% endif %}</span>

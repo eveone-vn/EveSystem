@@ -34,6 +34,8 @@ class SessionTestCase(ConnectTestCase):
         super().setUp()
         self.switch = FakeDevice(self)
         self.fw.mgmt_ip = "127.0.0.1"
+        # Thiết bị mạng thì phải có backup mới vào được, phần đó nằm ở test_gate.
+        self.fw.kind = "server"
         self.fw.save()
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
@@ -212,6 +214,7 @@ class GatewayTests(SessionTestCase):
         self.assertEqual(self.switch.sizes, [(100, 30), (120, 40)])
         self.assertEqual(HostKey.objects.get().confirmed_by, self.user)
         self.assertTrue(session.ended_at and session.has_recording)
+        self.assertTrue(session.started_at < session.entered_at < session.ended_at)
         stored = recording.path_of(session).read_bytes()
         self.assertNotIn(b"sw1", stored)
         frames = list(recording.read(session))

@@ -1,0 +1,22 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Bản cứu hộ, chép ra ngoài{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'backup-thiet-bi' %}">Backup thiết bị</a>{% endblock %}
+{% block heading %}Bản cứu hộ, chép ra ngoài{% endblock %}
+{% block content %}
+<div class="columns columns-even">
+<section class="card">
+  <div class="card-head"><h2>Bản cứu hộ</h2>{% if not setup.password_at %}<span class="chip chip-warning">Chưa có mật khẩu</span>{% elif setup.error %}<span class="chip chip-danger">Lỗi</span>{% elif archives %}<span class="chip chip-ok">Đang chạy</span>{% else %}<span class="chip">Đang chờ</span>{% endif %}</div>
+  <p>Mỗi ngày EveSystem đóng một file 7z có mật khẩu, bên trong là bản mới nhất của mọi thiết bị, các bản đã ghim, hướng dẫn khôi phục từng thiết bị. Tường lửa, router có bản mới thì đóng lại ngay.</p>
+  <p>EveSystem hỏng thì vẫn mở được bằng 7-Zip trên máy tính bất kỳ.</p>
+  {% if setup.error %}<div class="note note-error">{% icon "warning" %}<span>{{ setup.error }}</span></div>{% endif %}
+  {% if setup.password_at %}<p class="muted">Mật khẩu đặt lúc {{ setup.password_at|date:"H:i d/m/Y" }}, {{ setup.password_by }}.</p>{% endif %}
+  <div class="buttons"><a class="btn{% if not setup.password_at %} btn-primary{% endif %}" href="{% url 'cuu-ho-mat-khau' %}">{% icon "shield" %}{% if setup.password_at %}Đổi mật khẩu cứu hộ{% else %}Đặt mật khẩu cứu hộ{% endif %}</a></div>
+</section>
+<section class="card">
+  <h2>Các file đang giữ</h2>
+  {% if archives %}<ul class="rows">{% for archive in archives %}<li><span class="grow"><strong>{{ archive.built_at|date:"H:i d/m/Y" }}</strong><span class="muted block">{{ archive.devices }} thiết bị, {{ archive.size|filesizeformat }}</span></span><a class="btn" href="{% url 'cuu-ho-tai' archive.pk %}" aria-label="Tải bản cứu hộ {{ archive.built_at|date:'d/m/Y' }}">{% icon "download" %}Tải</a></li>{% endfor %}</ul>
+  <p class="muted">Giữ {{ keep }} file gần nhất.</p>{% elif setup.password_at %}<p>Chưa có file nào. File đầu tiên có sau khi EveSystem backup được ít nhất một thiết bị.</p>{% else %}<p>Đặt mật khẩu cứu hộ xong thì EveSystem mới bắt đầu đóng file.</p>{% endif %}
+</section>
+{% for row in rows %}<section class="card" data-result>{% include "rescue/state.html" %}</section>{% endfor %}
+</div>
+{% endblock %}

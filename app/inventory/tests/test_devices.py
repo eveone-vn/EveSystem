@@ -157,6 +157,15 @@ class DeviceTests(InventoryTestCase):
         self.client.post(f"/thiet-bi/{device.pk}/trang-thai", {"dang-dung": "1"})
         self.assertContains(self.client.get("/thiet-bi"), "FW-TRUSO")
 
+    def test_only_super_admin_retires_a_device(self):
+        device = self.add_device()
+        path = f"/thiet-bi/{device.pk}/trang-thai"
+        self.set_admin(False)
+        self.assertNotContains(self.client.get(device.get_absolute_url()), "Ngừng dùng thiết bị")
+        self.assertEqual(self.client.post(path, {"dang-dung": "0"}).status_code, 403)
+        device.refresh_from_db()
+        self.assertTrue(device.is_active)
+
     def test_first_device_asks_for_site(self):
         Site.objects.all().delete()
         self.assertRedirects(self.client.get("/thiet-bi/them"), "/dia-diem/them")

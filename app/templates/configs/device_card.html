@@ -1,11 +1,11 @@
 {% load eve %}<section class="card">
-  <div class="card-head"><h2>Cấu hình đã lưu: {{ config_total }}</h2>{% if configs %}<a class="btn" href="{% url 'cau-hinh' device.pk %}">So sánh, xem tất cả</a>{% endif %}</div>
+  <div class="card-head"><h2>Backup cấu hình: {{ config_total }}</h2>{% if configs %}<a class="btn" href="{% url 'backup-tb' device.pk %}">Mọi bản backup</a>{% endif %}</div>
   {% if last_run.result == "loi" %}<div class="note note-error">{% icon "warning" %}<span>Lần đọc {{ last_run.done_at|date:"H:i d/m/Y" }} bị lỗi: {{ last_run.error }}</span></div>{% endif %}
   {% if configs %}<ul class="rows">{% for copy in configs %}<li><span class="grow"><a class="row-link" href="{{ copy.get_absolute_url }}"><strong>{{ copy.taken_at|date:"H:i d/m/Y" }}</strong></a><span class="block">{{ copy.what_changed }}{% if copy.change %}, theo <a href="{{ copy.change.get_absolute_url }}">{{ copy.change.code }}</a>{% endif %}</span>{% if copy.file_name %}<span class="muted block">{{ copy.file_name }}{% if copy.note %}, {{ copy.note }}{% endif %}</span>{% endif %}</span>{% if copy.needs_look %}<span class="chip chip-warning">Chưa có phiếu</span>{% endif %}</li>{% endfor %}</ul>
   {% if device.config_check %}<p><a href="{{ device.config_check.get_absolute_url }}">Xem kết quả kiểm tra bảo mật của cấu hình</a></p>{% endif %}
   {% if last_run.is_good %}<p class="muted">Đọc lần cuối {{ last_run.done_at|date:"H:i d/m/Y" }}.</p>{% endif %}
-  {% elif can_read %}<p>Chưa có bản nào. EveSystem tự đọc lúc 02:10 mỗi đêm.</p>
-  {% else %}<p>Thêm tài khoản Đọc cấu hình, chọn loại thiết bị thì EveSystem tự lưu mỗi đêm. Loại chưa hỗ trợ, ví dụ UniFi Controller, thì nạp file backup bằng tay.</p>{% endif %}
-  {% if device.is_active %}<div class="buttons">{% if can_read %}<form hx-post="{% url 'cau-hinh-luu' device.pk %}" hx-target="#ket-qua-doc" hx-disabled-elt="find button">{% csrf_token %}<button class="btn" type="submit">{% icon "download" %}Lưu cấu hình ngay</button></form>{% endif %}<a class="btn" href="{% url 'cau-hinh-nap' device.pk %}">{% icon "upload" %}Nạp file</a></div>
+  {% elif can_read %}<p>Chưa có bản nào. EveSystem tự backup lúc 02:10 mỗi đêm.</p>
+  {% else %}<p>Thêm tài khoản Backup, chọn loại thiết bị thì EveSystem tự backup trước, sau mỗi phiên kết nối, mỗi đêm một lần. Loại chưa hỗ trợ, ví dụ UniFi Controller, thì nạp file backup bằng tay.</p>{% endif %}
+  {% if device.is_active %}<div class="buttons">{% if can_read %}<form hx-post="{% url 'cau-hinh-luu' device.pk %}" hx-target="#ket-qua-doc" hx-disabled-elt="find button">{% csrf_token %}<button class="btn" type="submit">{% icon "download" %}Backup ngay</button></form>{% endif %}<a class="btn" href="{% url 'cau-hinh-nap' device.pk %}">{% icon "upload" %}Nạp file</a></div>
   <div id="ket-qua-doc" data-result role="status"></div>{% endif %}
 </section>

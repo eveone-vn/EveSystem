@@ -7,7 +7,9 @@ Trình duyệt gửi khung chữ là lệnh JSON {"t": ...}. Chung cho mọi lo�
     stop
 Máy chủ gửi khung chữ là một trong
     status {text}, key {kind, fingerprint}, ask {username, wrong}, ready, idle {seconds}, end {text}
-Phần riêng của từng loại nằm ở live_ssh.py, live_rdp.py.
+    backup {ok, text}                có bản backup trước phiên này hay không
+    blocked                          backup lỗi nên không mở, trang hiện nút Mở khẩn cấp
+Phần riêng của từng loại nằm ở live_ssh.py, screen.py, live_rdp.py, live_web.py.
 """
 
 import asyncio
@@ -29,6 +31,7 @@ from audit.models import AuditEvent
 from vault.client import SecretLost, VaultProblem
 from vault.signals import host_key_changed
 
+from . import gate
 from .models import DeviceAccount, HostKey, Session
 
 log = logging.getLogger("eve.cong")
@@ -48,6 +51,9 @@ LEFT = "Trình duyệt đóng trang hoặc mất mạng"
 TIMED_OUT = "Tự ngắt sau 15 phút không thao tác"
 DEVICE_CLOSED = "Thiết bị đóng kết nối"
 RESTARTED = "Cổng kết nối khởi động lại"
+
+
+BACKUP_POLL = 0.5
 
 
 class Ended(Exception):
@@ -108,17 +114,34 @@ def refuse(session, port, fingerprint):
 
 @in_database
 def opened(session, has_recording):
-    Session.objects.filter(pk=session.pk).update(has_recording=has_recording)
-    text = f"Mở {session} bằng {session.username}, lý do: {session.why}"
+    Session.objects.filter(pk=session.pk).update(
+        has_recording=has_recording, entered_at=timezone.now()
+    )
+    name = f" bằng {session.username}" if session.username else ""
+    text = f"Mở {session}{name}, lý do: {session.why}"
+    if session.emergency:
+        text = f"MỞ KHẨN CẤP, không có backup trước ({session.emergency}). {text}"
     record(AuditEvent.Action.CONNECT, text, obj=session, actor=session.user, ip=session.ip)
 
 
 @in_database
-def finish(session, reason):
+def finish(session, reason, was_in=False):
+    """was_in: đã vào được thiết bị, phải đọc lại cấu hình xem có đổi gì."""
     ended = timezone.now()
     Session.objects.filter(pk=session.pk, ended_at=None).update(ended_at=ended, end_reason=reason)
     text = f"Đóng {session}: {reason}"
     record(AuditEvent.Action.CONNECT, text, obj=session, actor=session.user, ip=session.ip)
+    if was_in:
+        gate.after(session)
+
+
+ask_backup = in_database(gate.before)
+
+
+@in_database
+def backup_state(run):
+    run.refresh_from_db(fields=["done_at", "result", "error"])
+    return run.done_at is not None
 
 
 @in_database
@@ -145,6 +168,7 @@ class Live:
         self.account = session.account
         self.receive, self.send_raw = receive, send
         self.typed_at, self.warned = time.monotonic(), False
+        self.was_in = False
 
     async def tell(self, what, **data):
         text = json.dumps({"t": what, **data}, ensure_ascii=False)
@@ -190,14 +214,63 @@ class Live:
         # Phải đúng khoá vừa hiện, không nhận câu trả lời chung chung.
         if message.get("fingerprint") != fingerprint:
             raise Ended("Dấu vân tay xác nhận không khớp")
-        await trust(self.session, self.account.port, kind, fingerprint)
+        await trust(self.session, self.session.port, kind, fingerprint)
 
     async def changed(self, fingerprint):
-        await refuse(self.session, self.account.port, fingerprint)
+        await refuse(self.session, self.session.port, fingerprint)
         raise Ended(
             f"Đã dừng: {self.session.proof_name} của thiết bị khác với lần xác nhận trước. "
             "Xem ở trang thiết bị"
         )
+
+    async def backup(self):
+        """Chưa có bản backup vừa lấy thì chưa vào thiết bị. Trả về có phải chờ hay không."""
+        if self.session.emergency:
+            await self.tell("backup", ok=False, text="Mở khẩn cấp, không có backup trước phiên này")
+            return False
+        if (run := await ask_backup(self.session)) is None:
+            text = "Chưa khai tài khoản Backup nên không có backup trước phiên này"
+            await self.tell("backup", ok=False, text=text)
+            return False
+        if waited := run.done_at is None:
+            await self.tell("status", text="Đang backup trước khi vào thiết bị")
+            await self.wait_for(run)
+        if not run.is_good:
+            await self.tell("blocked")
+            raise Ended(f"Chưa backup được nên chưa mở phiên. {run.error or gate.NO_ANSWER}")
+        at = timezone.localtime(run.done_at)
+        await self.tell("backup", ok=True, text=f"Đã có bản backup lúc {at:%H:%M:%S}")
+        return waited
+
+    async def wait_for(self, run):
+        """Vừa chờ backup vừa nghe trình duyệt, để nút Ngắt kết nối bấm được ngay."""
+
+        async def poll():
+            until = time.monotonic() + gate.WAIT.total_seconds()
+            while not await backup_state(run) and time.monotonic() < until:
+                await asyncio.sleep(BACKUP_POLL)
+
+        async def listen():
+            while True:
+                message = await self.next()
+                if isinstance(message, dict):
+                    self.heard(message)
+                    if message.get("t") == "stop":
+                        raise Ended(CLOSED)
+
+        polling, hearing = asyncio.create_task(poll()), asyncio.create_task(listen())
+        try:
+            done, _ = await asyncio.wait((polling, hearing), return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        finally:
+            polling.cancel()
+            hearing.cancel()
+            await asyncio.gather(polling, hearing, return_exceptions=True)
+
+    async def enter(self, has_recording):
+        self.was_in = True
+        await opened(self.session, has_recording)
 
     async def ask_password(self, attempt):
         """attempt: hàm async nhận mật khẩu, báo lỗi REFUSED thì được nhập lại."""

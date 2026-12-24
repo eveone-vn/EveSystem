@@ -1,4 +1,4 @@
-# Cài đặt, vận hành EveSystem v0.1.0
+# Cài đặt, vận hành EveSystem
 
 Mọi lệnh chạy trên VM, trong thư mục EveSystem. Tài khoản không thuộc nhóm `docker` thì thêm `sudo` trước `docker`, trước `scripts/khoi-phuc.sh`.
 
@@ -27,7 +27,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 18 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 22 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
@@ -85,7 +85,7 @@ Hai mã khác nhau thì không cài: có máy khác đang giả làm EveSystem.
 
 ## Dải IP của Docker
 
-Từ v0.1.3, EveSystem có 13 mạng Docker. Docker mặc định lấy mỗi mạng một dải lớn trong `172.17.0.0/12`, `192.168.0.0/16`, chỉ đủ khoảng 30 mạng. Hai hậu quả có thể gặp:
+Từ v0.1.4, EveSystem có 14 mạng Docker. Docker mặc định lấy mỗi mạng một dải lớn trong `172.17.0.0/12`, `192.168.0.0/16`, chỉ đủ khoảng 30 mạng. Hai hậu quả có thể gặp:
 
 - Công ty có dải trùng, ví dụ `172.20.x.x`, thì EveSystem không tới được thiết bị trong dải đó.
 - Khôi phục thử lên thêm hệ thống thứ hai trên cùng máy có thể báo `all predefined address pools have been fully subnetted`.
@@ -132,7 +132,7 @@ scripts/khoa-kho.sh kiem-tra
 
 > **Cảnh báo:** đừng sửa tay `BAO_SEAL_KEY`. Đổi khoá là không mở được kho đang có.
 
-Quyền trong kho: trang web chỉ ghi, không đọc được. `canh-bao` chỉ đọc mật khẩu SNMP. `cong` đọc để kết nối thiết bị, để Super Admin xem lại. `doc-cau-hinh` chỉ đọc tài khoản loại Đọc cấu hình, không thấy tài khoản quản trị. `backup` chỉ lấy bản chụp đã mã hoá. Người có quyền root trên VM vẫn mở được kho, vì vậy giữ tài khoản root, tài khoản trong nhóm `docker` như giữ khoá.
+Quyền trong kho: trang web chỉ ghi, không đọc được. `canh-bao` chỉ đọc mật khẩu SNMP. `cong` đọc để kết nối thiết bị, để Super Admin xem lại. `doc-cau-hinh` chỉ đọc tài khoản loại Backup, loại Đọc cấu hình, không thấy tài khoản quản trị. `chep-nas` chỉ đọc mật khẩu Synology, `chep-drive` chỉ đọc mã kết nối Google. `backup` chỉ lấy bản chụp đã mã hoá. Người có quyền root trên VM vẫn mở được kho, vì vậy giữ tài khoản root, tài khoản trong nhóm `docker` như giữ khoá.
 
 ## Lệnh hay dùng
 
@@ -155,7 +155,7 @@ Quyền trong kho: trang web chỉ ghi, không đọc được. `canh-bao` chỉ
 - Chạy lúc 02:00 hằng ngày. Máy tắt lúc đó thì chạy bù khi bật lại.
 - Mỗi lần gồm cơ sở dữ liệu, ảnh, bản chụp kho mật khẩu. Dữ liệu được mã hoá trước khi ghi ra đích.
 - Giữ 7 bản ngày, 4 bản tuần, 6 bản tháng. Backup nhiều lần trong ngày thì giữ bản mới nhất của ngày.
-- Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng: 5 bản gần nhất mỗi loại, lượt backup hằng ngày không xoá.
+- Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng: giữ 90 ngày, ít nhất 10 bản gần nhất mỗi loại, lượt backup hằng ngày không xoá.
 - Trạng thái hiện ở trang **Hôm nay**, trang **Cài đặt**.
 - File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`, `BAO_SEAL_KEY`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
 
@@ -181,6 +181,37 @@ Với VMware Workstation, dùng Shared Folders. Cách này đã chạy trên VM 
 `x-systemd.before=docker.service` để ổ này có trước khi Docker chạy. Mất kết nối ổ thì backup báo lỗi trên trang **Hôm nay**, không ghi nhầm vào VM.
 
 Khi chạy trên hệ thống thật, thay Shared Folders bằng thư mục NFS hoặc SMB của Synology, các bước còn lại giống nhau.
+
+## Chép ra Synology, Google Drive
+
+Làm trong **Backup thiết bị** > **Bản cứu hộ, chép ra ngoài**. Mỗi nơi chép hai phần: bản cứu hộ của thiết bị, backup hằng ngày của EveSystem. Cả hai đã khoá bằng mật khẩu trước khi rời VM, chép xong EveSystem đọc lại để so.
+
+### Synology
+
+1. **Control Panel** > **Shared Folder** > **Create**: thư mục riêng, ví dụ `EveBackup`.
+2. **Control Panel** > **User & Group** > **Create**: tài khoản riêng, mật khẩu dài, chỉ Read/Write thư mục vừa tạo, No Access mọi thư mục khác. Ở **Application Permissions** chỉ Allow **SFTP**.
+3. **Control Panel** > **File Services** > **FTP**: bật **Enable SFTP service**.
+4. **Control Panel** > **Security** > **Firewall**: chỉ cho IP của VM vào cổng SFTP.
+5. Trong EveSystem bấm **Bật chép ra Synology**, nhập địa chỉ, cổng, tài khoản, thư mục, xác minh bằng mật khẩu kèm MFA, bấm **Lưu, kết nối thử**. So dấu vân tay rồi bấm **Đúng, xác nhận khoá này**.
+6. Nên bật **Snapshot Replication** cho thư mục đó. Vì sao: VM bị chiếm quyền thì kẻ xấu cũng xoá được bản chép, snapshot thì không.
+
+### Google Drive
+
+Làm một lần trên [console.cloud.google.com](https://console.cloud.google.com):
+
+1. Tạo project mới, ví dụ `EveSystem`.
+2. **APIs & Services** > **Library**: tìm **Google Drive API**, bấm **Enable**.
+3. **Google Auth Platform** > **Branding**: đặt tên ứng dụng, email. **Audience**: chọn **External**, bấm **Publish app** để trạng thái là **In production**. Để **Testing** thì sau 7 ngày Google tự ngắt.
+4. **Clients** > **Create client**: chọn **TVs and Limited Input devices**, chép Client ID, Client secret.
+5. Trong EveSystem bấm **Bật chép ra Google Drive**, dán hai giá trị, xác minh bằng mật khẩu kèm MFA. EveSystem hiện một mã ngắn, nhập mã đó ở trang của Google, bấm Cho phép.
+
+- EveSystem chỉ thấy file do chính nó tạo, không đọc được file khác trong Drive.
+- VM phải ra được `oauth2.googleapis.com`, `www.googleapis.com` cổng 443.
+- Thu hồi: bấm **Ngắt** trong EveSystem hoặc gỡ quyền ở [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+
+### Mở bản cứu hộ khi EveSystem hỏng
+
+Tải file `.7z` từ Synology hoặc Google Drive, mở bằng 7-Zip trên Windows, nhập mật khẩu cứu hộ. Đọc file `ĐỌC TRƯỚC.txt` trước, mỗi thiết bị có thư mục riêng kèm hướng dẫn. Phần backup hằng ngày của EveSystem khoá bằng `RESTIC_PASSWORD`, dùng theo mục [Khôi phục sang VM mới](#khôi-phục-sang-vm-mới).
 
 ## Khôi phục
 
@@ -262,6 +293,20 @@ scripts/khoa-kho.sh tao
 - Số mạng Docker tăng lên 13. Công ty có dùng dải `172.18.x.x` tới `172.31.x.x` thì đọc mục [Dải IP của Docker](#dải-ip-của-docker) trước.
 - Quay về v0.1.2: chạy `docker compose rm -sf chay-lenh tro-ly cong-ai bo-quet nhat-ky` trước khi `git checkout`, sau đó làm như phần Rollback.
 
+### Từ v0.1.3 lên v0.1.4
+
+Bản này thêm backup thiết bị tự động, bốn container `theo-doi`, `chep-nas`, `chep-drive`, `trinh-duyet`. Làm như trên, chèn thêm lệnh sau vào trước `docker compose up`:
+
+```bash
+scripts/khoa-kho.sh tao
+```
+
+- Khoá mở kho giữ nguyên, lệnh chỉ thêm các dòng còn thiếu vào `.env`. Quên lệnh này thì `docker compose` báo thiếu `BAO_CHEP_NAS_SECRET`, không thay đổi gì.
+- Image `trinh-duyet` tải thêm khoảng 1 GB, chuẩn bị 5 GB đĩa trống.
+- **Từ bản này, thiết bị chưa backup được thì không mở được phiên**, trừ khi mở khẩn cấp kèm lý do. Khai tài khoản Backup ngay sau khi cập nhật để không bị chặn lúc cần. Tài khoản Đọc cấu hình có sẵn vẫn dùng để backup được, chỉ thiếu file khôi phục nguyên thiết bị.
+- Đặt mật khẩu cứu hộ, bật chép ra Synology hoặc Google Drive theo mục [Chép ra Synology, Google Drive](#chép-ra-synology-google-drive).
+- Quay về v0.1.3: chạy `docker compose rm -sf theo-doi chep-nas chep-drive trinh-duyet` trước khi `git checkout`, sau đó làm như phần Rollback. Các bản backup thiết bị lấy sau lúc cập nhật không còn, tải những bản cần giữ trước khi quay về.
+
 ### Quay về v0.1.0 từ v0.1.1
 
 v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:
@@ -320,11 +365,11 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 
 ## Nhật ký tập trung
 
-Từ v0.1.3 (đang phát triển). Container `nhat-ky` nhận syslog ở cổng 514, TCP lẫn UDP. Trong các lệnh dưới đây thay `IP_EVESYSTEM` bằng IP của VM.
+Container `nhat-ky` nhận syslog ở cổng 514, TCP lẫn UDP. Từ v0.1.4, container `theo-doi` đọc các tin này để biết lúc có người đăng nhập, sửa cấu hình rồi backup ngay. Trong các lệnh dưới đây thay `IP_EVESYSTEM` bằng IP của VM.
 
 - Giữ 365 ngày. Vượt 20 GB thì bỏ ngày cũ nhất. Ổ đĩa còn dưới 5 GB thì ngừng nhận, không làm đầy VM.
 - Nhật ký **không nằm trong backup** vì dung lượng lớn. Cần giữ bằng chứng lâu dài thì gửi song song sang Synology Log Center.
-- Ai trong LAN cũng gửi được vào cổng 514, UDP giả được địa chỉ gửi. Vì vậy chỉ cho VLAN quản trị tới cổng này, đặt luật trên tường lửa giữa các VLAN. `ufw` trên VM không chặn được cổng do Docker mở.
+- Ai trong LAN cũng gửi được vào cổng 514, UDP giả được địa chỉ gửi, nên có thể tạo ra dòng nhật ký thay đổi không có thật. Vì vậy chỉ cho VLAN quản trị tới cổng này, đặt luật trên tường lửa giữa các VLAN. `ufw` trên VM không chặn được cổng do Docker mở.
 - Syslog đi dạng chữ thường, không mã hoá. Không cho đi qua Internet, chi nhánh thì gửi qua VPN.
 
 Ưu tiên TCP, **trừ MikroTik**. UDP rơi dòng khi thiết bị gửi dồn, đo được 0,2% ở mức 12.000 dòng mỗi giây. MikroTik gửi TCP không có dấu hết dòng nên nhiều dòng dính thành một, chỉ dùng được UDP.
@@ -334,7 +379,7 @@ Từ v0.1.3 (đang phát triển). Container `nhat-ky` nhận syslog ở cổng 
 | MikroTik | Winbox: **System** > **Logging** > tab **Actions** > `remote`, ghi Remote Address là `IP_EVESYSTEM`, Remote Port `514`, để nguyên Remote Protocol `udp`, Remote Log Format `default`. Tab **Rules**, thêm 4 luật Topics `info`, `warning`, `error`, `critical`, Action `remote` | RouterOS 7.24.8 ảo |
 | Linux | Ghi dòng `*.info @@IP_EVESYSTEM:514` vào `/etc/rsyslog.d/90-evesystem.conf`, chạy `sudo systemctl restart rsyslog`. `@@` là TCP, `@` là UDP | Debian 13 |
 | FortiGate | Lệnh ở dưới | Dòng mẫu |
-| Cisco IOS, IOS XE | `logging host IP_EVESYSTEM transport tcp port 514`, `logging trap informational` | Dòng mẫu |
+| Cisco IOS, IOS XE | `logging host IP_EVESYSTEM transport tcp port 514`, `logging trap informational`. Thêm `login on-success log`, thiếu lệnh này thì switch không báo lúc có người vào | Dòng mẫu |
 | Aruba CX | `logging IP_EVESYSTEM tcp 514 severity info` | Chưa |
 | Aruba AOS-S | `logging IP_EVESYSTEM` | Chưa |
 | Ruijie | `logging server IP_EVESYSTEM` | Chưa |
@@ -364,6 +409,40 @@ end
 ```
 
 Kiểm tra: `diagnose log test` trên FortiGate, sau đó mở **Nhật ký thiết bị** > **Nguồn gửi** trong EveSystem, IP của thiết bị phải hiện trong vài giây. Quay về như cũ: `set status disable` trong `config log syslogd setting`.
+
+### Kiểm tra thiết bị có báo tin đăng nhập không
+
+Mỗi lần backup, EveSystem đăng nhập vào thiết bị nên phải nhận được tin về chính lần đó. Trang backup của thiết bị hiện một trong các dòng:
+
+| Dòng hiện ra | Ý nghĩa |
+| --- | --- |
+| Báo ngay khi có người vào | Đủ, có người sửa thẳng thì EveSystem backup ngay |
+| Có gửi nhật ký, thiếu tin đăng nhập | Thiết bị gửi syslog nhưng lọc mất tin đăng nhập, xem lại luật gửi |
+| Chưa gửi nhật ký | Chưa bật syslog. Chỉ còn backup khi mở từ EveSystem, backup mỗi đêm |
+
+## Tài khoản backup trên từng hãng
+
+Tài khoản này có quyền cao nên **bắt buộc giới hạn IP** chỉ cho VM EveSystem vào. Vì sao cần quyền cao: hãng không cho tài khoản chỉ đọc tạo file khôi phục nguyên thiết bị. Mỗi thiết bị một mật khẩu riêng.
+
+| Hãng | Quyền | Giới hạn IP |
+| --- | --- | --- |
+| MikroTik | **System** > **Users** > **Groups**: nhóm `eve-backup` tick `ssh`, `ftp`, `read`, `write`, `policy`, `test`, `sensitive` | Ô **Allowed Address** của user |
+| FortiGate | **System** > **Administrators**: profile `super_admin` | **Restrict login to trusted hosts** |
+| Cisco | `username eve-backup privilege 15 secret ...` | `access-class` trên `line vty` |
+| Aruba, Ruijie | Quyền manager hoặc privilege 15, xem được toàn bộ `show running-config` | Danh sách IP quản trị hoặc `access-class` |
+| Linux, Windows Server, ESXi | Dùng loại Đọc cấu hình | Tường lửa của máy |
+
+Đã thử: MikroTik RouterOS 7.24.8 ảo. Các hãng khác viết theo tài liệu của hãng.
+
+Kiểm tra sau khi tạo: đăng nhập bằng tài khoản này từ máy của anh phải bị từ chối, bấm **Backup ngay** trong EveSystem phải đạt.
+
+## Trang quản trị trong EveSystem
+
+Container `trinh-duyet` chạy Chromium trong vùng riêng, không có đường ra mạng. Mọi kết nối do container `cong` mở hộ, chỉ tới đúng IP, đúng cổng của thiết bị đang mở.
+
+- Mặc định một phiên cùng lúc, mỗi phiên cần khoảng 520 MB RAM. Tăng lên hai: sửa `EVE_TRINH_DUYET=2` trong `.env`, chạy `docker compose up -d`.
+- Tắt hẳn phần này, các phần khác vẫn chạy: `docker compose stop trinh-duyet`.
+- Lỗ hổng Chromium vá bằng cách dựng lại image mỗi tháng: `docker compose build --no-cache trinh-duyet`, sau đó `docker compose up -d`.
 
 ## Tài khoản trên thiết bị cho phần chạy lệnh
 
@@ -397,7 +476,7 @@ Bộ chạy lệnh nằm ở container `chay-lenh`. Dừng hẳn phần chạy l
 
 ## Trợ lý AI
 
-Có từ v0.1.3 (đang phát triển).
+Có từ v0.1.3.
 
 - Tường lửa cần cho VM ra cổng TCP 443: `auth.openai.com`, `chatgpt.com` khi dùng gói ChatGPT, `api.openai.com`, `api.anthropic.com`, `api.deepseek.com` khi dùng API key của OpenAI, Claude, DeepSeek. Chỉ mở nơi nào dùng tới.
 - Mã đăng nhập ChatGPT, API key nằm trong volume `ket-noi-ai`, mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`. Container `cong-ai` không giữ khoá này, không có đường tới cơ sở dữ liệu.
@@ -448,7 +527,7 @@ EveSystem chỉ nhận địa chỉ IP nội bộ, chỉ gọi hai đường `/a
 
 ## Cho EveSystem đọc Windows Server, ESXi
 
-Chỉ cần khi muốn kiểm tra cấu hình bảo mật, từ v0.1.3 (đang phát triển). EveSystem chỉ đọc registry của Windows, chỉ gọi lệnh đọc của vSphere API.
+Chỉ cần khi muốn kiểm tra cấu hình bảo mật, từ v0.1.3. EveSystem chỉ đọc registry của Windows, chỉ gọi lệnh đọc của vSphere API.
 
 > **Lưu ý:** phần Windows chưa thử trên máy thật. Làm trên một máy ít quan trọng trước. Bật WinRM không làm gián đoạn dịch vụ đang chạy.
 
@@ -480,7 +559,7 @@ Chưa dán vân tay thì EveSystem không gửi mật khẩu, trang báo vân ta
 
 ## Dựng VM Greenbone
 
-Chỉ cần khi muốn quét sâu, từ v0.1.3 (đang phát triển). Greenbone chạy trên VM riêng vì cần nhiều RAM, tải nhiều image của bên khác, không nên đứng chung với mật khẩu của EveSystem.
+Chỉ cần khi muốn quét sâu, từ v0.1.3. Greenbone chạy trên VM riêng vì cần nhiều RAM, tải nhiều image của bên khác, không nên đứng chung với mật khẩu của EveSystem.
 
 > **Lưu ý:** bộ cài đã thử với file Compose rút gọn, cách gọi Greenbone đã thử với bản 26.34 thật. File Compose chính thức của Greenbone chưa thử được trọn vẹn, lần cài đầu nên làm trên VM mới có snapshot.
 
@@ -541,6 +620,13 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Phiên SSH báo thiết bị không trả lời | Từ VM thử `nc -vz <IP thiết bị> 22`. Kiểm tra firewall, mục Allowed Address của dịch vụ SSH trên thiết bị có IP của VM chưa |
 | Remote Desktop báo máy chủ không trả lời | Từ VM thử `nc -vz <IP máy chủ> 3389`. Kiểm tra Remote Desktop đã bật, Windows Firewall cho IP của VM vào |
 | Remote Desktop đăng nhập xong nhưng không lên hình | Tải lại trang bằng `Ctrl F5`, dùng Chrome, Edge bản mới. `docker compose logs --tail 30 cong` |
+| Mở phiên báo chưa backup được | Đọc lý do ngay trên trang. Hay gặp: mật khẩu tài khoản Backup đã đổi, ô Allowed Address chưa có IP của VM, chưa xác nhận khoá máy chủ. Đang sự cố thì **Mở khẩn cấp** |
+| Có người sửa bằng Winbox mà không thấy bản backup mới | Trang backup của thiết bị có hiện **Báo ngay khi có người vào** không. `docker compose ps theo-doi nhat-ky`, `docker compose logs --tail 30 theo-doi` |
+| Chép ra ngoài báo Không thấy kho backup hằng ngày | Bản cứu hộ vẫn được chép. Kiểm tra ổ ở `EVE_BACKUP_DIR` còn gắn vào VM không, có file `config` không |
+| Chép ra Synology báo khoá máy chủ đổi | Vừa cài lại DSM thì xác nhận khoá mới. Không ai cài lại thì dừng, kiểm tra máy đang giữ IP đó |
+| Google Drive tự ngắt sau 7 ngày | Ứng dụng Google còn ở trạng thái **Testing**. Vào **Audience**, bấm **Publish app**, sau đó bấm **Kết nối lại**, xác minh bằng MFA |
+| Trang quản trị báo trình duyệt đang bận | Có phiên khác đang mở, ngắt ở trang **Phiên kết nối**. Không có phiên nào thì `docker compose restart trinh-duyet` |
+| Trang quản trị báo thiết bị chỉ có TLS cũ | Nâng firmware. Chưa nâng được thì dùng **Mở web ở tab mới** |
 | Lưu cấu hình báo lỗi, hoặc cứ "Đang đọc thiết bị" | `docker compose ps doc-cau-hinh`, `docker compose logs --tail 30 doc-cau-hinh`. Thử mở SSH bằng tài khoản **Đọc cấu hình** ở trang thiết bị |
 | Cấu hình đêm nào cũng báo đổi | Mở phần so sánh xem dòng nào đổi. Dòng thiết bị tự ghi như giờ, bộ đếm thì báo lại để EveSystem bỏ qua dòng đó |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |

@@ -49,6 +49,9 @@ class ConfigCopy(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
     )
     reviewed_at = models.DateTimeField("đã xem lúc", null=True)
+    # Bản ghim không bao giờ tự xoá.
+    is_pinned = models.BooleanField("ghim", default=False)
+    pin_note = models.CharField("ghi chú khi ghim", max_length=200, blank=True)
 
     objects = ConfigCopyQuerySet.as_manager()
 
@@ -84,6 +87,26 @@ class ConfigCopy(models.Model):
     @property
     def needs_look(self):
         return self.change_id is None and self.reviewed_at is None and not self.is_first
+
+
+class RestoreFile(models.Model):
+    """File khôi phục nguyên thiết bị đi kèm một bản cấu hình. Nội dung nằm ở file mã hoá .kp."""
+
+    copy = models.OneToOneField(
+        ConfigCopy, primary_key=True, on_delete=models.CASCADE, related_name="restore"
+    )
+    taken_at = models.DateTimeField("lấy lúc", default=timezone.now)
+    model = models.CharField("model", max_length=80, blank=True)
+    firmware = models.CharField("firmware", max_length=80, blank=True)
+    serial = models.CharField("số serial", max_length=80, blank=True)
+    size = models.PositiveIntegerField("dung lượng")
+
+    class Meta:
+        verbose_name = "file khôi phục"
+        verbose_name_plural = "file khôi phục"
+
+    def __str__(self):
+        return f"file khôi phục của {self.copy}"
 
 
 class ConfigText(models.Model):
@@ -129,6 +152,12 @@ class ConfigRun(models.Model):
         HAND = "tay", "Bấm tay"
         BEFORE = "truoc", "Trước thay đổi"
         AFTER = "sau", "Sau thay đổi"
+        LOGIN = "dang-nhap", "Có người đăng nhập"
+        EDIT = "thay-doi", "Thấy thay đổi"
+        ALL = "ca-loat", "Backup tất cả"
+
+    # Có người đang chờ lần đọc này để làm tiếp.
+    URGENT = (Why.BEFORE, Why.HAND, Why.LOGIN)
 
     class Result(models.TextChoices):
         NEW = "moi", "Có bản mới"
@@ -146,6 +175,10 @@ class ConfigRun(models.Model):
     change = models.ForeignKey(
         "changes.Change", on_delete=models.CASCADE, related_name="runs", null=True
     )
+    # Phiên kết nối cần backup trước, sau.
+    session = models.ForeignKey(
+        "connect.Session", on_delete=models.CASCADE, related_name="config_runs", null=True
+    )
     asked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
     )
@@ -153,6 +186,8 @@ class ConfigRun(models.Model):
     done_at = models.DateTimeField(null=True)
     result = models.CharField(max_length=10, choices=Result.choices, blank=True)
     error = models.CharField(max_length=300, blank=True)
+    # Đọc cấu hình đạt nhưng chưa lấy được file khôi phục, lý do.
+    restore_error = models.CharField(max_length=300, blank=True)
     # Bản khớp với cấu hình lúc đọc: bản mới, hoặc bản cũ nếu không đổi gì.
     copy = models.ForeignKey(ConfigCopy, on_delete=models.SET_NULL, related_name="runs", null=True)
 
@@ -163,9 +198,10 @@ class ConfigRun(models.Model):
         verbose_name_plural = "lần đọc cấu hình"
         ordering = ["-id"]
         indexes = [
+            models.Index(fields=["device", "-asked_at"], name="config_run_newest"),
             models.Index(
                 fields=["asked_at"], name="config_run_waiting", condition=models.Q(done_at=None)
-            )
+            ),
         ]
 
     def __str__(self):

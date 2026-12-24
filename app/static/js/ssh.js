@@ -18,11 +18,43 @@
   fit.fit();
   const size = () => ({ columns: term.cols, rows: term.rows });
 
+  // Safe Mode của MikroTik: chưa giữ mà ngắt thì thiết bị bỏ các thay đổi.
+  const SAFE = {
+    cho: ["Đang bật Safe Mode", ""],
+    bat: ["Đang bật", "ink-ok"],
+    tat: ["Đang tắt, sửa gì là giữ luôn", "ink-warning"],
+    ban: ["Phiên khác đang giữ Safe Mode, sửa gì ở đây là giữ luôn", "ink-warning"],
+  };
+  let unkept = false;
+  const showSafe = ({ state, kept, dirty }) => {
+    unkept = dirty;
+    const [text, ink] = SAFE[state];
+    const box = $("safe-text");
+    box.className = `live-backup ${ink}`;
+    box.textContent = dirty ? "Đang bật, có thay đổi chưa giữ" : text + (kept && state === "bat" ? `, đã giữ ${kept} lần` : "");
+    $("keep").hidden = state !== "bat";
+    $("safe-on").hidden = state !== "tat" && state !== "ban";
+    if (!dirty) $("unkept").hidden = true;
+  };
+  const askUnkept = () => {
+    $("unkept").hidden = false;
+    $("unkept").scrollIntoView({ block: "nearest" });
+    $("keep-stop").focus();
+  };
+
   const session = openSession({
     hello: size,
     ready: () => term.focus(),
+    extra: { safe: showSafe, unkept: askUnkept },
+    mayStop: () => {
+      if (unkept) askUnkept();
+      return !unkept;
+    },
     bytes: (data) => term.write(data),
     over: () => {
+      unkept = false;
+      if ($("unkept")) $("unkept").hidden = true;
+      for (const name of ["keep", "safe-on"]) if ($(name)) $(name).hidden = true;
       term.options.cursorBlink = false;
       term.options.disableStdin = true;
     },
@@ -40,6 +72,16 @@
     send({ t: "enable" });
     term.focus();
   });
+  const press = (name, work) =>
+    $(name)?.addEventListener("click", () => {
+      work();
+      term.focus();
+    });
+  press("keep", () => send({ t: "keep" }));
+  press("safe-on", () => send({ t: "safe" }));
+  press("keep-stop", () => send({ t: "stop", keep: true }));
+  press("drop-stop", () => send({ t: "stop" }));
+  press("stay", () => ($("unkept").hidden = true));
   for (const button of page.querySelectorAll("[data-live-send]")) {
     // Giữ bàn phím điện thoại đang mở.
     button.addEventListener("pointerdown", (event) => event.preventDefault());

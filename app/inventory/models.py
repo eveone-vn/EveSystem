@@ -133,6 +133,9 @@ class Device(models.Model):
         MODULE = "module", "Module"
         OTHER = "other", "Khác"
 
+    # Sửa cấu hình sai thì mất mạng, nên trước khi vào phải có bản backup.
+    NETWORK = (Kind.FIREWALL, Kind.ROUTER, Kind.SWITCH, Kind.WIFI)
+
     name = models.CharField("tên thiết bị", max_length=100)
     asset_code = models.CharField("mã tài sản", max_length=30, blank=True)
     kind = models.CharField("loại", max_length=20, choices=Kind.choices)
@@ -293,6 +296,12 @@ class Device(models.Model):
             return ""
         host = f"[{self.mgmt_ip}]" if ":" in self.mgmt_ip else self.mgmt_ip
         return f"https://{host}"
+
+    @property
+    def has_logins(self):
+        """EveSystem đang giữ mật khẩu để tự kết nối tới thiết bị này."""
+        monitor = getattr(self, "monitor", None)
+        return self.accounts.exists() or bool(monitor and monitor.account_id)
 
     @property
     def warranty_state(self):

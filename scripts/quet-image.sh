@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TRIVY=aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
-IMAGES=(app backup bo-quet caddy cong-gmp postgres prometheus snmp-exporter blackbox-exporter openbao nhat-ky)
+IMAGES=(app chep backup bo-quet caddy cong-gmp postgres prometheus snmp-exporter blackbox-exporter openbao nhat-ky trinh-duyet)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 FILES=(-f compose.yaml)

@@ -1,0 +1,39 @@
+{% load eve %}{% with place=row.place %}
+<div class="card-head"><h2>{{ place }}</h2>{% if not place.is_on %}<span class="chip">Chưa bật</span>{% elif place.state == "loi" or place.is_late or row.last_error and place.state == "tot" %}<span class="chip chip-danger">Lỗi</span>{% elif row.is_going %}<span class="chip chip-primary">Đang chép</span>{% elif place.is_old or place.state == "khoa" or place.state == "ma" %}<span class="chip chip-warning">{% if place.is_old %}Chưa chép được{% else %}{{ place.get_state_display }}{% endif %}</span>{% elif place.state == "tot" %}<span class="chip chip-ok">Đang chạy</span>{% else %}<span class="chip">{{ place.get_state_display }}</span>{% endif %}</div>
+{% if row.is_live %}<div hx-get="{% url 'chep-xem' place.kind %}" hx-trigger="load delay:3s" hx-target="closest [data-result]"></div>{% endif %}
+{% if not place.is_on %}
+  <p>{% if place.kind == "nas" %}Chép bản cứu hộ, backup hằng ngày sang Synology bằng SFTP. Máy chạy EveSystem hỏng thì vẫn còn bản ở Synology.{% else %}Chép thêm một bản ra ngoài công ty. Mọi file đều đã khoá bằng mật khẩu trước khi gửi, Google không đọc được. EveSystem chỉ thấy file do chính nó tạo.{% endif %}</p>
+  {% if place.state != "tat" %}<p class="muted">Đang ngắt kết nối.</p>{% endif %}
+  <div class="buttons"><a class="btn btn-primary" href="{% url 'chep-sua' place.kind %}">{% icon "plus" %}Bật chép ra {{ place }}</a></div>
+{% else %}
+  {% if place.is_late %}<div class="note note-error">{% icon "warning" %}<span>Container chep-{{ place.kind }} không trả lời. Xem: docker compose ps chep-{{ place.kind }}</span></div>
+  {% elif place.state == "thu" %}<p role="status">{% icon "wait" %} Đang kết nối, chờ vài giây…</p>
+  {% elif place.state == "loi" %}<div class="note note-error">{% icon "warning" %}<span>{{ place.error }}</span></div>
+  {% elif place.state == "khoa" %}
+    {% if place.error %}<div class="note note-error">{% icon "warning" %}<span>{{ place.error }}. Không phải mình vừa cài lại Synology thì đừng xác nhận.</span></div>{% endif %}
+    <p>So dấu vân tay này với Synology rồi mới xác nhận. Trên Synology, bật SSH tạm thời, chạy lệnh dưới đây, so xong thì tắt SSH.</p>
+    <p class="command">for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf $f; done</p>
+    <dl class="facts"><div><dt>Loại khoá</dt><dd>{{ place.new_kind }}</dd></div><div><dt>Dấu vân tay</dt><dd class="code">{{ row.fingerprint }}</dd></div></dl>
+    <form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="khoa"><input type="hidden" name="khoa" value="{{ place.new_key }}"><button class="btn btn-primary" type="submit">{% icon "check" %}Đúng, xác nhận khoá này</button></form>
+  {% elif place.state == "ma" %}
+    <p>Mở trang của Google trên máy bất kỳ, đăng nhập tài khoản sẽ chứa backup, nhập mã này, bấm Cho phép.</p>
+    <div class="big-code"><strong id="ma-google">{{ place.code }}</strong><button class="btn" type="button" data-copy="ma-google">Sao chép mã</button></div>
+    <div class="buttons"><a class="btn btn-primary" href="{{ place.code_url }}" target="_blank" rel="noopener noreferrer">Mở trang nhập mã của Google</a></div>
+    <p class="muted">Mã hết hạn lúc {{ place.code_until|date:"H:i" }}. Nhập xong thì trang này tự cập nhật.</p>
+  {% else %}
+    {% if row.last_error %}<div class="note note-error">{% icon "warning" %}<span>{{ row.last_error }}. EveSystem tự thử lại sau 30 phút.</span></div>{% endif %}
+    <p>{% if place.last_ok %}Chép xong, đã kiểm tra lại lúc {{ place.last_ok|date:"H:i d/m/Y" }}.{% else %}Chưa chép xong lần nào.{% endif %}</p>
+  {% endif %}
+  <dl class="facts">
+    {% if place.kind == "nas" %}<div><dt>Nơi đến</dt><dd>{{ place.username }} ở {{ place.host }}, cổng {{ place.port }}</dd></div><div><dt>Thư mục</dt><dd>{{ place.folder }}</dd></div>{% else %}<div><dt>Thư mục</dt><dd>EveSystem trên Google Drive</dd></div>{% endif %}
+    <div><dt>Chép những gì</dt><dd>Bản cứu hộ{% if place.has_repo %}, backup hằng ngày của EveSystem{% endif %}</dd></div>
+  </dl>
+  {% if row.trips %}<details class="more"><summary>Các lần chép gần đây</summary><ul class="rows">{% for trip in row.trips %}<li><span class="grow">{{ trip.started_at|date:"H:i d/m/Y" }}<span class="muted block">{% if not trip.done_at %}Đang chép{% elif trip.error %}{{ trip.error }}{% else %}{{ trip.files }} file, {{ trip.size|filesizeformat }}, đã kiểm tra lại{% endif %}</span></span></li>{% endfor %}</ul></details>{% endif %}
+  <div class="buttons">
+    {% if place.state == "tot" and not row.is_going %}<form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="chep"><button class="btn btn-primary" type="submit">{% icon "upload" %}Chép ngay</button></form>{% endif %}
+    {% if place.state == "loi" and place.can_retry %}<form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="thu"><button class="btn btn-primary" type="submit">Thử lại</button></form>{% endif %}
+    {% if place.kind == "drive" and place.state != "ma" %}<a class="btn" href="{% url 'chep-sua' place.kind %}?noi=1">Kết nối lại</a>{% endif %}
+    <a class="btn" href="{% url 'chep-sua' place.kind %}">Sửa</a>
+    <form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="ngat"><button class="btn" type="submit">Ngắt</button></form>
+  </div>
+{% endif %}{% endwith %}

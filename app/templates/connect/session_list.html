@@ -6,7 +6,7 @@
 <section class="card">
   <h2>Đang mở: {{ live|length }}</h2>
   {% if live %}<ul class="rows today">{% for session in live %}<li>
-    <span class="grow"><a class="row-link" href="{{ session.device.get_absolute_url }}"><strong>{{ session.device.name }}</strong></a><span class="muted block">{{ session.get_kind_display }} bằng {{ session.username }}, {{ session.user }} mở lúc {{ session.started_at|date:"H:i d/m/Y" }}{% if session.ip %} từ {{ session.ip }}{% endif %}</span><span class="block">{{ session.why }}</span></span>
+    <span class="grow"><a class="row-link" href="{{ session.device.get_absolute_url }}"><strong>{{ session.device.name }}</strong></a><span class="muted block">{{ session.get_kind_display }}{% if session.username %} bằng {{ session.username }}{% endif %}, {{ session.user }} mở lúc {{ session.started_at|date:"H:i d/m/Y" }}{% if session.ip %} từ {{ session.ip }}{% endif %}</span><span class="block">{{ session.why }}</span>{% if session.emergency %}<span class="chip chip-warning">Mở khẩn cấp</span><span class="block">{{ session.emergency }}</span>{% endif %}</span>
     {% if session.stop_asked %}<span class="chip chip-warning">Đang ngắt</span>{% else %}<form method="post" action="{% url 'phien-ngat' session.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Ngắt phiên tới {{ session.device.name }}">Ngắt</button></form>{% endif %}
   </li>{% endfor %}</ul>
   {% else %}<p>Không có phiên nào. Mở phiên từ trang của từng thiết bị.</p>{% endif %}
@@ -14,7 +14,7 @@
 <section class="card">
   <div class="card-head"><h2>Đã đóng{% if device %}, {{ device.name }}{% endif %}</h2>{% if device %}<a class="btn" href="{% url 'ket-noi' %}">Xem mọi thiết bị</a>{% endif %}</div>
   {% if page.object_list %}<ul class="rows today">{% for session in page %}<li>
-    <span class="grow"><a class="row-link" href="{{ session.device.get_absolute_url }}"><strong>{{ session.device.name }}</strong></a><span class="muted block">{{ session.started_at|date:"H:i d/m/Y" }}, kéo dài {{ session.lasted_seconds|khoang }}, {{ session.user }} dùng {{ session.username }}</span><span class="block">{{ session.why }}</span><span class="muted block">{{ session.end_reason }}</span></span>
+    <span class="grow"><a class="row-link" href="{{ session.device.get_absolute_url }}"><strong>{{ session.device.name }}</strong></a><span class="muted block">{{ session.started_at|date:"H:i d/m/Y" }}, kéo dài {{ session.lasted_seconds|khoang }}, {{ session.user }} {% if session.username %}dùng {{ session.username }}{% else %}mở {{ session.get_kind_display|lower }}{% endif %}</span><span class="block">{{ session.why }}</span>{% if session.emergency %}<span class="chip chip-warning">Mở khẩn cấp</span><span class="block">{{ session.emergency }}</span>{% endif %}<span class="muted block">{{ session.end_reason }}</span></span>
     {% if session.has_recording %}<a class="btn" href="{% url 'phien-xem' session.pk %}" aria-label="Xem bản ghi phiên tới {{ session.device.name }}">{% icon "eye" %}Xem bản ghi</a>{% endif %}
   </li>{% endfor %}</ul>
   {% include "parts/pager.html" with unit="phiên" %}
