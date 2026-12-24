@@ -1,0 +1,25 @@
+{% extends "diagram/base.html" %}{% load eve %}
+{% block tools %}<button class="btn" type="button" data-edit aria-pressed="false" hidden>Chỉnh bố cục</button>{% endblock %}
+{% block diagram %}
+{% if not site %}<section class="card"><p>Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.</p></section>
+{% elif not zones %}<section class="card"><p>{{ site.name }} chưa khai vùng an ninh nào. Vùng thường có: WAN, DMZ, LAN người dùng, Wi-Fi khách, Máy chủ quản trị.</p><a class="btn btn-primary" href="{% url 'vung-them' %}?dia-diem={{ site.pk }}">{% icon "plus" %}Thêm vùng</a></section>
+{% else %}
+<div class="columns map-columns">
+  {% include "diagram/stage.html" %}
+  <section class="card">
+    <div class="field"><label for="chon-o">Đang chọn</label><select id="chon-o">{% for item in graph.nodes %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}</select></div>
+    {% for zone in zones %}<div class="stack map-panel" data-node="z{{ zone.pk }}"{% if not forloop.first %} hidden{% endif %}><p>{{ zone.get_trust_display }}</p><a class="btn" href="{% url 'vung-sua' zone.pk %}">Sửa vùng {{ zone.name }}</a></div>{% endfor %}
+    {% include "diagram/move.html" %}
+    <p>Mũi tên liền: chiều được mở kết nối. <span class="ink-danger">Nét đứt đỏ: chiều bị chặn.</span></p>
+    <a class="btn" href="{% url 'vung-them' %}?dia-diem={{ site.pk }}">{% icon "plus" %}Thêm vùng</a>
+  </section>
+</div>
+{% include "diagram/findings.html" with heading="So policy với quy định" %}
+<div class="columns">
+<section class="card"><div class="card-head"><h2>Quy định: {{ rules|length }}</h2><a class="btn" href="{% url 'quy-dinh-them' %}?dia-diem={{ site.pk }}">{% icon "plus" %}Thêm quy định</a></div>
+  {% if rules %}<ul class="rows">{% for rule in rules %}<li><span class="grow"><strong>{{ rule.source }} tới {{ rule.target }}</strong>{% if rule.services %}<span class="muted block">{{ rule.services }}</span>{% endif %}</span><span class="chip chip-{% if rule.is_allowed %}ok{% else %}danger{% endif %}">{% if rule.is_allowed %}Cho phép{% else %}Chặn{% endif %}</span><a class="btn" href="{% url 'quy-dinh-sua' rule.pk %}" aria-label="Sửa quy định {{ rule }}">Sửa</a></li>{% endfor %}</ul>{% else %}<p>Chưa có quy định nào. Ghi rõ vùng nào được mở kết nối tới vùng nào.</p>{% endif %}</section>
+<section class="card"><div class="card-head"><h2>Policy đang mở: {{ policies|length }}</h2><a class="btn" href="{% url 'policy-them' %}?dia-diem={{ site.pk }}">{% icon "plus" %}Thêm policy</a></div>
+  {% if policies %}<ul class="rows">{% for policy in policies %}<li><span class="grow"><strong>{{ policy.name }}</strong><span class="muted block">{{ policy.source }} tới {{ policy.target }}{% if policy.services %}, {{ policy.services }}{% endif %}</span>{% if policy.reason %}<span class="block">Lý do giữ: {{ policy.reason }}</span>{% endif %}</span><a class="btn" href="{% url 'policy-sua' policy.pk %}" aria-label="Sửa policy {{ policy.name }}">Sửa</a></li>{% endfor %}</ul>{% else %}<p>Khai lại các policy đang mở trên tường lửa, EveSystem chỉ ra policy nào khác quy định.</p>{% endif %}</section>
+</div>
+{% endif %}
+{% endblock %}

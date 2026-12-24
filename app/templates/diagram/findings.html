@@ -1,0 +1,4 @@
+{% load eve %}<section class="card">
+  <h2>{{ heading|default:"Kiểm tra sơ đồ" }}: {% if findings %}{{ findings|length }} điểm cần xem{% else %}chưa thấy điểm bất thường{% endif %}</h2>
+  {% if findings %}<ul class="rows signs">{% for item in findings %}<li class="sign-bad">{% icon "warning" %}<span class="grow"><strong class="block">{{ item.title }}</strong>{{ item.detail }}</span>{% if item.url %}<a class="btn" href="{{ item.url }}" aria-label="{{ item.action }}: {{ item.title }}">{{ item.action }}</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+</section>

@@ -1,0 +1,41 @@
+{% extends "diagram/base.html" %}{% load eve %}
+{% block tools %}<button class="btn" type="button" data-edit aria-pressed="false" hidden>Chỉnh bố cục</button>{% endblock %}
+{% block diagram %}
+{% if not site %}<section class="card"><p>Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.</p></section>
+{% elif not graph.nodes %}<section class="card"><p>{{ site.name }} chưa có thiết bị nào. <a href="{% url 'thiet-bi-them' %}">Thêm thiết bị</a> rồi khai đường nối, sơ đồ tự vẽ.</p></section>
+{% else %}
+{% for hint in hints %}<div class="hint"><span class="grow"><strong>LLDP gợi ý:</strong> {{ hint.row.device }} cổng {{ hint.row.port }} với {{ hint.other }}{% if hint.row.other_port %} cổng {{ hint.row.other_port }}{% endif %}{% if hint.other.site_id != site.pk %} ở {{ hint.other.site.name }}{% endif %}. {% if hint.clash %}Đang khai khác: {{ hint.clash }}.{% else %}Chưa có trên sơ đồ.{% endif %}</span><div class="buttons"><form method="post" action="{% url 'lldp-dung' hint.row.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "check" %}{% if hint.clash %}Sửa theo LLDP{% else %}Xác nhận{% endif %}</button></form><form method="post" action="{% url 'lldp-bo-qua' hint.row.pk %}">{% csrf_token %}<button class="btn btn-link" type="submit">Bỏ qua</button></form></div></div>{% endfor %}
+{% if hint_count > hints|length %}<p class="muted">Còn {{ hint_count|add:"-5" }} gợi ý nữa, xử lý xong các gợi ý trên thì hiện tiếp.</p>{% endif %}
+<div class="columns map-columns">
+  {% include "diagram/stage.html" %}
+  <section class="card">
+    <div class="field"><label for="chon-o">Đang chọn</label><select id="chon-o">{% for item in graph.nodes %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}</select></div>
+    {% for panel in panels %}<div class="stack map-panel" data-node="{{ panel.key }}"{% if not forloop.first %} hidden{% endif %}>
+      <div class="card-head"><h2>{{ panel.device.name }}</h2>{% include "diagram/state.html" with state=panel.state %}</div>
+      <dl class="facts">
+        <div><dt>Loại</dt><dd>{{ panel.device.get_kind_display }}</dd></div>
+        <div><dt>Serial</dt><dd>{{ panel.device.serial|default:"Chưa ghi" }}</dd></div>
+        <div><dt>Vị trí</dt><dd>{{ panel.device.location|default:"Chưa ghi" }}</dd></div>
+        <div><dt>IP quản trị</dt><dd{% if panel.device.mgmt_ip %} class="mono"{% endif %}>{{ panel.device.mgmt_ip|default:"Chưa ghi" }}</dd></div>
+        <div><dt>SNMP</dt><dd>{{ panel.snmp|default:"Chưa khai báo" }}</dd></div>
+        <div><dt>Nối tới</dt><dd>{% for line in panel.lines %}<a class="block" href="{% url 'internet-sua' line.pk %}">Internet, {{ line.name }}{% if line.port %} qua {{ line.port }}{% endif %}</a>{% endfor %}{% for end in panel.ends %}<a class="block" href="{% url 'duong-noi-sua' end.link.pk %}">{{ end.other }}{% if end.port %} qua {{ end.port }}{% endif %}{% if end.link.needs_check %}, cần xác nhận lại{% endif %}</a>{% endfor %}{% if not panel.ends and not panel.lines %}Chưa khai{% endif %}</dd></div>
+      </dl>
+      <div class="buttons"><a class="btn" href="{{ panel.device.get_absolute_url }}">Mở hồ sơ</a><a class="btn" href="{% url 'duong-noi-them' %}?thiet-bi={{ panel.device.pk }}">{% icon "plus" %}Thêm đường nối</a></div>
+    </div>{% endfor %}
+    <p class="map-panel" data-node="" hidden>Ô này không phải thiết bị ở {{ site.name }}.</p>
+    {% include "diagram/move.html" %}
+  </section>
+</div>
+{% include "diagram/findings.html" %}
+{% if strange %}<section class="card">
+  <h2>LLDP thấy nhưng danh mục chưa có: {{ strange|length }}</h2>
+  <ul class="rows">{% for row in strange %}<li><span class="grow"><strong>{{ row.name|default:row.address }}</strong><span class="muted block">Cắm vào {{ row.device }} cổng {{ row.port }}{% if row.address and row.name %}, IP {{ row.address }}{% endif %}</span></span><form method="post" action="{% url 'lldp-bo-qua' row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ qua {{ row.name|default:row.address }}">Bỏ qua</button></form></li>{% endfor %}</ul>
+  <p class="muted">Thiết bị của công ty thì <a href="{% url 'thiet-bi-them' %}">thêm vào danh mục</a> đúng tên này, gợi ý đường nối sẽ tự hiện.</p>
+</section>{% endif %}
+<section class="card">
+  <div class="card-head"><h2>Đường nối: {{ links|length }}</h2><div class="buttons">{% if can_read %}<form method="post" action="{% url 'lldp-doc' %}?dia-diem={{ site.pk }}">{% csrf_token %}<button class="btn" type="submit">Đọc LLDP ngay</button></form>{% endif %}<a class="btn" href="{% url 'internet-them' %}?dia-diem={{ site.pk }}">{% icon "plus" %}Thêm đường Internet</a><a class="btn btn-primary" href="{% url 'duong-noi-them' %}">{% icon "plus" %}Thêm đường nối</a></div></div>
+  {% if can_read %}<p class="muted">{% if read_at %}Đọc LLDP lần cuối {{ read_at|date:"H:i d/m/Y" }}, tự đọc lại mỗi ngày.{% else %}Chưa đọc LLDP lần nào, EveSystem tự đọc mỗi ngày một lần.{% endif %}</p>{% else %}<p class="muted">Bật giám sát SNMP cho switch thì EveSystem tự gợi ý đường nối bằng LLDP.</p>{% endif %}
+  {% include "diagram/links.html" %}
+</section>
+{% endif %}
+{% endblock %}

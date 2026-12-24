@@ -360,3 +360,39 @@ modules:
       - {name: physicalDiskSmartAlertIndication, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.31, type: gauge, help: 1 là SMART báo sắp hỏng, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.55, type: DisplayString}]}
       - {name: batteryComponentStatus, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.15.1.6, type: gauge, help: 3 tốt 4 cần để ý 5 nguy cấp 6 hỏng, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.15.1.21, type: DisplayString}]}
       - {name: virtualDiskState, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.140.1.1.4, type: gauge, help: 2 tốt 3 hỏng 4 suy giảm, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.140.1.1.36, type: DisplayString}]}
+
+  # LLDP: cổng nào đang cắm với thiết bị nào. Mỗi ngày hỏi một lần, Prometheus không dùng.
+  lldp:
+    walk:
+      - 1.0.8802.1.1.2.1.3.7.1.3
+      - 1.0.8802.1.1.2.1.3.7.1.4
+      - 1.0.8802.1.1.2.1.4.1.1.7
+      - 1.0.8802.1.1.2.1.4.1.1.8
+      - 1.0.8802.1.1.2.1.4.1.1.9
+      - 1.0.8802.1.1.2.1.4.2.1.3
+    metrics:
+      - name: lldpLocPortId
+        oid: 1.0.8802.1.1.2.1.3.7.1.3
+        type: DisplayString
+        help: Tên cổng của thiết bị này
+        indexes: &cong-lldp [{labelname: lldpLocPortNum, type: gauge}]
+      - {name: lldpLocPortDesc, oid: 1.0.8802.1.1.2.1.3.7.1.4, type: DisplayString, help: Mô tả cổng, indexes: *cong-lldp}
+      - name: lldpRemPortId
+        oid: 1.0.8802.1.1.2.1.4.1.1.7
+        type: DisplayString
+        help: Tên cổng bên kia
+        indexes: &ben-kia
+          - {labelname: lldpRemTimeMark, type: gauge}
+          - {labelname: lldpRemLocalPortNum, type: gauge}
+          - {labelname: lldpRemIndex, type: gauge}
+      - {name: lldpRemPortDesc, oid: 1.0.8802.1.1.2.1.4.1.1.8, type: DisplayString, help: Mô tả cổng bên kia, indexes: *ben-kia}
+      - {name: lldpRemSysName, oid: 1.0.8802.1.1.2.1.4.1.1.9, type: DisplayString, help: Tên thiết bị bên kia, indexes: *ben-kia}
+      - name: lldpRemManAddrIfSubtype
+        oid: 1.0.8802.1.1.2.1.4.2.1.3
+        type: gauge
+        help: Có IP quản trị của thiết bị bên kia trong nhãn
+        indexes:
+          - {labelname: lldpRemTimeMark, type: gauge}
+          - {labelname: lldpRemLocalPortNum, type: gauge}
+          - {labelname: lldpRemIndex, type: gauge}
+          - {labelname: lldpRemManAddr, type: InetAddress}

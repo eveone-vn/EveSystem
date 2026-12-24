@@ -1,0 +1,10 @@
+# HELP lldpLocPortId Tên cổng
+lldpLocPortId{lldpLocPortId="Gi1/0/1",lldpLocPortNum="1"} 1
+lldpLocPortId{lldpLocPortId="Gi1/0/2",lldpLocPortNum="2"} 1
+lldpRemPortId{lldpRemIndex="1",lldpRemLocalPortNum="1",lldpRemPortId="lan1",lldpRemTimeMark="0"} 1
+lldpRemPortId{lldpRemIndex="1",lldpRemLocalPortNum="2",lldpRemPortId="\x04�",lldpRemTimeMark="0"} 1
+lldpRemPortDesc{lldpRemIndex="1",lldpRemLocalPortNum="2",lldpRemPortDesc="SW port",lldpRemTimeMark="0"} 1
+lldpRemSysName{lldpRemIndex="1",lldpRemLocalPortNum="1",lldpRemSysName="fw-truso.cty.lan",lldpRemTimeMark="0"} 1
+lldpRemSysName{lldpRemIndex="1",lldpRemLocalPortNum="2",lldpRemSysName="PHONE \"A\"",lldpRemTimeMark="0"} 1
+lldpRemManAddrIfSubtype{lldpRemIndex="1",lldpRemLocalPortNum="1",lldpRemManAddr="10.10.0.1",lldpRemTimeMark="0"} 2
+snmp_scrape_duration_seconds 0.1

@@ -15,7 +15,8 @@ def pages(content):
     found = 0
     for part in re.findall(rb"stream\r?\n(.*?)\r?\nendstream", content, re.DOTALL):
         with contextlib.suppress(zlib.error):
-            found += len(re.findall(rb"/Type\s*/Page\b", zlib.decompress(part)))
+            # Dữ liệu nén có lúc kết thúc bằng \r nên bị cắt mất byte cuối, vẫn phải đọc được.
+            found += len(re.findall(rb"/Type\s*/Page\b", zlib.decompressobj().decompress(part)))
     return found
 
 

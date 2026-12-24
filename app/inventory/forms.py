@@ -172,6 +172,9 @@ class DeviceForm(NfcMixin, forms.ModelForm):
         rack, unit = data.get("rack"), data.get("rack_unit")
         if "rack" not in self.fields or self.errors.keys() & {"rack", "rack_unit", "rack_height"}:
             return data
+        if rack and data.get("kind") == Device.Kind.VM:
+            self.add_error("rack", "Máy ảo không nằm trong tủ, bỏ chọn tủ rack")
+            return data
         if rack is None:
             if unit:
                 self.add_error("rack", "Chọn tủ rack hoặc bỏ trống vị trí U")
