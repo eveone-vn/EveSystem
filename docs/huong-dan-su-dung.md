@@ -170,7 +170,7 @@ EveSystem đọc cấu hình lúc 02:10 mỗi đêm, trước và sau mỗi phi�
 
 Thiết bị không có trong danh sách, ví dụ UniFi Controller: tải file backup từ thiết bị rồi bấm **Nạp file**.
 
-**So sánh:** bấm **So sánh, xem tất cả**, chọn hai bản. Mật khẩu, khoá VPN luôn được che, chỉ báo là có đổi. Dòng nào nghi có bí mật thì che cả dòng. Bản đầy đủ tải ở nút **Tải bản**, phải nhập lại mã 6 số hoặc Face ID, có nhật ký. File tải về có thể chứa mật khẩu, dùng xong thì xoá.
+**So sánh:** bấm **So sánh, xem tất cả**, chọn hai bản. Mật khẩu, khoá VPN luôn được che, chỉ báo là có đổi. Dòng nào nghi có bí mật thì che cả dòng. Bản đầy đủ tải ở nút **Tải bản**, phải nhập lại mã 6 số hoặc Face ID, có nhật ký. File tải về có thể chứa mật khẩu, dùng xong thì xoá. File lớn hơn 2 MB vẫn được lưu, không so sánh trên trang.
 
 Bản có nhãn **Chưa có phiếu** nghĩa là cấu hình đã đổi mà không khớp phiếu nào. Mình làm thì bấm **Tạo phiếu bổ sung**. Không phải mình làm thì xem ai đã đăng nhập thiết bị.
 

@@ -83,6 +83,15 @@ class SlipTests(StockTestCase):
             self.assertEqual(self.client.get(path).status_code, 302, path)
 
 
+class ListTests(StockTestCase):
+    def test_list_keeps_one_order_across_pages(self):
+        for name in ("Ổ cứng", "Bút lông", "Ắc quy"):
+            Item.objects.create(name=name, unit="Cái")
+        items = self.client.get("/kho").context["page"].paginator.object_list
+        self.assertTrue(items.ordered)
+        self.assertEqual(list(items), list(Item.objects.order_by("name", "pk")))
+
+
 class HandoverTests(StockTestCase):
     def test_from_the_device_page_to_signed(self):
         self.slip("in", 5)

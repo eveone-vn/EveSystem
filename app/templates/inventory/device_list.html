@@ -37,7 +37,7 @@
         <td data-label="Địa điểm">{{ device.site.name }}</td>
         <td data-label="IP quản trị" class="mono nowrap">{{ device.mgmt_ip|default:"Chưa có" }}</td>
         <td data-label="Bảo hành tới" class="nowrap">{% include "inventory/warranty.html" %}</td>
-        <td class="action">{% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer" aria-label="Mở trang quản trị {{ device.name }}">{% icon "open" %}Mở web</a>{% endif %}</td>
+        <td class="action">{% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer" aria-label="Mở web quản trị {{ device.name }}">{% icon "open" %}Mở web</a>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

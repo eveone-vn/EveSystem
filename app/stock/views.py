@@ -30,7 +30,7 @@ RECENT = 8
 @require_safe
 def stock_home(request):
     text = text_param(request, "tim")
-    items = Item.objects.filter(is_active=True).search(text).with_stock()
+    items = Item.objects.filter(is_active=True).search(text).with_stock().order_by("name", "pk")
     page = Paginator(items, PER_PAGE).get_page(request.GET.get("trang"))
     context = {
         "page": page,

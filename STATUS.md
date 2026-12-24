@@ -3,7 +3,7 @@
 Cập nhật: 24/12/2026
 
 - Phiên bản đã nghiệm thu: v0.1.1 ngày 24/12/2026, nằm trên nhánh `main`, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.1 xong, v0.1.2 chuẩn bị. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
+- Giai đoạn hiện tại: v0.1.1 xong, v0.1.2 đã qua QA, Security, chờ lên VM để anh Trung dùng thử. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -35,6 +35,7 @@ Cập nhật: 24/12/2026
 ## Đang chờ anh Trung
 
 - v0.1.1 không còn việc chờ anh.
+- v0.1.2: đồng ý cập nhật VM, dùng thử, nghiệm thu.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -67,7 +68,8 @@ Cập nhật: 24/12/2026
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
-- Giai đoạn: viết code. Anh Trung duyệt kế hoạch kỹ thuật, 15 màn hình ngày 24/12/2026.
+- Giai đoạn: QA, Security đã kiểm tra lại đạt ngày 24/12/2026, chờ anh Trung dùng thử, nghiệm thu. Anh Trung duyệt kế hoạch kỹ thuật, 15 màn hình cùng ngày.
+- Đủ 10 phần code, đã gộp vào `dev/v0.1.2`. QA, Security tìm được 4 lỗi mức Low, đã sửa hết, không có lỗi Critical, High, Medium.
 - Phần 1 (F42): tủ rack, vị trí U, mã tài sản, người giữ, module gắn kèm. Đã gộp vào `dev/v0.1.2`, GitHub kiểm tra đạt.
 - Phần 2 (F34): dải IP, VLAN, IP đã dùng, IP trống, nhập xuất Excel, chặn trùng IP. Tự kiểm thử đạt.
 - Phần 3 (F37): vật tư theo số lượng, phiếu nhập xuất, kiểm kê, báo sắp hết, biên bản bàn giao PDF. Tự kiểm thử đạt.
@@ -78,8 +80,8 @@ Cập nhật: 24/12/2026
 - Phần 8 (F39, phần SSH): mở SSH trong trình duyệt, xác nhận khoá máy chủ, hỏi MFA theo hiệu lực 15 phút, bản ghi mã hoá giữ 90 ngày, tự ngắt, ngắt mọi phiên, ghi chú vào Sổ việc. Đã thử với OpenSSH trên Debian, MikroTik CHR 7.24.8 ảo, thiết bị giả đời cũ chỉ có SHA-1. Chưa thử với FortiGate, Cisco, Aruba, Ruijie, UniFi thật.
 - Phần 9 (F40, F44, F41): sao lưu cấu hình mỗi đêm, trước và sau thay đổi, so sánh có che bí mật, so IP với bảng ARP, phiếu thay đổi 5 bước. Đã thử với MikroTik CHR 7.24.8 ảo, OpenSSH trên Debian, thiết bị giả. Lệnh của FortiGate, Cisco, Aruba, Ruijie viết theo tài liệu, chưa thử với thiết bị thật.
 - Phần 10 (F39, phần Remote Desktop): mở Windows Server trong trình duyệt bằng IronRDP, container `cong` tự đăng nhập NLA nên mật khẩu không xuống trình duyệt, xác nhận chứng chỉ, tự ngắt như SSH. Đã lên hình, gõ phím được với FreeRDP có NLA. Chưa thử: Windows Server thật, bộ nhớ tạm từ máy chủ về, gõ tiếng Việt bằng Unikey.
-- Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Kiểm thử tự động đạt, chưa qua QA, Security độc lập.
-- GitHub kiểm tra tự động đạt trên `dev/v0.1.2` bản 5bd4b22 (24/12/2026), VM đang chạy bản này, chờ anh Trung xem menu mới.
+- Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Đã qua QA, Security cùng cả bản.
+- VM đang chạy bản 5bd4b22 của `dev/v0.1.2` (v0.1.1 cộng menu mới, ảnh đại diện), chưa có 10 phần của v0.1.2.
 - Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
 - Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
 - Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
@@ -100,7 +102,16 @@ Cập nhật: 24/12/2026
 | --- | --- | --- | --- |
 | SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
-| QA-28 | Low | Bước khôi phục đôi khi báo cổng 443 đang bận, chỉ gặp trên máy kiểm tra của GitHub | Đã rõ nguyên nhân 24/12/2026: máy của GitHub có sẵn chương trình `outbound-proxy` giữ `127.0.0.2:443`, trùng địa chỉ bài thử dùng làm "máy mới". EveSystem không có lỗi. Bài thử đã đổi sang địa chỉ khác, chờ QA kiểm tra lại rồi đóng |
+
+## Lỗi đã đóng của v0.1.2
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-29 | Low | Danh sách vật tư không có thứ tự cố định, qua nhiều trang có thể lặp hoặc sót mục (`app/stock/views.py`) | Đạt 24/12/2026 |
+| QA-30 | Low | Nhiều người cùng lúc xếp thiết bị khác nhau vào một vị trí U thì có người gặp lỗi 500, dữ liệu vẫn đúng (`app/inventory/models.py`) | Đạt 24/12/2026: 6 lượt, mỗi lượt 8 người, luôn một người lưu được, người khác nhận lời báo |
+| QA-31 | Low | Nút Mở web, ô thiết bị trong hình tủ rack có nhãn đọc khác chữ nhìn thấy, sai WCAG 2.5.3 | Đạt 24/12/2026 |
+| SEC-11 | Low | So sánh hai file cấu hình rất lớn có thể chạy nhiều phút trong container `cong`, làm khựng phiên SSH (`app/configs/compare.py`) | Đạt 24/12/2026: dò nhanh hơn, file trên 2 MB không so sánh trên trang |
+| QA-28 (v0.1.1) | Low | Bước khôi phục đôi khi báo cổng 443 đang bận trên máy GitHub | Đạt 24/12/2026: do chương trình `outbound-proxy` có sẵn trên máy GitHub giữ `127.0.0.2:443`, bài thử đã đổi địa chỉ, 10 lượt sau đó không gặp lại |
 
 ## Lỗi đã đóng của v0.1.1
 

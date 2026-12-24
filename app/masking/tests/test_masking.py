@@ -270,6 +270,10 @@ class SecretTests(SimpleTestCase):
                 secrets.find(text)
                 self.assertLess(monotonic() - start, 3)
 
+    def test_line_numbers(self):
+        text = "a\npassword=Hoa-Sen-88\n\nb\nsecret=Bi-Mat-99 password=Kho-Lua-77\n"
+        self.assertEqual([secret.line for secret in secrets.find(text)], [2, 5, 5])
+
 
 class MaskTests(SimpleTestCase):
     def test_secrets_never_reach_the_ai(self):

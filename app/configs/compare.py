@@ -17,6 +17,10 @@ SHOWN = re.compile(rf"{DOTS}|\*{{3,}}")
 POLICY = re.compile(r"\bpolicy=(?:\"[a-z!,-]+\"|[a-z!,-]+)(?=\s|$)")
 CONTEXT = 3
 MAX_ROWS = 1500
+# Trang so sánh chạy chung tiến trình với các phiên SSH, file lớn hơn sẽ làm phiên bị khựng.
+MAX_TEXT = 2_000_000
+# File dài thì dòng lặp nhiều không dùng làm mốc dò, nếu không phải dò nhiều phút.
+LONG, MAX_REPEAT = 5000, 5
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,10 @@ def _blocks(old, new):
     while tail < min(len(old), len(new)) - head and old[-1 - tail] == new[-1 - tail]:
         tail += 1
     middle = SequenceMatcher(None, old[head : len(old) - tail], new[head : len(new) - tail])
+    # Dòng lặp vẫn được ghép khi nằm sát một mốc, giống cách SequenceMatcher bỏ dòng quá phổ biến.
+    if len(middle.a) + len(middle.b) > LONG:
+        for line in [line for line, at in middle.b2j.items() if len(at) > MAX_REPEAT]:
+            del middle.b2j[line]
     yield "equal", 0, head, 0, head
     for kind, i1, i2, j1, j2 in middle.get_opcodes():
         yield kind, i1 + head, i2 + head, j1 + head, j2 + head
@@ -89,6 +97,10 @@ def _changes(old, new):
                 yield Row("bo", i + 1, old_shown[i])
         for k, j in enumerate(right):
             yield Row("bi-mat" if k in same else "them", j + 1, new_shown[j])
+
+
+def is_too_big(*texts):
+    return any(len(text) > MAX_TEXT for text in texts)
 
 
 def count(old, new):

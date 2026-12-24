@@ -139,7 +139,8 @@ def keep(device, data, *, platform="", is_text=True, file_name="", note="", chan
         except files.FileBroken:
             log.error("Không đọc được bản cấu hình trước của thiết bị số %s", device.pk)
         else:
-            copy.added, copy.removed, copy.secrets = compare.count(before, text)
+            if not compare.is_too_big(before, text):
+                copy.added, copy.removed, copy.secrets = compare.count(before, text)
     files.write(copy, data)
     copy.save()
     return copy, True
