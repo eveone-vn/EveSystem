@@ -101,7 +101,7 @@ Chỉ Super Admin thêm, sửa, xem lại được. Trên trang thiết bị, th
 | Quản trị | Mở phiên SSH, RDP khi có người bấm | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
 
 - Mật khẩu nằm trong kho OpenBao, không hiện lại ở trang sửa. Để trống ô mật khẩu là giữ như cũ.
-- Khoá SSH: dán khoá riêng dạng OpenSSH, không đặt passphrase.
+- Khoá SSH: chỉ dùng cho SSH, dán khoá riêng dạng OpenSSH, không đặt passphrase.
 - **Hỏi mỗi lần, không lưu:** dùng cho thiết bị anh không muốn cất mật khẩu trong EveSystem.
 - **Enable password:** chỉ Cisco, Ruijie, Aruba cần, khi đăng nhập xong còn phải gõ `enable`.
 
@@ -125,6 +125,29 @@ Chỉ Super Admin dùng được. Thiết bị cần có IP quản trị, một 
 | Enable password | Thiết bị có khai báo thì trang phiên có nút **Gõ enable**, EveSystem tự điền, không hiện mật khẩu |
 | Khoá máy chủ SSH đổi | EveSystem dừng, chưa gửi mật khẩu, có tin báo khẩn cấp. Vừa thay thiết bị hoặc cài lại thì bấm **Bỏ khoá cũ** ở trang thiết bị, mở SSH lại để xác nhận khoá mới |
 | Switch, router đời cũ | Báo "chỉ có thuật toán mã hoá cũ" thì nâng firmware. Không nâng được thì bật **Cho phép thuật toán mã hoá cũ** ở tài khoản thiết bị, chỉ nên dùng trong mạng quản trị riêng |
+
+### Mở Remote Desktop trong trình duyệt
+
+Dùng cho Windows Server. Không cần cài phần mềm, mật khẩu trên máy chủ không xuống trình duyệt.
+
+Chuẩn bị trên máy chủ, làm một lần:
+
+1. **System Properties**, tab **Remote**: chọn **Allow remote connections to this computer**, giữ dấu chọn **Allow connections only from computers running Remote Desktop with Network Level Authentication**. EveSystem chỉ nối tới máy có NLA.
+2. Tài khoản riêng cho EveSystem nằm trong nhóm Remote Desktop Users hoặc Administrators.
+3. Windows Firewall chỉ cho IP của VM EveSystem vào cổng 3389.
+
+Khai báo trong EveSystem: ở thẻ **Tài khoản EveSystem dùng**, bấm **Thêm tài khoản**, chọn **Quản trị**, **Remote Desktop**. Tài khoản trong domain ghi dạng `CONGTY\ten`, tài khoản trên chính máy chủ ghi dạng `.\ten`.
+
+Mở phiên: bấm **Mở Remote Desktop** ở trang thiết bị, các bước chọn lý do, xác thực, ghi chú giống SSH. Lần đầu EveSystem hiện **Thumbprint** của chứng chỉ. Trên máy chủ mở `certlm.msc`, vào **Remote Desktop**, **Certificates**, mở chứng chỉ, tab **Details** để so.
+
+| Điều cần biết | Chi tiết |
+| --- | --- |
+| Phím | Ctrl Alt Del, phím Windows bấm ở cột bên phải vì máy tính của mình giữ hai phím này |
+| Bộ nhớ tạm | Chỉ chuyển chữ, chỉ khi bấm **Gửi bộ nhớ tạm lên máy chủ** hoặc **Lấy bộ nhớ tạm về**. Không chuyển file, không nối ổ đĩa, máy in |
+| Bản ghi | Không quay màn hình. EveSystem lưu người mở, giờ mở, giờ đóng, lý do, ghi chú. Cần xem đã làm gì thì xem Event Viewer trên máy chủ |
+| Ngắt kết nối | Chương trình trên máy chủ vẫn chạy. Muốn thoát hẳn thì **Sign out** trong Windows trước |
+| Chứng chỉ RDP đổi | Windows tự tạo chứng chỉ mới khoảng 6 tháng một lần, lúc đó EveSystem dừng, có tin báo. So lại Thumbprint, đúng thì bấm **Bỏ khoá cũ** ở trang thiết bị rồi mở lại |
+| Không đăng nhập được | Máy chủ phải cho phép NTLM. Domain tắt hẳn NTLM, tài khoản nằm trong nhóm Protected Users thì EveSystem chưa mở được |
 
 Trang **Phiên kết nối** có các phiên đang mở, lịch sử, bản ghi. Có người lạ đang vào thiết bị thì bấm **Ngắt mọi phiên**, sau đó đổi mật khẩu EveSystem.
 

@@ -37,6 +37,12 @@ class DeviceAccount(models.Model):
         RUIJIE = "ruijie_os", "Ruijie RGOS"
         LINUX = "linux", "Linux"
 
+    class Protocol(models.TextChoices):
+        SSH = "ssh", "SSH"
+        RDP = "rdp", "Remote Desktop"
+
+    PORTS = {Protocol.SSH: 22, Protocol.RDP: 3389}
+
     # Tên từng phần bí mật trong kho, tên hiện trên màn hình.
     LABELS = {"password": "Mật khẩu", "key": "Khoá SSH", "enable": "Enable password"}
 
@@ -52,8 +58,11 @@ class DeviceAccount(models.Model):
         "cách đăng nhập", max_length=10, choices=Kind.choices, default=Kind.PASSWORD
     )
     has_enable = models.BooleanField("có enable password", default=False)
+    protocol = models.CharField(
+        "kết nối bằng", max_length=3, choices=Protocol.choices, default=Protocol.SSH
+    )
     port = models.PositiveIntegerField(
-        "cổng SSH", default=22, validators=[MinValueValidator(1), MaxValueValidator(65535)]
+        "cổng", default=22, validators=[MinValueValidator(1), MaxValueValidator(65535)]
     )
     old_crypto = models.BooleanField("cho phép thuật toán cũ", default=False)
     # Ba cột dưới chỉ dùng cho tài khoản Đọc cấu hình. platform rỗng là không tự sao lưu.
@@ -98,8 +107,14 @@ class DeviceAccount(models.Model):
         return value
 
 
+PROOF_NAMES = {
+    DeviceAccount.Protocol.SSH: "khoá máy chủ SSH",
+    DeviceAccount.Protocol.RDP: "chứng chỉ RDP",
+}
+
+
 class HostKey(models.Model):
-    """Khoá máy chủ SSH đã có người so với thiết bị rồi xác nhận. Đổi thì không nối nữa.
+    """Khoá máy chủ SSH hoặc chứng chỉ RDP đã có người so rồi xác nhận. Đổi thì không nối nữa.
 
     Nhật ký kiểm toán do gateway, views ghi vì người xác nhận đang ở trong WebSocket.
     """
@@ -108,6 +123,9 @@ class HostKey(models.Model):
         Device, verbose_name="thiết bị", on_delete=models.CASCADE, related_name="host_keys"
     )
     port = models.PositiveIntegerField("cổng")
+    protocol = models.CharField(
+        max_length=3, choices=DeviceAccount.Protocol.choices, default=DeviceAccount.Protocol.SSH
+    )
     kind = models.CharField("loại khoá", max_length=64)
     fingerprint = models.CharField("dấu vân tay", max_length=128)
     # Khoá lạ vừa gặp, chờ Super Admin xem. Rỗng là không có gì bất thường.
@@ -122,13 +140,17 @@ class HostKey(models.Model):
     confirmed_at = models.DateTimeField("xác nhận lúc", default=timezone.now)
 
     class Meta:
-        verbose_name = "khoá máy chủ SSH"
-        verbose_name_plural = "khoá máy chủ SSH"
+        verbose_name = "khoá máy chủ"
+        verbose_name_plural = "khoá máy chủ"
         ordering = ["port"]
         constraints = [models.UniqueConstraint(fields=["device", "port"], name="host_key_unique")]
 
     def __str__(self):
         return f"{self.device}, cổng {self.port}"
+
+    @property
+    def name(self):
+        return PROOF_NAMES[self.protocol]
 
 
 class SessionQuerySet(models.QuerySet):
@@ -139,8 +161,7 @@ class SessionQuerySet(models.QuerySet):
 class Session(models.Model):
     """Một phiên kết nối tới thiết bị. Lưu lâu dài, bản ghi nội dung chỉ giữ 90 ngày."""
 
-    class Kind(models.TextChoices):
-        SSH = "ssh", "SSH"
+    Kind = DeviceAccount.Protocol
 
     class Reason(models.TextChoices):
         TASK = "viec", "Xử lý một việc trong Sổ việc"
@@ -164,7 +185,12 @@ class Session(models.Model):
         on_delete=models.PROTECT,
         related_name="+",
     )
-    kind = models.CharField("loại", max_length=10, choices=Kind.choices, default=Kind.SSH)
+    kind = models.CharField(
+        "loại",
+        max_length=10,
+        choices=DeviceAccount.Protocol.choices,
+        default=DeviceAccount.Protocol.SSH,
+    )
     reason = models.CharField("lý do", max_length=10, choices=Reason.choices)
     reason_text = models.CharField("ghi rõ lý do", max_length=200, blank=True)
     task = models.ForeignKey(
@@ -205,6 +231,10 @@ class Session(models.Model):
 
     def get_absolute_url(self):
         return reverse("phien-mo", args=[self.pk])
+
+    @property
+    def proof_name(self):
+        return PROOF_NAMES[self.kind]
 
     @property
     def is_live(self):

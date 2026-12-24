@@ -18,7 +18,7 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
 | openbao | Kho mật khẩu thiết bị, tự mở khoá khi khởi động |
-| cong | Cổng kết nối: phiên SSH trong trình duyệt, nơi duy nhất đọc được mật khẩu quản trị trong kho |
+| cong | Cổng kết nối: phiên SSH, Remote Desktop trong trình duyệt, nơi duy nhất đọc được mật khẩu quản trị trong kho |
 | doc-cau-hinh | Đọc cấu hình, bảng ARP của thiết bị bằng tài khoản chỉ đọc |
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
 

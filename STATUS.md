@@ -77,6 +77,7 @@ Cập nhật: 24/12/2026
 - Phần 7 (F38): kho mật khẩu OpenBao tự mở khoá, tài khoản EveSystem dùng trên từng thiết bị, mật khẩu SNMP tự chuyển vào kho, Super Admin xem lại có lý do, tin báo, kho đi cùng backup, khôi phục được sang máy mới. Tự kiểm thử đạt trên hệ thống giả lập, chưa lên VM.
 - Phần 8 (F39, phần SSH): mở SSH trong trình duyệt, xác nhận khoá máy chủ, hỏi MFA theo hiệu lực 15 phút, bản ghi mã hoá giữ 90 ngày, tự ngắt, ngắt mọi phiên, ghi chú vào Sổ việc. Đã thử với OpenSSH trên Debian, MikroTik CHR 7.24.8 ảo, thiết bị giả đời cũ chỉ có SHA-1. Chưa thử với FortiGate, Cisco, Aruba, Ruijie, UniFi thật.
 - Phần 9 (F40, F44, F41): sao lưu cấu hình mỗi đêm, trước và sau thay đổi, so sánh có che bí mật, so IP với bảng ARP, phiếu thay đổi 5 bước. Đã thử với MikroTik CHR 7.24.8 ảo, OpenSSH trên Debian, thiết bị giả. Lệnh của FortiGate, Cisco, Aruba, Ruijie viết theo tài liệu, chưa thử với thiết bị thật.
+- Phần 10 (F39, phần Remote Desktop): mở Windows Server trong trình duyệt bằng IronRDP, container `cong` tự đăng nhập NLA nên mật khẩu không xuống trình duyệt, xác nhận chứng chỉ, tự ngắt như SSH. Đã lên hình, gõ phím được với FreeRDP có NLA. Chưa thử: Windows Server thật, bộ nhớ tạm từ máy chủ về, gõ tiếng Việt bằng Unikey.
 - Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Kiểm thử tự động đạt, chưa qua QA, Security độc lập.
 - GitHub kiểm tra tự động đạt trên `dev/v0.1.2` bản 5bd4b22 (24/12/2026), VM đang chạy bản này, chờ anh Trung xem menu mới.
 - Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
@@ -84,8 +85,7 @@ Cập nhật: 24/12/2026
 - Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
 - Đã thử trong môi trường riêng: OpenBao, quyền đọc kho ngắn hạn, SSH qua trình duyệt, Face ID bằng bộ xác thực giả lập, tem QR.
 - Chưa chứng minh được: RDP với Windows Server thật, SSH với FortiGate, Cisco, Aruba, Ruijie, Face ID trên điện thoại thật.
-- Đã thử thêm ngày 24/12/2026: guacd nhánh 1.6.1 và IronRDP (qua Devolutions Gateway) đều mở được máy giả lập có NLA; guacd 1.6.0 bỏ phần RDP thì SSH chạy được. Đề xuất đang chờ duyệt: RDP ưu tiên guacd 1.6.1, dự phòng IronRDP, không dùng Remote Desktop.
-- Phải kiểm tra lại trước khi viết code: guacd 1.6.1 đã phát hành chưa, lỗ hổng mới của các thư viện sẽ thêm.
+- Đã thử thêm ngày 24/12/2026: guacd nhánh 1.6.1 và IronRDP (qua Devolutions Gateway) đều mở được máy giả lập có NLA; guacd 1.6.0 bỏ phần RDP thì SSH chạy được. guacd 1.6.1 chưa phát hành (kiểm tra 24/12/2026) nên dùng IronRDP theo kế hoạch đã duyệt.
 - Nhánh phát triển: `dev/v0.1.2`, đã tách sau khi v0.1.1 nghiệm thu.
 
 ## Cần theo dõi

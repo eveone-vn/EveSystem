@@ -10,18 +10,23 @@
     {% for error in form.purpose.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
     <p class="muted">Đọc cấu hình: EveSystem tự dùng để sao lưu mỗi đêm, trên thiết bị chỉ cấp quyền đọc. Quản trị: chỉ dùng khi có người mở phiên.{% if account %} Muốn đổi loại thì xoá rồi thêm lại.{% endif %}</p>
   </fieldset>
+  <fieldset class="choices only-admin"><legend>Kết nối bằng</legend>
+    <div class="choice-grid">{% for radio in form.protocol %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+    <p class="muted">Remote Desktop dùng cho Windows Server. SSH dùng cho thiết bị mạng, Linux.</p>
+  </fieldset>
   {% include "parts/field.html" with field=form.username %}
+  <p class="muted only-rdp">Tài khoản trong domain ghi dạng CONGTY\ten, tài khoản trên chính máy chủ ghi dạng .\ten.</p>
   <fieldset class="choices"><legend>Cách đăng nhập</legend>
     <div class="choice-grid">{% for radio in form.kind %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
     {% for error in form.kind.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}
   </fieldset>
   <div class="stack only-password">{% include "parts/field.html" with field=form.password %}</div>
   <div class="stack only-key">{% include "parts/field.html" with field=form.key %}</div>
-  <label class="check">{{ form.has_enable }}<span>{{ form.has_enable.label }}</span></label>
+  <label class="check not-rdp">{{ form.has_enable }}<span>{{ form.has_enable.label }}</span></label>
   <div class="stack only-enable">{% include "parts/field.html" with field=form.enable %}</div>
   {% include "parts/field.html" with field=form.port %}
-  <label class="check">{{ form.old_crypto }}<span>{{ form.old_crypto.label }}</span></label>
-  <p class="muted">{{ form.old_crypto.help_text }}</p>
+  <label class="check not-rdp">{{ form.old_crypto }}<span>{{ form.old_crypto.label }}</span></label>
+  <p class="muted not-rdp">{{ form.old_crypto.help_text }}</p>
   <fieldset class="choices only-read"><legend>Tự sao lưu cấu hình</legend>
     {% include "parts/field.html" with field=form.platform %}
     <div class="stack only-linux">{% include "parts/field.html" with field=form.files %}</div>

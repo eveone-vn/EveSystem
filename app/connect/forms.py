@@ -15,6 +15,7 @@ from work.models import Task
 from .models import ConnectSettings, DeviceAccount, Session
 
 Kind, Platform = DeviceAccount.Kind, DeviceAccount.Platform
+Protocol = DeviceAccount.Protocol
 FILE_PATH = re.compile(r"/[A-Za-z0-9._*/-]+")
 KEEP = "Để trống thì giữ như cũ."
 REASONS = [
@@ -70,6 +71,7 @@ class DeviceAccountForm(forms.ModelForm):
         model = DeviceAccount
         fields = [
             "purpose",
+            "protocol",
             "username",
             "kind",
             "has_enable",
@@ -84,6 +86,7 @@ class DeviceAccountForm(forms.ModelForm):
                 attrs={"rows": 4, "autocapitalize": "none", "spellcheck": "false"}
             ),
             "purpose": forms.RadioSelect,
+            "protocol": forms.RadioSelect,
             "kind": forms.RadioSelect,
             "username": forms.TextInput(
                 attrs={"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}
@@ -92,10 +95,12 @@ class DeviceAccountForm(forms.ModelForm):
         labels = {
             "has_enable": "Thiết bị cần enable password",
             "old_crypto": "Cho phép thuật toán mã hoá cũ (SHA-1)",
+            "port": "Cổng",
             "platform": "Loại thiết bị",
             "reads_arp": "Đọc bảng ARP mỗi đêm để so với trang IP, VLAN",
         }
         help_texts = {
+            "port": "Để trống thì dùng cổng mặc định: SSH 22, Remote Desktop 3389.",
             "platform": "Chọn loại thì EveSystem đọc cấu hình lúc 02:10 mỗi đêm.",
             "files": "Mỗi dòng một đường dẫn, dùng được dấu *. "
             "Ví dụ: /etc/ssh/sshd_config, /etc/netplan/*.yaml",
@@ -108,12 +113,17 @@ class DeviceAccountForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["purpose"].choices = DeviceAccount.Purpose.choices
         self.fields["kind"].choices = Kind.choices
+        self.fields["protocol"].choices = Protocol.choices
+        self.fields["protocol"].required = self.fields["port"].required = False
         if not self.instance._state.adding:
             # Loại nằm trong đường dẫn của kho, đổi thì phải tạo tài khoản khác.
             self.fields["purpose"].disabled = True
         self.fields["platform"].choices = [("", "Không tự sao lưu"), *Platform.choices]
         if self.instance._state.adding:
             device = self.instance.device
+            self.initial["port"] = None
+            if "windows" in f"{device.vendor} {device.model} {device.firmware}".lower():
+                self.initial |= {"purpose": DeviceAccount.Purpose.ADMIN, "protocol": Protocol.RDP}
             self.initial["platform"] = guess_platform(device)
             self.initial["reads_arp"] = device.kind in (Device.Kind.FIREWALL, Device.Kind.ROUTER)
         # Kho mất dữ liệu thì phải nhập lại, không giữ được bản cũ.
@@ -159,6 +169,17 @@ class DeviceAccountForm(forms.ModelForm):
             )
         return "\n".join(lines)
 
+    def _clean_protocol(self, data):
+        """Remote Desktop chỉ dùng cho tài khoản Quản trị, đăng nhập bằng mật khẩu."""
+        if data.get("purpose") != DeviceAccount.Purpose.ADMIN or not data.get("protocol"):
+            data["protocol"] = Protocol.SSH
+        if data["protocol"] == Protocol.RDP:
+            data |= {"has_enable": False, "old_crypto": False}
+            if data.get("kind") == Kind.KEY:
+                self.add_error("kind", "Remote Desktop chỉ đăng nhập bằng mật khẩu")
+        if data.get("port") is None and "port" not in self.errors:
+            data["port"] = DeviceAccount.PORTS[data["protocol"]]
+
     def _clean_reading(self, data):
         """Ba ô chỉ có nghĩa với tài khoản Đọc cấu hình."""
         platform = data.get("platform", "")
@@ -177,6 +198,7 @@ class DeviceAccountForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        self._clean_protocol(data)
         self._clean_reading(data)
         kind = data.get("kind")
         needed = {Kind.PASSWORD: "Nhập mật khẩu", Kind.KEY: "Dán khoá riêng SSH"}
@@ -229,8 +251,8 @@ class OpenForm(ProofForm):
     reason_text = forms.CharField(label="Ghi rõ lý do", max_length=200, required=False)
     field_order = ("account", "reason", "task", "change", "reason_text", "code", "passkey")
 
-    def __init__(self, request, device, *, skip_proof, initial):
-        accounts = device.accounts.all()
+    def __init__(self, request, device, protocol, *, skip_proof, initial):
+        accounts = device.accounts.filter(protocol=protocol)
         tasks = Task.objects.kept().filter(closed_at=None)
         tasks = tasks.filter(device=device) | tasks.filter(device=None)
         initial = {"account": accounts[0] if accounts else None} | initial

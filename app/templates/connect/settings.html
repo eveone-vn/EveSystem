@@ -3,7 +3,7 @@
 {% block heading %}Cài đặt{% endblock %}
 {% block content %}{% include "parts/settings_tabs.html" %}
 <form class="card quick" method="post">{% csrf_token %}
-  <h2>Mở SSH tới thiết bị</h2>
+  <h2>Mở phiên tới thiết bị</h2>
   {% include "connect/choices.html" with field=form.ask %}
   <p class="muted">Xem mật khẩu thiết bị thì lần nào cũng hỏi, không theo lựa chọn này.</p>
   <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% url 'ket-noi' %}">Xem các phiên</a></div>

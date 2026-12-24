@@ -169,6 +169,8 @@ writer = recording.Writer(session, 80, 24); writer.write(b'noi-dung-phien-thu');
 recorded() { in_gateway "print(*(data.decode() for kind, _, data in recording.read(Session.objects.get()) if kind == b'o'))"; }
 [[ "$(recorded)" == noi-dung-phien-thu ]] || fail "đọc lại bản ghi phiên"
 if dc exec -T cong grep -rq noi-dung-phien-thu /srv/cong; then fail "bản ghi phiên chưa mã hoá"; fi
+# Màn hình Remote Desktop đòi mã một lần, file IronRDP phải tải được đúng kiểu.
+[[ "$(page -o /dev/null -w '%{http_code} %{content_type}' https://eve.internal/static/js/iron-remote-desktop-rdp-0.9.0.js)" == "200 text/javascript"* ]] || fail "file IronRDP"
 ok "WebSocket chỉ nhận đúng trang, bản ghi phiên có mã hoá"
 
 # Cấu hình thiết bị: file mã hoá, trang web không mở được, đi cùng backup.

@@ -25,8 +25,9 @@ from work.models import Kind, Task
 
 from . import recording, tickets
 from .forms import ConnectSettingsForm, NoteForm, OpenForm
-from .models import ConnectSettings, HostKey, Session
+from .models import ConnectSettings, DeviceAccount, HostKey, Session
 
+Protocol = DeviceAccount.Protocol
 PER_PAGE = 25
 # Bàn phím điện thoại không có các phím này.
 KEYS = [
@@ -56,11 +57,15 @@ def super_admin_only(view):
 @super_admin_only
 def session_new(request, device_pk):
     device = get_object_or_404(Device, pk=device_pk, is_active=True)
-    if not device.mgmt_ip or not device.accounts.exists():
-        messages.warning(
-            request,
-            "Cần có IP quản trị, tài khoản EveSystem dùng trên thiết bị rồi mới mở được SSH.",
-        )
+    accounts = device.accounts.all()
+    wanted = request.GET.get("bang")
+    protocol = wanted if wanted in Protocol.values else Protocol.SSH
+    if not any(account.protocol == protocol for account in accounts) and accounts:
+        protocol = accounts[0].protocol
+    name = Protocol(protocol).label
+    if not device.mgmt_ip or not accounts:
+        text = "Cần có IP quản trị, tài khoản EveSystem dùng trên thiết bị rồi mới mở được phiên."
+        messages.warning(request, text)
         return redirect(device)
     always = ConnectSettings.load().ask == ConnectSettings.Ask.ALWAYS
     skip = not always and is_fresh(request)
@@ -68,9 +73,9 @@ def session_new(request, device_pk):
     initial = {"reason": Session.Reason.TASK, "task": task} if task else {}
     if change := id_param(request, "phieu"):
         initial = {"reason": Session.Reason.CHANGE, "change": change}
-    form = OpenForm(request, device, skip_proof=skip, initial=initial)
+    form = OpenForm(request, device, protocol, skip_proof=skip, initial=initial)
     if request.method == "POST" and form.is_valid():
-        if skip or prove(form, f"mở SSH tới {device}"):
+        if skip or prove(form, f"mở {name} tới {device}"):
             if not skip:
                 remember(request)
             data = form.cleaned_data
@@ -78,6 +83,7 @@ def session_new(request, device_pk):
                 device=device,
                 account=data["account"],
                 username=data["account"].username,
+                kind=protocol,
                 user=request.user,
                 reason=data["reason"],
                 reason_text=data["reason_text"],
@@ -87,6 +93,7 @@ def session_new(request, device_pk):
             )
             return redirect(session)
     context = {"device": device, "form": form, "skip": skip, "days": recording.KEEP_DAYS}
+    context |= {"name": name, "protocol": protocol}
     return render(request, "connect/open.html", context)
 
 
@@ -96,10 +103,10 @@ def host_key_forget(request, device_pk, pk):
     """Thiết bị đã thay hoặc cài lại. Lần nối sau hỏi xác nhận khoá mới."""
     key = get_object_or_404(HostKey, pk=pk, device=device_pk)
     with transaction.atomic():
-        text = f"Bỏ khoá máy chủ SSH cũ của {key}: {key.fingerprint}"
+        text = f"Bỏ {key.name} cũ của {key}: {key.fingerprint}"
         record(AuditEvent.Action.DELETE, text, obj=key.device)
         key.delete()
-    messages.success(request, "Đã bỏ khoá cũ. Lần mở SSH tới sẽ hỏi xác nhận khoá mới.")
+    messages.success(request, f"Đã bỏ {key.name} cũ. Lần mở tới sẽ hỏi xác nhận lại.")
     return redirect(key.device)
 
 
@@ -218,11 +225,16 @@ def session_page(request, pk):
     context = {"session": session, "nonce": nonce, "days": recording.KEEP_DAYS, "keys": keys}
     reading = session.device.accounts.filter(purpose="read").exclude(platform="")
     context["can_read"] = reading.exists()
-    response = render(request, "connect/session.html", context)
-    # Màn hình dòng lệnh tự tạo thẻ style. Chỉ thẻ có đúng mã này được nhận, chỉ ở trang này.
-    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY.replace(
+    response = render(request, f"connect/session_{session.kind}.html", context)
+    # Màn hình tự tạo thẻ style. Chỉ thẻ có đúng mã này được nhận, chỉ ở trang này.
+    policy = CONTENT_SECURITY_POLICY.replace(
         "style-src 'self'", f"style-src 'self' 'nonce-{nonce}'"
     )
+    if session.kind == Session.Kind.RDP:
+        # IronRDP là WebAssembly nằm sẵn trong file js dạng data:. Vẫn cấm eval của JavaScript.
+        policy = policy.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
+        policy = policy.replace("connect-src 'self'", "connect-src 'self' data:")
+    response.headers["Content-Security-Policy"] = policy
     return response
 
 
@@ -240,7 +252,7 @@ def session_ticket(request, pk):
 @require_POST
 @super_admin_only
 def session_keep(request, pk):
-    """Đang gõ trong phiên SSH là đang thao tác, vì vậy kéo dài phiên đăng nhập như mở một trang."""
+    """Đang gõ trong phiên là đang thao tác, vì vậy kéo dài phiên đăng nhập như mở một trang."""
     if not _mine(request, pk).is_live:
         return HttpResponse(status=409)
     return HttpResponse(status=204)

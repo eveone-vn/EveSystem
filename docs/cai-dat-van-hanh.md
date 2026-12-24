@@ -301,6 +301,8 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |
 | Phiên SSH báo thiếu khoá mã hoá bản ghi | `docker compose up -d kho-cau-hinh`, sau đó mở phiên mới |
 | Phiên SSH báo thiết bị không trả lời | Từ VM thử `nc -vz <IP thiết bị> 22`. Kiểm tra firewall, mục Allowed Address của dịch vụ SSH trên thiết bị có IP của VM chưa |
+| Remote Desktop báo máy chủ không trả lời | Từ VM thử `nc -vz <IP máy chủ> 3389`. Kiểm tra Remote Desktop đã bật, Windows Firewall cho IP của VM vào |
+| Remote Desktop đăng nhập xong nhưng không lên hình | Tải lại trang bằng `Ctrl F5`, dùng Chrome, Edge bản mới. `docker compose logs --tail 30 cong` |
 | Lưu cấu hình báo lỗi, hoặc cứ "Đang đọc thiết bị" | `docker compose ps doc-cau-hinh`, `docker compose logs --tail 30 doc-cau-hinh`. Thử mở SSH bằng tài khoản **Đọc cấu hình** ở trang thiết bị |
 | Cấu hình đêm nào cũng báo đổi | Mở phần so sánh xem dòng nào đổi. Dòng thiết bị tự ghi như giờ, bộ đếm thì báo lại để EveSystem bỏ qua dòng đó |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |
