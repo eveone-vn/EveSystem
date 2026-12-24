@@ -70,14 +70,16 @@ Cập nhật: 24/12/2026
   - Phần lõi Second Brain (F426, `app/brain`): tìm, trang tự viết, trang tự sinh, tài liệu, xuất Markdown.
   - Thư viện kịch bản, phân mức lệnh (F401, F402, `app/playbooks`): soạn, duyệt bằng MFA, xem thử. Chưa gửi lệnh tới thiết bị.
   - Phạm vi được quét, danh sách phát hiện, theo dõi bản vá (F412, F416, F417, `app/security`).
-  - Quét thường bằng nmap (F413, `app/scans`, `app/scanner`, container `bo-quet`): 24 loại điểm yếu, tự quét theo tuần, theo tháng, dừng giữa chừng, công tắc tắt. Đã thử trên máy cố ý yếu, bắt gói tin xác nhận không gói nào ra ngoài dải. Quét sâu bằng Greenbone chưa có.
+  - Quét thường bằng nmap (F413, `app/scans`, `app/scanner`, container `bo-quet`): 24 loại điểm yếu, tự quét theo tuần, theo tháng, dừng giữa chừng, công tắc tắt. Đã thử trên máy cố ý yếu, bắt gói tin xác nhận không gói nào ra ngoài dải.
+  - Quét sâu bằng Greenbone trên VM riêng (F413): chọn theo từng dải, chỉ chạy phép kiểm tra loại thu thập thông tin, bộ cài VM ở `docker/greenbone`. Đã quét một máy cố ý yếu bằng gvmd 26.34 thật (image của bên thứ ba, vì máy thử không tải được image chính thức).
   - Trợ lý AI (F410, F411, F421, F423, `app/assistant`, `app/gateway`): đăng nhập ChatGPT bằng mã ngắn, API key của OpenAI, Claude, DeepSeek, Ollama trong mạng nội bộ, xem bản đã che rồi mới gửi, bảy việc của AI, trần tiền, nút tắt. Thêm container `tro-ly`, `cong-ai`. Có bộ chấm 20 tình huống, lệnh `cham_ai`.
   - Trò chuyện (F427, `app/chat`): 11 công cụ theo bảng mức quyền, xem bản đã che từng trang, Hoàn tác, chế độ lập kế hoạch, gửi ảnh đã bôi kín, mở từ mọi trang. Có bộ chấm 30 câu, lệnh `cham_tro_chuyen`. Lệnh chỉ xem tự chạy khi phiên cấp quyền đang mở: chưa có, chờ bộ chạy lệnh.
 - Chưa thử: tải thật từ `www.cisa.gov`, `endoflife.date` (đã thử bằng dữ liệu thật lấy từ kho GitHub chính thức của hai nơi đó), lệnh mẫu của FortiGate, Cisco, Ruijie, Aruba, Windows trên thiết bị thật.
 - Giới hạn đã biết của `cong-ai`, `gui-tin`: code chỉ gọi địa chỉ cố định, nhưng Docker Compose không chặn được đường từ hai container này tới mạng LAN. Trước khi phát hành phải thêm luật chặn trên VM, cùng lúc với bộ chạy lệnh. Dùng Ollama thì luật đó phải chừa đúng IP, cổng của máy chạy Ollama.
 - Trợ lý AI mới chạy với máy giả lập của các hãng, chưa hỏi OpenAI, Claude, DeepSeek, Ollama thật. Chờ anh Trung đăng nhập ChatGPT thật lần đầu, sau đó chạy `cham_ai`, `cham_tro_chuyen` để chấm model.
 - Chưa thử quét trên thiết bị thật: thời gian quét một dải thật, phản ứng của thiết bị mạng, của IPS. Phép kiểm tra RDP, MS17-010, Smart Install, VNC, MongoDB, Docker mới thử bằng dữ liệu mẫu.
-- Phần tiếp theo: quét sâu bằng Greenbone (phần còn lại của F413), kiểm tra cấu hình (F414). Phiên cấp quyền, bộ chạy lệnh cần OpenBao của v0.1.2.
+- Quét sâu chưa thử: file Compose chính thức của Greenbone, nhiều máy cùng lúc, thiết bị thật.
+- Phần tiếp theo: kiểm tra cấu hình (F414). Phiên cấp quyền, bộ chạy lệnh cần OpenBao của v0.1.2.
 - Chưa làm trong F426: sơ đồ, IP, VLAN, cấu hình đã sao lưu (cần v0.1.2).
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
 - Nhánh gộp dự kiến: `dev/v0.1.3`, tạo sau khi v0.1.2 xong.

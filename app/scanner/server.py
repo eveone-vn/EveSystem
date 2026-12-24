@@ -14,7 +14,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import nmap, tls
+from . import gmp, nmap, tls
 
 log = logging.getLogger("eve.bo-quet")
 PORT = 8091
@@ -22,7 +22,13 @@ MOST_BYTES = 20_000
 MOST_RESULT = 20_000_000
 # canh-bao hỏi mỗi 15 giây. Quá lâu không hỏi nghĩa là EveSystem đã tắt hoặc hỏng.
 ALONE = 180
+# Chờ lượt vừa bảo dừng, ngắn hơn thời gian chờ của bên gọi.
+QUICK = 2
 JOB = re.compile(r"[a-z0-9-]{1,40}")
+DEEP, CLEAN = "deep", "clean"
+MOST_HOSTS = 4
+# Số giây lâu nhất của một lượt quét sâu, gồm cả lúc chờ Greenbone nạp dữ liệu.
+LONGEST = {DEEP: 6 * 3600, CLEAN: 300}
 
 
 class BadRequest(Exception):
@@ -30,14 +36,17 @@ class BadRequest(Exception):
 
 
 class Run(threading.Thread):
-    """Một lượt nmap. Dừng là dừng cả nhóm tiến trình, không gửi thêm gói nào."""
+    """Một lượt quét. nmap thì dừng cả nhóm tiến trình, Greenbone thì ra lệnh dừng rồi xoá việc."""
 
-    def __init__(self, job, kind, addresses):
+    def __init__(self, job, kind, addresses, link=None):
         super().__init__(daemon=True)
-        self.job, self.kind, self.addresses = job, kind, addresses
+        self.job, self.kind, self.addresses, self.link = job, kind, addresses, link
+        self.percent = 0
         self.asked_at = time.monotonic()
         self.ending = threading.Event()
         self.hosts, self.error = None, ""
+        # Lỗi khi nói chuyện với Greenbone: có thể việc quét bên đó vẫn còn chạy.
+        self.problem = ""
         self.process = None
         self.lock = threading.Lock()
 
@@ -72,18 +81,41 @@ class Run(threading.Thread):
             if port["is_tls"] and not self.ending.is_set():
                 port["old_tls"] = tls.old_versions(host["ip"], port["port"])
 
+    def _scan(self):
+        text = self._nmap()
+        if self.ending.is_set():
+            return
+        hosts = nmap.parse(text)
+        for host in hosts:
+            self._old_tls(host)
+        if not self.ending.is_set():
+            self.hosts = hosts
+
+    def _ask_greenbone(self):
+        if self.kind == CLEAN:
+            with gmp.Gmp(self.link) as line:
+                line.clean()
+            return
+        results, is_whole = gmp.look(self.link, self.addresses, self.ending, self._tell)
+        if is_whole:
+            self.hosts = [
+                {"ip": ip, "results": [row for row in results if row["ip"] == ip]}
+                for ip in self.addresses
+            ]
+
+    def _tell(self, percent):
+        self.percent = percent
+
     def run(self):
-        limit = threading.Timer(nmap.KINDS[self.kind][2], self.stop, ["Quá thời gian cho phép"])
+        longest = LONGEST.get(self.kind) or nmap.KINDS[self.kind][2]
+        limit = threading.Timer(longest, self.stop, ["Quá thời gian cho phép"])
         limit.daemon = True
         limit.start()
         try:
-            text = self._nmap()
-            if not self.ending.is_set():
-                hosts = nmap.parse(text)
-                for host in hosts:
-                    self._old_tls(host)
-                if not self.ending.is_set():
-                    self.hosts = hosts
+            self._ask_greenbone() if self.link else self._scan()
+        except gmp.GmpError as problem:
+            log.warning("Greenbone: %s", problem)
+            self.error = self.problem = str(problem)
         except Exception as problem:
             log.exception("Lượt quét hỏng")
             self.error = f"Bộ quét gặp lỗi: {type(problem).__name__}"
@@ -100,10 +132,12 @@ class Scanner:
         job, kind = data.get("job"), data.get("kind")
         if not isinstance(job, str) or not JOB.fullmatch(job):
             raise BadRequest
-        if not isinstance(kind, str) or kind not in nmap.KINDS:
+        if not isinstance(kind, str) or kind not in (DEEP, *nmap.KINDS):
             raise BadRequest
         try:
-            addresses = nmap.targets(kind, data.get("targets"))
+            link = gmp.check_link(data.get("greenbone")) if kind == DEEP else None
+            most = MOST_HOSTS if link else nmap.KINDS[kind][1]
+            addresses = nmap.targets(data.get("targets"), most)
         except ValueError:
             log.warning("Từ chối một lượt có địa chỉ không được phép")
             raise BadRequest from None
@@ -113,7 +147,7 @@ class Scanner:
                 if self.now.job != job:
                     self.now.stop("Có lượt mới")
                 return {"is_started": self.now.job == job}
-            self.now = Run(job, kind, addresses)
+            self.now = Run(job, kind, addresses, link)
             self.now.start()
         log.info("Bắt đầu %s, %d địa chỉ", kind, len(addresses))
         return {"is_started": True}
@@ -124,13 +158,32 @@ class Scanner:
             return {"is_known": False}
         run.asked_at = time.monotonic()
         if run.is_alive():
-            return {"is_known": True, "is_running": True}
+            return {"is_known": True, "is_running": True, "percent": run.percent}
         return {"is_known": True, "is_running": False, "hosts": run.hosts, "error": run.error}
 
     def stop(self, data):
-        if self.now:
-            self.now.stop("Đã dừng theo yêu cầu")
-        return {}
+        """Dừng lượt đang chạy. Bộ quét vừa khởi động lại thì Greenbone có thể vẫn đang quét, nên
+        có thông tin Greenbone thì nối vào dọn."""
+        link = gmp.check_link(data["greenbone"]) if data.get("greenbone") else None
+        with self.lock:
+            run = self.now
+            if run and run.is_alive():
+                run.stop("Đã dừng theo yêu cầu")
+            elif link and (run is None or run.job != data.get("job")):
+                run = self.now = Run(data.get("job"), CLEAN, [], link)
+                run.start()
+        if run:
+            run.join(QUICK)
+        return {
+            "is_running": run is not None and run.is_alive(),
+            "problem": run.problem if run else "",
+        }
+
+    def check(self, data):
+        try:
+            return gmp.check(gmp.check_link(data.get("greenbone")))
+        except gmp.GmpError as problem:
+            return {"error": str(problem)}
 
     def watch(self, every=5):
         while True:
@@ -164,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
         name = self.path.removeprefix("/")
         try:
             size = int(self.headers.get("Content-Length", ""))
-            if not 0 < size <= MOST_BYTES or name not in ("start", "state", "stop"):
+            if not 0 < size <= MOST_BYTES or name not in ("start", "state", "stop", "check"):
                 raise BadRequest
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):

@@ -26,7 +26,7 @@ XML = b"""<?xml version="1.0"?><nmaprun>
 
 class NmapTests(TestCase):
     def test_only_single_private_addresses(self):
-        self.assertEqual(nmap.targets("look", ["10.0.0.1", "10.0.0.1"]), ["10.0.0.1"])
+        self.assertEqual(nmap.targets(["10.0.0.1", "10.0.0.1"], 4), ["10.0.0.1"])
         for bad in (
             ["8.8.8.8"], ["100.64.0.1"], ["169.254.169.254"], ["127.0.0.1"], ["172.32.0.1"],
             ["10.0.0.0/8"], ["10.0.0.1-9"], ["10.0.0.*"], ["-iL"], ["--script=brute"],
@@ -35,7 +35,7 @@ class NmapTests(TestCase):
             [f"10.0.0.{n}" for n in range(1, 6)],
         ):  # fmt: skip
             with self.subTest(bad=bad), self.assertRaises(ValueError):
-                nmap.targets("look", bad)
+                nmap.targets(bad, 4)
 
     def test_command_never_attacks(self):
         with NamedTemporaryFile("w") as ports, mock.patch.object(nmap, "PORTS_FILE", ports.name):

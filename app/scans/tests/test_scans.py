@@ -24,15 +24,23 @@ class FakeScanner:
     def __init__(self, machines):
         self.machines = machines
         self.job, self.sent, self.stops = None, [], 0
+        # Quét sâu: IP nào ra lỗi nào, lệnh dừng gần nhất, Greenbone cần mấy nhịp để dừng.
+        self.deep, self.stopped, self.slow, self.checked = {}, None, 0, {}
         self.is_down = self.is_busy = self.is_broken = self.is_cut = False
 
-    def call(self, name, **data):
+    def call(self, name, wait=0, **data):
         if self.is_down:
             raise client.ScannerDown
         if name == "stop":
             self.stops += 1
+            self.stopped = data
+            if self.slow:
+                self.slow -= 1
+                return {"is_running": True}
             self.job = None
             return {}
+        if name == "check":
+            return self.checked
         if name == "start":
             self.job = data
             self.sent.append((data["kind"], data["targets"]))
@@ -40,9 +48,12 @@ class FakeScanner:
         if self.job is None or self.job["job"] != data["job"]:
             return {"is_known": False}
         if self.is_busy:
-            return {"is_known": True, "is_running": True}
+            return {"is_known": True, "is_running": True, "percent": 40}
         if self.is_broken:
             return {"is_known": True, "is_running": False, "hosts": None, "error": "nmap hỏng"}
+        if self.job["kind"] == "deep":
+            hosts = [{"ip": ip, "results": self.deep.get(ip, [])} for ip in self.job["targets"]]
+            return {"is_known": True, "is_running": False, "hosts": hosts, "error": ""}
         hosts = [
             {"ip": ip, "scripts": {}, "is_cut": self.is_cut, "ports": self.machines[ip]}
             for ip in self.job["targets"]

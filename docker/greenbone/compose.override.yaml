@@ -1,0 +1,25 @@
+# Đặt cạnh compose.yaml của Greenbone, Docker Compose tự ghép hai file.
+services:
+  cong-gmp:
+    build: ./cong-gmp
+    restart: unless-stopped
+    read_only: true
+    # root để đọc được socket của gvmd, bỏ hết quyền khác.
+    user: root
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      gvmd:
+        condition: service_started
+    ports:
+      - "9390:9390"
+    volumes:
+      - gvmd_socket_vol:/run/gvmd
+      - ./khoa:/khoa:ro
+    command:
+      - -T
+      - "3600"
+      # range: chỉ nhận kết nối từ máy chủ EveSystem.
+      - "OPENSSL-LISTEN:9390,range=${EVE_IP:?thiếu IP của EveSystem}/32,reuseaddr,fork,max-children=8,verify=0,openssl-min-proto-version=TLS1.3,cert=/khoa/cong-gmp.crt,key=/khoa/cong-gmp.key"
+      - "UNIX-CONNECT:/run/gvmd/gvmd.sock"

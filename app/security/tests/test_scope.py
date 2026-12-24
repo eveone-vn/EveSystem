@@ -123,6 +123,7 @@ class ScopeTests(InventoryTestCase):
             "signed_by": "Giám đốc",
             "valid_until": (timezone.localdate() + timedelta(days=90)).isoformat(),
             "is_active": "on",
+            "depth": "quick",
             "code": code_for(self.device),
         } | extra
 

@@ -19,21 +19,27 @@ from audit.log import record
 from audit.models import AuditEvent
 from inventory.models import Device
 from security.findings import Seen, report
-from security.models import Level, Repeat, Source
+from security.models import Depth, Finding, Level, Repeat, Source
+from security.models import State as FindingState
 from security.scope import Scope, consent_problem
 
-from . import client, rules
-from .models import BLOCK, Scan, ScanHost
+from . import client, deep, rules
+from .models import BLOCK, Greenbone, Scan, ScanHost
 
 log = logging.getLogger("eve.scans")
-State, HostState = Scan.State, ScanHost.State
+State, HostState, Deep = Scan.State, ScanHost.State, ScanHost.Deep
 MOST_HOSTS = 4
 MOST_TRIES = 3
+# Greenbone cần thời gian để dừng hẳn. Hỏi lại từng nhịp, khoảng 5 phút.
+MOST_WAITS = 20
+# Bộ quét nối tới Greenbone, đăng nhập rồi hỏi hai câu.
+CHECK_WAIT = 15
 # Đủ để chạy tiếp ở lần mở khung giờ tuần sau, quá nữa thì kết quả đầu đã cũ.
 LONGEST = timedelta(days=8)
 # Khung giờ qua đêm vắt sang tháng mới, tuần mới vẫn là lần mở cửa cũ.
 APART = timedelta(days=6)
 SHOWN_IPS = 100
+LOOKED = (HostState.DONE, HostState.PARTIAL, HostState.SILENT)
 DOWN = "Bộ quét không trả lời, đang thử lại"
 
 
@@ -63,7 +69,11 @@ def enqueue(row, user, now=None):
     try:
         with transaction.atomic():
             return Scan.objects.create(
-                range=row, network=row.network, user=user, created_at=now or timezone.now()
+                range=row,
+                network=row.network,
+                depth=row.depth,
+                user=user,
+                created_at=now or timezone.now(),
             )
     except IntegrityError:
         return None
@@ -89,7 +99,8 @@ def _keep(scan, *names):
 
 def _release(scan, note=""):
     scan.job, scan.job_kind, scan.job_hosts, scan.note = "", "", [], note
-    _keep(scan, "job", "job_kind", "job_hosts", "tries")
+    scan.job_percent = 0
+    _keep(scan, "job", "job_kind", "job_hosts", "job_percent", "tries")
 
 
 def _finish(scan, state, now, note=""):
@@ -100,13 +111,30 @@ def _finish(scan, state, now, note=""):
     record(AuditEvent.Action.UPDATE, text, obj=scan)
 
 
+def _greenbone():
+    row = Greenbone.load()
+    return row.link if row else None
+
+
+def _halt(scan):
+    """Bảo bộ quét dừng lượt đang chạy. Bộ quét vừa khởi động lại thì tự nối vào Greenbone dọn."""
+    link = _greenbone() if scan.job_kind == Depth.DEEP else None
+    return client.call("stop", job=scan.job, **({"greenbone": link} if link else {}))
+
+
 def _stop(scan, now, why):
     note = why
     if scan.job:
         try:
-            client.call("stop")
+            answer = _halt(scan)
         except client.ScannerDown:
             note = f"{why}. Bộ quét không trả lời, nếu còn chạy thì tự dừng trong 3 phút"
+        else:
+            if answer.get("is_running") and scan.tries < MOST_WAITS:
+                scan.tries += 1
+                return _keep(scan, "tries")
+            if answer.get("is_running") or answer.get("problem"):
+                note = f"{why}. Chưa chắc Greenbone đã dừng, mở trang Greenbone để xem"
     _finish(scan, State.STOPPED, now, note)
 
 
@@ -118,7 +146,13 @@ def _again(scan, now, why):
         return _release(scan, f"{why}. Đang thử lại")
     if scan.job_kind == "find":
         return _finish(scan, State.FAILED, now, why)
-    scan.hosts.filter(ip__in=scan.job_hosts).update(state=HostState.FAILED)
+    hosts = scan.hosts.filter(ip__in=scan.job_hosts)
+    if scan.job_kind == Depth.DEEP:
+        hosts.update(deep=Deep.FAILED)
+        scan.deep_error = why[:300]
+        _keep(scan, "deep_error")
+    else:
+        hosts.update(state=HostState.FAILED)
     scan.tries = 0
     _release(scan)
 
@@ -151,6 +185,18 @@ def _take_found(scan, hosts):
 PORT_SHOWN = ("port", "service", "guess", "product", "version", "is_tls")
 
 
+def _prefixes(host):
+    """Đầu khoá của mọi phát hiện trên máy này: theo thiết bị nếu đã khai, luôn có theo IP."""
+    at_ip = f"scan:{host.ip}:"
+    return (f"scan:d{host.device_id}:" if host.device_id else at_ip), at_ip
+
+
+def _covers(host):
+    # Máy lạ vừa được khai vào danh mục thì mục cũ ghi theo IP cũng khép lại.
+    prefix, at_ip = _prefixes(host)
+    return Q(key__startswith=prefix) | Q(key__startswith=at_ip)
+
+
 def _take_looked(scan, hosts, now):
     results = {host["ip"]: host for host in hosts}
     seen, covered = [], Q(pk__in=[])
@@ -164,8 +210,7 @@ def _take_looked(scan, hosts, now):
         weak = rules.read(result, now)
         host.found = len(weak)
         host.save()
-        at_ip = f"scan:{host.ip}:"
-        prefix = f"scan:d{host.device_id}:" if host.device_id else at_ip
+        prefix, _ = _prefixes(host)
         for code, evidence in weak.items():
             rule = rules.RULES[code]
             seen.append(
@@ -183,15 +228,36 @@ def _take_looked(scan, hosts, now):
                 )
             )
         if host.state == HostState.DONE:
-            # Máy lạ vừa được khai vào danh mục thì mục cũ ghi theo IP cũng khép lại.
-            covered |= Q(key__startswith=prefix) | Q(key__startswith=at_ip)
-    report(Source.SCAN, seen, covered, now)
+            covered |= _covers(host)
+    # Lỗi do Greenbone tìm ra thì chỉ lần quét sâu mới nói được là còn hay hết.
+    report(Source.SCAN, seen, covered & ~Q(key__contains=deep.MARK), now)
+
+
+def _take_deep(scan, hosts, now):
+    results = {host["ip"]: host["results"] for host in hosts}
+    seen, covered = [], Q(pk__in=[])
+    for host in scan.hosts.filter(ip__in=scan.job_hosts).select_related("device"):
+        prefix, _ = _prefixes(host)
+        still_there = Finding.objects.filter(key__startswith=prefix).exclude(
+            state__in=(FindingState.WAITING, FindingState.FIXED)
+        )
+        known = [key.removeprefix(prefix) for key in still_there.values_list("key", flat=True)]
+        found = deep.read(host, prefix, results.get(host.ip, []), known)
+        seen += found
+        host.deep = Deep.DONE
+        host.found += len(found)
+        host.save(update_fields=["deep", "found"])
+        if host.state == HostState.DONE:
+            covered |= _covers(host)
+    report(Source.SCAN, seen, covered & Q(key__contains=deep.MARK), now)
 
 
 def _absorb(scan, hosts, now):
     with transaction.atomic():
         if scan.job_kind == "find":
             _take_found(scan, hosts)
+        elif scan.job_kind == Depth.DEEP:
+            _take_deep(scan, hosts, now)
         else:
             _take_looked(scan, hosts, now)
         scan.tries = 0
@@ -202,11 +268,14 @@ def _poll(scan, scope, now):
     """Hỏi lượt đang chạy. True nếu bộ quét đã rảnh."""
     refused = next((why for ip in scan.job_hosts if (why := scope.refusal(ip, now))), "")
     if refused:
-        client.call("stop")
+        if _halt(scan).get("is_running"):
+            return False
         _release(scan, refused)
         return True
     answer = client.call("state", job=scan.job)
     if answer.get("is_running"):
+        scan.job_percent = answer.get("percent", 0)
+        _keep(scan, "job_percent")
         return False
     if answer.get("hosts") is None:
         _again(scan, now, answer.get("error") or "Bộ quét khởi động lại giữa chừng")
@@ -216,13 +285,13 @@ def _poll(scan, scope, now):
     return True
 
 
-def _hand_over(scan, kind, addresses, now):
+def _hand_over(scan, kind, addresses, now, **more):
     scan.job = f"{scan.pk}-{secrets.token_hex(4)}"
     scan.job_kind, scan.job_hosts, scan.note = kind, addresses, ""
     # Ghi trước khi giao: canh-bao tắt đúng lúc này thì lần sau vẫn biết đã giao gì.
     _keep(scan, "job", "job_kind", "job_hosts")
     try:
-        answer = client.call("start", job=scan.job, kind=kind, targets=addresses)
+        answer = client.call("start", job=scan.job, kind=kind, targets=addresses, **more)
     except client.ScannerRefused:
         return _again(scan, now, "Bộ quét từ chối danh sách địa chỉ")
     except client.ScannerDown:
@@ -243,12 +312,11 @@ def _next_block(scan, scope, now):
     return []
 
 
-def _next_hosts(scan, scope, now):
+def _next_hosts(hosts, scope, now, **refused):
     chosen = []
-    for host in scan.hosts.filter(state=HostState.FOUND):
+    for host in hosts:
         if scope.refusal(host.ip, now):
-            host.state = HostState.REFUSED
-            host.save(update_fields=["state"])
+            ScanHost.objects.filter(pk=host.pk).update(**refused)
             continue
         chosen.append(host.ip)
         if len(chosen) == MOST_HOSTS:
@@ -284,6 +352,33 @@ def _report_strangers(scan, now):
     report(Source.SCAN, seen, Q(key=key), now)
 
 
+def _deep_note(scan, link):
+    if link is None:
+        return "Chưa quét sâu được vì chưa nối Greenbone, mới có kết quả quét thường"
+    failed = scan.hosts.filter(deep=Deep.FAILED).count()
+    return f"Không quét sâu được {failed} máy: {scan.deep_error}" if failed else ""
+
+
+def _answer_check(now):
+    """Trang Kết nối Greenbone vừa xin thử. Web không có đường mạng tới bộ quét."""
+    row = Greenbone.objects.filter(asked_at__isnull=False).first()
+    if row is None:
+        return
+    feed, error = "", "Phải nhập lại mật khẩu"
+    if link := row.link:
+        try:
+            answer = client.call("check", wait=CHECK_WAIT, greenbone=link)
+            feed, error = answer.get("feed", ""), answer.get("error", "")
+        except client.ScannerDown:
+            error = "Bộ quét không trả lời. Xem: docker compose ps bo-quet"
+        except client.ScannerRefused:
+            error = "Bộ quét không nhận địa chỉ này"
+    # Vừa sửa khai báo trong lúc đang thử thì kết quả này đã cũ, để nhịp sau thử lại.
+    Greenbone.objects.filter(pk=row.pk, asked_at=row.asked_at).update(
+        asked_at=None, checked_at=now, feed=feed[:20], error=error[:300]
+    )
+
+
 def _step(scan, scope, now):
     if scan.state == State.STOPPING:
         return _stop(scan, now, "Dừng theo yêu cầu")
@@ -307,14 +402,23 @@ def _step(scan, scope, now):
         record(AuditEvent.Action.UPDATE, f"Bắt đầu quét {scan.network}", obj=scan)
     if block := _next_block(scan, scope, now):
         return _hand_over(scan, "find", block, now)
-    if hosts := _next_hosts(scan, scope, now):
+    found = scan.hosts.filter(state=HostState.FOUND)
+    if hosts := _next_hosts(found, scope, now, state=HostState.REFUSED):
         return _hand_over(scan, "look", hosts, now)
+    note = ""
+    if scan.depth == Depth.DEEP:
+        looked = scan.hosts.filter(state__in=LOOKED, deep=Deep.NOT_YET)
+        link = _greenbone()
+        if link and (hosts := _next_hosts(looked, scope, now, deep=Deep.REFUSED)):
+            return _hand_over(scan, Depth.DEEP, hosts, now, greenbone=link)
+        note = _deep_note(scan, link)
     _report_strangers(scan, now)
-    return _finish(scan, State.DONE, now)
+    return _finish(scan, State.DONE, now, note)
 
 
 def tick(now=None):
     now = now or timezone.now()
+    _answer_check(now)
     scope = Scope.load()
     _start_due(scope, now)
     active = Scan.objects.filter(state__in=Scan.ACTIVE).select_related("range").order_by("pk")

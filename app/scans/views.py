@@ -1,22 +1,28 @@
 import ipaddress
 from collections import defaultdict
+from datetime import timedelta
 
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts.forms import CodeForm
+from accounts.views import confirm_code
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import query_without_page
 from inventory.models import Device
 from monitor.pages import data_page
-from security.models import CLOSED, Finding, ScanRange, ScanSettings, Source
+from security.models import CLOSED, Depth, Finding, ScanRange, ScanSettings, Source
 from security.scope import Scope, consent_problem
 
-from .models import Scan, ScanHost
+from .forms import GreenboneForm
+from .models import Greenbone, Scan, ScanHost
 from .runner import enqueue, next_due
 
 PER_PAGE = 20
@@ -70,6 +76,7 @@ def scan_list(request):
         "ranges": scope.ranges,
         "page": Paginator(history, PER_PAGE).get_page(request.GET.get("trang")),
         "query": query_without_page(request),
+        "greenbone": Greenbone.load(),
         "unseen": _unseen(scope, latest, now.date()),
     }
     return render(request, "scans/list.html", context)
@@ -77,14 +84,20 @@ def scan_list(request):
 
 def _progress(scan):
     hosts = scan.hosts.aggregate(
-        found=Count("pk"), left=Count("pk", filter=Q(state=ScanHost.State.FOUND))
+        found=Count("pk"),
+        left=Count("pk", filter=Q(state=ScanHost.State.FOUND)),
+        deep=Count("pk", filter=~Q(deep=ScanHost.Deep.NOT_YET)),
     )
+    is_deep = scan.job_kind == Depth.DEEP
+    part = len(scan.job_hosts) * scan.job_percent if is_deep else 0
     scope, now = Scope.load(), timezone.now()
     is_open = scope.is_open(now)
     return {
         "scan": scan,
         "machines": hosts["found"],
         "looked": hosts["found"] - hosts["left"],
+        "deep_done": hosts["deep"],
+        "deep_percent": (100 * hosts["deep"] + part) // (hosts["found"] or 1),
         "tried_percent": 100 * scan.tried // scan.size,
         "is_paused": scan.is_active and not is_open,
         "next_open": None if is_open else scope.next_open(now),
@@ -162,3 +175,64 @@ def switch(request):
     record(AuditEvent.Action.UPDATE, said, obj=setup)
     messages.success(request, said)
     return redirect("quet")
+
+
+# Kết nối Greenbone
+
+# canh-bao thử ở nhịp 15 giây, mỗi lần thử lâu nhất 15 giây.
+GIVE_UP = timedelta(seconds=60)
+
+
+def _ask_check(row):
+    Greenbone.objects.filter(pk=row.pk).update(asked_at=timezone.now())
+    row.refresh_from_db()
+
+
+@never_cache
+@sensitive_post_parameters("password", "code")
+@require_http_methods(["GET", "POST"])
+def greenbone(request):
+    """Nơi này nhận mật khẩu rồi sai Greenbone gửi gói tin nên lần nào lưu cũng hỏi mã MFA."""
+    row = Greenbone.load()
+    form = GreenboneForm(request.POST or None, instance=row)
+    code = CodeForm(request.POST or None)
+    if (
+        request.method == "POST"
+        and form.is_valid()
+        and confirm_code(request, code, "Sai mã MFA khi sửa kết nối Greenbone")
+    ):
+        _ask_check(form.save())
+        messages.success(request, "Đã lưu, đang thử kết nối")
+        return redirect("greenbone")
+    context = {"form": form, "code": code, "row": Greenbone.load()}
+    return render(request, "scans/greenbone.html", context)
+
+
+@data_page
+def greenbone_state(request):
+    return _greenbone_state(request, get_object_or_404(Greenbone))
+
+
+@never_cache
+@require_POST
+def greenbone_check(request):
+    row = get_object_or_404(Greenbone)
+    _ask_check(row)
+    return _greenbone_state(request, row)
+
+
+def _greenbone_state(request, row):
+    is_waiting = row.asked_at and row.asked_at > timezone.now() - GIVE_UP
+    context = {"row": row, "is_waiting": is_waiting, "is_lost": row.asked_at and not is_waiting}
+    return render(request, "scans/greenbone_state.html", context)
+
+
+@require_POST
+def greenbone_delete(request):
+    row = get_object_or_404(Greenbone)
+    row.delete()
+    for scan_range in ScanRange.objects.filter(depth=Depth.DEEP):
+        scan_range.depth = Depth.QUICK
+        scan_range.save()
+    messages.success(request, "Đã bỏ kết nối. Các dải đang đặt quét sâu chuyển về quét thường.")
+    return redirect("greenbone")

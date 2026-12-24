@@ -127,7 +127,13 @@ docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-nghe" --network "co
   -v "$PWD/scripts/gia-lap:/gia-lap:ro" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" python /gia-lap/nghe-goi-tin.py > /dev/null
 weak_ip="$(on_scan_net "$PROJECT-gia-yeu")" spared_ip="$(on_scan_net "$PROJECT-gia-loai-tru")"
 for _ in $(seq 10); do docker logs "$PROJECT-gia-nghe" 2> /dev/null | grep san-sang > /dev/null && break; sleep 1; done
-dc exec -T -e YEU="$weak_ip" -e LOAI_TRU="$spared_ip" web python manage.py shell -v 0 -c "$(cat scripts/gia-lap/khai-bao-quet.py)"
+# Quét sâu: Greenbone giả nói đúng khuôn của bản thật, không gửi gói tin nào. Bản thật nặng 3 GB nên thử riêng.
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=thu -days 2 -keyout "$WORK/gmp.key" -out "$WORK/gmp.crt" 2> /dev/null
+docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-greenbone" --network "${PROJECT}_ra-quet" --user 0 \
+  -v "$PWD/app/scanner/tests/fake_greenbone.py:/gia.py:ro" -v "$WORK/gmp.crt:/gmp.crt:ro" -v "$WORK/gmp.key:/gmp.key:ro" \
+  --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" python /gia.py /gmp.crt /gmp.key mat-khau-gmp > /dev/null
+gmp_ip="$(on_scan_net "$PROJECT-gia-greenbone")" gmp_mark="$(openssl x509 -in "$WORK/gmp.crt" -outform der | sha256sum | cut -d' ' -f1)"
+dc exec -T -e YEU="$weak_ip" -e LOAI_TRU="$spared_ip" -e GMP_IP="$gmp_ip" -e GMP_MARK="$gmp_mark" web python manage.py shell -v 0 -c "$(cat scripts/gia-lap/khai-bao-quet.py)"
 
 prometheus_ip="$(docker inspect "$(dc ps -q prometheus)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
 snmp_password="$(openssl rand -hex 16)"
@@ -336,7 +342,11 @@ from scans.models import Scan
 from security.models import Finding
 print(*[scan.state for scan in Scan.objects.order_by('pk')], *sorted(Finding.objects.filter(source='scan', place='$weak_ip').values_list('key', flat=True)))"; }
 for _ in $(seq 60); do [[ "$(scan_state)" == *"running"* || "$(scan_state)" == *"waiting"* ]] || break; sleep 3; done
-[[ "$(scan_state)" == "stopped done scan:$weak_ip:ftp-anon scan:$weak_ip:redis scan:$weak_ip:telnet" ]] || fail "kết quả quét: $(scan_state)"
+[[ "$(scan_state)" == "stopped done scan:$weak_ip:ftp-anon scan:$weak_ip:nvt:1.3.6.1.4.1.25623.1.0.1 scan:$weak_ip:redis scan:$weak_ip:telnet" ]] || fail "kết quả quét: $(scan_state)"
+deep_hosts="$(docker logs "$PROJECT-gia-greenbone" 2> /dev/null | tr ' ' '\n')"
+grep -xF "$weak_ip" <<< "$deep_hosts" > /dev/null || fail "Greenbone không nhận máy cần quét sâu"
+if grep -xF "$spared_ip" <<< "$deep_hosts" > /dev/null; then fail "Greenbone nhận cả IP loại trừ"; fi
+if dc logs web canh-bao bo-quet 2>&1 | grep -F mat-khau-gmp > /dev/null; then fail "lộ mật khẩu Greenbone trong nhật ký"; fi
 # Gọi thẳng bo-quet với IP công khai, bỏ qua mọi kiểm tra của web, rồi giả như nó bị chiếm.
 ask_scanner() { dc exec -T canh-bao python -c "
 import json, urllib.request as u

@@ -6,9 +6,10 @@ from django.utils import timezone
 
 from brain.models import Document
 from core.forms import NfcMixin
+from scans.models import Greenbone
 from work.forms import date_field
 
-from .models import ScanExclusion, ScanRange
+from .models import Depth, ScanExclusion, ScanRange
 from .scope import BadNetwork, parse
 
 LONGEST = timedelta(days=366)
@@ -62,11 +63,21 @@ class RangeForm(NfcMixin, forms.ModelForm):
 
     class Meta:
         model = ScanRange
-        fields = ["network", "site", "consent", "signed_by", "valid_until", "repeat", "is_active"]
+        fields = [
+            "network",
+            "site",
+            "consent",
+            "signed_by",
+            "valid_until",
+            "repeat",
+            "depth",
+            "is_active",
+        ]
         help_texts = {
             "network": "Ví dụ 10.10.0.0/24. Chỉ nhận IP nội bộ, lớn nhất /20.",
             "consent": "Tải văn bản lên Second Brain trước, rồi chọn ở đây.",
             "repeat": "Chạy ở lần mở khung giờ đầu tiên của tuần hoặc của tháng.",
+            "depth": "Quét sâu là quét thường rồi kiểm tra thêm bằng Greenbone, mất nhiều giờ.",
         }
         error_messages = {"network": {"required": "Nhập dải mạng"}}
 
@@ -85,6 +96,12 @@ class RangeForm(NfcMixin, forms.ModelForm):
             if network.overlaps(ipaddress.ip_network(row.network)):
                 raise forms.ValidationError(f"Trùng với dải {row.network} đã khai báo")
         return str(network)
+
+    def clean_depth(self):
+        depth = self.cleaned_data["depth"]
+        if depth == Depth.DEEP and not Greenbone.objects.exists():
+            raise forms.ValidationError("Nối Greenbone trước, ở trang Quét lỗ hổng")
+        return depth
 
     def clean_valid_until(self):
         day = self.cleaned_data["valid_until"]

@@ -18,9 +18,9 @@ class ScannerRefused(Exception):
     """Bộ quét không nhận yêu cầu, ví dụ có địa chỉ không phải IP nội bộ."""
 
 
-def call(name, **data):
+def call(name, wait=WAIT, **data):
     address = urlsplit(settings.SCANNER_URL)
-    line = HTTPConnection(address.hostname, address.port, timeout=WAIT)
+    line = HTTPConnection(address.hostname, address.port, timeout=wait)
     try:
         line.request("POST", f"/{name}", json.dumps(data), {"Content-Type": "application/json"})
         answer = line.getresponse()

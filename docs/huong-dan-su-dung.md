@@ -415,6 +415,23 @@ Bộ quét dùng nmap ở tốc độ thấp: mở kết nối tới từng máy
 - Bộ quét không biết máy thiếu những bản vá nào khác, vì đọc phiên bản từ xa hay sai với Linux. Máy chặn hết các cổng thường dùng thì bộ quét không thấy. MongoDB đời mới đổi giao thức nên phép kiểm tra MongoDB chỉ đúng với bản cũ.
 - Kết quả từng lần quét giữ 12 tháng.
 
+### Quét sâu bằng Greenbone
+
+Quét sâu chạy quét thường trước, sau đó giao từng nhóm bốn máy vừa trả lời cho Greenbone kiểm tra thêm hàng nghìn lỗi đã công bố. Cần một VM riêng, cách dựng nằm trong tài liệu [Cài đặt, vận hành](cai-dat-van-hanh.md#dựng-vm-greenbone).
+
+1. Vào **Bảo mật**, **Quét lỗ hổng**, bấm **Nối Greenbone**. Chép IP, cổng, vân tay, tài khoản, mật khẩu do bộ cài in ra, nhập mã MFA.
+2. Trạng thái **Đã nối** kèm ngày của dữ liệu lỗ hổng là dùng được. **Đang nạp dữ liệu** thì chờ, lần đầu có thể mất vài giờ.
+3. Sửa dải cần quét sâu, đổi **Kiểu quét** thành **Quét sâu**. Lịch tự quét, nút **Quét ngay** đều theo kiểu này.
+4. Trang của lần quét có thêm thanh tiến độ **Quét sâu bằng Greenbone**.
+
+- Máy thử mất khoảng 10 phút, máy mở nhiều trang web có thể lâu hơn nhiều. Nên đặt khung giờ dài, ví dụ 22:00 tới 05:00. Hết giờ giữa chừng thì nhóm máy đang quét phải làm lại từ đầu ở lần mở sau.
+- Chỉ chạy phép kiểm tra mà hãng xếp loại thu thập thông tin. Phép thử tấn công, phá dữ liệu, làm treo dịch vụ, dò mật khẩu, thử tài khoản mặc định đều bị bỏ, nên có lỗi chỉ dò được bằng cách thử tấn công thì Greenbone không báo.
+- Để đọc phiên bản dịch vụ, Greenbone có đăng nhập ẩn danh vào FTP, thử một lần tài khoản không tồn tại tên `OpenVASVT` qua SSH. Máy được quét ghi lại lượt này trong nhật ký.
+- Mức lấy theo điểm CVSS: từ 9 là Nghiêm trọng, từ 7 là Cao, từ 4 là Trung bình, còn lại là Thấp. Chỉ lấy kết quả có độ chắc chắn từ 70%.
+- Phần giải thích, cách sửa của Greenbone giữ nguyên tiếng Anh. Lỗi mà quét thường đã báo thì không ghi thêm mục thứ hai.
+- Chỉ lần quét sâu sau mới chuyển lỗi do Greenbone tìm ra sang **Chờ xác nhận**.
+- Greenbone hỏng giữa chừng thì kết quả quét thường vẫn giữ, trang ghi rõ mấy máy chưa quét sâu được.
+
 ## Báo cáo tháng
 
 1. Vào **Báo cáo**, chọn tháng, địa điểm. Mặc định là tháng trước.

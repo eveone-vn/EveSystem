@@ -194,7 +194,7 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 
 - Mật khẩu SNMP lưu có mã hoá trong cơ sở dữ liệu. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
 - Agent trên Windows Server dùng cổng TCP 9182, trên Linux dùng TCP 9100, hai bên kiểm tra chứng chỉ của nhau. Chứng chỉ gốc nằm trong cơ sở dữ liệu, khoá riêng lưu dạng mã hoá, có trong backup.
-- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, mật khẩu SNMP, tải, cài lại bộ cài agent trên từng máy chủ.
+- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, mật khẩu SNMP, mật khẩu Greenbone, tải, cài lại bộ cài agent trên từng máy chủ.
 - Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1` hoặc `cai-dat.sh`.
 - Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
 - Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
@@ -249,6 +249,35 @@ Bảng này là gợi ý lấy từ EveBrain, chưa đo trên máy của anh. Sa
 
 EveSystem chỉ nhận địa chỉ IP nội bộ, chỉ gọi hai đường `/api/tags`, `/api/chat`.
 
+## Dựng VM Greenbone
+
+Chỉ cần khi muốn quét sâu, từ v0.1.3 (đang phát triển). Greenbone chạy trên VM riêng vì cần nhiều RAM, tải nhiều image của bên khác, không nên đứng chung với mật khẩu của EveSystem.
+
+> **Lưu ý:** bộ cài đã thử với file Compose rút gọn, cách gọi Greenbone đã thử với bản 26.34 thật. File Compose chính thức của Greenbone chưa thử được trọn vẹn, lần cài đầu nên làm trên VM mới có snapshot.
+
+1. Tạo VM Ubuntu Server 24.04: 4 CPU, 8 GB RAM, 60 GB ổ đĩa (tối thiểu 2 CPU, 4 GB, 20 GB), IP tĩnh. Cài Docker Engine kèm Docker Compose. Tạo snapshot.
+2. Chép thư mục `docker/greenbone` của mã nguồn sang VM này, vào thư mục đó, chạy:
+
+   ```bash
+   sudo ./cai-dat.sh <IP của máy chủ EveSystem>
+   ```
+
+   Bộ cài tải file Compose chính thức, thêm container `cong-gmp`, đổi mật khẩu mặc định `admin`, tạo tài khoản `evesystem` quyền User. Mọi thứ nằm ở `/opt/greenbone`.
+3. Chép những dòng nó in ra vào trang **Nối Greenbone** của EveSystem. Mật khẩu chỉ hiện một lần.
+
+Tường lửa:
+
+- Từ VM EveSystem tới VM Greenbone: TCP 9390. `cong-gmp` chỉ nhận đúng IP đã ghi lúc cài.
+- Từ VM Greenbone tới các dải được quét: mọi cổng TCP, ICMP. Thêm IP của nó vào danh sách bỏ qua của IPS.
+- Từ VM Greenbone ra Internet: chỉ khi tải image, dữ liệu lỗ hổng từ `registry.community.greenbone.net`, `greenbone.github.io`, TCP 443. Nên chặn phần còn lại, vì giới hạn chỉ gửi tới IP nội bộ của `bo-quet` không có tác dụng với VM này.
+
+Vận hành:
+
+- Cập nhật image, dữ liệu lỗ hổng, nên làm mỗi tuần: `cd /opt/greenbone && sudo docker compose pull --ignore-buildable && sudo docker compose up -d`.
+- Đổi IP của EveSystem hoặc quên mật khẩu: chạy lại `cai-dat.sh`, nhập lại mật khẩu mới trong EveSystem.
+- EveSystem tắt đột ngột giữa lúc quét sâu thì Greenbone có thể quét nốt nhóm máy đang làm. Dừng ngay: `cd /opt/greenbone && sudo docker compose stop`.
+- Bỏ hẳn: bấm **Bỏ kết nối** trong EveSystem, sau đó `cd /opt/greenbone && sudo docker compose down -v`.
+
 ## Lỗ hổng của image
 
 GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Hai. Báo không đạt nghĩa là đã có bản vá:
@@ -272,6 +301,8 @@ GitHub quét image mỗi lần đưa code lên, thêm một lần mỗi thứ Ha
 | Thiết bị vẫn mở được từ máy khác nhưng EveSystem báo mất kết nối | Thiết bị có chặn ping không. IP của thiết bị có trùng dải mạng của Docker không, xem mục [Giám sát](#giám-sát) |
 | Biểu đồ trống, thiết bị nào cũng không có số liệu | `docker compose ps prometheus canh-bao`, `docker compose logs --tail 50 prometheus` |
 | Lần quét báo bộ quét không trả lời | `docker compose ps bo-quet`, `docker compose logs --tail 50 bo-quet`. Khởi động lại: `docker compose restart bo-quet`, lần quét tự chạy tiếp |
+| Trang Greenbone báo không nối được | Trên VM Greenbone: `cd /opt/greenbone && sudo docker compose ps cong-gmp gvmd`. IP của EveSystem có đúng IP lúc chạy bộ cài không |
+| Trang Greenbone báo vân tay không khớp | Đã cài lại VM Greenbone thì chép vân tay mới. Không ai cài lại thì dừng, kiểm tra máy đang giữ IP đó |
 | Trợ lý AI báo cổng AI không trả lời | `docker compose ps cong-ai tro-ly`, `docker compose logs --tail 50 cong-ai`. Tường lửa có cho VM ra địa chỉ ở mục [Trợ lý AI](#trợ-lý-ai) không |
 | Đổi IP của VM | Sửa `EVE_HOST` trong `.env` rồi `docker compose up -d` |
 | Hết dung lượng đĩa | `docker system df`, xoá bản dựng cũ bằng `docker image prune` |

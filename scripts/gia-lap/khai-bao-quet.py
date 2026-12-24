@@ -7,6 +7,7 @@ from datetime import time, timedelta
 from accounts.models import User
 from brain.models import Document
 from django.utils import timezone
+from scans.models import Greenbone
 from scans.runner import enqueue
 from security.models import ScanExclusion, ScanRange, ScanSettings
 
@@ -21,4 +22,7 @@ signed["valid_until"] = timezone.localdate() + timedelta(days=30)
 network = ipaddress.ip_network(f"{os.environ['YEU']}/28", strict=False)
 # Dải chưa có văn bản xếp hàng trước: phải tự dừng, không gửi gói tin nào.
 enqueue(ScanRange.objects.create(network="10.99.99.0/28"), user)
-enqueue(ScanRange.objects.create(network=str(network), **signed), user)
+greenbone = Greenbone(host=os.environ["GMP_IP"], mark=os.environ["GMP_MARK"], username="evesystem")
+greenbone.set_password("mat-khau-gmp")
+greenbone.save()
+enqueue(ScanRange.objects.create(network=str(network), depth="deep", **signed), user)

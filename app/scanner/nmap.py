@@ -51,9 +51,9 @@ def command(kind):
     return line + ["-p", Path(PORTS_FILE).read_text().strip()] if kind == "look" else line
 
 
-def targets(kind, addresses):
+def targets(addresses, most):
     """Danh sách IP đã kiểm tra. Chỉ nhận từng IP nội bộ, không nhận dải, tên máy, tham số."""
-    if not isinstance(addresses, list) or not 0 < len(addresses) <= KINDS[kind][1]:
+    if not isinstance(addresses, list) or not 0 < len(addresses) <= most:
         raise ValueError("số IP")
     for address in addresses:
         if not isinstance(address, str) or not re.fullmatch(r"[0-9.]{7,15}", address):

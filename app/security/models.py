@@ -173,6 +173,11 @@ class Repeat(models.TextChoices):
     MONTH = "month", "Hằng tháng"
 
 
+class Depth(models.TextChoices):
+    QUICK = "quick", "Quét thường"
+    DEEP = "deep", "Quét sâu"
+
+
 @audited()
 class ScanRange(models.Model):
     """Dải mạng nội bộ được quét, kèm văn bản đồng ý."""
@@ -202,6 +207,7 @@ class ScanRange(models.Model):
     repeat = models.CharField(
         "tự quét", max_length=5, choices=Repeat.choices, default=Repeat.NEVER, blank=True
     )
+    depth = models.CharField("kiểu quét", max_length=5, choices=Depth.choices, default=Depth.QUICK)
 
     class Meta:
         verbose_name = "dải được quét"

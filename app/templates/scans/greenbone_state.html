@@ -1,0 +1,9 @@
+{% load eve %}<div class="stack-small" id="greenbone" role="status"{% if is_waiting %} hx-get="{% url 'greenbone-xem' %}" hx-trigger="load delay:3s" hx-swap="outerHTML"{% endif %}>
+  <div class="card-head"><h2>Trạng thái</h2>{% if is_waiting %}<span class="chip chip-primary">Đang thử</span>{% elif is_lost or row.error or not row.checked_at %}<span class="chip chip-danger">Chưa nối được</span>{% elif not row.feed %}<span class="chip chip-warning">Đang nạp dữ liệu</span>{% else %}<span class="chip chip-ok">Đã nối</span>{% endif %}</div>
+  {% if row.checked_at and not is_waiting %}<p class="muted">Thử lúc {{ row.checked_at|date:"H:i d/m/Y" }}</p>{% endif %}
+  {% if is_waiting %}<p class="muted">{% icon "wait" %} Có kết quả trong khoảng 30 giây.</p>
+  {% elif is_lost %}<p>EveSystem chưa thử được. Xem: docker compose ps canh-bao</p>
+  {% elif row.error %}<p>{{ row.error }}.</p>
+  {% elif row.checked_at %}<p>{% if row.feed_day %}Dữ liệu lỗ hổng ngày {{ row.feed_day|date:"d/m/Y" }}.{% elif row.feed %}Dữ liệu lỗ hổng bản {{ row.feed }}.{% else %}Nối được rồi, nhưng Greenbone còn đang nạp dữ liệu lỗ hổng. Lần đầu có thể mất vài giờ.{% endif %}</p>{% endif %}
+  {% if not is_waiting %}<form class="buttons">{% csrf_token %}<button class="btn" type="button" hx-post="{% url 'greenbone-thu' %}" hx-include="closest form" hx-target="#greenbone" hx-swap="outerHTML" hx-disabled-elt="this">Thử lại</button></form>{% endif %}
+</div>
