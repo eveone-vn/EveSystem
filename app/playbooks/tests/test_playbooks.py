@@ -1,4 +1,5 @@
-from django.db import DatabaseError, connection, transaction
+from django.db import DatabaseError, transaction
+from django.utils import timezone
 
 from accounts.tests.helpers import code_for
 from audit.models import AuditEvent
@@ -92,21 +93,18 @@ class PlaybookTests(InventoryTestCase):
 
     def test_versions_are_locked_in_the_database(self):
         playbook = self.make()
-        pk = playbook.latest.pk
-        table = "playbooks_playbookversion"
-        for sql in (
-            f"UPDATE {table} SET content = '{{}}' WHERE id = {pk}",
-            f"UPDATE {table} SET approved_at = now(), approved_by_id = {self.user.pk}, "
-            f"level = 'read' WHERE id = {pk}",
-            f"DELETE FROM {table} WHERE id = {pk}",
+        rows = playbook.versions.filter(number=1)
+        approval = {"approved_at": timezone.now(), "approved_by": self.user}
+        for change in (
+            lambda: rows.update(content={}),
+            lambda: rows.update(level="read", **approval),
+            lambda: rows.delete(),
         ):
-            with self.subTest(sql=sql), self.assertRaises(DatabaseError), transaction.atomic():
-                with connection.cursor() as cursor:
-                    cursor.execute(sql)
+            with self.assertRaises(DatabaseError), transaction.atomic():
+                change()
         self.approve(playbook)
         with self.assertRaises(DatabaseError), transaction.atomic():
-            with connection.cursor() as cursor:
-                cursor.execute(f"UPDATE {table} SET approved_at = now() WHERE id = {pk}")
+            rows.update(**approval)
 
     def test_tampered_content_does_not_run(self):
         playbook = self.make()

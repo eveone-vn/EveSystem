@@ -63,9 +63,19 @@ def _drop_old_backup_results():
     drop_old()
 
 
+def _compare_patches():
+    from security.findings import reopen_expired
+    from security.patches import compare
+
+    reopen_expired()
+    compare()
+
+
 JOBS = [
     # Chạy mỗi nhịp 10 phút để việc tới hạn xuất hiện ngay sau nửa đêm hoặc sau khi bật máy.
     Job("tao-viec-dinh-ky", timedelta(0), _create_due_tasks),
+    # Sửa ô Firmware xong thì mục trong Bảo mật đổi theo ngay ở nhịp kế tiếp.
+    Job("so-ban-va", timedelta(0), _compare_patches),
     Job("xoa-anh-qua-han", timedelta(days=1), _remove_expired_photos),
     Job("xoa-ban-nhap-excel", timedelta(days=1), _drop_old_import_drafts),
     Job("doi-chieu-second-brain", timedelta(days=1), _sync_brain),

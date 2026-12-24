@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from core.models import JobRun
 from reports import mail
+from security import feeds
 
 from . import heartbeat, outbox, senders
 from .models import ChannelRequest, DeliverySettings
@@ -38,6 +39,7 @@ def tick():
         request.save()
     mail.send_waiting()
     heartbeat.beat()
+    feeds.fetch_next(now)
     done = timezone.now()
     JobRun.objects.update_or_create(
         name=SENDER, defaults={"last_run_at": done, "last_success_at": done}

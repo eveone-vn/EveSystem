@@ -14,6 +14,7 @@ from monitor import views as monitor
 from plans import views as plans
 from playbooks import views as playbooks
 from reports import views as reports
+from security import views as security
 from work import views as work
 
 urlpatterns = [
@@ -121,6 +122,20 @@ urlpatterns = [
         playbooks.playbook_approve,
         name="kb-duyet",
     ),
+    path("bao-mat", security.finding_list, name="bao-mat"),
+    path("bao-mat/<int:pk>", security.finding_detail, name="phat-hien"),
+    path("bao-mat/<int:pk>/viec", security.finding_task, name="phat-hien-viec"),
+    path("bao-mat/<int:pk>/han", security.finding_due, name="phat-hien-han"),
+    path("bao-mat/<int:pk>/chap-nhan", security.finding_accept, name="phat-hien-chap-nhan"),
+    path("bao-mat/<int:pk>/dong", security.finding_close, name="phat-hien-dong"),
+    path("bao-mat/<int:pk>/mo-lai", security.finding_reopen, name="phat-hien-mo-lai"),
+    path("bao-mat/pham-vi", security.scope_view, name="pham-vi"),
+    path("bao-mat/pham-vi/dai/them", security.range_edit, name="dai-them"),
+    path("bao-mat/pham-vi/dai/<int:pk>", security.range_edit, name="dai-sua"),
+    path("bao-mat/pham-vi/dai/<int:pk>/xoa", security.range_delete, name="dai-xoa"),
+    path("bao-mat/pham-vi/loai-tru", security.exclusion_add, name="loai-tru-them"),
+    path("bao-mat/pham-vi/loai-tru/<int:pk>/xoa", security.exclusion_delete, name="loai-tru-xoa"),
+    path("bao-mat/pham-vi/khung-gio", security.window_save, name="khung-gio"),
     path("backup", backups.backup_list, name="backup"),
     path("backup/nguon/them", backups.source_edit, name="backup-nguon-them"),
     path("backup/nguon/<int:pk>", backups.source_edit, name="backup-nguon"),

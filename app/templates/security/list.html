@@ -1,0 +1,55 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Bảo mật{% endblock %}
+{% block heading %}Bảo mật{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'pham-vi' %}">{% icon "shield" %}Phạm vi được quét</a>{% endblock %}
+{% block content %}
+<div class="tiles">{% for value, label, count in tiles %}<div class="tile{% if count and value == 'critical' %} tile-danger{% endif %}"><strong>{{ count }}</strong><span>{{ label }}</span></div>{% endfor %}</div>
+<section class="card">
+  <form class="filters" method="get">
+    <div class="field"><label for="trang-thai">Trạng thái</label>
+      <select id="trang-thai" name="trang-thai" data-autosubmit>{% for value, label in states %}<option value="{{ value }}"{% if value == state %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="muc">Mức</label>
+      <select id="muc" name="muc" data-autosubmit><option value="">Mọi mức</option>{% for value, label in levels %}<option value="{{ value }}"{% if value == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="nguon">Nguồn</label>
+      <select id="nguon" name="nguon" data-autosubmit><option value="">Mọi nguồn</option>{% for value, label in sources %}<option value="{{ value }}"{% if value == source %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <noscript><button class="btn" type="submit">Lọc</button></noscript>
+    {% if filtering %}<a class="btn btn-link" href="{% url 'bao-mat' %}">Bỏ lọc</a>{% endif %}
+  </form>
+  {% if page.object_list %}
+  <table class="table">
+    <thead><tr><th scope="col">Phát hiện</th><th scope="col">Ở đâu</th><th scope="col">Mức</th><th scope="col">Nguồn</th><th scope="col">Hạn</th></tr></thead>
+    <tbody>{% for item in page %}
+      <tr>
+        <td class="first"><a href="{{ item.get_absolute_url }}"><strong>{{ item.title }}</strong></a>{% if item.state != "open" %}<span class="block muted">{{ item.get_state_display }}{% if item.review_on %}, xem lại {{ item.review_on|date:"d/m/Y" }}{% endif %}</span>{% endif %}</td>
+        <td data-label="Ở đâu">{{ item.where }}</td>
+        <td>{% include "security/level.html" with level=item.level label=item.get_level_display %}</td>
+        <td data-label="Nguồn">{{ item.get_source_display }}</td>
+        <td class="nowrap{% if item.is_late %} ink-warning{% endif %}" data-label="Hạn">{% if item.is_closed %}Đã đóng{% else %}{{ item.due_on|date:"d/m/Y" }}{% if item.is_late %}, quá hạn{% endif %}{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% include "parts/pager.html" with unit="mục" %}
+  {% elif filtering %}<p>Không có mục nào khớp. Thử bỏ bớt bộ lọc.</p>
+  {% else %}<p>Chưa có mục nào cần xử lý. Hiện chỉ có nguồn Bản vá, dựa trên ô Firmware trong danh mục thiết bị.</p>{% endif %}
+</section>
+<div class="columns">
+  <section class="card">
+    <div class="card-head"><h2>Chưa xét được bản vá: {{ unknown|length }} thiết bị</h2></div>
+    {% if unknown %}<p class="muted">Những thiết bị này không có mục nào ở trên chưa chắc là an toàn.</p>
+    <details class="more"><summary>Xem danh sách</summary><ul class="rows">{% for device, reason in unknown %}<li><span><a class="row-link" href="{% url 'thiet-bi-sua' device.pk %}"><strong>{{ device.name }}</strong></a><span class="muted block">{{ reason }}</span></span></li>{% endfor %}</ul></details>
+    {% else %}<p>Mọi thiết bị đang dùng đều đọc được phiên bản.</p>{% endif %}
+  </section>
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Danh sách tải từ Internet</h2>{% if feeds.is_stale %}<span class="chip chip-warning">Chưa mới</span>{% else %}<span class="chip chip-ok">Mới</span>{% endif %}</div>
+      <p>KEV của CISA, vòng đời sản phẩm của endoflife.date. {% if feeds.oldest %}Bản đang dùng tải lúc {{ feeds.oldest|date:"H:i d/m/Y" }}.{% else %}Chưa tải đủ.{% endif %}</p>
+      {% for error in feeds.errors %}<p class="ink-warning">{{ error }}</p>{% endfor %}
+      <p class="muted">EveSystem tải về rồi tự so sánh, không gửi danh mục thiết bị đi đâu.</p>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Phạm vi được quét</h2>{% if ready %}<span class="chip chip-ok">Có văn bản đồng ý</span>{% else %}<span class="chip chip-warning">Chưa quét được</span>{% endif %}</div>
+      <p>{% if ranges %}{{ ready|length }} trên {{ ranges|length }} dải đủ điều kiện quét.{% else %}Chưa khai báo dải nào.{% endif %} IP công khai luôn bị từ chối.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

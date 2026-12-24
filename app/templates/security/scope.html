@@ -1,0 +1,42 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Phạm vi được quét{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'bao-mat' %}">Bảo mật</a>{% endblock %}
+{% block heading %}Phạm vi được quét{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'dai-them' %}">{% icon "plus" %}Thêm dải</a>{% endblock %}
+{% block content %}
+<div class="note">{% icon "shield" %}<span>Chỉ quét IP nội bộ, nằm trong dải có văn bản đồng ý còn hạn, đúng khung giờ, không nằm trong danh sách loại trừ. Thiếu một điều kiện là không quét. Bộ quét chưa có trong bản này.</span></div>
+<section class="card">
+  <h2>Dải mạng: {{ ranges|length }}</h2>
+  {% if ranges %}<table class="table">
+    <thead><tr><th scope="col">Dải</th><th scope="col">Văn bản đồng ý</th><th scope="col">Hiệu lực tới</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>{% for row in ranges %}<tr>
+      <td class="first"><a href="{% url 'dai-sua' row.pk %}"><strong>{{ row.network }}</strong></a>{% if row.site %}<span class="muted block">{{ row.site.name }}</span>{% endif %}</td>
+      <td data-label="Văn bản đồng ý">{% if row.consent and not row.consent.deleted_at %}<a href="{{ row.consent.get_absolute_url }}">{{ row.consent.name }}</a>{% if row.signed_by %}<span class="muted block">{{ row.signed_by }} ký</span>{% endif %}{% else %}Chưa có{% endif %}</td>
+      <td class="nowrap" data-label="Hiệu lực tới">{{ row.valid_until|date:"d/m/Y"|default:"Chưa ghi" }}</td>
+      <td>{% if row.problem %}<span class="chip chip-warning">{{ row.problem }}</span>{% else %}<span class="chip chip-ok">Được quét {{ row.count }} IP</span>{% endif %}</td>
+      <td class="action"><form method="post" action="{% url 'dai-xoa' row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ dải {{ row.network }}">Bỏ dải</button></form></td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p>Chưa có dải nào nên chưa quét được gì. Tải văn bản đồng ý đã ký lên <a href="{% url 'sb-tai-len' %}">Second Brain</a>, rồi bấm Thêm dải.</p>{% endif %}
+</section>
+<div class="columns">
+<section class="card">
+  <h2>Không bao giờ quét: {{ exclusions|length }}</h2>
+  <p class="muted">Máy in, camera, chấm công, thiết bị cũ dễ treo khi bị quét.</p>
+  {% if exclusions %}<ul class="rows">{% for row in exclusions %}<li><span><strong>{{ row.network }}</strong><span class="muted block">{{ row.reason }}</span></span><a class="btn" href="{% url 'loai-tru-xoa' row.pk %}" aria-label="Bỏ loại trừ {{ row.network }}">Bỏ</a></li>{% endfor %}</ul>{% endif %}
+  <form class="stack-small" method="post" action="{% url 'loai-tru-them' %}" novalidate>{% csrf_token %}
+    {% include "parts/field.html" with field=exclusion.network %}
+    {% include "parts/field.html" with field=exclusion.reason %}
+    <div class="buttons"><button class="btn" type="submit">{% icon "plus" %}Loại trừ</button></div>
+  </form>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Khung giờ</h2>{% if window_text %}<span class="chip chip-ok">Đã đặt</span>{% else %}<span class="chip chip-warning">Chưa đặt</span>{% endif %}</div>
+  <p>{% if window_text %}{{ window_text }}. {% if next_open %}Lần tới: {{ next_open|date:"H:i d/m/Y" }}.{% endif %}{% else %}Chưa đặt khung giờ thì chưa quét được.{% endif %}</p>
+  <form class="stack-small" method="post" action="{% url 'khung-gio' %}" novalidate>{% csrf_token %}
+    <fieldset class="choices"><legend>{{ window.days.label }}</legend>{% for box in window.days %}<label class="check" for="{{ box.id_for_label }}">{{ box.tag }}<span>{{ box.choice_label }}</span></label>{% endfor %}{% for error in window.days.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}</fieldset>
+    <div class="grid">{% include "parts/field.html" with field=window.start %}{% include "parts/field.html" with field=window.end %}</div>
+    <p class="muted">Giờ kết thúc nhỏ hơn giờ bắt đầu nghĩa là sang ngày hôm sau.</p>
+    <div class="buttons"><button class="btn" type="submit">{% icon "check" %}Lưu khung giờ</button></div>
+  </form>
+</section>
+</div>
+{% endblock %}

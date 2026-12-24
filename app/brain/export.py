@@ -16,6 +16,7 @@ FILES = {
     Kind.INCIDENT: "su-co.md",
     Kind.BACKUP: "backup.md",
     Kind.PLAYBOOK: "kich-ban-lenh.md",
+    Kind.FINDING: "bao-mat.md",
     Kind.DOCUMENT: "tai-lieu.md",
 }
 # Tên Windows không cho đặt.

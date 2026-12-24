@@ -19,6 +19,7 @@ from masking.secrets import redact
 from plans.models import Plan, Procedure, ProcedureVersion
 from playbooks.models import Playbook, PlaybookVersion
 from playbooks.rules import Platform
+from security.models import Finding
 from work.models import Task, TaskNote
 
 from .models import Document, Kind, Page
@@ -149,6 +150,25 @@ def _playbook(playbook):
         ("Trạng thái", state if playbook.is_active else "Đã ngừng dùng"),
     ]
     yield Draft(redact(playbook.name), redact(lines(facts) + "\n" + steps), version.created_at)
+
+
+def _finding(finding):
+    facts = [
+        ("Mức", finding.get_level_display()),
+        ("Trạng thái", finding.get_state_display()),
+        ("Lý do", finding.reason),
+        ("Ở đâu", finding.where),
+        ("Hạn xử lý", _date(finding.due_on)),
+        ("Vì sao nguy hiểm", finding.why),
+        # Che từng phần trước khi ghép, nhãn đứng trước làm lệch cách nhận ra dòng cấu hình.
+        ("Bằng chứng", redact(finding.evidence)),
+        ("Cách sửa", redact(finding.fix)),
+    ]
+    site = finding.device.site_id if finding.device else None
+    yield Draft(
+        redact(finding.title), redact(lines(facts)), finding.first_seen,
+        device_id=finding.device_id, site_id=site,
+    )  # fmt: skip
 
 
 def _expiry(item):
@@ -299,6 +319,13 @@ SOURCES = [
         "su-co-xem",
     ),
     Source(
+        Kind.FINDING,
+        Finding,
+        lambda: Finding.objects.select_related("device"),
+        _finding,
+        "phat-hien",
+    ),
+    Source(
         Kind.BACKUP,
         BackupJob,
         lambda: BackupJob.objects.select_related("source__device"),
@@ -315,7 +342,7 @@ GROUPS = [
     ("quy-trinh", "Quy trình, kế hoạch, kịch bản", (Kind.PROCEDURE, Kind.PLAN, Kind.PLAYBOOK)),
     ("viec", "Việc đã ghi", (Kind.TASK,)),
     ("het-han", "Ngày hết hạn", (Kind.EXPIRY,)),
-    ("su-co", "Sự cố, backup", (Kind.INCIDENT, Kind.BACKUP)),
+    ("su-co", "Sự cố, backup, bảo mật", (Kind.INCIDENT, Kind.BACKUP, Kind.FINDING)),
     ("trang", "Trang của anh", (Kind.PAGE,)),
     ("tai-lieu", "Tài liệu tải lên", (Kind.DOCUMENT,)),
 ]

@@ -339,7 +339,7 @@ reboot | shutdown | poweroff | halt | init | telinit | kexec | rm | rmdir | mv |
 boot | reload | erase | copy | checkpoint | delete | show running-config | show startup-config
 | show tech | show checkpoint | user | user-group | password | no user | no password | aaa | no aaa
 | ssh | https-server | no https-server | no ssh | snmp-server | snmpv3 | no snmp-server | no snmpv3
-| ip route | no ip route | router | no router | access-list | no access-list | vlan trunk 
+| ip route | no ip route | router | no router | access-list | no access-list | vlan trunk
 | no interface | lag | spanning-tree | no spanning-tree | vsf | vsx | start-shell | diagnostics | clear
 | ip address | no ip address | hostname | auto-confirm | session-timeout | crypto | write erase | do
 | default interface | firmware | top
@@ -436,17 +436,23 @@ def check(platform, text):
             raise Refused(f"Ký tự {shown} không được dùng trong lệnh", number)
         if len(line) > MAX_LINE:
             raise Refused(f"Lệnh dài quá {MAX_LINE} ký tự", number)
-        for index, rule in enumerate(ALLOWED[platform]):
-            if rule.mode == mode and rule.pattern.fullmatch(line):
-                break
-        else:
+        number_of_rule = next(
+            (
+                index
+                for index, rule in enumerate(ALLOWED[platform])
+                if rule.mode == mode and rule.pattern.fullmatch(line)
+            ),
+            None,
+        )
+        if number_of_rule is None:
             raise Refused(
                 "Lệnh này không có trong danh sách cho phép. "
                 "Viết đủ chữ, không viết tắt, mỗi dòng một lệnh",
                 number,
             )
+        rule = ALLOWED[platform][number_of_rule]
         mode = rule.after
-        matched.append(index)
+        matched.append(number_of_rule)
         if rule.does != "read":
             level = Level.CHANGE
         changes += rule.does == "change"

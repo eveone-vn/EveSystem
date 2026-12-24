@@ -15,7 +15,7 @@ GOOD = {
             "/ping 10.10.0.1 count=5",
         ],
         Level.CHANGE: [
-            '/ip firewall address-list add list=EVE-Chan address=203.0.113.10 comment="do quet cong"',
+            '/ip firewall address-list add list=EVE-Chan address=203.0.113.10 comment="do quet"',
             "/ip firewall address-list add list=EVE-Chan address=203.0.113.0/24 timeout=24h",
             "/ip firewall address-list remove [find list=EVE-Chan address=203.0.113.10]",
             "/interface disable ether5",
@@ -28,8 +28,8 @@ GOOD = {
             "execute ping 10.0.0.1",
         ],
         Level.CHANGE: [
-            'config firewall address\nedit "EVE-203.0.113.10"\nset subnet 203.0.113.10 255.255.255.255'
-            '\nnext\nend\nconfig firewall addrgrp\nedit "EVE-Chan"\nappend member "EVE-203.0.113.10"'
+            'config firewall address\nedit "EVE-may-la"\nset subnet 203.0.113.10 255.255.255.255'
+            '\nnext\nend\nconfig firewall addrgrp\nedit "EVE-Chan"\nappend member "EVE-may-la"'
             "\nnext\nend",
             'config system interface\nedit "port5"\nset status down\nnext\nend',
         ],
@@ -61,7 +61,8 @@ GOOD = {
     Platform.RUIJIE: {
         Level.READ: ["show vlan", "show interfaces GigabitEthernet 0/5 switchport"],
         Level.CHANGE: [
-            "configure terminal\ninterface GigabitEthernet 0/5\nswitchport access vlan 30\nend\nwrite"
+            "configure terminal\ninterface GigabitEthernet 0/5\nswitchport access vlan 30\nend"
+            "\nwrite"
         ],
     },
     Platform.ARUBA_CX: {

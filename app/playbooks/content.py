@@ -58,7 +58,7 @@ def digest(content):
 
 
 def fill(text, values):
-    """Thay {tên} bằng giá trị trong một lượt, giá trị có chứa {tên khác} cũng không được thay tiếp."""
+    """Thay {tên} bằng giá trị, chỉ một lượt: {tên} nằm trong giá trị không được thay tiếp."""
 
     def value(found):
         if found[1] not in values:

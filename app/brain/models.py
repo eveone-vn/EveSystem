@@ -25,6 +25,7 @@ class Kind(models.TextChoices):
     INCIDENT = "incident", "Sự cố"
     BACKUP = "backup", "Backup"
     PLAYBOOK = "playbook", "Kịch bản lệnh"
+    FINDING = "finding", "Phát hiện bảo mật"
     PAGE = "page", "Trang của anh"
     DOCUMENT = "document", "Tài liệu tải lên"
 
