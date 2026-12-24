@@ -7,7 +7,7 @@
     <h1>{% icon "term" %}{{ session.device.name }}, {{ session.get_kind_display }}</h1>
     <span class="chip" data-live-state role="status">Đang chuẩn bị</span>
     <span class="live-rec" data-live-rec hidden><i aria-hidden="true"></i>{% if session.kind == "ssh" %}Đang ghi phiên{% else %}Đang mở{% endif %}, <span data-live-clock>00:00</span></span>
-    <span class="muted grow">{{ session.username }}. {{ session.why }}</span>
+    <span class="muted grow">{% if session.username %}{{ session.username }}. {% endif %}{{ session.why }}</span>
     <button class="btn" type="button" data-live-stop>{% icon "close" %}Ngắt kết nối</button>
   </header>
   <div class="live-body">

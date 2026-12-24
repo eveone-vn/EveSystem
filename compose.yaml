@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 21 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# EveSystem chạy bằng 22 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
 # nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
@@ -96,7 +96,7 @@ services:
       - tep-cong:/srv/cong
       - cuu-ho:/srv/cuu-ho:ro
       - khoi-phuc:/srv/khoi-phuc
-    networks: [web, du-lieu, kho, ra-lan]
+    networks: [web, du-lieu, kho, ra-lan, trinh-duyet]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       kho-cau-hinh: {condition: service_completed_successfully}
@@ -105,6 +105,27 @@ services:
       test: ["CMD", "python", "-m", "eve.healthcheck"]
       interval: 30s
       timeout: 10s
+      start_period: 30s
+      start_interval: 2s
+
+  # Trình duyệt mở trang quản trị của thiết bị. Tự chặn mọi kết nối đi ra: cong gọi vào, cong nối tới thiết bị, chỉ
+  # đúng thiết bị của phiên đó. Đóng phiên cuối cùng thì tự thoát, Docker chạy lại container sạch.
+  trinh-duyet:
+    <<: [*hang-rao, *chung]
+    build: docker/trinh-duyet
+    image: evesystem-trinh-duyet:${EVE_TAG:-dev}
+    environment:
+      # Số trang quản trị mở cùng lúc, 1 hoặc 2.
+      BROWSERS: ${EVE_TRINH_DUYET:-1}
+    # Hồ sơ của Chromium chỉ nằm trong RAM.
+    tmpfs: [/tmp]
+    mem_limit: 1536m
+    pids_limit: 600
+    networks: [trinh-duyet]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8092), 4).close()"]
+      interval: 30s
+      timeout: 5s
       start_period: 30s
       start_interval: 2s
 
@@ -565,6 +586,8 @@ networks:
   # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
   ai: {internal: true}
   ra-ai: {}
+  # Chỉ có cong cùng trinh-duyet.
+  trinh-duyet: {internal: true}
   # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.
   quet: {internal: true}
   ra-quet: {}

@@ -11,15 +11,17 @@ from django.utils import timezone
 
 from . import gate, recording, tickets
 from .live import RESTARTED, SIGNED_OUT, Ended, finish, in_database, log, login_of, parse
-from .live_rdp import RdpLive, attach
+from .live_rdp import RdpLive
 from .live_ssh import SshLive
+from .live_web import WebLive
 from .models import HostKey, Session
+from .screen import attach
 
 MAX_LIVE = 20
 CLEAN_EVERY = 6 * 3600
-# noi: lệnh của phiên. man-hinh: dữ liệu màn hình RDP.
+# noi: lệnh của phiên. man-hinh: dữ liệu màn hình RDP, trang quản trị.
 PATH = re.compile(r"^/cong/phien/([0-9a-f-]{36})/(noi|man-hinh)$")
-KINDS = {Session.Kind.SSH: SshLive, Session.Kind.RDP: RdpLive}
+KINDS = {Session.Kind.SSH: SshLive, Session.Kind.RDP: RdpLive, Session.Kind.WEB: WebLive}
 
 
 @in_database
@@ -34,14 +36,14 @@ def start(session_id, user_id, session_key):
     session = rows.filter(pk=session_id, user=user).first()
     if session is None or not session.can_open:
         raise Ended("Phiên này đã mở rồi hoặc để quá lâu. Mở phiên mới")
-    if session.account is None or not session.device.is_active or not session.device.mgmt_ip:
+    if session.port is None or not session.device.is_active or not session.device.mgmt_ip:
         raise Ended("Thiết bị ngừng dùng, chưa có IP quản trị hoặc tài khoản vừa bị xoá")
     session.started_at = timezone.now()
     if not Session.objects.filter(pk=session.pk, started_at=None).update(
         started_at=session.started_at
     ):
         raise Ended("Phiên này đang mở ở trang khác")
-    known = HostKey.objects.filter(device=session.device, port=session.account.port).first()
+    known = HostKey.objects.filter(device=session.device, port=session.port).first()
     return session, known
 
 

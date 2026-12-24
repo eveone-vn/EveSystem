@@ -8,7 +8,9 @@
 {% elif not can_back_up %}<div class="note note-warning narrow">{% icon "warning" %}<span>Thiết bị này chưa có tài khoản Backup nên EveSystem không lấy được bản trước khi vào. <a href="{% url 'tai-khoan-tb-them' device.pk %}">Thêm tài khoản Backup</a></span></div>{% endif %}
 <form class="card narrow open-form" method="post" novalidate>{% csrf_token %}
   {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
-  {% include "connect/choices.html" with field=form.account %}
+  {% if protocol == "web" %}{% include "connect/choices.html" with field=form.way %}{% include "parts/field.html" with field=form.web_port %}
+  <p class="muted">HTTPS thường là cổng 443, HTTP là cổng 80. Chọn HTTP thì mật khẩu gõ trên trang đi qua mạng nội bộ không mã hoá, chỉ dùng khi thiết bị chưa bật được HTTPS.</p>
+  {% else %}{% include "connect/choices.html" with field=form.account %}{% endif %}
   {% include "connect/choices.html" with field=form.reason %}
   {% include "parts/field.html" with field=form.task %}
   {% include "parts/field.html" with field=form.change %}

@@ -316,10 +316,11 @@ class OpenForm(ProofForm):
         tasks = tasks.filter(device=device) | tasks.filter(device=None)
         initial = {"account": accounts[0] if accounts else None} | initial
         super().__init__(request, request.user, initial=initial)
-        self.fields["account"].queryset = accounts
-        self.fields["account"].label_from_instance = lambda account: (
-            f"{account.get_purpose_display()}: {account.username}"
-        )
+        if "account" in self.fields:
+            self.fields["account"].queryset = accounts
+            self.fields["account"].label_from_instance = lambda account: (
+                f"{account.get_purpose_display()}: {account.username}"
+            )
         self.fields["task"].queryset = tasks.order_by("due_on", "id")
         self.fields["change"].queryset = device.changes.open()
         if not is_emergency:
@@ -366,3 +367,25 @@ class ConnectSettingsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["ask"].choices = ConnectSettings.Ask.choices
+
+
+class OpenWebForm(OpenForm):
+    """Trang quản trị: người dùng tự đăng nhập trên trang nên không chọn tài khoản."""
+
+    PLAIN = "http"
+
+    way = forms.ChoiceField(
+        label="Trang quản trị chạy bằng",
+        choices=[("https", "HTTPS"), (PLAIN, "HTTP, không mã hoá")],
+        widget=forms.RadioSelect,
+    )
+    web_port = forms.IntegerField(label="Cổng", min_value=1, max_value=65535)
+    account = None
+    field_order = ("way", "web_port", *OpenForm.field_order)
+
+    def __init__(self, request, device, *, initial, **named):
+        # Lần trước mở bằng cổng nào thì điền sẵn cổng đó.
+        last = device.sessions.filter(kind=Session.Kind.WEB).first()
+        way = self.PLAIN if last and last.is_plain else "https"
+        initial = {"way": way, "web_port": last.web_port if last else 443} | initial
+        super().__init__(request, device, Session.Kind.WEB, initial=initial, **named)

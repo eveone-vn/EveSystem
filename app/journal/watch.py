@@ -80,7 +80,9 @@ class Own:
         for row in opened:
             # Phiên đã hỏi mà không mở được thì chỉ tính trong vài phút.
             end = row.ended_at or (None if row.started_at else row.asked_at + LONGEST)
-            self.spans[row.device_id].append(({row.username.lower()}, row.asked_at, end))
+            # Trang quản trị do người dùng tự đăng nhập, thường bằng tài khoản quản trị đã khai báo.
+            names = {row.username.lower()} if row.username else self.admins[row.device_id]
+            self.spans[row.device_id].append((names, row.asked_at, end))
         changes = (
             *Target.objects.filter(late, started_at__isnull=False),
             *Rollback.objects.filter(late, started_at__isnull=False),

@@ -45,6 +45,8 @@ class DeviceAccount(models.Model):
         RDP = "rdp", "Remote Desktop"
         # Chỉ để EveSystem tự đọc, không mở phiên cho người dùng.
         API = "api", "WinRM, vSphere API"
+        # Chỉ dùng cho phiên. Người dùng tự đăng nhập trên trang nên không có tài khoản loại này.
+        WEB = "web", "Trang quản trị"
 
     # EveSystem tự đăng nhập, không cần có người mở phiên. Có cả hai thì backup dùng BACKUP.
     AUTOMATIC = (Purpose.BACKUP, Purpose.READ)
@@ -125,11 +127,14 @@ class DeviceAccount(models.Model):
 PROOF_NAMES = {
     DeviceAccount.Protocol.SSH: "khoá máy chủ SSH",
     DeviceAccount.Protocol.RDP: "chứng chỉ RDP",
+    DeviceAccount.Protocol.WEB: "chứng chỉ trang quản trị",
 }
 
 
 class HostKey(models.Model):
-    """Khoá máy chủ SSH hoặc chứng chỉ RDP đã có người so rồi xác nhận. Đổi thì không nối nữa.
+    """Khoá máy chủ SSH, chứng chỉ RDP, trang quản trị đã có người so rồi xác nhận.
+
+    Đổi thì không nối nữa.
 
     Nhật ký kiểm toán do gateway, views ghi vì người xác nhận đang ở trong WebSocket.
     """
@@ -230,6 +235,9 @@ class Session(models.Model):
     ended_at = models.DateTimeField("kết thúc", null=True)
     end_reason = models.CharField("kết thúc vì", max_length=200, blank=True)
     stop_asked = models.BooleanField(default=False)
+    # Chỉ phiên trang quản trị.
+    web_port = models.PositiveIntegerField("cổng trang quản trị", null=True)
+    is_plain = models.BooleanField("không mã hoá", default=False)
     # Backup trước phiên bị lỗi mà vẫn phải vào. Rỗng là phiên thường.
     emergency = models.CharField("lý do mở khẩn cấp", max_length=300, blank=True)
     # Bản ghi đã xoá vì quá hạn thì về lại False.
@@ -252,6 +260,16 @@ class Session(models.Model):
     @property
     def proof_name(self):
         return PROOF_NAMES[self.kind]
+
+    @property
+    def port(self):
+        """None khi tài khoản dùng cho phiên này vừa bị xoá."""
+        return self.web_port or (self.account and self.account.port)
+
+    @property
+    def web_address(self):
+        kind = "http" if self.is_plain else "https"
+        return f"{kind}://{self.device.mgmt_ip}:{self.web_port}/"
 
     @property
     def is_live(self):

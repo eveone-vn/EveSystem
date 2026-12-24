@@ -24,7 +24,7 @@ from vault.client import SecretLost, VaultProblem
 from work.models import Kind, Task
 
 from . import gate, recording, tickets
-from .forms import ConnectSettingsForm, NoteForm, OpenForm, platform_of
+from .forms import ConnectSettingsForm, NoteForm, OpenForm, OpenWebForm, platform_of
 from .models import ConnectSettings, DeviceAccount, HostKey, Session
 from .tips import tip_for
 
@@ -51,12 +51,15 @@ def session_new(request, device_pk):
     device = get_object_or_404(Device, pk=device_pk, is_active=True)
     accounts = device.accounts.exclude(protocol=Protocol.API)
     wanted = request.GET.get("bang")
-    protocol = wanted if wanted in DeviceAccount.PORTS else Protocol.SSH
-    if not any(account.protocol == protocol for account in accounts) and accounts:
+    is_web = wanted == Protocol.WEB
+    protocol = wanted if is_web or wanted in DeviceAccount.PORTS else Protocol.SSH
+    if not is_web and accounts and not any(row.protocol == protocol for row in accounts):
         protocol = accounts[0].protocol
-    name = Protocol(protocol).label
-    if not device.mgmt_ip or not accounts:
+    name = "trang quản trị" if is_web else Protocol(protocol).label
+    if not device.mgmt_ip or not (accounts or is_web):
         text = "Cần có IP quản trị, tài khoản EveSystem dùng trên thiết bị rồi mới mở được phiên."
+        if is_web:
+            text = "Cần có IP quản trị rồi mới mở được trang quản trị."
         messages.warning(request, text)
         return redirect(device)
     always = ConnectSettings.load().ask == ConnectSettings.Ask.ALWAYS
@@ -69,18 +72,23 @@ def session_new(request, device_pk):
     if change := id_param(request, "phieu"):
         initial = {"reason": Session.Reason.CHANGE, "change": change}
     is_emergency = bool(failed or lacks)
-    form = OpenForm(
-        request, device, protocol, skip_proof=skip, initial=initial, is_emergency=is_emergency
-    )
+    named = {"skip_proof": skip, "initial": initial, "is_emergency": is_emergency}
+    if is_web:
+        form = OpenWebForm(request, device, **named)
+    else:
+        form = OpenForm(request, device, protocol, **named)
     if request.method == "POST" and form.is_valid():
         if skip or prove(form, f"mở {name} tới {device}"):
             if not skip:
                 remember(request)
             data = form.cleaned_data
+            account = data.get("account")
             session = Session.objects.create(
                 device=device,
-                account=data["account"],
-                username=data["account"].username,
+                account=account,
+                username=account.username if account else "",
+                web_port=data.get("web_port"),
+                is_plain=data.get("way") == OpenWebForm.PLAIN,
                 kind=protocol,
                 user=request.user,
                 reason=data["reason"],

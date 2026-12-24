@@ -21,7 +21,7 @@ docker network create "$NET" > /dev/null
 docker run -d --name "$NET-db" --network "$NET" --tmpfs /var/lib/postgresql -e POSTGRES_PASSWORD=chi-de-thu "$POSTGRES" > /dev/null || exit 1
 
 viet_code() {
-  docker run --rm "$IMAGE" sh -c '/cong-cu/bin/ruff check --no-cache . && /cong-cu/bin/ruff format --no-cache --check .'
+  docker run --rm -v "$PWD/docker/trinh-duyet:/app/trinh-duyet:ro" "$IMAGE" sh -c '/cong-cu/bin/ruff check --no-cache . && /cong-cu/bin/ruff format --no-cache --check .'
 }
 
 # Bộ quét là phần riêng, giấy phép riêng: hai bên không được import code của nhau.

@@ -9,7 +9,7 @@ Máy chủ gửi khung chữ là một trong
     status {text}, key {kind, fingerprint}, ask {username, wrong}, ready, idle {seconds}, end {text}
     backup {ok, text}                có bản backup trước phiên này hay không
     blocked                          backup lỗi nên không mở, trang hiện nút Mở khẩn cấp
-Phần riêng của từng loại nằm ở live_ssh.py, live_rdp.py.
+Phần riêng của từng loại nằm ở live_ssh.py, screen.py, live_rdp.py, live_web.py.
 """
 
 import asyncio
@@ -115,7 +115,8 @@ def refuse(session, port, fingerprint):
 @in_database
 def opened(session, has_recording):
     Session.objects.filter(pk=session.pk).update(has_recording=has_recording)
-    text = f"Mở {session} bằng {session.username}, lý do: {session.why}"
+    name = f" bằng {session.username}" if session.username else ""
+    text = f"Mở {session}{name}, lý do: {session.why}"
     if session.emergency:
         text = f"MỞ KHẨN CẤP, không có backup trước ({session.emergency}). {text}"
     record(AuditEvent.Action.CONNECT, text, obj=session, actor=session.user, ip=session.ip)
@@ -211,10 +212,10 @@ class Live:
         # Phải đúng khoá vừa hiện, không nhận câu trả lời chung chung.
         if message.get("fingerprint") != fingerprint:
             raise Ended("Dấu vân tay xác nhận không khớp")
-        await trust(self.session, self.account.port, kind, fingerprint)
+        await trust(self.session, self.session.port, kind, fingerprint)
 
     async def changed(self, fingerprint):
-        await refuse(self.session, self.account.port, fingerprint)
+        await refuse(self.session, self.session.port, fingerprint)
         raise Ended(
             f"Đã dừng: {self.session.proof_name} của thiết bị khác với lần xác nhận trước. "
             "Xem ở trang thiết bị"

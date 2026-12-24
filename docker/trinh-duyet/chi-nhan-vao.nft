@@ -1,0 +1,11 @@
+# Container này không tự mở kết nối tới đâu, kể cả container cong. Trang quản trị của thiết bị đi qua các đường
+# do cong gọi vào, nên thiết bị có chiếm được trình duyệt cũng không tới được máy nào khác.
+flush ruleset
+table inet eve {
+  chain ra {
+    type filter hook output priority filter; policy drop;
+    oif "lo" accept
+    ct state established,related accept
+    counter reject
+  }
+}
