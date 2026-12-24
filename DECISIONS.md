@@ -102,3 +102,4 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Có một thiết bị phía sau trả lời đều thì đóng sự cố mất kết nối cả địa điểm, chờ kiểm tra đủ một lượt mới báo riêng thiết bị còn im lặng | Cửa ngõ có thể được kiểm tra sau cùng, báo ngay sẽ nhầm các thiết bị khác |
 | 24/12/2026 | Nghiệm thu v0.1.1, gộp vào `main` | Anh Trung yêu cầu trong thread v0.1.1 |
 | 24/12/2026 | Repository chuyển sang public, thay cho private trong giai đoạn phát triển | Anh Trung tự chuyển để không bị giới hạn số phút GitHub Actions. Đã rà toàn bộ lịch sử, không lộ mật khẩu. Bật Secret Protection, Push protection, khoá nhánh `main` |
+| 24/12/2026 | Thử v0.1.1 trên thiết bị, dịch vụ thật sau khi nghiệm thu tổng thể | Anh Trung yêu cầu trong thread v0.1.1 |

@@ -3,7 +3,7 @@
 Cập nhật: 24/12/2026
 
 - Phiên bản đã nghiệm thu: v0.1.1 ngày 24/12/2026, nằm trên nhánh `main`, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.1 chạy thử với thiết bị thật, v0.1.2 chuẩn bị
+- Giai đoạn hiện tại: v0.1.1 xong, v0.1.2 chuẩn bị. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -34,8 +34,7 @@ Cập nhật: 24/12/2026
 
 ## Đang chờ anh Trung
 
-- Zalo Bot hoặc Telegram, App Password của Gmail, Healthchecks.io để thử kênh gửi thật.
-- Trước khi thử với thiết bị thật: danh sách 5 tới 10 thiết bị chạy thử, SNMP chỉ đọc trên các thiết bị đó, VM chuyển sang mạng Bridged.
+- v0.1.1 không còn việc chờ anh.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -64,7 +63,7 @@ Cập nhật: 24/12/2026
 
 ## Bước tiếp theo
 
-1. Chạy thử với 5 tới 10 thiết bị thật, đối chiếu số liệu với trang quản trị của thiết bị.
+1. Làm tiếp v0.1.2, v0.1.3, v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## Cần theo dõi
 
