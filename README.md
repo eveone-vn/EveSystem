@@ -75,7 +75,11 @@ GitHub tự chạy ba lệnh đầu mỗi lần đưa code lên. Mỗi chức n�
 
 Phát hành phiên bản: thêm mục mới lên đầu [CHANGELOG.md](CHANGELOG.md), ví dụ `## v0.1.1 - 31/12/2026`, rồi gộp vào `main`. Khi mọi phần kiểm tra đều đạt, GitHub tự gắn tag, tạo release bằng `scripts/gan-tag.sh`. Code trên `main` đã đổi mà chưa có mục mới thì bước này báo lỗi.
 
-## Thành phần bên thứ ba đặt sẵn
+## Bản quyền
 
-- HTMX 2.0.11, giấy phép 0BSD
-- Phông Be Vietnam Pro, giấy phép SIL OFL 1.1. Bản đầy đủ dùng cho PDF nằm ở `app/reports/fonts`
+© 2026 Ngô Thành Trung (Trung NT). Giữ toàn quyền.
+
+Repo để công khai không có nghĩa là được phép sử dụng. Muốn dùng thử hoặc dùng cho mục đích khác thì xin phép qua info@eveone.vn, xem [LICENSE](LICENSE). Riêng bộ quét ở thư mục `bo-quet` theo [Nmap Public Source License](bo-quet/LICENSE).
+
+- Thành phần của bên thứ ba: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+- Báo lỗ hổng bảo mật: [SECURITY.md](SECURITY.md)

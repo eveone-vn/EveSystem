@@ -21,10 +21,10 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Chạy lệnh có 2 chế độ: theo đề xuất, tự động theo kịch bản đã phê duyệt | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Dùng AI đám mây, che thông tin nhạy cảm trước khi gửi | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Kiểm tra bảo mật chỉ quét lỗ hổng, kiểm tra cấu hình, không khai thác | Anh Trung chọn trên trang câu hỏi |
-| 23/12/2026 | Máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Chỉ bật khi làm ứng dụng, bật 24/24 khi chạy thử trên hệ thống thật | Anh Trung cung cấp trong thread lập kế hoạch |
+| 23/12/2026 | Đã chốt máy chạy thử, thông tin máy lưu riêng ngoài repo | Anh Trung cung cấp trong thread lập kế hoạch |
 | 23/12/2026 | Màn hình v0.1.0 theo [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv) | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | Công nghệ: Django 5.2 LTS, HTMX, PostgreSQL 18, Docker Compose theo [Kế hoạch kỹ thuật v0.1.0](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP) | Anh Trung duyệt trên thẻ quyết định. Ít thành phần phải cập nhật, còn vá bảo mật tới 30/04/2028 |
-| 23/12/2026 | Backup lưu ở ổ đĩa khác của máy cá nhân, chuyển sang Synology khi chạy thử trên hệ thống thật | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | Backup lưu ở nơi khác với máy chạy EveSystem | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | GitHub có nhánh main, `v0.1`, nhánh riêng cho từng chức năng | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | Tạm chấp nhận CVE-2026-137940 của Pillow 13.0.0 cho tới khi có bản 13.1.0 | Nằm trong kế hoạch kỹ thuật anh Trung đã duyệt. EveSystem không dùng ImageMath, chỉ mở ảnh JPEG |
 | 23/12/2026 | Sửa 25 trên 26 mục trong [báo cáo kiểm thử](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp) ngay ở v0.1.0. Mục SEC-03 (khoá nhánh GitHub) cần gói GitHub trả phí nên chưa làm | Anh Trung duyệt trên thẻ quyết định |
@@ -106,6 +106,10 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 24/12/2026 | Kịch bản có sẵn không tự duyệt, có bản mới cũng phải duyệt lại. Kịch bản anh đã sửa thì không ghi đè | Super Admin phải đọc lệnh trước khi cho chạy |
 | 24/12/2026 | Từ chối tắt cổng, đổi VLAN trên cổng nối tới switch, router, tường lửa, Wi-Fi, dựa vào sơ đồ, gợi ý LLDP. Bộ chạy lệnh kiểm lại lần nữa | Một lệnh nhầm cổng uplink làm mất mạng cả tầng |
 | 24/12/2026 | MikroTik chưa gán VLAN bằng kịch bản | Bridge VLAN trên MikroTik sai một dòng là mất đường quản trị, cần thử trên thiết bị thật trước |
+| 24/12/2026 | EveSystem giữ toàn quyền, chủ sở hữu là Ngô Thành Trung (Trung NT), muốn dùng phải xin phép qua info@eveone.vn | Anh Trung chọn trên [trang câu hỏi bản quyền](https://claude.ai/artifact/TPkHPrjxYSs8S3n28cTQBB). Dùng riêng là chính, có thể cho một số ít người dùng thử |
+| 24/12/2026 | Repo tạm để public, chuyển về private sau v0.1.4. Lỗi bảo mật chưa sửa, thông tin máy chạy thử không ghi trong repo | Anh Trung chọn trên trang câu hỏi bản quyền |
+| 24/12/2026 | Tách bộ quét nmap thành phần riêng, có giấy phép riêng theo Nmap | Anh Trung chọn trên trang câu hỏi bản quyền. Nmap coi phần mềm viết riêng để chạy nmap là sản phẩm phái sinh |
+| 24/12/2026 | Đăng ký quyền tác giả sau khi nghiệm thu v0.1.4, lưu sẵn bằng chứng từ bây giờ | Anh Trung chọn trên trang câu hỏi bản quyền |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 
@@ -246,3 +250,4 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | Kết quả thiết bị trả về lần nào cũng phải xem bản đã che trước khi gửi AI | Đây là chữ tự do, có thể chứa tên, mật khẩu kiểu lạ mà lớp che bỏ sót. Mỗi lần chạy ra một kết quả khác nhau nên không nhớ lần xem trước được |
 | 24/12/2026 | `cong-ai`, `gui-tin`, `nhat-ky` tự đặt luật nftables lúc khởi động rồi bỏ hết quyền, giống `bo-quet`. Thêm gói `nftables` (GPLv2) của Debian vào hai image | Docker Compose không chặn được đường tới mạng nội bộ. Đặt trong container thì không đụng tường lửa của VM, không phải nhớ làm thêm bước khi cài lại |
 | 24/12/2026 | Địa chỉ Ollama khai hai nơi: trang Kết nối AI, dòng `EVE_OLLAMA` trong `.env` | Trang web bị chiếm quyền cũng không hướng được cổng AI sang máy khác trong mạng nội bộ |
+| 24/12/2026 | Bộ quét nằm ở thư mục `bo-quet`, giấy phép NPSL 0.95, có bài thử riêng. `scripts/kiem-tra.sh` báo lỗi khi hai bên import code của nhau | Làm theo lựa chọn tách bộ quét ở trên, giữ ranh giới giấy phép rõ ràng |
