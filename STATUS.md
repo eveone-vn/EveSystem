@@ -69,7 +69,9 @@ Cập nhật: 24/12/2026
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
-- Giai đoạn: chờ anh Trung duyệt kế hoạch kỹ thuật. Chưa viết code chức năng.
+- Giai đoạn: chờ anh Trung duyệt kế hoạch kỹ thuật cho 11 chức năng đã chốt, chưa viết code các chức năng này.
+- Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Kiểm thử tự động đạt, chưa qua QA, Security độc lập.
+- GitHub không chạy kiểm tra tự động từ trưa 24/12/2026 vì phần thanh toán của tổ chức. Bộ kiểm tra được chạy trong môi trường của Claude, phải chạy lại trên GitHub trước khi gộp vào `main`.
 - Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
 - Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
 - Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
@@ -77,7 +79,7 @@ Cập nhật: 24/12/2026
 - Chưa chứng minh được: RDP với Windows Server thật, SSH với FortiGate, Cisco, Aruba, Ruijie, Face ID trên điện thoại thật.
 - Đã thử thêm ngày 24/12/2026: guacd nhánh 1.6.1 và IronRDP (qua Devolutions Gateway) đều mở được máy giả lập có NLA; guacd 1.6.0 bỏ phần RDP thì SSH chạy được. Đề xuất đang chờ duyệt: RDP ưu tiên guacd 1.6.1, dự phòng IronRDP, không dùng Remote Desktop.
 - Phải kiểm tra lại trước khi viết code: guacd 1.6.1 đã phát hành chưa, lỗ hổng mới của các thư viện sẽ thêm.
-- Nhánh phát triển: `dev/v0.1.2`, tách từ `main` sau khi v0.1.1 nghiệm thu.
+- Nhánh phát triển: `dev/v0.1.2`, đã tách sau khi v0.1.1 nghiệm thu.
 
 ## Cần theo dõi
 
