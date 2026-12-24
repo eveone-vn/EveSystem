@@ -62,10 +62,11 @@ class RangeForm(NfcMixin, forms.ModelForm):
 
     class Meta:
         model = ScanRange
-        fields = ["network", "site", "consent", "signed_by", "valid_until", "is_active"]
+        fields = ["network", "site", "consent", "signed_by", "valid_until", "repeat", "is_active"]
         help_texts = {
             "network": "Ví dụ 10.10.0.0/24. Chỉ nhận IP nội bộ, lớn nhất /20.",
             "consent": "Tải văn bản lên Second Brain trước, rồi chọn ở đây.",
+            "repeat": "Chạy ở lần mở khung giờ đầu tiên của tuần hoặc của tháng.",
         }
         error_messages = {"network": {"required": "Nhập dải mạng"}}
 

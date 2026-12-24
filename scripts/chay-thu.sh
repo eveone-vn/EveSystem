@@ -117,6 +117,18 @@ chmod -R a+rX "$WORK/agent" && touch "$WORK/agent/"{windows,linux}/san-sang
 if dc exec -T backup eve-backup chay > /dev/null 2>&1; then fail "backup chạy khi chưa có kho"; fi
 dc exec -T backup eve-backup khoi-tao > /dev/null
 shell() { dc exec -T web python manage.py shell -v 0 -c "$1"; }
+# Quét lỗ hổng: hai máy yếu giống nhau, một máy nằm trong danh sách loại trừ. Người nghe ghi mọi địa chỉ mà bo-quet gửi tới.
+on_scan_net() { docker inspect "$1" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-quet\").IPAddress}}"; }
+for name in yeu loai-tru; do
+  docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-$name" --network "${PROJECT}_ra-quet" --user 0 \
+    -v "$PWD/scripts/gia-lap:/gia-lap:ro" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" python /gia-lap/may-yeu.py > /dev/null
+done
+docker run -d --label evesystem-gia-lap --name "$PROJECT-gia-nghe" --network "container:$(dc ps -q bo-quet)" --user 0 --cap-add NET_RAW \
+  -v "$PWD/scripts/gia-lap:/gia-lap:ro" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" python /gia-lap/nghe-goi-tin.py > /dev/null
+weak_ip="$(on_scan_net "$PROJECT-gia-yeu")" spared_ip="$(on_scan_net "$PROJECT-gia-loai-tru")"
+for _ in $(seq 10); do docker logs "$PROJECT-gia-nghe" 2> /dev/null | grep san-sang > /dev/null && break; sleep 1; done
+dc exec -T -e YEU="$weak_ip" -e LOAI_TRU="$spared_ip" web python manage.py shell -v 0 -c "$(cat scripts/gia-lap/khai-bao-quet.py)"
+
 prometheus_ip="$(docker inspect "$(dc ps -q prometheus)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
 snmp_password="$(openssl rand -hex 16)"
 shell "
@@ -317,6 +329,29 @@ if reach cong-ai "$postgres_ip" 5432; then fail "cong-ai tới được cơ sở
 if reach tro-ly "$prometheus_ip" 9090; then fail "tro-ly ra được mạng LAN"; fi
 if reach gui-tin cong-ai 8090; then fail "gui-tin tới được cong-ai"; fi
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
+
+# Lần quét xếp hàng từ đầu, giờ xem kết quả.
+scan_state() { shell "
+from scans.models import Scan
+from security.models import Finding
+print(*[scan.state for scan in Scan.objects.order_by('pk')], *sorted(Finding.objects.filter(source='scan', place='$weak_ip').values_list('key', flat=True)))"; }
+for _ in $(seq 60); do [[ "$(scan_state)" == *"running"* || "$(scan_state)" == *"waiting"* ]] || break; sleep 3; done
+[[ "$(scan_state)" == "stopped done scan:$weak_ip:ftp-anon scan:$weak_ip:redis scan:$weak_ip:telnet" ]] || fail "kết quả quét: $(scan_state)"
+# Gọi thẳng bo-quet với IP công khai, bỏ qua mọi kiểm tra của web, rồi giả như nó bị chiếm.
+ask_scanner() { dc exec -T canh-bao python -c "
+import json, urllib.request as u
+u.urlopen(u.Request('http://bo-quet:8091/start', json.dumps({'job': 'thu', 'kind': 'find', 'targets': ['$1']}).encode()), timeout=5)" 2> /dev/null; }
+if ask_scanner 8.8.8.8; then fail "bo-quet nhận IP công khai"; fi
+if reach bo-quet 8.8.8.8 53; then fail "bo-quet ra được Internet"; fi
+if reach bo-quet "$postgres_ip" 5432; then fail "bo-quet tới được cơ sở dữ liệu"; fi
+if reach web "$(on_scan_net "$(dc ps -q bo-quet)")" 8091; then fail "web tới được bo-quet"; fi
+[[ "$(dc exec -T bo-quet sh -c 'grep -hE "^CapEff" $(grep -lE "^Name:.*python" /proc/[0-9]*/status)' | tr -d '\t')" == CapEff:0000000000000000 ]] || fail "bộ quét chưa bỏ hết quyền"
+touched="$(docker logs "$PROJECT-gia-nghe" 2> /dev/null)"
+grep -x "ip $weak_ip" <<< "$touched" > /dev/null || fail "người nghe không thấy gói tin nào"
+if grep -E " (8\.8\.8\.8|${spared_ip//./\\.}|10\.99\.99\.[0-9]+)$" <<< "$touched" > /dev/null; then fail "có gói tin tới IP công khai, IP loại trừ hoặc dải chưa có văn bản"; fi
+beyond="$(grep "^arp ${weak_ip%.*}\." <<< "$touched" | awk -F. '$4 >= 16' || true)"
+[[ -z "$beyond" ]] || fail "có gói tin ra ngoài dải: $beyond"
+ok "quét lỗ hổng: tìm đúng ba lỗi của máy yếu, không gói tin nào tới IP công khai, IP loại trừ, ngoài dải, dải chưa có văn bản"
 
 if dc exec -T canh-bao python -c "import socket; socket.create_connection(('$prometheus_ip', 9090), 3)" 2> /dev/null; then fail "canh-bao ra được mạng LAN"; fi
 ok "bộ xét cảnh báo không ra được mạng LAN, Internet"

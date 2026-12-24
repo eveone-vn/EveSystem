@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 12 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# EveSystem chạy bằng 13 container. Chỉ caddy mở cổng ra mạng nội bộ.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
 
@@ -152,7 +152,7 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
-  # Đưa danh sách thiết bị cho Prometheus, so số liệu với ngưỡng. Không ra được LAN, Internet.
+  # Đưa danh sách thiết bị cho Prometheus, so số liệu với ngưỡng, giao việc cho bộ quét. Không ra được LAN, Internet.
   canh-bao:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_canh_bao"]
@@ -161,7 +161,7 @@ services:
       - muc-tieu:/srv/muc-tieu
       - mat-khau-snmp:/srv/mat-khau-snmp
       - chung-chi:/srv/chung-chi
-    networks: [du-lieu, giam-sat]
+    networks: [du-lieu, giam-sat, quet]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -218,6 +218,23 @@ services:
     networks: [ai, ra-ai]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  # Bộ quét lỗ hổng: nơi duy nhất gửi gói tin dò cổng. Không có đường tới cơ sở dữ liệu, không giữ bí mật nào.
+  # Lúc khởi động đặt tường lửa chỉ cho ra IP nội bộ, xong bỏ hết quyền rồi mới chạy.
+  bo-quet:
+    <<: *chung
+    build: {context: ., dockerfile: docker/bo-quet/Dockerfile}
+    image: evesystem-bo-quet:${EVE_TAG:-dev}
+    cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    networks: [quet, ra-quet]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8091/healthz', timeout=4)"]
       interval: 30s
       timeout: 5s
       start_period: 30s
@@ -288,6 +305,9 @@ networks:
   # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
   ai: {internal: true}
   ra-ai: {}
+  # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.
+  quet: {internal: true}
+  ra-quet: {}
 
 volumes:
   caddy-data:

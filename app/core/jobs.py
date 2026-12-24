@@ -75,6 +75,12 @@ def _drop_old_chats():
     drop_old()
 
 
+def _drop_old_scans():
+    from scans.models import drop_old
+
+    drop_old()
+
+
 def _compare_patches():
     from security.findings import reopen_expired
     from security.patches import compare
@@ -95,6 +101,7 @@ JOBS = [
     Job("xoa-ket-qua-backup-cu", timedelta(days=1), _drop_old_backup_results),
     Job("xoa-hoi-ai-cu", timedelta(days=1), _drop_old_asks),
     Job("xoa-tro-chuyen-cu", timedelta(days=1), _drop_old_chats),
+    Job("xoa-lan-quet-cu", timedelta(days=1), _drop_old_scans),
     Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),
 ]
 

@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Bảo mật{% endblock %}
 {% block heading %}Bảo mật{% endblock %}
-{% block actions %}<a class="btn" href="{% url 'pham-vi' %}">{% icon "shield" %}Phạm vi được quét</a>{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'quet' %}">{% icon "search" %}Quét lỗ hổng</a><a class="btn" href="{% url 'pham-vi' %}">{% icon "shield" %}Phạm vi được quét</a>{% endblock %}
 {% block content %}
 <div class="tiles">{% for value, label, count in tiles %}<div class="tile{% if count and value == 'critical' %} tile-danger{% endif %}"><strong>{{ count }}</strong><span>{{ label }}</span></div>{% endfor %}</div>
 <section class="card">
@@ -30,7 +30,7 @@
   </table>
   {% include "parts/pager.html" with unit="mục" %}
   {% elif filtering %}<p>Không có mục nào khớp. Thử bỏ bớt bộ lọc.</p>
-  {% else %}<p>Chưa có mục nào cần xử lý. Hiện chỉ có nguồn Bản vá, dựa trên ô Firmware trong danh mục thiết bị.</p>{% endif %}
+  {% else %}<p>Chưa có mục nào cần xử lý. Nguồn Bản vá dựa trên ô Firmware trong danh mục thiết bị, nguồn Quét có sau lần quét đầu tiên.</p>{% endif %}
 </section>
 <div class="columns">
   <section class="card">

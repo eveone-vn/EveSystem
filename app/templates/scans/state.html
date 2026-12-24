@@ -1,0 +1,1 @@
+<span class="chip {% if scan.state == "done" %}chip-ok{% elif scan.state == "failed" %}chip-danger{% elif scan.state == "running" %}chip-primary{% elif scan.state == "stopping" %}chip-warning{% endif %}">{{ scan.get_state_display }}</span>

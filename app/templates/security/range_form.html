@@ -15,6 +15,7 @@
     {% include "parts/field.html" with field=form.signed_by %}
     {% include "parts/field.html" with field=form.valid_until %}
   </div>
+  {% include "parts/field.html" with field=form.repeat %}
   <label class="check" for="{{ form.is_active.id_for_label }}">{{ form.is_active }}<span>{{ form.is_active.label|capfirst }}</span></label>
   {% include "parts/field.html" with field=code.code mark_required=True %}
   <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu dải</button><a class="btn" href="{% url 'pham-vi' %}">Huỷ</a></div>

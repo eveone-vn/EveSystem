@@ -80,7 +80,15 @@ class Scope:
 
     def refusal(self, address, now=None):
         """Vì sao không được quét địa chỉ này lúc này. Chuỗi rỗng là được quét."""
+        if not self.settings.is_on:
+            return "Bộ quét đang tắt"
         now = timezone.localtime(now)
+        if problem := self.outside(address, now.date()):
+            return problem
+        return "" if self.is_open(now) else "Ngoài khung giờ được quét"
+
+    def outside(self, address, today):
+        """Vì sao địa chỉ này nằm ngoài phạm vi, chưa xét tới giờ quét."""
         try:
             host = ipaddress.ip_network(ipaddress.ip_address(address))
         except ValueError:
@@ -94,14 +102,12 @@ class Scope:
             return "Nằm ngoài các dải đã khai báo"
         if host in self.edges():
             return "Địa chỉ mạng hoặc broadcast"
-        problems = [consent_problem(row, now.date()) for row in inside]
-        if all(problems):
-            return problems[0]
-        return "" if self.is_open(now) else "Ngoài khung giờ được quét"
+        problems = [consent_problem(row, today) for row in inside]
+        return problems[0] if all(problems) else ""
 
     def is_open(self, now):
         """Đang trong khung giờ không. Khung qua nửa đêm tính theo ngày bắt đầu."""
-        setup = self.settings
+        setup, now = self.settings, timezone.localtime(now)
         if not setup.days or setup.start is None or setup.end is None:
             return False
         clock, day = now.time(), now.weekday()

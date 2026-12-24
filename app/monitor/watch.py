@@ -8,6 +8,7 @@ from django.utils import timezone
 from alerts.engine import Engine
 from core.models import JobRun
 from expiry import ssl_dates
+from scans import runner as scans
 
 from . import targets
 from .agent import CertificateFiles
@@ -22,6 +23,14 @@ certificate_files = CertificateFiles()
 engine = Engine()
 
 
+def _scan(now):
+    """Bộ quét hỏng thì chỉ ghi nhật ký, không làm dừng việc xét cảnh báo."""
+    try:
+        scans.tick(now)
+    except Exception:
+        log.exception("Bước quét lỗ hổng bị lỗi")
+
+
 def tick(now=None):
     now = now or timezone.now()
     # Mật khẩu trước, danh sách sau, để thiết bị mới có mật khẩu ngay từ lần hỏi đầu.
@@ -33,6 +42,7 @@ def tick(now=None):
         log.info("Đã đổi danh sách thiết bị %s", name)
     engine.run(now)
     ssl_dates.refresh_next(now)
+    _scan(now)
     JobRun.objects.update_or_create(
         name=WATCHER, defaults={"last_run_at": now, "last_success_at": now}
     )

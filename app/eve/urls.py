@@ -16,6 +16,7 @@ from monitor import views as monitor
 from plans import views as plans
 from playbooks import views as playbooks
 from reports import views as reports
+from scans import views as scans
 from security import views as security
 from work import views as work
 
@@ -162,6 +163,12 @@ urlpatterns = [
     path("bao-mat/<int:pk>/chap-nhan", security.finding_accept, name="phat-hien-chap-nhan"),
     path("bao-mat/<int:pk>/dong", security.finding_close, name="phat-hien-dong"),
     path("bao-mat/<int:pk>/mo-lai", security.finding_reopen, name="phat-hien-mo-lai"),
+    path("bao-mat/quet", scans.scan_list, name="quet"),
+    path("bao-mat/quet/cong-tac", scans.switch, name="quet-cong-tac"),
+    path("bao-mat/quet/dai/<int:pk>", scans.scan_now, name="quet-ngay"),
+    path("bao-mat/quet/<int:pk>", scans.scan_detail, name="lan-quet"),
+    path("bao-mat/quet/<int:pk>/song", scans.live, name="lan-quet-song"),
+    path("bao-mat/quet/<int:pk>/dung", scans.stop, name="lan-quet-dung"),
     path("bao-mat/pham-vi", security.scope_view, name="pham-vi"),
     path("bao-mat/pham-vi/dai/them", security.range_edit, name="dai-them"),
     path("bao-mat/pham-vi/dai/<int:pk>", security.range_edit, name="dai-sua"),

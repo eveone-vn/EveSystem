@@ -1,0 +1,51 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Quét lỗ hổng{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'bao-mat' %}">Bảo mật</a>{% endblock %}
+{% block heading %}Quét lỗ hổng{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'pham-vi' %}">{% icon "shield" %}Phạm vi, khung giờ</a>{% endblock %}
+{% block content %}
+{% if not settings.is_on %}<div class="note note-warning">{% icon "warning" %}<span>Bộ quét đang tắt. Lịch vẫn giữ nhưng không lần quét nào chạy tới khi anh bật lại.</span></div>
+{% elif not has_window %}<div class="note note-warning">{% icon "warning" %}<span>Chưa đặt khung giờ nên chưa quét được. <a href="{% url 'pham-vi' %}">Đặt khung giờ</a></span></div>
+{% else %}<div class="note">{% icon "shield" %}<span>Chỉ mở kết nối, đọc phiên bản, kiểm tra cấu hình yếu. Không khai thác, không dò mật khẩu, tốc độ thấp.</span></div>{% endif %}
+<section class="card">
+  <h2>Dải mạng</h2>
+  {% if ranges %}<table class="table">
+    <thead><tr><th scope="col">Dải</th><th scope="col">Tự quét</th><th scope="col">Lần quét tới</th><th scope="col">Lần gần nhất</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>{% for row in ranges %}<tr>
+      <td class="first"><a href="{% url 'dai-sua' row.pk %}"><strong>{{ row.network }}</strong></a>{% if row.site %}<span class="muted block">{{ row.site.name }}</span>{% endif %}</td>
+      <td data-label="Tự quét">{{ row.get_repeat_display }}</td>
+      <td class="nowrap" data-label="Lần quét tới">{% if row.problem %}<span class="chip chip-warning">{{ row.problem }}</span>{% elif not settings.is_on %}Đang tắt{% elif row.due %}{{ row.due|date:"H:i d/m/Y" }}{% else %}Không có lịch{% endif %}</td>
+      <td class="nowrap" data-label="Lần gần nhất">{% if row.latest %}<a class="row-link" href="{{ row.latest.get_absolute_url }}">{{ row.latest.ended_at|date:"H:i d/m/Y" }}</a>{% else %}Chưa có{% endif %}</td>
+      <td class="action">{% if row.active %}<a class="btn" href="{{ row.active.get_absolute_url }}">{% icon "eye" %}Xem lần đang chạy</a>{% elif not row.problem and settings.is_on and has_window %}<form method="post" action="{% url 'quet-ngay' row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Quét ngay dải {{ row.network }}">{% icon "run" %}Quét ngay</button></form>{% else %}<a class="btn" href="{% url 'dai-sua' row.pk %}" aria-label="Sửa dải {{ row.network }}">Sửa dải</a>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted">Bấm Quét ngay ngoài khung giờ thì lần quét xếp hàng, tới giờ mới chạy.</p>
+  {% else %}<p>Chưa khai báo dải nào. <a href="{% url 'dai-them' %}">Thêm dải được quét</a></p>{% endif %}
+</section>
+<section class="card">
+  <h2>Các lần quét</h2>
+  {% if page.object_list %}<table class="table">
+    <thead><tr><th scope="col">Dải</th><th scope="col">Lúc</th><th scope="col">Trạng thái</th><th scope="col">Máy</th><th scope="col">Điểm yếu</th></tr></thead>
+    <tbody>{% for scan in page %}<tr>
+      <td class="first"><a href="{{ scan.get_absolute_url }}"><strong>{{ scan.network }}</strong></a><span class="muted block">{% if scan.user %}{{ scan.user }}{% else %}Theo lịch{% endif %}</span></td>
+      <td class="nowrap" data-label="Lúc">{{ scan.created_at|date:"H:i d/m/Y" }}</td>
+      <td>{% include "scans/state.html" %}</td>
+      <td class="nowrap" data-label="Máy">{{ scan.machines }}</td>
+      <td class="nowrap" data-label="Điểm yếu">{{ scan.weak }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% include "parts/pager.html" with unit="lần quét" %}
+  {% else %}<p>Chưa quét lần nào.</p>{% endif %}
+</section>
+<div class="columns">
+  <section class="card">
+    <h2>Chưa quét được: {{ unseen|length }} thiết bị</h2>
+    {% if unseen %}<p class="muted">Không có điểm yếu nào ở những thiết bị này chưa chắc là an toàn.</p>
+    <details class="more"><summary>Xem danh sách</summary><ul class="rows">{% for device, reason in unseen %}<li><span><a class="row-link" href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a><span class="muted block">{{ reason }}</span></span></li>{% endfor %}</ul></details>
+    {% else %}<p>Mọi thiết bị đang dùng đều đã quét.</p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Công tắc bộ quét</h2>{% if settings.is_on %}<span class="chip chip-ok">Đang bật</span>{% else %}<span class="chip chip-warning">Đang tắt</span>{% endif %}</div>
+    <p>Tắt khi mạng có sự cố, đang bảo trì. Lần quét đang chạy dừng trong khoảng 15 giây.</p>
+    <form method="post" action="{% url 'quet-cong-tac' %}">{% csrf_token %}<input type="hidden" name="bat" value="{% if settings.is_on %}0{% else %}1{% endif %}"><button class="btn{% if settings.is_on %}{% endif %}" type="submit">{% if settings.is_on %}Tắt bộ quét{% else %}Bật bộ quét{% endif %}</button></form>
+  </section>
+</div>
+{% endblock %}

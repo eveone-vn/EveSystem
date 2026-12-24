@@ -1,0 +1,6 @@
+# Ngữ cảnh là thư mục gốc của repo, nơi có .env, kho backup. Chỉ gửi đúng hai thư mục cần dùng.
+*
+!app/scanner
+!docker/bo-quet
+app/scanner/tests
+**/__pycache__

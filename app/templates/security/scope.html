@@ -2,9 +2,9 @@
 {% block heading_title %}Phạm vi được quét{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'bao-mat' %}">Bảo mật</a>{% endblock %}
 {% block heading %}Phạm vi được quét{% endblock %}
-{% block actions %}<a class="btn" href="{% url 'dai-them' %}">{% icon "plus" %}Thêm dải</a>{% endblock %}
+{% block actions %}<a class="btn" href="{% url 'quet' %}">{% icon "search" %}Quét lỗ hổng</a><a class="btn" href="{% url 'dai-them' %}">{% icon "plus" %}Thêm dải</a>{% endblock %}
 {% block content %}
-<div class="note">{% icon "shield" %}<span>Chỉ quét IP nội bộ, nằm trong dải có văn bản đồng ý còn hạn, đúng khung giờ, không nằm trong danh sách loại trừ. Thiếu một điều kiện là không quét. Bộ quét chưa có trong bản này.</span></div>
+<div class="note">{% icon "shield" %}<span>Chỉ quét IP nội bộ, nằm trong dải có văn bản đồng ý còn hạn, đúng khung giờ, không nằm trong danh sách loại trừ. Thiếu một điều kiện là không quét.</span></div>
 <section class="card">
   <h2>Dải mạng: {{ ranges|length }}</h2>
   {% if ranges %}<table class="table">

@@ -1,0 +1,24 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Quét {{ scan.network }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'quet' %}">Quét lỗ hổng</a>{% endblock %}
+{% block heading %}Quét {{ scan.network }}{% endblock %}
+{% block actions %}{% if scan.state == "waiting" or scan.state == "running" %}<form method="post" action="{% url 'lan-quet-dung' scan.pk %}">{% csrf_token %}<button class="btn" type="submit">Dừng quét</button></form>{% endif %}{% endblock %}
+{% block content %}
+<section class="card">
+  {% include "scans/live.html" %}
+</section>
+<section class="card">
+  <h2>Máy trả lời: {{ page.paginator.count }}</h2>
+  {% if page.object_list %}<table class="table">
+    <thead><tr><th scope="col">Máy</th><th scope="col">Cổng mở</th><th scope="col">Điểm yếu còn mở</th><th scope="col">Trạng thái</th></tr></thead>
+    <tbody>{% for host in page %}<tr>
+      <td class="first">{% if host.device %}<a href="{{ host.device.get_absolute_url }}"><strong>{{ host.device.name }}</strong></a><span class="muted block">{{ host.ip }}</span>{% else %}<strong>{{ host.ip }}</strong><span class="muted block">Chưa có trong danh mục</span>{% endif %}</td>
+      <td data-label="Cổng mở">{% if host.ports %}<details class="more"><summary>{{ host.ports|length }} cổng</summary><ul class="rows">{% for port in host.ports %}<li><span><strong>{{ port.port }}</strong> {{ port.guess }}{% if port.is_tls %}, TLS{% endif %}{% if port.product %}<span class="muted block">{{ port.product }} {{ port.version }}</span>{% endif %}</span></li>{% endfor %}</ul></details>{% else %}Chưa thấy{% endif %}</td>
+      <td data-label="Điểm yếu còn mở">{% if host.weak %}<ul class="rows">{% for item in host.weak %}<li><a class="row-link" href="{{ item.get_absolute_url }}">{{ item.title }}</a>{% include "security/level.html" with level=item.level label=item.get_level_display %}</li>{% endfor %}</ul>{% elif host.found %}Đã xử lý{% elif host.state == "done" %}Không thấy{% else %}Chưa rõ{% endif %}</td>
+      <td class="nowrap" data-label="Trạng thái">{% if host.state == "found" and not scan.is_active %}Chưa xem{% else %}{{ host.get_state_display }}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% include "parts/pager.html" with unit="máy" %}
+  {% elif scan.is_active %}<p>Chưa có máy nào trả lời.</p>
+  {% else %}<p>Không máy nào trả lời. Máy chặn hết các cổng thường dùng thì bộ quét không thấy.</p>{% endif %}
+</section>
+{% endblock %}

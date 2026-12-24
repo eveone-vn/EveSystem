@@ -152,6 +152,8 @@ class ScanSettings(models.Model):
     days = models.JSONField("ngày trong tuần", default=list)
     start = models.TimeField("từ", null=True)
     end = models.TimeField("tới", null=True)
+    # Công tắc chung: tắt thì lượt đang chạy dừng, không lượt nào được bắt đầu.
+    is_on = models.BooleanField("cho phép bộ quét chạy", default=True)
 
     class Meta:
         verbose_name = "khung giờ quét"
@@ -163,6 +165,12 @@ class ScanSettings(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+
+class Repeat(models.TextChoices):
+    NEVER = "", "Không tự quét"
+    WEEK = "week", "Hằng tuần"
+    MONTH = "month", "Hằng tháng"
 
 
 @audited()
@@ -190,6 +198,10 @@ class ScanRange(models.Model):
     signed_by = models.CharField("người ký", max_length=100, blank=True)
     valid_until = models.DateField("đồng ý tới ngày", null=True, blank=True)
     is_active = models.BooleanField("cho phép quét", default=True)
+    # Chạy ở lần mở khung giờ đầu tiên của tuần hoặc của tháng.
+    repeat = models.CharField(
+        "tự quét", max_length=5, choices=Repeat.choices, default=Repeat.NEVER, blank=True
+    )
 
     class Meta:
         verbose_name = "dải được quét"
