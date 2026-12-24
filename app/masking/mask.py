@@ -130,6 +130,12 @@ MIXED = re.compile(
     r"[^\s\"'(),;:\ue000\ue001]{5,60}"
 )
 
+# radKeyIOS9, vtyMk99: chữ thường đi trước, có cả chữ hoa lẫn số. Tên cổng, model không viết vậy.
+CAMEL = re.compile(
+    r"(?<![\w./@-])(?!(?i:iphone|ipad|macos|vsphere|vcenter|vmotion|esxi|pfsense|iscsi|ipsec))"
+    r"(?=\w{6,40}(?![\w./@-]))(?=[A-Za-z]*\d)[a-z]+[A-Z]\w*"
+)
+
 
 def entropy(text):
     counts = Counter(text)
@@ -238,6 +244,7 @@ class Masker:
         text = IPV6.sub(self._ipv6, IPV4.sub(self._ipv4, text))
         text = TOKEN.sub(lambda m: self._tag(ODD, m[0]) if _is_odd(m[0]) else m[0], text)
         text = MIXED.sub(lambda m: self._tag(ODD, m[0]), text)
+        text = CAMEL.sub(lambda m: self._tag(ODD, m[0]), text)
         hidden = text.count(OPEN)
         left = secrets.find(re.sub(f"{OPEN}[^{CLOSE}]*{CLOSE}", "[che]", text))
         return Masked(text.replace(OPEN, "[").replace(CLOSE, "]"), hidden, bool(left))

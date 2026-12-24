@@ -220,8 +220,123 @@ CONFIGS = [(text.replace("~", ""), hidden) for text, hidden in CONFIGS]
 MORE = [(text.replace("~", ""), hidden) for text, hidden in MORE]
 NOTES = [(text.replace("~", ""), hidden) for text, hidden in NOTES]
 
+# Kiểu viết QA tìm ra ở v0.1.3.
+FROM_QA = [
+    (
+        "neighbor 10.9.9.9 password bgpKhoa8",
+        ["bgpKhoa8"],
+    ),
+    (
+        "/snmp/community\nset [ find default=yes ] name=DocKhoLanh",
+        ["DocKhoLanh"],
+    ),
+    (
+        'password manager user-name "admin" sha1 "5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8"',
+        ["5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8"],
+    ),
+    (
+        'snmpv3 user "gs" auth sha "authKhoa77" priv aes "privKhoa88"',
+        ["authKhoa77", "privKhoa88"],
+    ),
+    (
+        "mã OTP dự phòng: 7H2K-9QPL",
+        ["7H2K-9QPL"],
+    ),
+    (
+        "BitLocker recovery key 123456-234567-345678-456789-567890-678901-789012-890123",
+        ["123456-234567-345678-456789-567890-678901-789012-890123"],
+    ),
+    (
+        "community string của switch là congty_ro",
+        ["congty_ro"],
+    ),
+    (
+        "/snmp community\nset [ find default=yes ] addresses=10.0.0.0/8 name=GiamSatNB\n/snmp",
+        ["GiamSatNB"],
+    ),
+    (
+        "/routing bgp connection\nadd name=isp tcp-md5-key=bgpMd5Khoa",
+        ["bgpMd5Khoa"],
+    ),
+    (
+        "/routing ospf interface-template\nadd area=bb auth=md5 auth-key=ospfAuthK",
+        ["ospfAuthK"],
+    ),
+    (
+        "config system dyndns\n edit 1\n set ddns-key dKey77abc\n set ddns-password ddnsP99\nend",
+        ["dKey77abc", "ddnsP99"],
+    ),
+    (
+        'config router ospf\n edit "a"\n set authentication-key ospfFort7\nend',
+        ["ospfFort7"],
+    ),
+    (
+        "radius server NPS\n address ipv4 10.1.1.1\n key radKeyIOS9",
+        ["radKeyIOS9"],
+    ),
+    (
+        "vtp password vtpKhoa1",
+        ["vtpKhoa1"],
+    ),
+    (
+        "ip nhrp authentication nhrpK9",
+        ["nhrpK9"],
+    ),
+    (
+        "standby 2 authentication hsrpChu",
+        ["hsrpChu"],
+    ),
+    (
+        "vrrp 3 authentication vrrpChu8",
+        ["vrrpChu8"],
+    ),
+    (
+        "crypto keyring K\n pre-shared-key address 1.2.3.4 key keyRing88",
+        ["keyRing88"],
+    ),
+    (
+        "mgmt-user admin 5f4dcc3b5aa765d61d8327deb882cf99",
+        ["5f4dcc3b5aa765d61d8327deb882cf99"],
+    ),
+    (
+        "snmp-server enable secret-encrypt ruijieK9 ",
+        ["ruijieK9"],
+    ),
+    (
+        "requirepass redisKhoa9",
+        ["redisKhoa9"],
+    ),
+    (
+        "smbclient //nas/x -U trung%smbKhoa5",
+        ["smbKhoa5"],
+    ),
+    (
+        'echo "root:RootMoi88" | chpasswd',
+        ["RootMoi88"],
+    ),
+    (
+        "plink -pw plinkK0 root@x",
+        ["plinkK0"],
+    ),
+    (
+        "docker login -u a -p dockK00 reg",
+        ["dockK00"],
+    ),
+    (
+        "esxcli system snmp set --communities gsEsxi",
+        ["gsEsxi"],
+    ),
+]
+
 
 class SecretTests(SimpleTestCase):
+    def test_forms_found_by_qa(self):
+        for text, values in FROM_QA:
+            shown = secrets.redact(text)
+            for value in values:
+                with self.subTest(text):
+                    self.assertNotIn(value, shown)
+
     def test_every_vendor_config_is_redacted(self):
         for text, hidden in CONFIGS:
             clean = secrets.redact(text)
@@ -298,6 +413,12 @@ class SecretTests(SimpleTestCase):
 
 
 class MaskTests(SimpleTestCase):
+    def test_mixed_case_word_with_digits_is_hidden(self):
+        masked = Masker({}).mask("khoá mới vtyMk99, máy iPhone15, cổng GigabitEthernet0/1").text
+        self.assertNotIn("vtyMk99", masked)
+        self.assertIn("iPhone15", masked)
+        self.assertIn("GigabitEthernet0/1", masked)
+
     def test_secrets_never_reach_the_ai(self):
         for text, hidden in (*CONFIGS, *((text, [value]) for text, value in (*NOTES, *MORE))):
             masker = Masker(KNOWN)
