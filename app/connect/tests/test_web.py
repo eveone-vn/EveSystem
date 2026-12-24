@@ -164,8 +164,12 @@ class GatewayTests(WebTestCase):
 
     def test_page_needs_no_account_but_needs_an_address(self):
         self.assertContains(self.client.get(self.url[:-10]), "Mở trang quản trị")
+        self.fw.mgmt_url = "http://127.0.0.1:8080/"
+        self.fw.save()
         page = self.client.get(self.new)
         self.assertContains(page, "Mở trang quản trị tới")
+        form = page.context["form"]
+        self.assertEqual((form["way"].value(), form["web_port"].value()), ("http", 8080))
         self.assertNotIn("account", page.context["form"].fields)
         self.fw.mgmt_ip = None
         self.fw.save()
@@ -196,6 +200,10 @@ class SmallTests(SimpleTestCase):
     def test_screen_size_stays_reasonable(self):
         self.assertEqual(_size({"width": 99999, "height": "1"}), (2560, 500))
         self.assertEqual(_size({"width": None}), (1280, 800))
+
+    def test_ipv6_is_the_same_place_however_it_is_written(self):
+        self.assertEqual(web._plain("[2001:DB8:0::1]"), web._plain("2001:db8::1"))
+        self.assertEqual(web._plain("evil.vn"), "evil.vn")
 
     def test_own_addresses(self):
         for address in ("127.0.0.1", "0.0.0.0", "169.254.169.254"):  # noqa: S104

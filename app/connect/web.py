@@ -124,6 +124,14 @@ async def _call(**line):
     return reader, writer
 
 
+def _plain(host):
+    """Một IPv6 có nhiều cách viết. Tên miền thì giữ nguyên, không bao giờ trùng với IP."""
+    try:
+        return str(ipaddress.ip_address(host.strip("[]")))
+    except ValueError:
+        return host
+
+
 class Browser:
     """Một trình duyệt trong container trinh-duyet, chỉ tới được đúng một nơi."""
 
@@ -175,11 +183,11 @@ class Browser:
                 task.cancel()
 
     async def _tunnel(self, message):
-        number, wanted = message["want"], (message["host"], message["port"])
+        number, wanted = message["want"], (_plain(message["host"]), message["port"])
         self.tunnels.add(task := asyncio.current_task())
         ends = []
         try:
-            if wanted != self.place:
+            if wanted != (_plain(self.place[0]), self.place[1]):
                 log.info("Trình duyệt riêng muốn tới %s cổng %s, đã chặn", *wanted)
                 raise WebProblem
             ends.append(await dial(*self.place))

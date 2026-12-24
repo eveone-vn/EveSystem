@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urlsplit
 
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives.serialization import load_ssh_private_key
@@ -384,8 +385,12 @@ class OpenWebForm(OpenForm):
     field_order = ("way", "web_port", *OpenForm.field_order)
 
     def __init__(self, request, device, *, initial, **named):
-        # Lần trước mở bằng cổng nào thì điền sẵn cổng đó.
-        last = device.sessions.filter(kind=Session.Kind.WEB).first()
-        way = self.PLAIN if last and last.is_plain else "https"
-        initial = {"way": way, "web_port": last.web_port if last else 443} | initial
+        # Lần trước mở bằng cổng nào thì điền sẵn cổng đó, chưa mở lần nào thì theo khai báo.
+        if last := device.sessions.filter(kind=Session.Kind.WEB).first():
+            way, port = self.PLAIN if last.is_plain else "https", last.web_port
+        else:
+            url = urlsplit(device.web_url)
+            way = url.scheme
+            port = url.port or (80 if way == self.PLAIN else 443)
+        initial = {"way": way, "web_port": port} | initial
         super().__init__(request, device, Session.Kind.WEB, initial=initial, **named)

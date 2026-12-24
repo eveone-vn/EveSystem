@@ -11,6 +11,7 @@ import base64
 import hashlib
 import json
 import logging
+import re
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -32,6 +33,7 @@ State = Place.State
 RETRY = timedelta(minutes=30)
 TELL = timedelta(hours=24)
 KEPT_DAYS = 30
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 FOLDER_GOOGLE = "EveSystem"
 KNOWN_HOSTS = Path("/tmp/may-chu-ssh")  # noqa: S108 (thư mục riêng của container)
 TRIAL = "eve-thu-ghi.txt"
@@ -269,10 +271,22 @@ def _carry(side, place):
         else:
             raise CopyProblem("Backup hằng ngày chạy liên tục nên chưa chép trọn được")
         side.check(source, target, options, whole=whole)
-    aside = there(f"{side.root}/da-xoa")
-    call(["mkdir", aside], options, SHORT)
-    call(["delete", aside, "--min-age", f"{KEPT_DAYS}d", "--rmdirs"], options, SHORT * 5)
+    _forget_old(f"{side.root}/da-xoa", options)
     return files, size
+
+
+def _forget_old(aside, options):
+    """Bỏ các ngày cũ của phần đã thay, đã xoá.
+
+    Xét theo tên thư mục là ngày bị thay. Ngày ghi trong file là ngày tạo ra nó, xét theo ngày đó
+    thì file cũ vừa bị xoá nhầm sẽ mất luôn.
+    """
+    call(["mkdir", there(aside)], options, SHORT)
+    oldest = f"{timezone.localdate() - timedelta(days=KEPT_DAYS):%Y-%m-%d}"
+    for line in call(["lsf", "--dirs-only", there(aside)], options, SHORT).out.splitlines():
+        day = line.strip("/")
+        if DAY.fullmatch(day) and day < oldest:
+            call(["purge", there(f"{aside}/{day}")], options, SHORT * 5)
 
 
 def is_due(place, now):

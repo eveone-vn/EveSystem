@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng EveSystem v0.1.0
+# Hướng dẫn sử dụng EveSystem
 
 Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận hành](cai-dat-van-hanh.md).
 
@@ -97,9 +97,11 @@ Chỉ Super Admin thêm, sửa, xem lại được. Trên trang thiết bị, th
 
 | Loại | Dùng để | Quyền cần cấp trên thiết bị |
 | --- | --- | --- |
-| Đọc cấu hình | EveSystem tự sao lưu cấu hình, đọc bảng ARP, chạy kịch bản chỉ đọc, chạy theo lịch | Chỉ đọc |
-| Quản trị | Mở phiên SSH, RDP khi có người bấm, chạy kịch bản có thay đổi khi anh đã duyệt | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
+| Backup | EveSystem tự backup trước, sau mỗi thay đổi, tạo file khôi phục nguyên thiết bị | Quyền cao, chỉ cho IP của EveSystem đăng nhập. Xem [Tài khoản backup trên từng hãng](cai-dat-van-hanh.md#tài-khoản-backup-trên-từng-hãng) |
+| Đọc cấu hình | Backup cấu hình dạng chữ, đọc bảng ARP, chạy kịch bản chỉ đọc, chạy theo lịch | Chỉ đọc |
+| Quản trị | Mở phiên SSH, RDP khi có người bấm, chạy kịch bản có thay đổi, hoàn tác, khôi phục khi anh đã duyệt | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
 
+- Tường lửa, router, switch nên có đủ Backup, Quản trị. Linux, Windows Server, ESXi dùng Đọc cấu hình thay cho Backup là đủ.
 - Mật khẩu nằm trong kho OpenBao, không hiện lại ở trang sửa. Để trống ô mật khẩu là giữ như cũ.
 - Khoá SSH: chỉ dùng cho SSH, dán khoá riêng dạng OpenSSH, không đặt passphrase.
 - **Hỏi mỗi lần, không lưu:** dùng cho thiết bị anh không muốn cất mật khẩu trong EveSystem.
@@ -151,32 +153,115 @@ Mở phiên: bấm **Mở Remote Desktop** ở trang thiết bị, các bước 
 
 Trang **Phiên kết nối** có các phiên đang mở, lịch sử, bản ghi. Có người lạ đang vào thiết bị thì bấm **Ngắt mọi phiên**, sau đó đổi mật khẩu EveSystem.
 
-### Sao lưu cấu hình
+### Mở trang quản trị (Web GUI) trong EveSystem
 
-EveSystem đọc cấu hình lúc 02:10 mỗi đêm, trước và sau mỗi phiếu thay đổi. Giống bản cũ thì không lưu thêm, khác thì giữ bản mới trong 1 năm. File đầy đủ được mã hoá, nằm ngoài cơ sở dữ liệu, đi cùng backup hằng ngày.
+Dùng khi muốn sửa bằng Web GUI của FortiGate, MikroTik, switch, Synology mà vẫn được backup trước, backup sau, ghi nhật ký như phiên SSH.
 
-1. Trên thiết bị, tạo một tài khoản chỉ đọc theo bảng dưới.
-2. Ở trang thiết bị trong EveSystem, bấm **Thêm tài khoản**, chọn **Đọc cấu hình**, chọn **Loại thiết bị**, lưu lại.
+1. Ở trang thiết bị, bấm **Mở trang quản trị**. Kiểm tra lại HTTPS hay HTTP, số cổng, chọn lý do, xác minh rồi bấm **Mở phiên**.
+2. Lần đầu EveSystem hiện dấu vân tay SHA-256 của chứng chỉ trên thiết bị. So đúng thì bấm **Đúng, xác nhận**. Từ lần sau chứng chỉ đổi thì EveSystem dừng, báo cho anh.
+3. Đăng nhập trên trang của thiết bị như bình thường. Dán mật khẩu: bấm **Gửi bộ nhớ tạm lên trang**, bấm vào ô mật khẩu rồi bấm `Ctrl V`.
+4. Xong bấm **Ngắt kết nối**. Mọi dữ liệu trong trình duyệt đó bị xoá.
+
+| Điều cần biết | Chi tiết |
+| --- | --- |
+| Đi được tới đâu | Chỉ đúng IP, đúng cổng của thiết bị đó. Không ra Internet, không sang thiết bị khác |
+| File | Không tải lên, không tải xuống được. Cần nạp file, ví dụ firmware, thì bấm **Mở web ở tab mới**, nhớ bấm **Backup ngay** trước |
+| Số phiên cùng lúc | Một. VM còn nhiều RAM thì tăng lên hai, xem [Cài đặt, vận hành](cai-dat-van-hanh.md#trang-quản-trị-trong-evesystem) |
+| Tự ngắt | Sau 15 phút không thao tác |
+| Bản ghi | Không quay màn hình, không lưu chữ gõ trên trang. EveSystem lưu người mở, giờ, lý do, phần cấu hình đã đổi |
+| HTTP | Mật khẩu đi qua mạng nội bộ không mã hoá. Nên bật HTTPS trên thiết bị |
+| Điện thoại | Xem, bấm được, không gõ chữ được |
+| Winbox | Không mở được trong EveSystem. Sửa bằng Winbox thì EveSystem vẫn backup nhờ tin đăng nhập của thiết bị, xem mục dưới |
+
+## Backup thiết bị
+
+Menu **Hạ tầng**, mục **Backup thiết bị**. EveSystem tự lấy cấu hình trước, sau mỗi lần sửa, anh không phải nhớ.
+
+| Khi nào | EveSystem làm gì |
+| --- | --- |
+| Mở phiên SSH, Remote Desktop, trang quản trị trong EveSystem | Backup xong mới cho vào. Đóng phiên thì backup lại |
+| Chạy kịch bản có thay đổi, hoàn tác, khôi phục | Backup trước, backup sau |
+| Có người vào thẳng thiết bị bằng Winbox, Web GUI, SSH | Thiết bị báo tin đăng nhập, EveSystem backup ngay. Họ sửa xong 60 giây thì lấy thêm một bản |
+| Mỗi đêm lúc 02:10 | Đọc lại mọi thiết bị để không sót thay đổi nào |
+
+> **Lưu ý:** với Winbox, Web GUI mở ngoài EveSystem, bản backup có sau khi đăng nhập vài giây. Người sửa quá nhanh thì bản trước là bản gần nhất đang có, thường là bản đêm qua. Muốn chắc chắn có bản ngay trước khi sửa thì mở từ EveSystem.
+
+### Bật cho một thiết bị
+
+1. Trên thiết bị, tạo tài khoản backup theo [bảng từng hãng](cai-dat-van-hanh.md#tài-khoản-backup-trên-từng-hãng).
+2. Ở trang thiết bị trong EveSystem, bấm **Thêm tài khoản**, chọn **Backup**, chọn **Loại thiết bị**, lưu lại.
 3. Mở SSH một lần tới thiết bị để xác nhận khoá máy chủ, chưa có bước này thì EveSystem không gửi mật khẩu.
-4. Bấm **Lưu cấu hình ngay** để thử.
+4. Bấm **Backup ngay** để thử.
+5. Bật gửi nhật ký tới EveSystem theo [Nhật ký tập trung](cai-dat-van-hanh.md#nhật-ký-tập-trung). Trang backup của thiết bị phải hiện **Báo ngay khi có người vào**. Hiện chữ khác thì EveSystem chưa biết lúc có người vào sửa thẳng.
 
-| Thiết bị | Quyền của tài khoản đọc | Đã thử |
+| Thiết bị | EveSystem lưu gì | Đã thử |
 | --- | --- | --- |
-| MikroTik | Nhóm riêng, chỉ bật `ssh`, `read`. Mật khẩu trong file hiện `*****`; cần file khôi phục được cả mật khẩu thì bật thêm `sensitive` | RouterOS 7.24.8 ảo |
-| FortiGate | Administrator dùng profile chỉ `Read`. Phải đọc được mọi mục, thiếu mục nào thì bản cấu hình thiếu mục đó | Chưa |
-| Cisco IOS, IOS XE | Mức đủ để chạy `show running-config`, thường kèm Enable password | Chưa |
-| Cisco Business, Aruba, Ruijie | Như trên | Chưa |
-| Linux | Tài khoản thường, điền danh sách file cần lưu, ví dụ `/etc/ssh/sshd_config` | OpenSSH trên Debian |
-| Windows Server (v0.1.3) | Tài khoản thường, chỉ thêm vào nhóm `Remote Management Users`. Xem [cách bật WinRM có HTTPS](cai-dat-van-hanh.md#cho-evesystem-đọc-windows-server-esxi) | Chưa |
-| VMware ESXi (v0.1.3) | User tạo trên từng host, vai trò `Read-only` | Máy giả lập vSphere |
+| MikroTik | File chữ `.rsc`, file khôi phục `.backup` | RouterOS 7.24.8 ảo |
+| FortiGate | File cấu hình đầy đủ, dùng được để Restore | Chưa |
+| Cisco IOS, IOS XE, Cisco Business, Aruba, Ruijie | `running-config` | Chưa |
+| Linux | Các file anh khai, cài đặt SSH, tường lửa | OpenSSH trên Debian |
+| Windows Server, VMware ESXi | Danh sách cài đặt bảo mật, không khôi phục được từ bản này | Chưa thử Windows. ESXi trên máy giả lập vSphere |
 
-Linux: EveSystem đọc thêm file cài đặt SSH, trạng thái tường lửa, tự cập nhật, đồng bộ giờ để kiểm tra bảo mật. Windows Server, ESXi không có file cấu hình nên bản lưu là danh sách cài đặt bảo mật.
+Thiết bị không có trong danh sách, ví dụ UniFi Controller: tải file backup từ thiết bị rồi bấm **Nạp file**. File nạp tay có hiệu lực 24 giờ khi mở phiên.
 
-Thiết bị không có trong danh sách, ví dụ UniFi Controller: tải file backup từ thiết bị rồi bấm **Nạp file**.
+### Chưa backup được thì sao
 
-**So sánh:** bấm **So sánh, xem tất cả**, chọn hai bản. Mật khẩu, khoá VPN luôn được che, chỉ báo là có đổi. Dòng nào nghi có bí mật thì che cả dòng. Bản đầy đủ tải ở nút **Tải bản**, phải nhập lại mã 6 số hoặc Face ID, có nhật ký. File tải về có thể chứa mật khẩu, dùng xong thì xoá. File lớn hơn 2 MB vẫn được lưu, không so sánh trên trang.
+EveSystem không cho mở phiên, báo rõ lý do. Có hai cách:
 
-Bản có nhãn **Chưa có phiếu** nghĩa là cấu hình đã đổi mà không khớp phiếu nào. Mình làm thì bấm **Tạo phiếu bổ sung**. Không phải mình làm thì xem ai đã đăng nhập thiết bị.
+- Sửa nguyên nhân rồi bấm **Backup ngay**, ví dụ mật khẩu tài khoản backup đã đổi.
+- Đang sự cố thì bấm **Mở khẩn cấp**, ghi lý do. Lần nào cũng hỏi lại mã 6 số hoặc Face ID. Phiên này không có bản để quay về, lý do vào nhật ký kiểm toán.
+
+### Xem, ghim, tải
+
+- Mỗi bản giữ 1 năm. Cấu hình không đổi thì không thêm bản mới, chỉ ghi lại là bản đang có vẫn đúng. Bản mới nhất, bản đã ghim thì luôn giữ.
+- **Ghim** bản cấu hình đang chạy ổn định, ví dụ "Trước khi đổi đường Internet", để không bao giờ bị xoá.
+- **So sánh:** chọn hai bản. Mật khẩu, khoá VPN luôn được che, chỉ báo là có đổi. Dòng nào nghi có bí mật thì che cả dòng. File lớn hơn 2 MB vẫn được lưu, không so sánh trên trang.
+- **Tải:** phải nhập lại mã 6 số hoặc Face ID, có nhật ký, có tin báo. File tải về không mã hoá, dùng xong thì xoá.
+
+### Nhật ký thay đổi
+
+Menu **Hạ tầng**, mục **Nhật ký thay đổi**. Mỗi lần cấu hình khác bản trước là một dòng: lúc nào, ai sửa, sửa bằng gì, từ địa chỉ nào, sửa những dòng nào.
+
+- Mở từ EveSystem, chạy kịch bản, theo phiếu thì lý do có sẵn.
+- Sửa thẳng trên thiết bị thì EveSystem nhắn hỏi lý do qua kênh cảnh báo. Bấm vào tin, ghi một câu rồi **Lưu lý do**.
+- **Chưa có lý do:** lọc các lần chưa ai giải thích. Không phải người trong nhóm làm thì xem ai đã đăng nhập, đổi mật khẩu thiết bị.
+- Nhiều lần sửa liên tiếp của cùng một người, cách nhau dưới 60 giây, gộp thành một dòng.
+
+### Hoàn tác một lần sửa
+
+Với MikroTik. Mở lần sửa trong **Nhật ký thay đổi**, bấm **Hoàn tác lần này**, xem lệnh ngược, xác minh rồi bấm **Duyệt, hoàn tác**. EveSystem backup trước, dùng chức năng Undo của RouterOS từng bước tới khi cấu hình trùng bản cũ, sau đó backup lại.
+
+- Chỉ hoàn tác được lần sửa mới nhất. Đã có người sửa tiếp thì EveSystem dừng, không đụng gì.
+- RouterOS không còn nhớ thao tác, ví dụ đã khởi động lại, thì không hoàn tác tự động được. Gõ tay các lệnh gợi ý hoặc khôi phục nguyên thiết bị.
+- Hãng khác: trang hiện hai bản để đối chiếu, sửa lại bằng tay hoặc làm theo hướng dẫn khôi phục.
+
+### Khôi phục nguyên thiết bị
+
+Ở trang backup của thiết bị, bấm **Khôi phục** tại bản cần về.
+
+> **Cảnh báo:** thiết bị khởi động lại, mạng đi qua nó mất khoảng 1 phút hoặc lâu hơn. Mọi thay đổi sau bản đó bị mất. Nên có đường vào dự phòng.
+
+- **MikroTik:** duyệt bằng MFA rồi EveSystem tự nạp file `.backup`, chờ thiết bị lên lại, so với bản cũ. Chỉ nạp khi cùng model, cùng bản RouterOS.
+- **FortiGate, Cisco, Aruba, Ruijie:** EveSystem hiện hướng dẫn từng bước kèm file để anh tự nạp. Các hướng dẫn này viết theo tài liệu của hãng, chưa thử trên thiết bị thật.
+
+### Safe Mode khi mở SSH tới MikroTik
+
+Phiên SSH bằng tài khoản Quản trị tự bật Safe Mode. Mất kết nối giữa chừng thì RouterOS tự bỏ các thay đổi chưa giữ, không bị nhốt ngoài thiết bị.
+
+- Sửa xong, kiểm tra thấy ổn thì bấm **Giữ thay đổi**.
+- Bấm **Ngắt kết nối** mà chưa giữ thì EveSystem hỏi lại.
+- Lệnh có hơn 50 thay đổi, ví dụ `/import`, thì RouterOS tự thoát Safe Mode, trang sẽ báo.
+
+### Bản cứu hộ, chép ra ngoài
+
+EveSystem hỏng thì vẫn phải khôi phục được thiết bị. Vào **Backup thiết bị**, bấm **Bản cứu hộ, chép ra ngoài**.
+
+1. Bấm **Đặt mật khẩu cứu hộ**. EveSystem tạo mật khẩu, chỉ hiện một lần. Cất một bản trong trình quản lý mật khẩu, một bản in để tủ khoá. Gõ lại mật khẩu từ nơi vừa cất, xác minh bằng MFA rồi bấm **Đã cất, dùng mật khẩu này**.
+2. Mỗi ngày EveSystem đóng một file `.7z` gồm bản mới nhất của mọi thiết bị, các bản đã ghim, hướng dẫn khôi phục từng thiết bị. Tường lửa, router có bản mới thì đóng lại ngay.
+3. Bật **Chép ra Synology**, **Chép ra Google Drive** theo hướng dẫn hiện ngay trên trang, chi tiết ở [Cài đặt, vận hành](cai-dat-van-hanh.md#chép-ra-synology-google-drive).
+4. Tải thử một file, mở bằng 7-Zip trên máy tính của anh để chắc chắn mật khẩu đúng.
+
+> **Cảnh báo:** mất mật khẩu cứu hộ thì không ai mở được các file này.
 
 ### In tem QR
 

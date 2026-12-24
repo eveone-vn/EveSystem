@@ -35,6 +35,7 @@ class CopyTestCase(RescueTestCase):
         self.enterContext(mock.patch.object(copier, "obscure", lambda text: "xx"))
         self.enterContext(mock.patch.object(copier, "KNOWN_HOSTS", self.root / "may-chu"))
         self.problem = None
+        self.days = []
 
     def publish(self, running=False, last_run=100, last_success=100):
         data = {"running": running, "last_run": last_run, "last_success": last_success}
@@ -44,6 +45,8 @@ class CopyTestCase(RescueTestCase):
         self.calls.append((arguments, settings))
         if self.problem and arguments[0] == "sync":
             raise rclone.CopyProblem(self.problem)
+        if arguments[0] == "lsf":
+            return rclone.Result(out="".join(f"{day}/\n" for day in self.days))
         return rclone.Result(2, 1000)
 
     def did(self, verb):
@@ -109,6 +112,17 @@ class NasTests(CopyTestCase):
         )
         self.copier.tick()
         self.assertEqual(Trip.objects.count(), 1)
+
+    def test_replaced_files_are_forgotten_by_the_day_they_were_replaced(self):
+        today = timezone.localdate()
+        self.days = [f"{today - timedelta(days=age)}" for age in (0, 30, 31, 90)] + ["ghi-chu"]
+        self.start()
+        self.copier.tick()
+        self.assertEqual(
+            [line[1] for line in self.did("purge")],
+            [f"NOI:/EveBackup/da-xoa/{day}" for day in self.days[2:4]],
+        )
+        self.assertEqual(self.did("delete"), [])
 
     def test_new_archive_new_backup_or_button_starts_a_copy(self):
         self.start()

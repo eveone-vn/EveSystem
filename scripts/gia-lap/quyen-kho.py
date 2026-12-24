@@ -12,6 +12,8 @@ ALLOWED = {
     "cong": {"get snmp/thu", f"get {READ}", f"get {ADMIN}", "get he-thong/thu"},
     "doc": {f"get {READ}"},
     "chay": {f"get {READ}"},
+    "chep-nas": set(),
+    "chep-drive": set(),
 }
 role = os.environ["VAULT_ROLE"]
 wrong = []
@@ -25,6 +27,14 @@ for path in ("snmp/thu", READ, ADMIN, "he-thong/thu"):
             passed = False
         if passed != (step in ALLOWED[role]):
             wrong.append(step)
+# Hai nơi chép ra ngoài: mỗi nơi chỉ đọc được mật khẩu của mình, không đọc được mật khẩu mở bản cứu hộ.
+others = {"chep-nas": ("he-thong/chep-drive", "he-thong/ma-google"), "chep-drive": ("he-thong/chep-nas",)}
+for path in (*others.get(role, ()), "he-thong/cuu-ho") if role in others else ():
+    try:
+        vault().get(path)
+        wrong.append(f"get {path}")
+    except VaultProblem:
+        pass
 for path in ("sys/policies/acl/web", "auth/approle/role/cong", "sys/storage/raft/snapshot"):
     try:
         vault().call("GET", path)

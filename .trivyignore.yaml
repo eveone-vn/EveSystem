@@ -4,6 +4,7 @@
 # Prometheus 3.13.7 LTS, snmp_exporter 0.31.0, blackbox_exporter 0.30.0 cũng là bản mới nhất. Ba container này không mở
 # cổng ra ngoài VM, chỉ container trong mạng giam-sat gọi được, có giới hạn bộ nhớ, không giữ dữ liệu nghiệp vụ.
 # restic không nhận kết nối từ ngoài, không có Internet. Không lỗi nào cho đọc hoặc sửa dữ liệu của EveSystem.
+# rclone 1.76.1 là bản mới nhất ngày 25/12/2026. Container dùng nó không nhận kết nối, chỉ gọi Synology, Google đã khai báo.
 # Hết ngày expired_at thì quét báo lại: có Caddy, restic mới thì nâng cấp rồi xoá dòng tương ứng.
 vulnerabilities:
   - id: CVE-2026-116591
@@ -21,6 +22,7 @@ vulnerabilities:
     paths:
       - usr/bin/caddy
       - usr/local/bin/restic
+      - usr/local/bin/rclone
       - bin/prometheus
       - bin/promtool
       - bin/snmp_exporter

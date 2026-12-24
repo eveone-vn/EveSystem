@@ -13,7 +13,7 @@ from masking.secrets import redact
 
 Platform = DeviceAccount.Platform
 LOGIN, LOGOUT, EDIT = "vao", "ra", "doi"
-MOST = 300
+MOST, LONGEST = 300, 1000
 # Lọc ngay trong kho nhật ký, chỉ những dòng này được đưa ra ngoài.
 WANTED = "|".join(
     (
@@ -151,7 +151,7 @@ RULES = {
     ),
     Platform.LINUX: _rules(*SSHD),
 }  # fmt: skip
-PAIR = re.compile(r'(\w+)=(?:"([^"]*)"|(\S*))')
+PAIR = re.compile(r'\b(\w+)=(?:"([^"]*)"|(\S*))')
 UI = re.compile(r"([\w-]+)(?:\(([^)]*)\))?")
 
 
@@ -179,9 +179,10 @@ def can_read(platform):
 
 def read(platform, text):
     """Một dòng của loại thiết bị này. None là không phải đăng nhập, không phải sửa cấu hình."""
-    text = text[:4000]
     if platform == Platform.FORTIGATE:
-        return _fortigate(text)
+        return _fortigate(text[:4000])
+    # Dòng thật của các hãng này ngắn. Dòng dài cố ý làm mẫu dò chạy rất lâu.
+    text = text[:LONGEST]
     for kind, rule in RULES.get(platform, ()):
         if match := rule.search(text):
             part = match.groupdict()

@@ -43,6 +43,7 @@ class CopyProblem(Exception):
 class Result:
     files: int = 0
     size: int = 0
+    out: str = ""
 
 
 def pulse():
@@ -97,11 +98,11 @@ def obscure(password):
 
 
 def call(arguments, settings, seconds=LONG):
-    """Chạy xong trả về số file, dung lượng đã chép. Lỗi thì ném CopyProblem."""
+    """Chạy xong trả về số file, dung lượng đã chép, chữ in ra. Lỗi thì ném CopyProblem."""
     options = ["--use-json-log", "--stats", "24h", "--stats-log-level", "NOTICE"]
     options += ["--retries", "3", "--low-level-retries", "5", "--contimeout", "20s"]
-    code, _, said_all = _run([*arguments, *options], settings, seconds)
-    result, said = Result(), []
+    code, out, said_all = _run([*arguments, *options], settings, seconds)
+    result, said = Result(out=out), []
     for line in said_all.splitlines():
         try:
             row = json.loads(line)
@@ -109,7 +110,7 @@ def call(arguments, settings, seconds=LONG):
             said.append(line)
             continue
         if stats := row.get("stats"):
-            result = Result(stats.get("transfers", 0), stats.get("bytes", 0))
+            result = Result(stats.get("transfers", 0), stats.get("bytes", 0), out)
         elif row.get("level") in ("error", "critical", "fatal"):
             said.append(re.sub(r"\s+", " ", str(row.get("msg", ""))))
     if code:

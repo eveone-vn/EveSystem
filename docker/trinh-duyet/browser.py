@@ -24,6 +24,7 @@ import shutil
 import signal
 import sys
 import tempfile
+from ipaddress import ip_address
 from pathlib import Path
 
 PORT = 8092
@@ -127,7 +128,7 @@ class Browser:
                 size = {1: 4, 4: 16}.get(kind) or (await reader.readexactly(1))[0]
                 host = await reader.readexactly(size)
                 port = int.from_bytes(await reader.readexactly(2))
-            tunnel = await self.want(host.hex() if kind != 3 else host.decode("ascii"), kind, port)
+            tunnel = await self.want(host.decode() if kind == 3 else str(ip_address(host)), port)
             answer = GRANTED if tunnel else NOT_ALLOWED
             writer.write(bytes([5, answer, 0, 1]) + bytes(6))
             if tunnel:
@@ -137,13 +138,10 @@ class Browser:
         finally:
             writer.close()
 
-    async def want(self, host, kind, port):
+    async def want(self, host, port):
         """Nhờ cong mở đường tới nơi này. None là không được."""
         if len(self.wanted) >= MAX_TUNNELS:
             return None
-        if kind != 3:
-            raw = bytes.fromhex(host)
-            host = ".".join(map(str, raw)) if kind == 1 else f"[{host}]"
         self.number += 1
         number, future = self.number, asyncio.get_running_loop().create_future()
         self.wanted[number] = future

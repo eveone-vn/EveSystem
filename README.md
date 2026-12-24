@@ -2,7 +2,7 @@
 
 Ứng dụng web hỗ trợ System Admin: kế hoạch bảo trì, sổ việc, thiết bị, báo cáo. Chạy trong mạng nội bộ, không mở ra Internet.
 
-Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md), việc sắp làm xem ở [BACKLOG.md](BACKLOG.md).
+Phiên bản mới nhất: xem [CHANGELOG.md](CHANGELOG.md). Tiến độ xem ở [STATUS.md](STATUS.md), quyết định đã chốt xem ở [DECISIONS.md](DECISIONS.md), việc sắp làm xem ở [BACKLOG.md](BACKLOG.md).
 
 ## Thành phần
 
@@ -19,8 +19,12 @@ Phiên bản đã nghiệm thu: v0.1.1. Tiến độ xem ở [STATUS.md](STATUS.
 | blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
 | openbao | Kho mật khẩu thiết bị, tự mở khoá khi khởi động |
-| cong | Cổng kết nối: phiên SSH, Remote Desktop trong trình duyệt, nơi duy nhất đọc được mật khẩu quản trị trong kho |
+| cong | Cổng kết nối: phiên SSH, Remote Desktop, trang quản trị trong trình duyệt, nơi duy nhất đọc được mật khẩu quản trị trong kho |
 | doc-cau-hinh | Đọc cấu hình, bảng ARP của thiết bị bằng tài khoản chỉ đọc, kiểm tra cấu hình bảo mật |
+| theo-doi | Nghe nhật ký thiết bị, có người đăng nhập hoặc sửa cấu hình thì yêu cầu backup ngay, ghi nhật ký thay đổi |
+| chep-nas | Chép bản cứu hộ, backup hằng ngày sang Synology bằng SFTP |
+| chep-drive | Chép bản cứu hộ, backup hằng ngày lên Google Drive, không tới được mạng nội bộ |
+| trinh-duyet | Chromium trong vùng riêng để mở trang quản trị của thiết bị, không có đường ra mạng, đóng là xoá hết |
 | chay-lenh | Nơi duy nhất gửi lệnh theo kịch bản tới thiết bị. Tự kiểm tra lại chữ ký, quyền, từng dòng lệnh trước khi chạy |
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
 | tro-ly | Lấy câu hỏi AI đã bấm Gửi, chuyển cho cong-ai, ghi câu trả lời |
