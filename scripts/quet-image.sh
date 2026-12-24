@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TRIVY=aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
-IMAGES=(app backup bo-quet caddy postgres prometheus snmp-exporter blackbox-exporter)
+IMAGES=(app backup bo-quet caddy cong-gmp postgres prometheus snmp-exporter blackbox-exporter)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 FILES=(-f compose.yaml)
@@ -17,6 +17,8 @@ read -ra RUN_OPTS <<< "${EVE_RUN_OPTS:-}"
 # Dựng image không cần giá trị thật trong .env.
 grep -oE '\$\{[A-Z_]+:\?' compose.yaml | grep -oE '[A-Z_]+' | sort -u | sed 's/$/=khong-dung/' > "$WORK/env"
 docker compose --progress quiet --env-file "$WORK/env" "${FILES[@]}" build
+# Image này chạy trên VM Greenbone, không nằm trong compose.yaml.
+docker build --quiet --tag "evesystem-cong-gmp:${EVE_TAG:-dev}" docker/greenbone > /dev/null
 
 mkdir "$WORK/cache" "$WORK/image"
 trivy() { docker run --rm --user "$(id -u):$(id -g)" -v "$WORK:/viec" -v "$PWD/.trivyignore.yaml:/bo-qua.yaml:ro" "${RUN_OPTS[@]}" "$TRIVY" --cache-dir /viec/cache --quiet "$@"; }

@@ -79,7 +79,8 @@ def check_link(link):
 class Gmp:
     known = (None, {})
 
-    def __init__(self, link, timeout=60):
+    def __init__(self, link, timeout=180):
+        # Nhóm lớn nhất có gần 10.000 phép kiểm tra, máy thử mất 24 giây mới trả lời xong.
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.minimum_version = ssl.TLSVersion.TLSv1_3
         # Chứng chỉ tự ký nên không hỏi người cấp, mà so vân tay trước khi gửi mật khẩu.
