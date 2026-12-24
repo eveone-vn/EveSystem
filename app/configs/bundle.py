@@ -52,7 +52,7 @@ def items(copy):
         head.append(f"Ghi chú: {copy.pin_note}")
     lines = guides.steps(copy.platform, text.name, backup)
     head += ["", "Cách khôi phục:", *(f"{n}. {line}" for n, line in enumerate(lines, 1))]
-    if not guides.is_tried(copy.platform):
+    if not guides.is_tried(copy.platform, bool(backup)):
         head.append("Viết theo tài liệu của hãng, EveSystem chưa thử trên thiết bị thật.")
     return found, head
 

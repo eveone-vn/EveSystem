@@ -1,0 +1,31 @@
+# Chỉ dùng khi chạy thử: chep-drive gọi Google giả, chep-nas chép sang máy SFTP giả làm Synology.
+services:
+  chep-drive:
+    environment:
+      FENCE_ALLOW: postgres:5432 openbao:8200 google-gia:443
+      SSL_CERT_FILE: /chung/ca.crt
+      RCLONE_CA_CERT: /chung/ca.crt
+    volumes: ["google-gia:/chung:ro"]
+    depends_on:
+      google-gia: {condition: service_healthy}
+  google-gia:
+    image: evesystem-app:${EVE_TAG:-dev}
+    init: true
+    user: "0:0"
+    read_only: true
+    tmpfs: [/tmp]
+    command: ["python", "/gia-lap/google.py"]
+    volumes: ["./scripts/gia-lap:/gia-lap:ro", "google-gia:/chung"]
+    networks:
+      ra-internet: {aliases: [oauth2.googleapis.com, www.googleapis.com]}
+    healthcheck:
+      test: ["CMD", "test", "-s", "/chung/ca.crt"]
+      interval: 5s
+      start_interval: 1s
+      start_period: 20s
+  synology-gia:
+    image: atmoz/sftp:alpine@sha256:cf3fbb95fb4577657af5962164a3dc020df68d56ad416014f5b9fafdec62dbb3
+    command: ["eve-backup:Mat-khau-SFTP-1:::EveBackup"]
+    networks: [ra-lan]
+volumes:
+  google-gia:

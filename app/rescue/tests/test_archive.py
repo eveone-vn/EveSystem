@@ -96,6 +96,14 @@ class ArchiveTests(RescueTestCase):
             py7zr.SevenZipFile(path, password="sai")
         self.assertNotIn(self.fw.name.encode("utf-16-le"), path.read_bytes())
 
+    def test_guide_without_restore_file_uses_the_text(self):
+        self.add_reader()
+        _, lines = bundle.items(self.read().copy)
+        guide = "\n".join(lines)
+        self.assertIn("Reset Configuration", guide)
+        self.assertNotIn("bấm Restore", guide)
+        self.assertIn("chưa thử trên thiết bị thật", guide)
+
     def test_broken_copy_does_not_stop_the_rest(self):
         copy = self.fill()
         build.files.path_of(copy).write_bytes(b"hong")

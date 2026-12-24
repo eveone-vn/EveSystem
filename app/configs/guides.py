@@ -62,6 +62,23 @@ STEPS = {
         "Khởi động lại dịch vụ liên quan rồi kiểm tra.",
     ],
 }
+# Bản chỉ có cấu hình dạng chữ, chưa lấy được file nguyên thiết bị.
+TEXT_STEPS = {
+    Platform.MIKROTIK: [
+        "Bản này không có file .backup nên phải dựng lại từ file chữ. Tên các cổng phải giống cũ.",
+        CONSOLE,
+        "Mở Winbox, vào Files, kéo file {file} vào.",
+        "System > Reset Configuration, chọn No Default Configuration, Run After Reset chọn {file}.",
+        "Đăng nhập lại bằng địa chỉ MAC, tài khoản admin. Đặt mật khẩu admin ngay.",
+        "Tạo lại người dùng, nạp lại chứng chỉ vì file chữ không có hai phần này.",
+    ],
+    Platform.FORTIGATE: [
+        "Bản này không có file khôi phục nên không nạp bằng Restore được.",
+        CONSOLE,
+        "Mở {file} bằng Notepad, mỗi phần bắt đầu bằng config, kết thúc bằng end.",
+        "Vào Web GUI, mở CLI Console, dán từng phần cần dùng, xem lỗi rồi mới dán phần kế tiếp.",
+    ],
+}
 OTHER = ["Dùng chức năng Restore của chính thiết bị hoặc phần mềm quản lý, chọn file {file}."]
 TRIED = (Platform.MIKROTIK,)
 TEXT_ENDING = {Platform.MIKROTIK: "rsc", Platform.FORTIGATE: "conf", Platform.LINUX: "txt"}
@@ -74,9 +91,10 @@ def ending(copy):
 
 
 def steps(platform, file, backup=""):
-    rows = STEPS.get(platform, OTHER)
-    return [row.format(file=file, backup=backup or file) for row in rows]
+    whole = STEPS.get(platform, OTHER)
+    rows = whole if backup else TEXT_STEPS.get(platform, whole)
+    return [row.format(file=file, backup=backup) for row in rows]
 
 
-def is_tried(platform):
-    return platform in TRIED
+def is_tried(platform, has_backup):
+    return platform in TRIED and has_backup
