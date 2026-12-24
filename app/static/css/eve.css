@@ -181,6 +181,7 @@ details > p, details > dl, details > form { padding-top: 8px; }
 [data-menu=gon] .menu .menu-user { padding: 6px 2px; }
 [data-menu=gon] .menu .count { position: absolute; top: 2px; right: 0; margin: 0; min-width: 20px; padding: 0 5px; font-size: 14px; line-height: 20px; }
 .owner { color: var(--muted); font-size: 14px; }
+.center .owner { text-align: center; }
 .menu .owner { padding: 0 12px 8px; }
 [data-menu=gon] .menu .owner { display: none; }
 [data-menu=gon] .menu-foot { flex-direction: column; gap: 0; }

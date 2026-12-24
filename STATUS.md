@@ -75,7 +75,7 @@ Cập nhật: 24/12/2026
   - Kiểm tra Active Directory qua JEA, gợi ý tài khoản DC, mở khoá người dùng (F415, F424, `app/directory`): mật khẩu nhập mỗi lần, tài khoản quản trị bị từ chối cả hai phía. Mới thử với DC giả, giới hạn lệnh JEA đã thử bằng PowerShell 7 trên Linux. Phần mở khoá khoá tới khi có hồ sơ thử.
   - Nhật ký tập trung (F418, `app/logs`, container `nhat-ky`): nhận syslog TCP, UDP, tìm theo thiết bị, thời gian, mức, chữ. Tìm trong 1 triệu dòng chậm nhất 0,32 giây.
   - Phạm vi được quét, danh sách phát hiện, theo dõi bản vá (F412, F416, F417, `app/security`).
-  - Quét thường bằng nmap (F413, `app/scans`, `bo-quet`, container `bo-quet`): 24 loại điểm yếu, tự quét theo tuần, theo tháng, dừng giữa chừng, công tắc tắt. Đã thử trên máy cố ý yếu, bắt gói tin xác nhận không gói nào ra ngoài dải.
+  - Quét thường bằng nmap (F413, `app/scans`, thư mục, container `bo-quet`): 24 loại điểm yếu, tự quét theo tuần, theo tháng, dừng giữa chừng, công tắc tắt. Đã thử trên máy cố ý yếu, bắt gói tin xác nhận không gói nào ra ngoài dải.
   - Quét sâu bằng Greenbone trên VM riêng (F413): chọn theo từng dải, chỉ chạy phép kiểm tra loại thu thập thông tin, bộ cài VM ở `docker/greenbone`. Đã quét một máy cố ý yếu bằng gvmd 26.34 thật (image của bên thứ ba, vì máy thử không tải được image chính thức).
   - Kiểm tra cấu hình (F414, `app/hardening`): 108 quy tắc cho FortiGate, MikroTik, Cisco, Aruba, Ruijie, Linux, Windows Server, ESXi, chạy sau mỗi lần đọc cấu hình. Synology, QNAP có 19 câu tự kiểm tra. MikroTik đã thử với RouterOS 7.24.8 ảo, Linux với Ubuntu, Debian, ESXi với máy giả lập vSphere.
   - Trợ lý AI (F410, F411, F421, F423, `app/assistant`, `app/gateway`): đăng nhập ChatGPT bằng mã ngắn, API key của OpenAI, Claude, DeepSeek, Ollama trong mạng nội bộ, xem bản đã che rồi mới gửi, bảy việc của AI, trần tiền, nút tắt. Thêm container `tro-ly`, `cong-ai`. Có bộ chấm 20 tình huống, lệnh `cham_ai`.
@@ -90,11 +90,11 @@ Cập nhật: 24/12/2026
 - Chạy lệnh chưa thử: FortiGate, Cisco, Ruijie, Aruba, Windows, MikroTik thật. Các hãng ngoài MikroTik, Linux đang khoá phần thay đổi.
 - Active Directory chưa thử: Windows Server thật (tài khoản ảo, WinRM HTTPS, quyền trên OU, đọc trạng thái đồng bộ), domain đã tắt NTLM.
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
-- Nhánh gộp dự kiến: `dev/v0.1.3`, tạo sau khi v0.1.2 xong.
+- Viết xong toàn bộ chức năng F401 tới F427. Còn QA, Security độc lập, chưa gộp vào `dev/v0.1.3`.
 
 ## Bước tiếp theo
 
-1. Làm tiếp v0.1.3, sau đó v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. QA, Security kiểm tra v0.1.3, sửa lỗi, sau đó v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
