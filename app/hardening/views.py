@@ -15,7 +15,7 @@ from connect.forms import guess_platform
 from connect.models import DeviceAccount
 from inventory.models import Device
 from monitor.pages import data_page
-from security.models import CLOSED, Finding
+from security.models import CLOSED, Finding, Level
 
 from .check import key_of, save
 from .models import Check, State
@@ -41,9 +41,9 @@ SECTIONS = [
     (State.NOT_USED, "Không áp dụng cho thiết bị này"),
 ]
 ANSWERS = [
-    (State.GOOD, "Không"),
-    (State.BAD, "Có"),
-    (State.UNKNOWN, "Chưa biết"),
+    (State.GOOD, "Đã ổn"),
+    (State.BAD, "Đang bị"),
+    (State.UNKNOWN, "Chưa xem"),
     (State.NOT_USED, "Không áp dụng"),
 ]
 
@@ -138,6 +138,7 @@ def check_detail(request, device_pk):
         for rule in rules
         if rule.code in results
     ]
+    rows.sort(key=lambda row: Level.values.index(row["rule"].level))
     context = {
         "device": device,
         "check": check,

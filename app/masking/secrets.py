@@ -5,7 +5,9 @@ RULES dùng thêm cho nội dung gửi AI, thà che thừa còn hơn sót.
 """
 
 import re
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
+from itertools import pairwise
 
 HIDDEN = "[đã ẩn]"
 
@@ -109,6 +111,7 @@ KNOWN = re.compile(
     r"|\$(?:1|5|6|8|9|14|1a|2[aby]|y)\$[^\s\"']{8,}"
     r")"
 )
+WRAP = re.compile(r"\\\r?\n[ \t]*")
 _DATE = re.compile(r"\d{1,4}([/.-])\d{1,2}\1\d{1,4}\Z")
 _KEEPER = re.compile(r"người[^\n]{0,20}\Z", re.IGNORECASE)
 _APP_PASSWORD = re.compile(r"[a-z]{4}(?: [a-z]{4}){3}")
@@ -232,7 +235,7 @@ def _config(text):
             value = text[start:end]
             # "password policy", "set password-policy enable" không phải bí mật.
             if (
-                value
+                value.strip("\\")
                 and not (_MASKED.match(value) or _WORDS.match(value))
                 and not _KEY_ONLY.fullmatch(value)
             ):
@@ -250,8 +253,38 @@ def merge(spans):
     return [tuple(span) for span in merged]
 
 
+def _spans(text):
+    yield from _config(text)
+    yield from _labelled(text)
+    yield from _loose(text)
+    yield from _table_cells(text)
+
+
+def _wrapped(text):
+    """RouterOS, shell ngắt dòng dài bằng dấu \\, có khi ngay sau password= hoặc giữa mật khẩu.
+
+    Tìm trên bản đã nối dòng rồi đổi về vị trí cũ. Chỗ ngắt nằm giữa bí mật thì tách làm hai đoạn
+    để số dòng không đổi.
+    """
+    breaks = list(WRAP.finditer(text))
+    if not breaks:
+        return
+    places, ends, removed = [], [], 0
+    for found in breaks:
+        places.append(found.start() - removed)
+        ends.append(found.end())
+        removed += found.end() - found.start()
+    for start, end in _spans(WRAP.sub("", text)):
+        inside = places[bisect_right(places, start) : bisect_left(places, end)]
+        cuts = [start, *dict.fromkeys(inside), end]
+        for left, right in pairwise(cuts):
+            before = bisect_right(places, left)
+            at = left + (ends[before - 1] - places[before - 1] if before else 0)
+            yield at, at + right - left
+
+
 def find(text):
-    spans = merge([*_config(text), *_labelled(text), *_loose(text), *_table_cells(text)])
+    spans = merge([*_spans(text), *_wrapped(text)])
     found, line, last = [], 1, 0
     for start, end in spans:
         line += text.count("\n", last, start)

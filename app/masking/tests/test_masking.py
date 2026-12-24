@@ -245,6 +245,28 @@ class SecretTests(SimpleTestCase):
         found = secrets.find("# Ghi chú\n\nVLAN 10\nMật khẩu: Hoa-Sen-88\n")
         self.assertEqual([secret.line for secret in found], [4])
 
+    def test_wrapped_lines(self):
+        """RouterOS ngắt dòng bằng dấu \\, có khi ngay sau password= hoặc giữa mật khẩu."""
+        for text, hidden, line in (
+            ("add name=kho password=\\\n    Mat-Khau-Rat-Dai service=l2tp\n", ["Mat-Khau"], 2),
+            ('add name=a \\\r\n    comment=b passphrase=\\\r\n    "Khoa dai"\n', ["Khoa dai"], 3),
+            (
+                'set wpa2-pre-shared-key="Bi Mat Dau\\\n    \\\n   Phan Cuoi" x=1',
+                ["Dau", "Cuoi"],
+                1,
+            ),
+            ("sshpass \\\n  -p Kho-Lua-77 \\\n  ssh may\n", ["Kho-Lua-77"], 2),
+        ):
+            with self.subTest(text=text):
+                shown = secrets.redact(text)
+                for value in hidden:
+                    self.assertNotIn(value, shown)
+                    self.assertNotIn(value, Masker(KNOWN).mask(text).text)
+                self.assertEqual(shown.count("\n"), text.count("\n"))
+                self.assertEqual(secrets.find(text)[0].line, line)
+                self.assertEqual(secrets.redact(shown), shown)
+        self.assertIn("service=l2tp", secrets.redact("password=\\\n    Mat-Khau-88 service=l2tp"))
+
     def test_redacting_twice_changes_nothing(self):
         for text, _ in (*CONFIGS, *NOTES):
             once = secrets.redact(text)

@@ -5,6 +5,8 @@ import socket
 import ssl
 import tempfile
 import threading
+from base64 import b64encode
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace as Bag
 from unittest import mock
@@ -18,13 +20,16 @@ from django.test import SimpleTestCase
 from pypsrp.exceptions import AuthenticationError
 from pyVmomi import vim
 
-from configs import servers
+from configs import runner, servers
 from configs.devices import Target, read_config
+from configs.models import ConfigRun
 from connect.models import DeviceAccount
 from connect.ssh import SshProblem
 from connect.tests.test_accounts import READ, ConnectTestCase
 from hardening.models import State
+from hardening.tests.samples import SAMPLES
 from hardening.tests.test_rules import state
+from vault import filekey
 
 P = DeviceAccount.Platform
 SECRET = "Mat-khau-doc-2026"
@@ -207,6 +212,26 @@ class AccountTests(ConnectTestCase):
         page = self.client.get(f"/thiet-bi/{self.fw.pk}").content.decode()
         self.assertNotIn("Mở phiên", page)
         self.assertIn("WinRM, vSphere API", page)
+
+    def test_read_goes_from_account_to_result(self):
+        """Không cần mở SSH xác nhận khoá trước, vân tay trong tài khoản đi tới chỗ đọc."""
+        with tempfile.TemporaryDirectory() as root, self.settings(CONFIG_ROOT=root):
+            filekey.forget()
+            self.vault.data[filekey.KEY_PATH] = b64encode(b"k" * 32).decode()
+            self.add_account(platform="windows", mark="ab" * 32, port="")
+            run = ConfigRun.objects.create(device=self.fw, why="tay")
+            with (
+                mock.patch.object(
+                    servers, "read_windows", return_value=SAMPLES[P.WINDOWS][0]
+                ) as read,
+                ThreadPoolExecutor(1) as pool,
+            ):
+                runner.work(pool)
+        run.refresh_from_db()
+        self.assertEqual((run.result, run.error), ("moi", ""))
+        target = read.call_args.args[0]
+        self.assertEqual((target.mark, target.port, target.known), ("ab" * 32, 5986, None))
+        self.assertEqual(self.fw.config_check.count(State.GOOD), 10)
 
     def test_bad_mark_and_key_are_refused(self):
         for data, field in (({"mark": "abc"}, "mark"), ({"kind": "key"}, "kind")):

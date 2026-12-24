@@ -81,7 +81,7 @@ Cập nhật: 24/12/2026
 - Chưa thử quét trên thiết bị thật: thời gian quét một dải thật, phản ứng của thiết bị mạng, của IPS. Phép kiểm tra RDP, MS17-010, Smart Install, VNC, MongoDB, Docker mới thử bằng dữ liệu mẫu.
 - Kiểm tra cấu hình chưa thử: FortiGate, Cisco, Aruba, Ruijie, Windows Server, ESXi thật. Các hãng này mới chạy với cấu hình mẫu viết theo tài liệu.
 - Quét sâu chưa thử: file Compose chính thức của Greenbone, nhiều máy cùng lúc, thiết bị thật.
-- Đã gộp `dev/v0.1.2` (bản fa61621, đủ 10 phần, chưa qua QA) vào nhánh này: duyệt kịch bản, sửa phạm vi quét, khai báo Greenbone, xuất Second Brain nay dùng được Face ID, vân tay.
+- Đã gộp `dev/v0.1.2` (bản ffbc0ef, đã qua QA, Security) vào nhánh này: duyệt kịch bản, sửa phạm vi quét, khai báo Greenbone, xuất Second Brain nay dùng được Face ID, vân tay.
 - Phần tiếp theo: phiên cấp quyền, bộ chạy lệnh.
 - Chưa làm trong F426: sơ đồ, IP, VLAN, cấu hình đã sao lưu (cần v0.1.2).
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.

@@ -199,6 +199,13 @@ config() { in_reader "print(files.read(ConfigCopy.objects.get()).decode().split(
 if dc exec -T doc-cau-hinh grep -rq cau-hinh-thu /srv/cong; then fail "bản cấu hình chưa mã hoá"; fi
 if dc exec -T web sh -c 'ls /srv/cong/cau-hinh/*' > /dev/null 2>&1; then fail "trang web thấy file cấu hình"; fi
 ok "bản cấu hình có mã hoá, trang web không mở được"
+
+# Kiểm tra cấu hình chạy trong doc-cau-hinh, trang web chỉ thấy kết quả đã che bí mật.
+in_reader "from hardening.check import check; check(Device.objects.get(name='FW-THU'), 'cisco_ios', 'hostname FW-THU\nsnmp-server community public RO\nenable password Kho-Lua-77\n')"
+checked=$(dc exec -T web python manage.py shell -v 0 -c "from hardening.models import Check; from security.models import Finding; row = Check.objects.get(); print(row.count('chua-dat'), Finding.objects.filter(source='config').count(), row.results)")
+[[ "$checked" == [1-9]* && "$checked" == *"enable password"* ]] || fail "kết quả kiểm tra cấu hình"
+[[ "$checked" != *Kho-Lua-77* ]] || fail "kết quả kiểm tra cấu hình lộ mật khẩu"
+ok "kiểm tra cấu hình ra kết quả, không lộ mật khẩu"
 key_check() { EVE_ENV_FILE="$ENV" scripts/khoa-kho.sh kiem-tra <<< "$1" 2> /dev/null; }
 [[ "$(key_check "$(fold -w 4 <<< "${BAO_SEAL_KEY^^}" | paste -sd ' ')")" == "ĐÚNG"* ]] || fail "lệnh kiểm tra bản cất khoá mở kho"
 if key_check "$(openssl rand -hex 32)" > /dev/null; then fail "nhận khoá mở kho sai"; fi
