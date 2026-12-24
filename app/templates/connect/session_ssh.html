@@ -8,7 +8,7 @@
           <div><span class="muted">Loại khoá <span data-live-kind></span></span><code class="command" data-live-fingerprint></code></div>
           <details><summary>Xem dấu vân tay trên thiết bị ở đâu?</summary><p class="muted">Linux: <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code>. MikroTik, FortiGate, switch: nối thử bằng PuTTY từ máy cùng mạng quản trị, PuTTY hiện dấu vân tay ở lần đầu.</p></details>{% endblock %}
 {% block keys %}<div class="live-keys" role="group" aria-label="Phím không có trên điện thoại">{% for name, code in keys %}<button class="btn" type="button" data-live-needs data-live-send="{{ code }}">{{ name }}</button>{% endfor %}</div>{% endblock %}
-{% block more %}{% if has_safe_mode %}<div class="stack" data-live-safe><h2>Safe Mode</h2>
+{% block first %}{% if has_safe_mode %}<div class="stack" data-live-safe><h2>Safe Mode</h2>
         <p class="live-backup" data-live-safe-text role="status">Chưa vào thiết bị</p>
         <div class="buttons"><button class="btn btn-primary" type="button" data-live-keep hidden>{% icon "check" %}Giữ thay đổi</button><button class="btn" type="button" data-live-safe-on hidden>Bật Safe Mode</button></div>
         <p class="muted">Mất kết nối, đóng trang mà chưa giữ thì MikroTik tự về như trước. Sửa nhiều thì giữ từng đợt, mỗi đợt dưới 50 thay đổi.</p>
@@ -16,6 +16,6 @@
         <p class="muted">{{ tip.why }}</p>
         <div><span class="muted">Gõ trước khi sửa</span><pre class="command" tabindex="0">{{ tip.first }}</pre></div>
         <div><span class="muted">Sửa xong, vào lại được thì gõ</span><pre class="command" tabindex="0">{{ tip.last }}</pre></div>
-        <p class="muted">Theo tài liệu của hãng, EveSystem chưa thử trên thiết bị thật.</p></div>{% endif %}
-      {% if session.account.has_enable %}<div class="stack"><h2>Enable password</h2><p class="muted">EveSystem gõ lệnh enable rồi tự điền mật khẩu, không hiện ra màn hình.</p><button class="btn" type="button" data-live-enable data-live-needs disabled>Gõ enable</button></div>{% endif %}
+        <p class="muted">Theo tài liệu của hãng, EveSystem chưa thử trên thiết bị thật.</p></div>{% endif %}{% endblock %}
+{% block more %}{% if session.account.has_enable %}<div class="stack"><h2>Enable password</h2><p class="muted">EveSystem gõ lệnh enable rồi tự điền mật khẩu, không hiện ra màn hình.</p><button class="btn" type="button" data-live-enable data-live-needs disabled>Gõ enable</button></div>{% endif %}
       <p class="muted">Phiên tự ngắt sau 15 phút không gõ. Nội dung màn hình được ghi lại, mã hoá, giữ {{ days }} ngày. Đăng xuất EveSystem thì phiên đóng theo.</p>{% endblock %}

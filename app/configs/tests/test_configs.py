@@ -504,3 +504,17 @@ class TextTests(SimpleTestCase):
             "10.0.0.255 dev eth0 lladdr ff:ff:ff:ff:ff:ff PERMANENT",
         ):
             self.assertEqual(devices.parse_arp(line), {}, line)
+
+
+class NoiseTests(SimpleTestCase):
+    """Dòng thiết bị tự thêm không được tính là có người sửa."""
+
+    def test_default_key_store_of_routeros(self):
+        own = "/system keymat-provider\nadd app-name=x name=default type=local\n"
+        text = mikrotik()
+        self.assertEqual(
+            devices.comparable(Platform.MIKROTIK, text + own),
+            devices.comparable(Platform.MIKROTIK, text),
+        )
+        mine = own.replace("name=default", "name=cua-toi")
+        self.assertIn("cua-toi", devices.comparable(Platform.MIKROTIK, text + mine))

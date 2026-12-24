@@ -34,6 +34,7 @@
     </main>
     <aside class="live-side">
       <div class="note note-error" id="loi-gui" role="alert" hidden></div>
+      {% block first %}{% endblock %}
       <form class="stack" hx-post="{% url 'phien-ghi' session.pk %}" hx-target="#da-ghi" hx-disabled-elt="find button">{% csrf_token %}
         <h2>Ghi vào Sổ việc</h2>
         <div class="field"><label for="gn">{% if session.task %}Kết quả của việc {{ session.task.title }}{% else %}Đã làm gì, kết quả ra sao{% endif %}</label><textarea id="gn" name="text" rows="4" maxlength="2000" placeholder="Ví dụ: VPN thông, trễ 12 ms"></textarea></div>
