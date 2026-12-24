@@ -1,0 +1,17 @@
+{% extends "app.html" %}{% load eve static %}
+{% block heading_title %}Quét khuôn mặt, vân tay{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'xac-minh' %}">Face ID, vân tay, mã MFA</a>{% endblock %}
+{% block heading %}Đăng ký {{ name }}{% endblock %}
+{% block head %}<script src="{% static 'js/passkey.js' %}" defer></script>{% endblock %}
+{% block content %}
+<form class="card narrow" method="post">{% csrf_token %}
+  <p>Bước 2 trên 2: bấm nút dưới đây, máy sẽ hỏi Face ID, vân tay hoặc mã PIN của máy. EveSystem không nhận ảnh khuôn mặt hay dấu vân tay.</p>
+  {% if problem %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ problem }}</span></div>{% endif %}
+  <input type="hidden" name="passkey">
+  <div class="passkey" data-passkey="{% url 'xac-minh-them-hoi' %}" data-passkey-new>
+    <button class="btn btn-primary btn-wide" type="button">{% icon "finger" %}<span>Quét khuôn mặt, vân tay</span></button>
+    <p class="field-error" role="alert" hidden></p>
+  </div>
+  <a class="btn btn-wide" href="{% url 'xac-minh' %}">Huỷ</a>
+</form>
+{% endblock %}

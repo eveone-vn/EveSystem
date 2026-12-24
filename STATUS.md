@@ -73,6 +73,7 @@ Cập nhật: 24/12/2026
 - Phần 3 (F37): vật tư theo số lượng, phiếu nhập xuất, kiểm kê, báo sắp hết, biên bản bàn giao PDF. Tự kiểm thử đạt.
 - Phần 4 (F36): in tem QR nhiều khổ, quét mở hồ sơ thiết bị. Tự kiểm thử đạt, chưa in thử ra nhãn giấy.
 - Phần 5 (F33): 5 loại sơ đồ, đường nối khai tay hoặc LLDP gợi ý, kiểm tra theo quy tắc, xuất PNG, PDF. Tự kiểm thử đạt, 100 thiết bị mở khoảng 0,7 giây trong môi trường thử. LLDP mới thử với thiết bị giả lập.
+- Phần 6 (F43): đăng ký, gỡ từng máy, xác minh bằng Face ID, vân tay, Windows Hello thay mã 6 số, tin báo khi có máy mới, tải chứng chỉ gốc, tài liệu chuyển sang `eve.internal`. Tự kiểm thử đạt với bộ xác thực giả lập, chưa thử trên điện thoại thật. VM vẫn mở bằng IP, chờ anh thêm bản ghi DNS.
 - Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Kiểm thử tự động đạt, chưa qua QA, Security độc lập.
 - GitHub kiểm tra tự động đạt trên `dev/v0.1.2` bản 5bd4b22 (24/12/2026), VM đang chạy bản này, chờ anh Trung xem menu mới.
 - Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
@@ -96,7 +97,7 @@ Cập nhật: 24/12/2026
 | --- | --- | --- | --- |
 | SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
-| QA-28 | Low | Bước khôi phục đôi khi báo cổng 443 đang bận, mới gặp trên máy kiểm tra của GitHub (2 lần) | Mở lại 24/12/2026: tự thử lại một lần chưa đủ. Chạy 40 lượt trên Docker 28.0.4 (cùng bản với GitHub) không gặp lại, chưa rõ nguyên nhân. Lần tới lỗi thì nhật ký ghi chương trình giữ cổng. Gặp khi khôi phục thật thì chạy lại lệnh |
+| QA-28 | Low | Bước khôi phục đôi khi báo cổng 443 đang bận, chỉ gặp trên máy kiểm tra của GitHub | Đã rõ nguyên nhân 24/12/2026: máy của GitHub có sẵn chương trình `outbound-proxy` giữ `127.0.0.2:443`, trùng địa chỉ bài thử dùng làm "máy mới". EveSystem không có lỗi. Bài thử đã đổi sang địa chỉ khác, chờ QA kiểm tra lại rồi đóng |
 
 ## Lỗi đã đóng của v0.1.1
 

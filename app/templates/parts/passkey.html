@@ -1,0 +1,5 @@
+{% load eve static %}{% if form.passkey_ready %}<div class="passkey" data-passkey="{% url 'xac-minh-hoi' %}">
+  <button class="btn btn-wide{% if form.passkey_first %} btn-primary{% endif %}" type="button">{% icon "finger" %}<span>Dùng Face ID, vân tay</span></button>
+  <p class="field-error" role="alert" hidden></p>
+  <script src="{% static 'js/passkey.js' %}" defer></script>
+</div>{% endif %}

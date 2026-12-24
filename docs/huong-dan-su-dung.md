@@ -14,6 +14,20 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Từ lần đăng nhập trước có từ 5 lần nhập sai hoặc có lần bị tạm khoá thì trang **Hôm nay** hiện cảnh báo kèm đường dẫn tới nhật ký.
 - Đổi mật khẩu, tạo lại mã dự phòng trong **Cài đặt**. Đổi mật khẩu thì các máy khác bị đăng xuất.
 
+## Face ID, vân tay
+
+Dùng khuôn mặt, vân tay hoặc Windows Hello thay cho mã 6 số. Mật khẩu vẫn phải nhập. Cần mở EveSystem bằng tên miền, máy đã tin chứng chỉ, xem [Tên miền nội bộ](cai-dat-van-hanh.md#tên-miền-nội-bộ).
+
+1. Trên chính máy cần dùng, vào **Cài đặt**, bấm **Face ID, vân tay, mã MFA**, bấm **Đăng ký máy này**.
+2. Đặt tên máy, nhập mật khẩu kèm mã 6 số, bấm **Tiếp tục**.
+3. Bấm **Quét khuôn mặt, vân tay**. Xong thì EveSystem gửi tin báo ra các kênh đã bật.
+
+- Từ lần sau, bấm **Dùng Face ID, vân tay** ở bước nhập mã khi đăng nhập, khi xem mật khẩu, khi tạo lại mã dự phòng.
+- Mất máy thì vào danh sách này bấm **Gỡ máy**. Phiên đang mở bằng máy đó bị thoát ngay.
+- Máy ghi "Đồng bộ sang các máy khác cùng tài khoản hãng": khoá nằm trong iCloud Keychain hoặc Google Password Manager, máy nào dùng chung tài khoản đó cũng xác minh được.
+- Ảnh khuôn mặt, dấu vân tay không rời khỏi máy. EveSystem chỉ giữ khoá công khai, tối đa 10 máy cho mỗi tài khoản.
+- Lệnh `dat_lai_mfa` trên VM gỡ luôn mọi máy đã đăng ký.
+
 ## Giờ hiển thị
 
 - Mọi ngày giờ trong EveSystem, kể cả nhật ký kiểm toán, báo cáo, lịch việc định kỳ, đều là giờ Việt Nam.

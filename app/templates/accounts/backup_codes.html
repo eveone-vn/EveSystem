@@ -1,11 +1,12 @@
 {% extends "app.html" %}
 {% block heading_title %}Tạo lại mã dự phòng{% endblock %}
-{% block crumb %}<a class="crumb" href="{% url 'cai-dat' %}">Cài đặt</a>{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'xac-minh' %}">Face ID, vân tay, mã MFA</a>{% endblock %}
 {% block heading %}Tạo lại mã dự phòng{% endblock %}
 {% block content %}
 <form class="card narrow" method="post" novalidate>{% csrf_token %}
   <p>Bộ mã cũ sẽ hết hiệu lực ngay khi tạo bộ mới.</p>
   {% include "parts/form.html" %}
-  <div class="buttons"><button class="btn btn-primary" type="submit">Tạo 8 mã mới</button><a class="btn" href="{% url 'cai-dat' %}">Huỷ</a></div>
+  {% include "parts/passkey.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Tạo 8 mã mới</button><a class="btn" href="{% url 'xac-minh' %}">Huỷ</a></div>
 </form>
 {% endblock %}

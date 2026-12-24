@@ -1,6 +1,5 @@
 """Tem QR dán lên thiết bị. Trên tem, trong mã QR đều không có IP."""
 
-import ipaddress
 import re
 from functools import cache
 
@@ -9,6 +8,7 @@ from django.conf import settings
 from django.urls import reverse
 from PIL import ImageFont
 
+from core.net import host_is_ip
 from core.pdf import FONTS, render
 
 SIZES = [(50, 30), (40, 30), (62, 29)]
@@ -24,14 +24,6 @@ MM_PER_POINT = 25.4 / 72
 MAX_DEVICES = 200
 MAX_PAGES = 500
 DOMAIN = "eve.internal"
-
-
-def host_is_ip():
-    try:
-        ipaddress.ip_address(settings.EVE_HOST.strip("[]"))
-    except ValueError:
-        return False
-    return True
 
 
 def link(device):

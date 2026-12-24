@@ -76,6 +76,13 @@ ok "file giao diện"
 ok "HTTP tự chuyển sang HTTPS"
 [[ "$(page -o /dev/null -w '%{http_code}' https://eve.internal/healthz)" == 404 ]] || fail "chặn healthz"
 ok "địa chỉ kiểm tra nội bộ bị chặn từ ngoài"
+page https://eve.internal/chung-chi.crt > "$WORK/goc.crt"
+dc exec -T caddy cat /data/caddy/pki/authorities/local/root.crt | cmp - "$WORK/goc.crt" || fail "tải chứng chỉ gốc"
+curl -s --noproxy '*' --cacert "$WORK/goc.crt" --resolve "eve.internal:443:$IP" -o /dev/null "$LOGIN" || fail "chứng chỉ gốc không khớp trang web"
+for path in /chung-chi.crt/../root.key /chung-chi.crt/root.key /root.key /chung-chi.crt/; do
+  if page --path-as-is "https://eve.internal$path" | grep "PRIVATE" > /dev/null; then fail "lộ khoá riêng của chứng chỉ gốc qua $path"; fi
+done
+ok "tải được chứng chỉ gốc, không tải được khoá riêng"
 for scheme in http https; do
   if page -o /dev/null -H "Host: la.example" "$scheme://eve.internal/"; then fail "trả lời cho tên máy lạ qua $scheme"; fi
 done
@@ -166,11 +173,12 @@ before="$(photo_sum)"
 
 # Như trên VM mới: ổ dữ liệu trống, mật khẩu cơ sở dữ liệu mới, chỉ còn bản sao kho backup với mật khẩu của kho.
 new_machine() {
-  PROJECT=evesystem-thu-moi ENV="$WORK/env-moi" IP=127.0.0.2
+  # Không dùng 127.0.0.2: máy kiểm tra của GitHub có sẵn chương trình giữ cổng 443 ở địa chỉ đó (QA-28).
+  PROJECT=evesystem-thu-moi ENV="$WORK/env-moi" IP=127.44.0.3
   new_env "$WORK/kho-moi" "$RESTIC_PASSWORD"
   restore --dong-y > "$WORK/moi.log" 2>&1 || {
     cat "$WORK/moi.log"
-    # QA-28: ghi lại chương trình đang giữ cổng 443 để tìm nguyên nhân.
+    # Cổng 443 bị chương trình khác giữ thì ghi lại tên chương trình đó.
     sudo -n ss -tanp 'sport = :443' || true
     fail "khôi phục trên máy mới"
   }
