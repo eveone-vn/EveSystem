@@ -23,7 +23,7 @@ Giám sát, cảnh báo.
 
 ### Cập nhật từ v0.1.0
 
-- Thêm 5 container, cần thêm khoảng 1 GB RAM. Backup trước, làm theo mục "Cập nhật phiên bản" trong docs/cai-dat-van-hanh.md
+- Thêm 5 container, cả hệ thống dùng khoảng 1,4 GB RAM trên VM chạy thử. Backup trước, làm theo mục "Cập nhật phiên bản" trong docs/cai-dat-van-hanh.md
 
 ## v0.1.0 - 23/12/2026
 
