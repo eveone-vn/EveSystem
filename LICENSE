@@ -1,0 +1,58 @@
+GIẤY PHÉP EVESYSTEM
+
+© 2026 Ngô Thành Trung (Trung NT). Giữ toàn quyền.
+
+1. EveSystem gồm mã nguồn, giao diện, tài liệu trong kho mã này, thuộc quyền của
+   Ngô Thành Trung (Trung NT), sau đây gọi là chủ sở hữu.
+
+2. Kho mã có thể đang để công khai trên GitHub. Việc này không phải là cho phép sử
+   dụng. Người khác chỉ được xem, fork trong phạm vi Điều khoản dịch vụ của GitHub.
+
+3. Khi chưa được chủ sở hữu đồng ý bằng văn bản, không ai được cài đặt, chạy, sao
+   chép, sửa đổi, phân phối, cho thuê, bán EveSystem hoặc làm sản phẩm dựa trên
+   EveSystem, dù toàn bộ hay một phần.
+
+4. Muốn dùng thử, đánh giá hoặc dùng cho mục đích khác thì gửi yêu cầu tới
+   info@eveone.vn. Quyền được cấp cho từng trường hợp, theo điều kiện ghi trong văn
+   bản đồng ý.
+
+5. Thành phần của bên thứ ba vẫn theo giấy phép riêng của họ, xem
+   THIRD-PARTY-NOTICES.md. Thư mục nào có file LICENSE riêng thì theo file đó.
+
+6. EveSystem kết nối, kiểm tra được thiết bị trong mạng. Người được phép dùng chỉ
+   được dùng trên hệ thống mà mình có quyền quản trị.
+
+7. EveSystem được cung cấp nguyên trạng, không kèm bảo đảm nào. Trong phạm vi pháp
+   luật cho phép, chủ sở hữu không chịu trách nhiệm về thiệt hại phát sinh từ việc
+   dùng EveSystem.
+
+Bản tiếng Việt có giá trị quyết định. Bản tiếng Anh dưới đây để tham khảo.
+
+--------------------------------------------------------------------------------
+
+EVESYSTEM LICENSE
+
+Copyright (c) 2026 Ngô Thành Trung (Trung NT). All rights reserved.
+
+1. EveSystem means the source code, user interface and documentation in this
+   repository. It belongs to Ngô Thành Trung (Trung NT), the owner.
+
+2. This repository may be publicly visible on GitHub. That is not permission to use
+   it. Others may only view and fork it as provided by GitHub's Terms of Service.
+
+3. Without the owner's prior written consent, no one may install, run, copy, modify,
+   distribute, rent or sell EveSystem, or create works based on it, in whole or in
+   part.
+
+4. To request an evaluation or any other use, write to info@eveone.vn. Permission is
+   granted case by case, on the terms stated in the written consent.
+
+5. Third-party components remain under their own licenses, see
+   THIRD-PARTY-NOTICES.md. A directory that has its own LICENSE file is governed by
+   that file.
+
+6. EveSystem can connect to and inspect network devices. Permitted users may use it
+   only on systems they are authorized to administer.
+
+7. EveSystem is provided "as is", without warranty of any kind. To the extent
+   permitted by law, the owner is not liable for any damage arising from its use.

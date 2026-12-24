@@ -21,10 +21,10 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | Chạy lệnh có 2 chế độ: theo đề xuất, tự động theo kịch bản đã phê duyệt | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Dùng AI đám mây, che thông tin nhạy cảm trước khi gửi | Anh Trung chọn trên trang câu hỏi |
 | 23/12/2026 | Kiểm tra bảo mật chỉ quét lỗ hổng, kiểm tra cấu hình, không khai thác | Anh Trung chọn trên trang câu hỏi |
-| 23/12/2026 | Máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Chỉ bật khi làm ứng dụng, bật 24/24 khi chạy thử trên hệ thống thật | Anh Trung cung cấp trong thread lập kế hoạch |
+| 23/12/2026 | Đã chốt máy chạy thử, thông tin máy lưu riêng ngoài repo | Anh Trung cung cấp trong thread lập kế hoạch |
 | 23/12/2026 | Màn hình v0.1.0 theo [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv) | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | Công nghệ: Django 5.2 LTS, HTMX, PostgreSQL 18, Docker Compose theo [Kế hoạch kỹ thuật v0.1.0](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP) | Anh Trung duyệt trên thẻ quyết định. Ít thành phần phải cập nhật, còn vá bảo mật tới 30/04/2028 |
-| 23/12/2026 | Backup lưu ở ổ đĩa khác của máy cá nhân, chuyển sang Synology khi chạy thử trên hệ thống thật | Anh Trung duyệt trên thẻ quyết định |
+| 23/12/2026 | Backup lưu ở nơi khác với máy chạy EveSystem | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | GitHub có nhánh main, `v0.1`, nhánh riêng cho từng chức năng | Anh Trung duyệt trên thẻ quyết định |
 | 23/12/2026 | Tạm chấp nhận CVE-2026-137940 của Pillow 13.0.0 cho tới khi có bản 13.1.0 | Nằm trong kế hoạch kỹ thuật anh Trung đã duyệt. EveSystem không dùng ImageMath, chỉ mở ảnh JPEG |
 | 23/12/2026 | Sửa 25 trên 26 mục trong [báo cáo kiểm thử](https://claude.ai/artifact/4Wh7TGPDExFuivb3Td6WXp) ngay ở v0.1.0. Mục SEC-03 (khoá nhánh GitHub) cần gói GitHub trả phí nên chưa làm | Anh Trung duyệt trên thẻ quyết định |
@@ -42,6 +42,10 @@ Chỉ ghi điều anh Trung đã xác nhận. Đề xuất của Claude nằm tr
 | 23/12/2026 | GitHub tự gắn tag, tạo release khi gộp phiên bản mới vào `main`, số phiên bản lấy từ CHANGELOG.md | Anh Trung yêu cầu trong thread lập kế hoạch |
 | 24/12/2026 | Duyệt [kế hoạch kỹ thuật v0.1.1](https://claude.ai/artifact/DN5ALhLdhEaGgR87SXkYW7), [13 màn hình](https://claude.ai/artifact/48tpRKMpntW8iCJvWpGUxB): thêm 5 container, EveSystem tự xét cảnh báo thay cho Alertmanager, thêm Chart.js 4.6.3, GridStack 14.1.1, không backup số liệu Prometheus, dung lượng ổ đĩa lấy 5 phút một lần | Anh Trung duyệt trong luồng v0.1.1 |
 | 24/12/2026 | Tính năng ticket SLA tạm dừng triển khai | Anh Trung yêu cầu, sau này làm thì anh báo |
+| 24/12/2026 | EveSystem giữ toàn quyền, chủ sở hữu là Ngô Thành Trung (Trung NT), muốn dùng phải xin phép qua info@eveone.vn | Anh Trung chọn trên [trang câu hỏi bản quyền](https://claude.ai/artifact/TPkHPrjxYSs8S3n28cTQBB). Dùng riêng là chính, có thể cho một số ít người dùng thử |
+| 24/12/2026 | Repo tạm để public, chuyển về private sau v0.1.4. Lỗi bảo mật chưa sửa, thông tin máy chạy thử không ghi trong repo | Anh Trung chọn trên trang câu hỏi bản quyền |
+| 24/12/2026 | Tách bộ quét nmap thành phần riêng, có giấy phép riêng theo Nmap | Anh Trung chọn trên trang câu hỏi bản quyền. Nmap coi phần mềm viết riêng để chạy nmap là sản phẩm phái sinh |
+| 24/12/2026 | Đăng ký quyền tác giả sau khi nghiệm thu v0.1.4, lưu sẵn bằng chứng từ bây giờ | Anh Trung chọn trên trang câu hỏi bản quyền |
 
 ## Lựa chọn kỹ thuật khi sửa lỗi v0.1.0
 

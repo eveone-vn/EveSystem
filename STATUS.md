@@ -11,7 +11,6 @@ Cập nhật: 24/12/2026
 
 - Nghiên cứu, đánh giá ý tưởng (BA).
 - Anh Trung đã trả lời đủ 17 câu trên [trang câu hỏi làm rõ](https://claude.ai/artifact/1dmjZZDMtuTps3QnbRx8bX).
-- Anh Trung đã cho biết máy chạy thử: VMware Workstation Pro, Ubuntu 24.04.5, 2 core, 16 GB RAM, 100 GB SSD. Máy chỉ bật khi làm ứng dụng, sẽ bật 24/24 khi chạy thử trên hệ thống thật.
 - Anh Trung đã chốt [Yêu cầu EveSystem v0.1.0](https://claude.ai/artifact/8zm8EJ8zZi71Sa4cADQHEs).
 - Developer đã xong [Kế hoạch kỹ thuật v0.1.0](https://claude.ai/artifact/PcmKaCHGWYQPtQAMvsBAhP).
 - Developer đã xong [bản mẫu 16 màn hình](https://claude.ai/artifact/VPa4A7ghQfWySJkESXWEbv).
@@ -31,6 +30,7 @@ Cập nhật: 24/12/2026
 - Anh Trung đã đăng nhập lại bằng MFA ở bản mới, thử khôi phục ở bản mới đạt. Phần đối chiếu ảnh chưa thử được vì VM chưa có dữ liệu.
 - Bảng tiến độ có biểu đồ phần trăm, mỗi phiên bản là một tab, có mục tạm hoãn, không làm.
 - Anh Trung đã gắn tag `v0.1.0`, trỏ vào bản đã nghiệm thu (5e39ca9).
+- Thêm thông tin bản quyền: [LICENSE](LICENSE), [SECURITY.md](SECURITY.md), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Từ v0.1.1, GitHub tự gắn tag khi gộp vào `main`, số phiên bản lấy từ mục đầu tiên của CHANGELOG.md.
 
 ## Đang chờ anh Trung
@@ -94,15 +94,15 @@ Cập nhật: 24/12/2026
 
 ## Cần theo dõi
 
-- Pillow 13.0.0 có CVE-2026-137940 trong ImageMath, bản vá 13.1.0 chưa có trên PyPI (kiểm tra ngày 23/12/2026). EveSystem không dùng ImageMath, chỉ mở ảnh JPEG. Có 13.1.0 thì nâng cấp ngay, bỏ dòng bỏ qua trong `scripts/kiem-tra.sh`.
-- Caddy 2.11.9, restic 0.20.0 là bản mới nhất nhưng dựng bằng Go cũ hơn bản vá. Các lỗ hổng tạm chấp nhận nằm trong `.trivyignore.yaml`, hết hạn 31/03/2027. Có bản mới thì nâng cấp.
+- Lỗ hổng của thành phần bên thứ ba đang chờ bản vá được theo dõi riêng. Có bản mới thì nâng cấp, bỏ dòng bỏ qua tương ứng.
 - Phiên bản đã chốt thêm: Caddy 2.11.9, restic 0.20.0.
 
 ## Lỗi còn mở
 
+Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đã sửa. Cách báo lỗ hổng xem ở [SECURITY.md](SECURITY.md).
+
 | Mã | Mức | Lỗi | Kế hoạch |
 | --- | --- | --- | --- |
-| SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
 
 ## Lỗi đã đóng của v0.1.2
