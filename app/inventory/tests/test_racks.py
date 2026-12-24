@@ -1,4 +1,5 @@
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
+from django.test.utils import CaptureQueriesContext
 
 from inventory import excel
 from inventory.models import Device, ModuleMove, Rack
@@ -51,6 +52,14 @@ class RackTests(RackTestCase):
 class PositionTests(RackTestCase):
     def post(self, **extra):
         return self.client.post("/thiet-bi/them", self.form(rack=self.rack.pk, **extra))
+
+    def test_rack_is_locked_before_saving(self):
+        # Không khoá tủ thì hai người lưu cùng lúc vào một chỗ sẽ khoá chéo nhau.
+        with CaptureQueriesContext(connection) as queries:
+            self.post(rack_unit=18)
+        steps = [q["sql"] for q in queries if "FOR UPDATE" in q["sql"] or "INSERT" in q["sql"]]
+        self.assertIn('FROM "inventory_rack"', steps[0])
+        self.assertIn('INSERT INTO "inventory_device"', steps[1])
 
     def test_position_is_shown(self):
         self.post(rack_unit=18, rack_height=2, holder="Phòng IT")

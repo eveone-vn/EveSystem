@@ -2,6 +2,7 @@ import tempfile
 from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from time import monotonic
 from unittest import mock
 from zoneinfo import ZoneInfo
 
@@ -243,6 +244,17 @@ class PageTests(ConfigTestCase):
             self.assertNotContains(answer, "Khoa-VPN")
             self.assertContains(answer, compare.DOTS)
 
+    def test_big_file_is_kept_but_not_compared(self):
+        old, new = self.two_copies()
+        with mock.patch.object(compare, "MAX_TEXT", 50):
+            for query in ("", "&ca-file=1"):
+                page = self.client.get(new.get_absolute_url() + query)
+                self.assertContains(page, "File lớn hơn 2 MB nên không so sánh")
+                self.assertNotContains(page, 'class="diff"')
+            self.router.answers[EXPORT] = mikrotik(source="10.9.0.0/16")
+            third = self.read().copy
+        self.assertEqual((third.added, third.what_changed), (0, "File khác bản trước"))
+
     def test_download_needs_password_and_code_then_tells(self):
         _, new = self.two_copies()
         url = f"/cong/cau-hinh/ban/{new.pk}/tai"
@@ -328,6 +340,18 @@ class TextTests(SimpleTestCase):
         self.assertEqual(compare.masked_lines(line), [line])
         hidden = compare.masked_lines(f"{line} password=Bi-Mat-Thu-9")[0]
         self.assertNotIn("Bi-Mat-Thu-9", hidden)
+
+    def test_many_repeated_lines_stay_fast(self):
+        old = [str(i % 150) for i in range(12_000)]
+        new = [str(i * 7 % 150) for i in range(12_000)]
+        start = monotonic()
+        compare.count("\n".join(old), "\n".join(new))
+        self.assertLess(monotonic() - start, 5)
+        # Dòng lặp nhiều nằm quanh một dòng riêng vẫn được ghép đúng.
+        block = ["next", "set action accept", "edit"]
+        old = [line for i in range(100) for line in [*block, f"may {i}"]]
+        new = [*old[:200], *block, "may moi", *old[200:]]
+        self.assertEqual(compare.count("\n".join(old), "\n".join(new)), (4, 0, 0))
 
     def test_last_empty_line_is_not_a_change(self):
         self.assertEqual(compare.count("a\nb\n", "a\nb"), (0, 0, 0))

@@ -222,6 +222,9 @@ class Device(models.Model):
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
+            if self.rack_id:
+                # Hai người cùng xếp vào một chỗ thì chờ nhau, không khoá chéo nhau.
+                Rack.objects.select_for_update().filter(pk=self.rack_id).first()
             super().save(*args, **kwargs)
             if not self.asset_code:
                 self.asset_code = self._free_code()
