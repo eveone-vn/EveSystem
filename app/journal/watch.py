@@ -39,8 +39,6 @@ EVERY = timedelta(seconds=60)
 QUIET = timedelta(seconds=60)
 LONGEST = timedelta(minutes=10)
 AGAIN = timedelta(minutes=5)
-# Đăng nhập của chính EveSystem báo sớm, báo trễ vài giây so với lúc ghi trong cơ sở dữ liệu.
-SLACK = timedelta(seconds=15)
 CLEAN = timedelta(hours=12)
 
 
@@ -74,7 +72,7 @@ class Own:
         for row in DeviceAccount.objects.all():
             kind = self.automatic if row.is_automatic else self.admins
             kind[row.device_id].add(row.username.lower())
-        late = Q(ended_at=None) | Q(ended_at__gte=since - SLACK)
+        late = Q(ended_at=None) | Q(ended_at__gte=since - write.SLACK)
         self.spans = defaultdict(list)
         opened = Session.objects.filter(late, asked_at__gte=since - timedelta(days=2))
         for row in opened:
@@ -96,13 +94,13 @@ class Own:
         if name in self.automatic[device.pk]:
             return True
         return any(
-            name in names and start - SLACK <= at and (end is None or at <= end + SLACK)
+            name in names and start - write.SLACK <= at and (end is None or at <= end + write.SLACK)
             for names, start, end in self.spans[device.pk]
         )
 
     def is_busy(self, device, now):
         """Đang có phiên mở hoặc kịch bản chạy, xong việc sẽ tự lấy bản sau."""
-        return any(end is None or now <= end + SLACK for _, _, end in self.spans[device.pk])
+        return any(end is None or now <= end + write.SLACK for _, _, end in self.spans[device.pk])
 
 
 def _mark_of(line):
@@ -236,7 +234,7 @@ def listen(now, readers, places):
         ear = ears.get(run.device_id)
         if ear and ear.run >= run.pk:
             continue
-        start, end = run.asked_at - SLACK, run.done_at + QUIET
+        start, end = run.asked_at - write.SLACK, run.done_at + QUIET
         logins = run.device.seen.filter(kind=Kind.LOGIN, is_own=True)
         if logins.filter(at__gte=start, at__lte=end).exists():
             state = State.GOOD

@@ -80,9 +80,9 @@ def rules(ports, allow, routes):
 
 
 def owner(text):
-    """(uid, gid). Không nhận root, chương trình bên trong phải là tài khoản thường."""
+    """(uid, gid). Kho backup do root giữ thì uid là 0: vẫn mất hết quyền, không sửa được luật."""
     uid, _, gid = text.partition(":")
-    if not all(item.isascii() and item.isdigit() and int(item) > 0 for item in (uid, gid)):
+    if not all(item.isascii() and item.isdigit() for item in (uid, gid)):
         raise ValueError(text)
     return uid, gid
 

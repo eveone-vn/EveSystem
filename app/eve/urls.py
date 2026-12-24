@@ -82,7 +82,7 @@ urlpatterns = [
     path(
         "thiet-bi/<int:pk>/giam-sat/trang-thai", monitor.monitor_toggle, name="giam-sat-trang-thai"
     ),
-    path("thiet-bi/<int:pk>/xem", pages.device_now, name="tinh-trang"),
+    path("thiet-bi/<int:pk>/tinh-trang", pages.device_now, name="tinh-trang"),
     path("thiet-bi/<int:pk>/bieu-do/<slug:key>", pages.chart_data, name="bieu-do"),
     path("thiet-bi/nhap", inventory.import_upload, name="nhap-excel"),
     path("thiet-bi/nhap/mau.xlsx", inventory.import_template, name="nhap-excel-mau"),

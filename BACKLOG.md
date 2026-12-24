@@ -59,18 +59,43 @@ Danh sách đầy đủ nằm trong [yêu cầu v0.1.2](https://claude.ai/artifa
 | 6 | P3 | Nhật ký tập trung với Graylog | Chỉ làm khi máy đủ RAM |
 | 7 | P3 | AI gợi ý bố trí lại sơ đồ | Cần sơ đồ của v0.1.2, phần kết nối AI ở việc số 3 |
 
-## v0.1.4 Nghiệm thu tổng thể
+## v0.1.4 Sửa lỗi, bổ sung chức năng
 
-1. Kiểm thử lại toàn bộ chức năng.
-2. Kiểm thử bảo mật tổng thể.
-3. Khôi phục EveSystem từ backup trên máy mới.
-4. Hoàn thiện tài liệu, chuyển sang hệ thống thật.
-5. Sửa các lỗi anh Trung gặp khi dùng thử v0.1.2, tổng hợp ở bảng dưới (anh Trung yêu cầu ngày 24/12/2026).
-6. Kiểm chứng phần v0.1.2 mới thử giả lập: SSH tới FortiGate, Cisco, Aruba, Ruijie, UniFi, Remote Desktop tới Windows Server, Face ID trên điện thoại, in tem QR.
+Anh Trung chia lại ngày 24/12/2026: v0.1.4 sửa lỗi, xử lý phát sinh, thêm chức năng. Nghiệm thu tổng thể chuyển sang v0.1.5. Chi tiết ở [danh sách việc](https://claude.ai/artifact/7mQwUk9mgEdW2iFi8QcsTe), [yêu cầu F501 tới F515](https://claude.ai/artifact/K1Fsrbn7N2GToF1KpGqmCk).
 
-| Mã | Mức | Lỗi gặp khi dùng thử v0.1.2 | Ngày báo |
+| STT | Mức | Việc | Trạng thái |
+| --- | --- | --- | --- |
+| 1 | P1 | Sửa lỗi tồn từ các bản trước | Xong |
+| 2 | P1 | Backup trước, sau mọi thay đổi, mở khẩn cấp, trang Backup thiết bị (F501, F504, F508) | Xong |
+| 3 | P1 | Nghe nhật ký để backup khi sửa thẳng, nhật ký thay đổi, hỏi lý do (F502, F503, F505, F506) | Xong |
+| 4 | P1 | File khôi phục, bản cứu hộ, chép ra Synology, Google Drive (F507, F512 tới F514) | Xong |
+| 5 | P2 | Hoàn tác, Safe Mode, khôi phục nguyên thiết bị (F509 tới F511) | Xong với MikroTik, hãng khác có hướng dẫn |
+| 6 | P2 | Mở trang quản trị trong EveSystem (F515) | Xong |
+| 7 | P2 | Chấm câu trả lời của AI thật | Chờ anh Trung đăng nhập ChatGPT |
+
+## v0.1.5 Nghiệm thu tổng thể
+
+Chưa bắt đầu, chờ anh Trung báo.
+
+1. Tối ưu mã nguồn, làm trước kiểm thử.
+2. Kiểm thử lại toàn bộ chức năng.
+3. Kiểm thử bảo mật tổng thể theo OWASP Top 10, rà thư viện.
+4. Khôi phục EveSystem từ backup trên máy mới.
+5. Hoàn thiện tài liệu, kế hoạch chuyển sang hệ thống thật.
+6. Sửa các lỗi anh Trung gặp khi dùng thử, tổng hợp ở bảng dưới.
+
+| Mã | Mức | Lỗi gặp khi dùng thử | Ngày báo |
 | --- | --- | --- | --- |
 | | | Chưa có | |
+
+## Sau nghiệm thu tổng thể: thử backup thiết bị của v0.1.4
+
+| Việc | Anh Trung chuẩn bị |
+| --- | --- |
+| Backup, tin đăng nhập, khôi phục trên FortiGate, Cisco, Aruba, Ruijie thật | Mỗi hãng một thiết bị không dùng cho công việc, tài khoản backup |
+| Chép ra Synology thật | Thư mục, tài khoản riêng trên NAS |
+| Chép ra Google Drive thật | Project trên Google Cloud, khoảng 10 phút |
+| SSH, Remote Desktop, Face ID, tem QR của v0.1.2 | FortiGate, Cisco, Aruba, Ruijie, UniFi, Windows Server, điện thoại, máy in nhãn |
 
 ## Sau nghiệm thu tổng thể: thử v0.1.1 trên hệ thống thật
 
@@ -90,7 +115,7 @@ Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn t
 | --- | --- |
 | Khi có bản 13.1.0 | Nâng Pillow, bỏ dòng bỏ qua CVE-2026-137940 trong `scripts/kiem-tra.sh` |
 | Trước 31/03/2027 | Nâng Caddy, restic lên bản đã vá, rà lại `.trivyignore.yaml` |
-| Trước khi thêm tài khoản thứ hai | Xử lý SEC-10, mô tả lưu riêng ngoài repo |
+| Mỗi tháng | Dựng lại image `trinh-duyet` để lấy bản vá Chromium |
 | Khi chạy trên hệ thống thật | Chuyển kho backup sang Synology, đổi VM sang mạng Bridged |
 | Khi VM có dữ liệu thật | Thử khôi phục lại, đối chiếu ảnh đính kèm |
 

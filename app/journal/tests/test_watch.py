@@ -266,6 +266,17 @@ class SessionTests(WatchTestCase):
         self.tick()
         self.assertEqual(Entry.objects.get().how, "khong-ro")
 
+    def test_edit_reported_just_after_the_session_closed(self):
+        now = timezone.now()
+        session = self.open(reason_text="Đổi tên", ended_at=now - timedelta(seconds=5))
+        self.hear("filter rule changed by ssh:quan-tri@10.0.0.9 (x)", ago=2)
+        self.router.answers[EXPORT] = mikrotik(source="0.0.0.0/0")
+        self.watcher.tick()
+        ConfigRun.objects.create(device=self.fw, why=Why.EDIT)
+        self.tick()
+        entry = Entry.objects.get()
+        self.assertEqual((entry.how, entry.session, entry.reason), ("phien", session, "Đổi tên"))
+
     def test_stranger_during_a_session(self):
         session = self.open(reason_text="Xem thử")
         self.hear("filter rule changed by winbox-4:nguoi-la@10.0.0.66 (x)")

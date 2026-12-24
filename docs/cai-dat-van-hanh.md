@@ -476,7 +476,7 @@ Bộ chạy lệnh nằm ở container `chay-lenh`. Dừng hẳn phần chạy l
 
 ## Trợ lý AI
 
-Có từ v0.1.3 (đang phát triển).
+Có từ v0.1.3.
 
 - Tường lửa cần cho VM ra cổng TCP 443: `auth.openai.com`, `chatgpt.com` khi dùng gói ChatGPT, `api.openai.com`, `api.anthropic.com`, `api.deepseek.com` khi dùng API key của OpenAI, Claude, DeepSeek. Chỉ mở nơi nào dùng tới.
 - Mã đăng nhập ChatGPT, API key nằm trong volume `ket-noi-ai`, mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`. Container `cong-ai` không giữ khoá này, không có đường tới cơ sở dữ liệu.
@@ -527,7 +527,7 @@ EveSystem chỉ nhận địa chỉ IP nội bộ, chỉ gọi hai đường `/a
 
 ## Cho EveSystem đọc Windows Server, ESXi
 
-Chỉ cần khi muốn kiểm tra cấu hình bảo mật, từ v0.1.3 (đang phát triển). EveSystem chỉ đọc registry của Windows, chỉ gọi lệnh đọc của vSphere API.
+Chỉ cần khi muốn kiểm tra cấu hình bảo mật, từ v0.1.3. EveSystem chỉ đọc registry của Windows, chỉ gọi lệnh đọc của vSphere API.
 
 > **Lưu ý:** phần Windows chưa thử trên máy thật. Làm trên một máy ít quan trọng trước. Bật WinRM không làm gián đoạn dịch vụ đang chạy.
 
@@ -559,7 +559,7 @@ Chưa dán vân tay thì EveSystem không gửi mật khẩu, trang báo vân ta
 
 ## Dựng VM Greenbone
 
-Chỉ cần khi muốn quét sâu, từ v0.1.3 (đang phát triển). Greenbone chạy trên VM riêng vì cần nhiều RAM, tải nhiều image của bên khác, không nên đứng chung với mật khẩu của EveSystem.
+Chỉ cần khi muốn quét sâu, từ v0.1.3. Greenbone chạy trên VM riêng vì cần nhiều RAM, tải nhiều image của bên khác, không nên đứng chung với mật khẩu của EveSystem.
 
 > **Lưu ý:** bộ cài đã thử với file Compose rút gọn, cách gọi Greenbone đã thử với bản 26.34 thật. File Compose chính thức của Greenbone chưa thử được trọn vẹn, lần cài đầu nên làm trên VM mới có snapshot.
 

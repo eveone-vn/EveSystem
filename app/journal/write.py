@@ -25,6 +25,8 @@ How, Kind = Entry.How, Seen.Kind
 MERGE = timedelta(minutes=15)
 # Hãng không báo từng lệnh thì tìm người đã đăng nhập trong khoảng này.
 LOGGED_IN = timedelta(hours=12)
+# Đăng nhập của chính EveSystem báo sớm, báo trễ vài giây so với lúc ghi trong cơ sở dữ liệu.
+SLACK = timedelta(seconds=15)
 MOST_ROWS = 400
 MOST_SEARCH = 60_000
 SAME_TEXT = "Thiết bị báo có sửa, file cấu hình không đổi"
@@ -112,12 +114,15 @@ def _source(device, since, now, session, edits):
     if target := targets.filter(started_at__lte=now).select_related("run").last():
         return How.RUN, target, edits
     if session is None:
-        opened = Session.objects.filter(during, device=device, started_at__lte=now)
+        # Dòng báo sửa của chính phiên đó có khi tới sau lúc phiên đã đóng vài giây.
+        late = Q(ended_at__gte=since - SLACK) if edits else Q()
+        opened = Session.objects.filter(during | late, device=device, started_at__lte=now)
         session = opened.order_by("-started_at").first()
     if session:
         return How.SESSION, session, edits
     logins = _logged_in(device, since, now)
-    return (How.DIRECT if logins else How.UNKNOWN), None, [*edits, *logins]
+    is_known = logins or any(row.username for row in edits)
+    return (How.DIRECT if is_known else How.UNKNOWN), None, [*edits, *logins]
 
 
 def _reason(change, source):

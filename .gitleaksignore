@@ -3,3 +3,9 @@
 ba5757e2a7199af49a8cdd7e7393e5ab049e6764:scripts/chay-thu.sh:generic-api-key:163
 # Thư viện xterm.js rút gọn: t.FourKeyMap=t.TwoKeyMap, t.SequencerByKey=t.Sequencer là tên biến.
 /repo/app/static/js/xterm-6.0.0.min.js:generic-api-key:1
+# Tên biến password truyền vào py7zr, không phải giá trị.
+6b183d8286d87a0270a75a898d3849172d27d89d:app/rescue/build.py:generic-api-key:97
+/repo/app/rescue/build.py:generic-api-key:97
+# Mật khẩu bản cứu hộ bịa ra cho bài thử, chữ cái xếp theo thứ tự.
+6b183d8286d87a0270a75a898d3849172d27d89d:app/rescue/tests/test_archive.py:generic-api-key:27
+/repo/app/rescue/tests/test_archive.py:generic-api-key:27

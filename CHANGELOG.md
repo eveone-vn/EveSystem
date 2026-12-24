@@ -2,6 +2,37 @@
 
 Mục đầu tiên là phiên bản mới nhất. Khi nhánh `main` có mục mới, GitHub tự gắn tag, tạo release bằng nội dung của mục đó.
 
+## v0.1.4 - 25/12/2026
+
+Backup thiết bị tự động trước mọi thay đổi, nhật ký thay đổi, hoàn tác, bản cứu hộ, sửa lỗi tồn từ các bản trước.
+
+### Chức năng
+
+- Backup thiết bị trước, sau mỗi phiên SSH, Remote Desktop, trang quản trị, kịch bản lệnh. Chưa backup được thì không cho vào, trừ khi mở khẩn cấp có lý do
+- Nghe nhật ký thiết bị: có người vào thẳng bằng Winbox, Web GUI, SSH thì backup ngay, sửa xong thì backup lại. Mỗi đêm đọc lại mọi thiết bị
+- Trang Backup thiết bị: tình trạng từng thiết bị, ghim, tải bằng MFA, file khôi phục nguyên thiết bị của MikroTik, FortiGate
+- Nhật ký thay đổi: ai sửa, sửa bằng gì, từ đâu, sửa dòng nào, vì sao. Sửa thẳng trên thiết bị thì nhắn hỏi lý do
+- MikroTik: hoàn tác lần sửa mới nhất, khôi phục nguyên thiết bị, Safe Mode tự bật trong phiên SSH. Hãng khác có hướng dẫn từng bước
+- Bản cứu hộ: file 7z có mật khẩu, mở được khi EveSystem hỏng, tự chép sang Synology, Google Drive cùng backup hằng ngày
+- Mở trang quản trị (Web GUI) của thiết bị ngay trong EveSystem, trình duyệt chạy trong vùng riêng, chỉ tới đúng thiết bị đó
+
+### Sửa lỗi
+
+- Khai báo giám sát, bộ mật khẩu SNMP, đổi IP của thiết bị đang có mật khẩu chỉ dành cho Super Admin
+- Lần cài đầu tiên Prometheus không còn báo chưa đọc được chứng chỉ (QA-27)
+- Bản giữ trước khi khôi phục, trước khi cập nhật được giữ 90 ngày
+- Cài bằng tài khoản `root` vẫn chạy đủ container (QA-36)
+
+### Kiểm thử
+
+- QA, Security tìm được 5 lỗi mới, 3 lỗi mức Medium, 2 lỗi mức Low, đã sửa, kiểm tra lại đạt. Thử nâng cấp từ v0.1.3 rồi quay về, dữ liệu còn nguyên
+- Đã thử trên MikroTik ảo RouterOS 7.24.8, hệ thống giả lập. Chưa kiểm chứng với FortiGate, Cisco, Aruba, Ruijie, Synology, Google Drive thật
+
+### Cập nhật từ v0.1.3
+
+- Chạy `scripts/khoa-kho.sh tao` trước khi dựng, xem mục "Từ v0.1.3 lên v0.1.4" trong docs/cai-dat-van-hanh.md
+- Khai tài khoản Backup cho thiết bị mạng ngay sau khi cập nhật. Chưa khai thì mở phiên phải qua Mở khẩn cấp
+
 ## v0.1.3 - 24/12/2026
 
 Chạy lệnh theo kịch bản, trợ lý AI, kiểm tra bảo mật, Second Brain.

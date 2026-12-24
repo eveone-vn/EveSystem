@@ -225,7 +225,7 @@ Menu **Hạ tầng**, mục **Nhật ký thay đổi**. Mỗi lần cấu hình 
 - Mở từ EveSystem, chạy kịch bản, theo phiếu thì lý do có sẵn.
 - Sửa thẳng trên thiết bị thì EveSystem nhắn hỏi lý do qua kênh cảnh báo. Bấm vào tin, ghi một câu rồi **Lưu lý do**.
 - **Chưa có lý do:** lọc các lần chưa ai giải thích. Không phải người trong nhóm làm thì xem ai đã đăng nhập, đổi mật khẩu thiết bị.
-- Nhiều lần sửa liên tiếp của cùng một người, cách nhau dưới 60 giây, gộp thành một dòng.
+- Nhiều lần sửa liên tiếp của cùng một người, cách nhau dưới 15 phút, gộp thành một dòng tới khi có lý do.
 
 ### Hoàn tác một lần sửa
 
@@ -312,7 +312,7 @@ Mục **Sơ đồ** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy ch
 
 EveSystem tự chỉ ra: thiết bị chưa có đường nối, một cổng khai hai lần, nhiều thiết bị đi qua một mình một switch, chỉ có một đường Internet, đường nối cần xác nhận lại. Đây là gợi ý, EveSystem không tự sửa gì.
 
-### AI gợi ý bố trí (v0.1.3, đang phát triển)
+### AI gợi ý bố trí (từ v0.1.3)
 
 1. Mở **Sơ đồ**, **Mạng**, bấm **AI gợi ý bố trí**. Địa điểm cần có từ 3 thiết bị, đang bật Trợ lý AI.
 2. Đọc **Bản sẽ gửi cho AI**. Tên thiết bị, địa điểm đã được che, không có IP nào. Bấm **Gửi bản đã che**.
@@ -510,7 +510,7 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 
 Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
 
-## Nhật ký thiết bị (v0.1.3, đang phát triển)
+## Nhật ký thiết bị (từ v0.1.3)
 
 Menu **Hạ tầng**, mục **Nhật ký thiết bị**. Nhật ký của tường lửa, router, switch, máy chủ về một chỗ, tìm được cả khi thiết bị đã khởi động lại hoặc mất kết nối. Cách bật trên từng thiết bị nằm ở [Cài đặt, vận hành](cai-dat-van-hanh.md#nhật-ký-tập-trung).
 
@@ -582,7 +582,7 @@ Danh sách job tự có sau lần chạy đầu tiên. Job lỗi, chỉ xong m�
 - Còn bước bắt buộc chưa xong thì không chốt được việc.
 - Đổi các bước của quy trình sẽ tạo bản mới. Việc đã tạo giữ nguyên các bước của bản cũ.
 
-## Second Brain (v0.1.3, đang phát triển)
+## Second Brain (từ v0.1.3)
 
 Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, việc, quy trình, kế hoạch, ngày hết hạn, trang tự viết, tài liệu tải lên.
 
@@ -598,9 +598,9 @@ Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, 
 - **Không gửi trang này cho AI**: trợ lý bỏ qua hẳn trang đó.
 - **Xuất Markdown** cần mã MFA. File xuất ra còn tên máy, địa chỉ IP nên cất cẩn thận.
 
-## Trợ lý AI (v0.1.3, đang phát triển)
+## Trợ lý AI (từ v0.1.3)
 
-AI chỉ đọc bản đã che. AI không chạy lệnh, không đăng nhập thiết bị, không thấy mật khẩu. Các trang Hỏi AI chỉ trả lời bằng chữ, muốn trợ lý tra cứu nhiều bước, tạo việc, ghi chú thì dùng [Trò chuyện](#trò-chuyện-v013-đang-phát-triển).
+AI chỉ đọc bản đã che. AI không chạy lệnh, không đăng nhập thiết bị, không thấy mật khẩu. Các trang Hỏi AI chỉ trả lời bằng chữ, muốn trợ lý tra cứu nhiều bước, tạo việc, ghi chú thì dùng [Trò chuyện](#trò-chuyện-từ-v013).
 
 ### Kết nối lần đầu
 
@@ -653,7 +653,7 @@ Câu trả lời của AI có thể sai. Đối chiếu lệnh, menu với tài 
 - **Tắt AI**: câu đang hỏi dừng lại, không có gì được gửi đi. Second Brain, các trang khác vẫn dùng bình thường.
 - **Ngắt kết nối**: xoá mã đăng nhập khỏi EveSystem.
 
-## Trò chuyện (v0.1.3, đang phát triển)
+## Trò chuyện (từ v0.1.3)
 
 Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm link trang đã đọc. Không thấy thì trợ lý nói là không có. Mở bằng mục **Trò chuyện** trong menu, hoặc nút **Hỏi trợ lý** ở đầu mọi trang. Mở từ trang nào thì hỏi được ngay về trang đó.
 
@@ -689,7 +689,7 @@ Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm l
 - Cuộc trò chuyện tự xoá sau 12 tháng không dùng. Bấm **Ghim cuộc này** để giữ.
 - Mỗi câu trợ lý dùng tối đa 8 lượt. Dùng API key thì tính tiền chung trong trần tháng. Tắt AI thì chỉ Trò chuyện, Hỏi AI dừng.
 
-## Chạy lệnh: thư viện kịch bản (v0.1.3, đang phát triển)
+## Chạy lệnh: thư viện kịch bản (từ v0.1.3)
 
 ### Kịch bản có sẵn
 
@@ -772,7 +772,7 @@ Muốn mở thêm một hãng: thử từng kịch bản trên một thiết b�
 - Kịch bản có sẵn sửa được như kịch bản khác. Đã sửa thì bản cập nhật của EveSystem không ghi đè lên.
 - Windows chỉ nhận lệnh đọc.
 
-## Bảo mật: phát hiện, bản vá (v0.1.3, đang phát triển)
+## Bảo mật: phát hiện, bản vá (từ v0.1.3)
 
 EveSystem so ô **Hãng**, **Model**, **Firmware** trong danh mục với hai danh sách công khai: vòng đời sản phẩm của endoflife.date, lỗ hổng đang bị khai thác (KEV) của CISA. Danh sách tải mỗi ngày, so sánh làm trong VM, không gửi danh mục thiết bị đi đâu.
 
