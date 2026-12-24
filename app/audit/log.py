@@ -24,7 +24,7 @@ def acting(user, through):
         _acting.reset(token)
 
 
-def record(action, summary, *, obj=None, changes=None, actor=None, request=None):
+def record(action, summary, *, obj=None, changes=None, actor=None, request=None, ip=None):
     request = request or current_request.get()
     through = ""
     if actor is None:
@@ -44,5 +44,5 @@ def record(action, summary, *, obj=None, changes=None, actor=None, request=None)
         object_type=str(obj._meta.verbose_name) if obj is not None else "",
         object_id=str(obj.pk) if obj is not None else "",
         changes=changes or {},
-        ip=client_ip(request) if request else None,
+        ip=client_ip(request) if request else ip,
     )

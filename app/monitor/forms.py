@@ -56,9 +56,7 @@ class SnmpAccountForm(forms.ModelForm):
         # Dữ liệu cũ của bộ khác phiên bản, hoặc không giải mã được, thì phải nhập lại.
         self.stored = set()
         if not self.instance._state.adding and not self.instance.is_broken:
-            self.stored = {
-                name for name in SnmpAccount.SECRETS if getattr(self.instance, f"sealed_{name}")
-            }
+            self.stored = {name for name in SnmpAccount.SECRETS if self.instance.has(name)}
         for name in self.stored:
             self.fields[name].help_text = KEEP
 
@@ -96,13 +94,12 @@ class SnmpAccountForm(forms.ModelForm):
 
     def save(self, commit=True):
         account = super().save(commit=False)
-        v3 = account.is_v3
-        if not v3:
+        if not account.is_v3:
             account.username = ""
         for name in SnmpAccount.SECRETS:
-            wanted = (name == "community") != v3
-            if not wanted:
-                setattr(account, f"sealed_{name}", "")
+            if name not in account.names:
+                if account.has(name):
+                    account.set_secret(name, "")
             elif self.cleaned_data[name]:
                 account.set_secret(name, self.cleaned_data[name])
         if commit:

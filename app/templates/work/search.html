@@ -14,5 +14,9 @@
     <li><span><a class="row-link" href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a><span class="muted block">{{ device.get_kind_display }}, {{ device.site.name }}{% if device.mgmt_ip %}, {{ device.mgmt_ip }}{% endif %}</span></span>{% if not device.is_active %}<span class="chip">Ngừng dùng</span>{% endif %}</li>
   {% endfor %}</ul>{% else %}<p>Không có thiết bị nào khớp.</p>{% endif %}
 </section>
+{% if addresses %}<section class="card">
+  <h2>IP đã ghi</h2>
+  <ul class="rows">{% for row in addresses %}<li><span><a class="row-link" href="{% url 'ip' %}?dai={{ row.subnet_id }}"><strong class="mono">{{ row.address }}</strong></a><span class="muted block">{{ row.owner }}, {{ row.subnet.title }}, {{ row.subnet.site.name }}</span></span></li>{% endfor %}</ul>
+</section>{% endif %}
 {% else %}<section class="card"><p>Gõ tên thiết bị, việc đã làm hoặc địa chỉ IP vào ô tìm kiếm.</p></section>{% endif %}
 {% endblock %}

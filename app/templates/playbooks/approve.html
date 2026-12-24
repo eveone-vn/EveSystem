@@ -16,12 +16,13 @@
     {% include "playbooks/inputs.html" %}
   </section>
   <section class="card">
-    <h2>Duyệt bằng mã MFA</h2>
+    <h2>Xác minh rồi duyệt</h2>
     <p>Anh duyệt đúng nội dung đang xem. Sau này sửa một ký tự thì phải duyệt lại.</p>
     <form class="stack-small" method="post" novalidate>{% csrf_token %}
       <input type="hidden" name="ma-bam" value="{{ version.digest }}">
       {% for error in form.non_field_errors %}<span class="field-error" role="alert">{% icon "warning" %}{{ error }}</span>{% endfor %}
-      {% include "parts/field.html" with field=form.code %}
+      {{ form.passkey }}{% include "parts/field.html" with field=form.code %}
+      {% include "parts/passkey.html" %}
       <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "shield" %}Duyệt bản {{ version.number }}</button><a class="btn" href="{{ playbook.get_absolute_url }}">Quay lại</a></div>
     </form>
   </section>

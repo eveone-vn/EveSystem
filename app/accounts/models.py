@@ -1,6 +1,9 @@
 import os
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.db import models
+from django_otp.models import Device
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from .seal import SealBroken, seal, unseal
@@ -15,6 +18,26 @@ class User(AbstractUser):
     class Meta:
         verbose_name = "người dùng"
         verbose_name_plural = "người dùng"
+
+
+class Avatar(models.Model):
+    """Ảnh đại diện. Ảnh chỉ vài chục KB nên nằm trong cơ sở dữ liệu, đi cùng mọi bản backup.
+
+    Bảng riêng để mỗi lần đọc tài khoản không phải đọc kèm nội dung ảnh.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="avatar"
+    )
+    content = models.BinaryField("nội dung")
+    updated_at = models.DateTimeField("đổi lúc", auto_now=True)
+
+    class Meta:
+        verbose_name = "ảnh đại diện"
+        verbose_name_plural = "ảnh đại diện"
+
+    def __str__(self):
+        return f"Ảnh đại diện của {self.user}"
 
 
 class AppDevice(TOTPDevice):
@@ -40,3 +63,44 @@ class AppDevice(TOTPDevice):
             return not self.bin_key
         except SealBroken:
             return True
+
+
+# Mã loại do hãng công bố, chỉ dùng để hiện cho dễ nhận ra máy.
+MAKERS = {
+    "08987058-cadc-4b81-b6e1-30de50dcbe96": "Windows Hello",
+    "9ddd1817-af5a-4672-a2b9-3e3dd95000a9": "Windows Hello",
+    "6028b017-b1d4-4c02-b4b3-afcdafc96bb2": "Windows Hello",
+    "fbfc3007-154e-4ecc-8c0b-6e020557d7bd": "Face ID, Touch ID",
+    "dd4ec289-e01d-41c9-bb89-70fa845d4bf2": "Face ID, Touch ID",
+    "adce0002-35bc-c60a-648b-0b25f1f05503": "Touch ID, Chrome trên Mac",
+    "ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4": "Vân tay, khuôn mặt trên Android",
+}
+
+
+class Passkey(Device):
+    """Máy đã đăng ký Face ID, vân tay. Chỉ có khoá công khai, lộ ra cũng không đăng nhập được.
+
+    Là thiết bị MFA của django-otp, nên gỡ máy thì phiên đang mở bằng máy đó bị thoát ngay.
+    """
+
+    host = models.CharField("đăng ký ở địa chỉ", max_length=253)
+    credential_id = models.BinaryField("mã khoá", max_length=1023, unique=True)
+    public_key = models.BinaryField("khoá công khai")
+    sign_count = models.PositiveBigIntegerField("số lần ký", default=0)
+    maker = models.CharField("mã loại", max_length=36)
+    is_synced = models.BooleanField("đồng bộ qua tài khoản hãng", default=False)
+    added_at = models.DateTimeField("đăng ký lúc", auto_now_add=True)
+    last_used_at = models.DateTimeField("dùng lần cuối", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "máy xác minh"
+        verbose_name_plural = "máy xác minh"
+        ordering = ["name", "id"]
+
+    @property
+    def how(self):
+        return MAKERS.get(self.maker, "Face ID, vân tay hoặc mã PIN của máy")
+
+    @property
+    def is_usable(self):
+        return self.host == settings.EVE_HOST

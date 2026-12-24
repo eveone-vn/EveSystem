@@ -11,8 +11,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
 
-from accounts.forms import CodeForm
-from accounts.views import confirm_code
+from accounts.proof import ProofForm, prove
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import query_without_page
@@ -195,11 +194,12 @@ def greenbone(request):
     """Nơi này nhận mật khẩu rồi sai Greenbone gửi gói tin nên lần nào lưu cũng hỏi mã MFA."""
     row = Greenbone.load()
     form = GreenboneForm(request.POST or None, instance=row)
-    code = CodeForm(request.POST or None)
+    code = ProofForm(request, request.user)
     if (
         request.method == "POST"
         and form.is_valid()
-        and confirm_code(request, code, "Sai mã MFA khi sửa kết nối Greenbone")
+        and code.is_valid()
+        and prove(code, "sửa kết nối Greenbone")
     ):
         _ask_check(form.save())
         messages.success(request, "Đã lưu, đang thử kết nối")

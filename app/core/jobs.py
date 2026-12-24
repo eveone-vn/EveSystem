@@ -89,6 +89,12 @@ def _compare_patches():
     compare()
 
 
+def _plan_key_check():
+    from vault.reminder import plan_key_check
+
+    plan_key_check()
+
+
 JOBS = [
     # Chạy mỗi nhịp 10 phút để việc tới hạn xuất hiện ngay sau nửa đêm hoặc sau khi bật máy.
     Job("tao-viec-dinh-ky", timedelta(0), _create_due_tasks),
@@ -102,6 +108,7 @@ JOBS = [
     Job("xoa-hoi-ai-cu", timedelta(days=1), _drop_old_asks),
     Job("xoa-tro-chuyen-cu", timedelta(days=1), _drop_old_chats),
     Job("xoa-lan-quet-cu", timedelta(days=1), _drop_old_scans),
+    Job("nhac-khoa-kho", timedelta(hours=1), _plan_key_check),
     Job("don-phien-het-han", timedelta(days=1), lambda: call_command("clearsessions")),
 ]
 

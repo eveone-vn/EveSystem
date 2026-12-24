@@ -148,3 +148,65 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 24/12/2026 | File PDF, Excel nằm tạm trong hàng đợi, gửi xong thì xoá | Không giữ thêm bản sao, tháng nào cũng tạo lại được từ số liệu |
 | 24/12/2026 | Thiết bị còn trả lời ping mà 10 phút không đọc được SNMP, agent thì có một Cảnh báo | Cảnh báo ổ đĩa, RAID dựa vào số liệu này, mất số liệu mà không báo thì tưởng là đang ổn |
 | 24/12/2026 | Có một thiết bị phía sau trả lời đều thì đóng sự cố mất kết nối cả địa điểm, chờ kiểm tra đủ một lượt mới báo riêng thiết bị còn im lặng | Cửa ngõ có thể được kiểm tra sau cùng, báo ngay sẽ nhầm các thiết bị khác |
+| 24/12/2026 | Nghiệm thu v0.1.1, gộp vào `main` | Anh Trung yêu cầu trong thread v0.1.1 |
+| 24/12/2026 | Repository chuyển sang public, thay cho private trong giai đoạn phát triển | Anh Trung tự chuyển để không bị giới hạn số phút GitHub Actions. Đã rà toàn bộ lịch sử, không lộ mật khẩu. Bật Secret Protection, Push protection, khoá nhánh `main` |
+| 24/12/2026 | Thử v0.1.1 trên thiết bị, dịch vụ thật sau khi nghiệm thu tổng thể | Anh Trung yêu cầu trong thread v0.1.1 |
+
+## Quyết định của v0.1.2
+
+| Ngày | Nội dung | Lý do |
+| --- | --- | --- |
+| 24/12/2026 | Tạm dừng ticket kèm SLA, đưa ra khỏi v0.1.2 | Anh Trung yêu cầu: "Sau này nếu làm thì anh sẽ báo sau" |
+| 24/12/2026 | Chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs): 11 chức năng F33, F34, F36 tới F44, làm hết rồi nghiệm thu một lần | Anh Trung nhắn "ok, chốt" trong luồng v0.1.2 |
+| 24/12/2026 | Anh Trung tự duyệt thay đổi theo checklist bắt buộc, EveSystem tự điền tên, đổi được từng ô khi có nhân viên phụ trách | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
+| 24/12/2026 | v0.1.2 kiểm tra sơ đồ theo quy tắc cố định. AI gợi ý bố trí lại thuộc v0.1.3 | Phần kết nối AI, che thông tin nhạy cảm nằm ở v0.1.3 |
+| 24/12/2026 | Xác minh bằng Face ID, vân tay thay cho mã MFA, vẫn giữ mã MFA, mã dự phòng. EveSystem mở bằng tên miền nội bộ | Anh Trung yêu cầu trên trang câu hỏi. Trình duyệt không cho dùng Face ID, vân tay khi mở bằng địa chỉ IP |
+| 24/12/2026 | Super Admin xem lại được mật khẩu thiết bị trong kho khi nhập lại mật khẩu kèm MFA, ghi lý do | Anh Trung chọn trên trang câu hỏi |
+| 24/12/2026 | Hỗ trợ MikroTik, FortiGate, Cisco, Aruba, Ruijie, Linux, UniFi, Windows Server. Loại không có thiết bị thật thì thử giả lập, ghi rõ chưa kiểm chứng | Anh Trung chọn trên trang câu hỏi, xác nhận khi chốt yêu cầu |
+| 24/12/2026 | Thiết kế lại menu, thêm ảnh đại diện (F45), hiện mã phiên bản ở góc dưới. Đưa vào v0.1.2 vì v0.1.1 vừa nghiệm thu | Anh Trung yêu cầu trong luồng v0.1.2, gửi kèm ảnh mẫu |
+| 24/12/2026 | Ảnh đại diện nằm trong cơ sở dữ liệu, không nằm trong thư mục ảnh | Mỗi ảnh chỉ vài chục KB, đi cùng backup, khôi phục không bị lệch với file |
+| 24/12/2026 | Anh Trung duyệt [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), 15 màn hình | Anh Trung nhắn "ok, duyệt" trong luồng v0.1.2 |
+| 24/12/2026 | Module có mã tài sản riêng dạng TB-xxxx như thiết bị, không ghép mã thiết bị chính như bản mẫu (TB-0042-M1) | Module chuyển sang thiết bị khác thì mã ghép sẽ sai, tem đã dán phải thay |
+| 24/12/2026 | Thiết bị nằm trong tủ mà chưa ghi vị trí U vẫn được | Thanh nguồn dọc, thiết bị đặt trên khay không chiếm U cố định |
+| 24/12/2026 | IP quản trị của thiết bị tự thành một dòng trong bảng địa chỉ IP, PostgreSQL chặn trùng | Một nơi kiểm tra cho cả trang thiết bị, trang IP, nhập Excel, không lệch nhau |
+| 24/12/2026 | Thiết bị khai báo trùng IP từ trước khi có dải thì chỉ cảnh báo, không tự sửa | Không biết thiết bị nào đúng, tự sửa có thể làm sai giám sát |
+| 24/12/2026 | Tồn kho cộng từ phiếu, không lưu cột riêng. PostgreSQL chặn xuất quá tồn, chặn sửa, xoá phiếu | Số tồn không thể lệch với phiếu, kể cả khi hai người xuất cùng lúc |
+| 24/12/2026 | Bấm "Đã ký xong" mới đổi người giữ, mới trừ kho | Biên bản lập nhưng chưa giao thì hồ sơ thiết bị, số tồn vẫn đúng thực tế |
+| 24/12/2026 | Ảnh của biên bản bàn giao giữ lâu dài, không xoá sau 12 tháng | Là bằng chứng ai đang giữ tài sản của công ty |
+| 24/12/2026 | Mã QR chứa tên miền kèm số thứ tự thiết bị, không chứa mã tài sản, IP | Sửa mã tài sản thì tem đã dán vẫn quét được, người ngoài nhặt được tem không biết gì thêm |
+| 24/12/2026 | Thêm Cytoscape.js 3.35.1, giấy phép MIT, file đặt sẵn trong mã nguồn, npm audit không báo lỗ hổng | Vẽ sơ đồ kéo thả được, không tải gì từ Internet, chạy được với CSP đang có |
+| 24/12/2026 | LLDP chỉ gợi ý, người dùng xác nhận mới thành đường nối | Tên thiết bị, cổng do thiết bị bên kia tự báo, có thể sai hoặc bị giả |
+| 24/12/2026 | Tab Máy chủ không kéo thả, vẽ theo thẻ | Quan hệ máy chủ, máy ảo, NAS chỉ có một cách xếp hợp lý, xem trên điện thoại dễ hơn |
+| 24/12/2026 | Trình duyệt vẽ hình, máy chủ chỉ đặt hình JPEG vào PDF | Không phải thêm trình duyệt chạy ngầm trên máy chủ |
+| 24/12/2026 | Thêm webauthn 3.1.0, giấy phép BSD, chạy ngay trên máy chủ EveSystem | Thư viện chuẩn để kiểm chữ ký Face ID, vân tay, không gửi gì ra ngoài |
+| 24/12/2026 | Face ID, vân tay chỉ thay mã 6 số, vẫn phải nhập mật khẩu | Điện thoại đang mở khoá bị người khác cầm cũng chưa vào được EveSystem |
+| 24/12/2026 | Đăng ký máy mới phải nhập lại mật khẩu kèm mã, có tin báo ra mọi kênh | Phiên bị chiếm không thể tự thêm máy để vào lại về sau |
+| 24/12/2026 | Chỉ nhận phần bảo mật có sẵn trong máy, không nhận khoá USB | Đúng nhu cầu Face ID, vân tay. Cần khoá USB thì thêm sau |
+| 24/12/2026 | Mật khẩu thiết bị, SNMP nằm trong OpenBao 2.7.4 (MPL 2.0), chạy riêng một container. Web chỉ ghi, chỉ container `cong` đọc được mật khẩu thiết bị | Trang web bị chiếm quyền thì kẻ tấn công vẫn không đọc được mật khẩu |
+| 24/12/2026 | Gọi OpenBao bằng khoảng 100 dòng code tự viết, không thêm thư viện hvac như kế hoạch | Chỉ cần 4 lệnh, bớt một thư viện phải theo dõi lỗ hổng |
+| 24/12/2026 | Khoá mở kho nằm trong `.env`, mật khẩu của từng container sinh ra từ khoá đó | Kho tự mở sau khi khởi động lại, chuyển VM chỉ cần đúng một khoá. Đổi lại người có quyền root trên VM mở được kho |
+| 24/12/2026 | Khoá mở kho không nằm trong backup, cất 3 bản, có lệnh kiểm tra không hiện khoá, tự tạo việc nhắc mỗi quý | Lộ kho backup thì vẫn chưa đọc được mật khẩu |
+| 24/12/2026 | Xem lại mật khẩu có tin báo mỗi lần, không giới hạn số tin | Phiên Super Admin bị chiếm thì anh biết ngay |
+| 24/12/2026 | Chỉ Super Admin thêm, sửa, xoá tài khoản thiết bị | Tài khoản này quyết định EveSystem vào thiết bị bằng quyền gì |
+| 24/12/2026 | Container `cong` dùng worker `asgi` có sẵn trong gunicorn 27 | Giữ được kết nối WebSocket lâu, không phải thêm máy chủ web thứ hai |
+| 24/12/2026 | SSH do container `cong` mở thẳng bằng paramiko, trình duyệt hiện bằng xterm.js 6.0.0 (MIT). Không dùng guacd cho SSH như kế hoạch đã duyệt, guacd chỉ còn cân nhắc cho RDP | paramiko có sẵn theo Netmiko nên cả phiên SSH, sao lưu cấu hình đi chung một lớp kiểm tra khoá máy chủ. Lưu được chữ của phiên để đọc lại, bớt một container có 60 lỗ hổng HIGH chưa có bản vá |
+| 24/12/2026 | Thêm paramiko 5.1.0 (LGPL 2.1), xterm.js 6.0.0 cùng addon-fit 0.11.0 (MIT). Danh sách lỗ hổng của PyPI, npm không có mục nào cho các bản này | Hai thư viện SSH, dòng lệnh phổ biến nhất, còn bảo trì. File xterm.js đặt sẵn trong mã nguồn, không tải từ Internet |
+| 24/12/2026 | Trang phiên SSH cho xterm.js tạo thẻ style bằng mã dùng một lần (nonce), các trang khác giữ nguyên. Không mở unsafe-inline | xterm.js tự tạo style lúc chạy. Nonce chỉ có hiệu lực cho đúng lần mở trang đó |
+| 24/12/2026 | Bản ghi phiên chỉ có chữ thiết bị in ra, không có phím bấm. Mã hoá AES-256-GCM từng khung, khoá nằm trong OpenBao | Phím bấm có mật khẩu. Sửa, cắt, đổi chỗ trong file thì bị phát hiện khi mở |
+| 24/12/2026 | Không ghi được bản ghi thì không mở phiên, đang mở thì ngắt | Không có phiên nào vào thiết bị mà không để lại dấu vết |
+| 24/12/2026 | Lần đầu nối phải có người xác nhận khoá máy chủ SSH, đổi khoá thì dừng trước khi gửi mật khẩu | Chặn máy giả mạo IP của thiết bị để lấy mật khẩu |
+| 24/12/2026 | Thuật toán SHA-1 tắt sẵn, bật riêng cho từng tài khoản thiết bị | paramiko 5 đã bỏ SHA-1, trong khi switch đời cũ chỉ có loại này. Bật riêng để biết thiết bị nào cần thay |
+| 24/12/2026 | Chỉ Super Admin mở phiên, xem bản ghi. Mỗi lần xem bản ghi đều có nhật ký | Bản ghi có thể chứa cấu hình, thông tin nhạy cảm |
+| 24/12/2026 | Thêm Netmiko 4.8.0 (MIT) để đọc cấu hình Cisco, Aruba, Ruijie, FortiGate | Biết sẵn dấu nhắc lệnh, cách vào enable, tắt phân trang của từng hãng. Còn bảo trì, dùng chung paramiko đã có |
+| 24/12/2026 | Không để Netmiko tắt phân trang trên FortiGate, EveSystem tự bấm phím cách khi gặp --More-- | Cách có sẵn sửa `config system console` trên thiết bị, trong khi tài khoản đọc không được đổi gì |
+| 24/12/2026 | Container `doc-cau-hinh` tách khỏi `cong`, chỉ đọc được tài khoản loại Đọc cấu hình trong kho | Việc chạy tự động mỗi đêm không cần, không thấy mật khẩu quản trị |
+| 24/12/2026 | MikroTik, Linux đọc bằng lệnh chạy riêng, không mở màn hình dòng lệnh | Không phải đoán dấu nhắc lệnh, file ra đúng từng dòng |
+| 24/12/2026 | File cấu hình đầy đủ nén, mã hoá AES-256-GCM, nằm ngoài cơ sở dữ liệu. Bỏ dòng tự đổi như ngày giờ trước khi so | Lộ cơ sở dữ liệu không lộ cấu hình. Không sinh bản mới mỗi đêm khi thiết bị chưa đổi gì |
+| 24/12/2026 | Dùng chung bộ che thông tin của v0.1.3 (`app/masking`) khi so sánh, dòng nghi ngờ thì che cả dòng | Một chỗ duy nhất quyết định cái gì là bí mật |
+| 24/12/2026 | Phiếu thay đổi đòi bản sao lưu trong 24 giờ, phiếu khẩn cấp ghi lại đã thiếu gì | Vẫn làm được lúc sự cố mà không mất dấu vết |
+| 24/12/2026 | Remote Desktop dùng IronRDP (iron-remote-desktop 0.12.1, iron-remote-desktop-rdp 0.9.0, MIT hoặc Apache 2.0) vì guacd 1.6.1 chưa phát hành | Đúng thứ tự ưu tiên anh Trung đã duyệt trong kế hoạch. guacd 1.6.0 sập khi mở RDP |
+| 24/12/2026 | Không dùng Devolutions Gateway như lúc thử. Container `cong` tự bắt tay, kiểm tra chứng chỉ, đăng nhập NLA bằng pyspnego 0.13.0 (MIT) rồi chuyển tiếp cho trình duyệt | Mật khẩu không xuống trình duyệt, kể cả mật khẩu tạm. Bớt một container phải tự đóng gói. Gateway lỗi với máy chỉ nhận NLA, vé dùng lại được trong 10 giây, bật log chi tiết thì lộ mật khẩu |
+| 24/12/2026 | Chỉ nối tới máy có NLA, có bản vá CredSSP 2018. Lần đầu phải xác nhận chứng chỉ, đổi thì dừng | Không có NLA thì không kiểm tra được máy chủ thật hay giả trước khi giao mật khẩu |
+| 24/12/2026 | Riêng trang Remote Desktop cho chạy WebAssembly (`wasm-unsafe-eval`, `connect-src data:`). Vẫn cấm eval, script ngoài | IronRDP là WebAssembly nhúng sẵn trong file js. Từ khoá này không cho chạy JavaScript từ chuỗi chữ |
+| 24/12/2026 | Bộ nhớ tạm của Remote Desktop chỉ chuyển chữ khi bấm nút. Không chuyển file, không nối ổ đĩa | Máy chủ không tự đọc được thứ vừa chép ở máy quản trị, ví dụ mật khẩu |
+| 24/12/2026 | Remote Desktop không quay màn hình, chỉ lưu người mở, giờ, lý do, ghi chú | Video chiếm nhiều dung lượng, có thể chứa dữ liệu nghiệp vụ. Windows đã có Event Viewer |

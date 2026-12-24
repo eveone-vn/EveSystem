@@ -10,6 +10,7 @@ from django.utils import timezone
 from alerts.models import Incident, Maintenance
 from audit.models import AuditEvent
 from backups.models import BackupJob, BackupResult, BackupSource
+from core import pdf as core_pdf
 from delivery import loop
 from delivery.tests.helpers import FakeInternet, declare
 from expiry.models import Expiry
@@ -173,7 +174,7 @@ class ExportTests(ReportTestCase):
 
     def test_pdf_template_has_the_same_numbers(self):
         self.sample()
-        with mock.patch.object(export, "HTML") as html:
+        with mock.patch.object(core_pdf, "HTML") as html:
             export.pdf(Report(NOVEMBER), "<b>Nhận xét</b>", "trung")
         text = html.call_args.kwargs["string"]
         self.assertIn("&lt;b&gt;Nhận xét&lt;/b&gt;", text)
@@ -181,7 +182,7 @@ class ExportTests(ReportTestCase):
         self.assertIn("Bỏ quên", text)
 
     def test_pdf_cannot_read_other_files_or_addresses(self):
-        fetcher = export.OnlyOurFonts(allowed_protocols=["file"], allow_redirects=False)
+        fetcher = core_pdf.OnlyOurFonts()
         for url in (
             "file:///etc/passwd",
             "http://127.0.0.1/",

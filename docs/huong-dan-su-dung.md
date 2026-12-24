@@ -14,6 +14,20 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Từ lần đăng nhập trước có từ 5 lần nhập sai hoặc có lần bị tạm khoá thì trang **Hôm nay** hiện cảnh báo kèm đường dẫn tới nhật ký.
 - Đổi mật khẩu, tạo lại mã dự phòng trong **Cài đặt**. Đổi mật khẩu thì các máy khác bị đăng xuất.
 
+## Face ID, vân tay
+
+Dùng khuôn mặt, vân tay hoặc Windows Hello thay cho mã 6 số. Mật khẩu vẫn phải nhập. Cần mở EveSystem bằng tên miền, máy đã tin chứng chỉ, xem [Tên miền nội bộ](cai-dat-van-hanh.md#tên-miền-nội-bộ).
+
+1. Trên chính máy cần dùng, vào **Cài đặt**, bấm **Face ID, vân tay, mã MFA**, bấm **Đăng ký máy này**.
+2. Đặt tên máy, nhập mật khẩu kèm mã 6 số, bấm **Tiếp tục**.
+3. Bấm **Quét khuôn mặt, vân tay**. Xong thì EveSystem gửi tin báo ra các kênh đã bật.
+
+- Từ lần sau, bấm **Dùng Face ID, vân tay** ở bước nhập mã khi đăng nhập, khi xem mật khẩu, khi tạo lại mã dự phòng.
+- Mất máy thì vào danh sách này bấm **Gỡ máy**. Phiên đang mở bằng máy đó bị thoát ngay.
+- Máy ghi "Đồng bộ sang các máy khác cùng tài khoản hãng": khoá nằm trong iCloud Keychain hoặc Google Password Manager, máy nào dùng chung tài khoản đó cũng xác minh được.
+- Ảnh khuôn mặt, dấu vân tay không rời khỏi máy. EveSystem chỉ giữ khoá công khai, tối đa 10 máy cho mỗi tài khoản.
+- Lệnh `dat_lai_mfa` trên VM gỡ luôn mọi máy đã đăng ký.
+
 ## Giờ hiển thị
 
 - Mọi ngày giờ trong EveSystem, kể cả nhật ký kiểm toán, báo cáo, lịch việc định kỳ, đều là giờ Việt Nam.
@@ -57,6 +71,215 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 - Trùng tên với thiết bị đã có thì báo lỗi, trừ khi chọn **Cập nhật thiết bị đã có cùng tên**. Ô để trống thì giữ thông tin cũ.
 - Thiết bị không xoá được, chỉ chuyển sang **Ngừng dùng** để giữ lịch sử.
 - Không ghi mật khẩu thiết bị vào ô Ghi chú. Kho mật khẩu có từ v0.1.2.
+- **Mã tài sản** để trống thì EveSystem tự đặt, ví dụ `TB-0042`. Mã đã có thì xoá trắng cũng không mất, tem đã dán vẫn đúng.
+
+### Tủ rack, vị trí U
+
+1. Vào **Thiết bị**, bấm **Tủ rack** để thêm tủ: tên, địa điểm, phòng, số U.
+2. Ở trang sửa thiết bị, chọn **Tủ rack**, ghi **U thấp nhất** là vạch U dưới cùng mà thiết bị chiếm, **Số U chiếm** là chiều cao.
+
+- U1 ở dưới cùng. Hai thiết bị đang dùng không xếp chồng được lên nhau, màn hình báo tên thiết bị đang chiếm chỗ.
+- Thiết bị nằm trong tủ mà chưa rõ U, như thanh nguồn gắn dọc, thì để trống **U thấp nhất**.
+- Thiết bị **Ngừng dùng** nhả chỗ trong tủ. Dùng trở lại mà chỗ cũ đã có thiết bị khác thì EveSystem báo để xếp lại.
+- Tủ đang có thiết bị thì không đổi được địa điểm, không thu nhỏ được xuống dưới chỗ thiết bị đang nằm.
+
+### Module gắn kèm
+
+- Module rời như SFP, card mạng, nguồn phụ là một thiết bị có mã tài sản, ghi chú riêng, gắn vào một thiết bị chính.
+- Mở thiết bị chính: **Thêm module** để tạo mới, **Gắn module có sẵn** để chọn module đã khai báo.
+- Module luôn theo địa điểm của thiết bị chính. Chuyển thiết bị chính sang nơi khác thì module đi theo.
+- Mở module: **Chuyển sang thiết bị khác** hoặc **Tháo ra**. Mỗi lần gắn, chuyển, tháo đều có ngày giờ, người làm trong mục **Gắn, tháo module**.
+- Module không mang tiếp module khác.
+
+### Tài khoản EveSystem dùng trên thiết bị
+
+Chỉ Super Admin thêm, sửa, xem lại được. Trên trang thiết bị, thẻ **Tài khoản EveSystem dùng**, bấm **Thêm tài khoản**:
+
+| Loại | Dùng để | Quyền cần cấp trên thiết bị |
+| --- | --- | --- |
+| Đọc cấu hình | EveSystem tự sao lưu cấu hình, đọc bảng ARP | Chỉ đọc |
+| Quản trị | Mở phiên SSH, RDP khi có người bấm | Đủ để làm việc, mỗi thiết bị một mật khẩu riêng |
+
+- Mật khẩu nằm trong kho OpenBao, không hiện lại ở trang sửa. Để trống ô mật khẩu là giữ như cũ.
+- Khoá SSH: chỉ dùng cho SSH, dán khoá riêng dạng OpenSSH, không đặt passphrase.
+- **Hỏi mỗi lần, không lưu:** dùng cho thiết bị anh không muốn cất mật khẩu trong EveSystem.
+- **Enable password:** chỉ Cisco, Ruijie, Aruba cần, khi đăng nhập xong còn phải gõ `enable`.
+
+Xem lại mật khẩu, ví dụ để cắm dây console tại chỗ: bấm **Xem**, chọn lý do, nhập mật khẩu EveSystem kèm mã 6 số hoặc Face ID. Mật khẩu hiện 30 giây rồi ẩn, lần xem được ghi nhật ký kiểm toán, có tin báo qua kênh gửi cảnh báo.
+
+### Mở SSH trong trình duyệt
+
+Chỉ Super Admin dùng được. Thiết bị cần có IP quản trị, một tài khoản trong thẻ **Tài khoản EveSystem dùng**.
+
+1. Ở trang thiết bị, bấm **Mở SSH**, chọn tài khoản, lý do, nhập mã 6 số hoặc dùng Face ID rồi bấm **Mở phiên**.
+2. Lần đầu tới một thiết bị, EveSystem hiện dấu vân tay của khoá máy chủ SSH. So với thiết bị, đúng thì bấm **Đúng, xác nhận**.
+3. Làm việc như trong PuTTY. Bôi đen rồi `Ctrl C` để sao chép, `Ctrl V` để dán. Điện thoại có hàng phím Tab, Esc, Ctrl C, mũi tên ở dưới.
+4. Ghi kết quả vào ô **Ghi vào Sổ việc** rồi bấm **Lưu ghi chú**. Phiên chưa gắn với việc nào thì EveSystem tạo việc mới, việc này còn mở để anh chốt sau.
+5. Xong bấm **Ngắt kết nối**.
+
+| Điều cần biết | Chi tiết |
+| --- | --- |
+| Hỏi lại MFA, Face ID | Phiên đầu tiên, hiệu lực 15 phút cho các phiên sau. Muốn phiên nào cũng hỏi thì đổi ở **Cài đặt**, tab **Kết nối** |
+| Tự ngắt | Sau 15 phút không gõ, khi đăng xuất EveSystem, khi có người bấm ngắt ở trang **Phiên kết nối** |
+| Bản ghi | Chữ hiện trên màn hình được ghi lại, mã hoá, giữ 90 ngày. Không ghi phím bấm nên mật khẩu gõ ở chỗ không hiện chữ thì không bị lưu. Lệnh có mật khẩu nằm ngay trong dòng lệnh thì vẫn nằm trong bản ghi |
+| Enable password | Thiết bị có khai báo thì trang phiên có nút **Gõ enable**, EveSystem tự điền, không hiện mật khẩu |
+| Khoá máy chủ SSH đổi | EveSystem dừng, chưa gửi mật khẩu, có tin báo khẩn cấp. Vừa thay thiết bị hoặc cài lại thì bấm **Bỏ khoá cũ** ở trang thiết bị, mở SSH lại để xác nhận khoá mới |
+| Switch, router đời cũ | Báo "chỉ có thuật toán mã hoá cũ" thì nâng firmware. Không nâng được thì bật **Cho phép thuật toán mã hoá cũ** ở tài khoản thiết bị, chỉ nên dùng trong mạng quản trị riêng |
+
+### Mở Remote Desktop trong trình duyệt
+
+Dùng cho Windows Server. Không cần cài phần mềm, mật khẩu trên máy chủ không xuống trình duyệt.
+
+Chuẩn bị trên máy chủ, làm một lần:
+
+1. **System Properties**, tab **Remote**: chọn **Allow remote connections to this computer**, giữ dấu chọn **Allow connections only from computers running Remote Desktop with Network Level Authentication**. EveSystem chỉ nối tới máy có NLA.
+2. Tài khoản riêng cho EveSystem nằm trong nhóm Remote Desktop Users hoặc Administrators.
+3. Windows Firewall chỉ cho IP của VM EveSystem vào cổng 3389.
+
+Khai báo trong EveSystem: ở thẻ **Tài khoản EveSystem dùng**, bấm **Thêm tài khoản**, chọn **Quản trị**, **Remote Desktop**. Tài khoản trong domain ghi dạng `CONGTY\ten`, tài khoản trên chính máy chủ ghi dạng `.\ten`.
+
+Mở phiên: bấm **Mở Remote Desktop** ở trang thiết bị, các bước chọn lý do, xác thực, ghi chú giống SSH. Lần đầu EveSystem hiện **Thumbprint** của chứng chỉ. Trên máy chủ mở `certlm.msc`, vào **Remote Desktop**, **Certificates**, mở chứng chỉ, tab **Details** để so.
+
+| Điều cần biết | Chi tiết |
+| --- | --- |
+| Phím | Ctrl Alt Del, phím Windows bấm ở cột bên phải vì máy tính của mình giữ hai phím này |
+| Bộ nhớ tạm | Chỉ chuyển chữ, chỉ khi bấm **Gửi bộ nhớ tạm lên máy chủ** hoặc **Lấy bộ nhớ tạm về**. Không chuyển file, không nối ổ đĩa, máy in |
+| Bản ghi | Không quay màn hình. EveSystem lưu người mở, giờ mở, giờ đóng, lý do, ghi chú. Cần xem đã làm gì thì xem Event Viewer trên máy chủ |
+| Ngắt kết nối | Chương trình trên máy chủ vẫn chạy. Muốn thoát hẳn thì **Sign out** trong Windows trước |
+| Chứng chỉ RDP đổi | Windows tự tạo chứng chỉ mới khoảng 6 tháng một lần, lúc đó EveSystem dừng, có tin báo. So lại Thumbprint, đúng thì bấm **Bỏ khoá cũ** ở trang thiết bị rồi mở lại |
+| Không đăng nhập được | Máy chủ phải cho phép NTLM. Domain tắt hẳn NTLM, tài khoản nằm trong nhóm Protected Users thì EveSystem chưa mở được |
+
+Trang **Phiên kết nối** có các phiên đang mở, lịch sử, bản ghi. Có người lạ đang vào thiết bị thì bấm **Ngắt mọi phiên**, sau đó đổi mật khẩu EveSystem.
+
+### Sao lưu cấu hình
+
+EveSystem đọc cấu hình lúc 02:10 mỗi đêm, trước và sau mỗi phiếu thay đổi. Giống bản cũ thì không lưu thêm, khác thì giữ bản mới trong 1 năm. File đầy đủ được mã hoá, nằm ngoài cơ sở dữ liệu, đi cùng backup hằng ngày.
+
+1. Trên thiết bị, tạo một tài khoản chỉ đọc theo bảng dưới.
+2. Ở trang thiết bị trong EveSystem, bấm **Thêm tài khoản**, chọn **Đọc cấu hình**, chọn **Loại thiết bị**, lưu lại.
+3. Mở SSH một lần tới thiết bị để xác nhận khoá máy chủ, chưa có bước này thì EveSystem không gửi mật khẩu.
+4. Bấm **Lưu cấu hình ngay** để thử.
+
+| Thiết bị | Quyền của tài khoản đọc | Đã thử |
+| --- | --- | --- |
+| MikroTik | Nhóm riêng, chỉ bật `ssh`, `read`. Mật khẩu trong file hiện `*****`; cần file khôi phục được cả mật khẩu thì bật thêm `sensitive` | RouterOS 7.24.8 ảo |
+| FortiGate | Administrator dùng profile chỉ `Read`. Phải đọc được mọi mục, thiếu mục nào thì bản cấu hình thiếu mục đó | Chưa |
+| Cisco IOS, IOS XE | Mức đủ để chạy `show running-config`, thường kèm Enable password | Chưa |
+| Cisco Business, Aruba, Ruijie | Như trên | Chưa |
+| Linux | Tài khoản thường, điền danh sách file cần lưu, ví dụ `/etc/ssh/sshd_config` | OpenSSH trên Debian |
+
+Thiết bị không có trong danh sách, ví dụ UniFi Controller: tải file backup từ thiết bị rồi bấm **Nạp file**.
+
+**So sánh:** bấm **So sánh, xem tất cả**, chọn hai bản. Mật khẩu, khoá VPN luôn được che, chỉ báo là có đổi. Dòng nào nghi có bí mật thì che cả dòng. Bản đầy đủ tải ở nút **Tải bản**, phải nhập lại mã 6 số hoặc Face ID, có nhật ký. File tải về có thể chứa mật khẩu, dùng xong thì xoá.
+
+Bản có nhãn **Chưa có phiếu** nghĩa là cấu hình đã đổi mà không khớp phiếu nào. Mình làm thì bấm **Tạo phiếu bổ sung**. Không phải mình làm thì xem ai đã đăng nhập thiết bị.
+
+### In tem QR
+
+1. Ở **Thiết bị**, lọc danh sách cần in rồi bấm **In tem QR**. In một thiết bị thì bấm nút này ở trang của thiết bị đó.
+2. Chọn khổ nhãn, số bản, bỏ chọn thiết bị không in, bấm **Tải PDF để in**.
+3. Mở file PDF, in ra máy in nhãn, chọn **Actual size**, không chọn **Fit**.
+
+- Tem có mã QR, tên thiết bị, mã tài sản. Không có IP trên tem lẫn trong mã QR.
+- Quét bằng điện thoại trong LAN hoặc VPN, đăng nhập xong thì mở đúng hồ sơ thiết bị.
+- Khổ nhãn chọn lần cuối được nhớ riêng trên từng máy tính.
+- Đổi tên miền của EveSystem thì phải in lại tem. Sửa tên thiết bị, mã tài sản thì tem cũ vẫn quét được.
+
+## Phiếu thay đổi
+
+Dùng cho việc có thể làm gián đoạn: đổi policy, nâng firmware, đổi VLAN, đổi đường Internet. Vào **Thay đổi**, bấm **Lập phiếu**.
+
+| Bước | Việc cần làm |
+| --- | --- |
+| 1. Soạn phiếu | Thiết bị, lý do, ảnh hưởng, giờ làm. Bốn mục phải đủ: bản sao lưu cấu hình, cách quay về như cũ, đã báo người bị ảnh hưởng, đường vào dự phòng khi mất kết nối |
+| 2. Duyệt | Đủ bốn mục mới duyệt được. Một người thì phiếu ghi rõ là tự duyệt |
+| 3. Thực hiện | Bấm **Bắt đầu làm**, EveSystem lưu cấu hình trước khi đổi. Mở SSH từ phiếu thì phiên gắn với phiếu |
+| 4. Kiểm tra lại | Bấm **Đã làm xong**, EveSystem lưu cấu hình sau khi đổi, hiện chỗ khác nhau |
+| 5. Đóng | Chọn kết quả, ghi đã thử gì rồi bấm **Đóng phiếu** |
+
+- Bản sao lưu phải lấy trong 24 giờ gần đây. Thiết bị chưa đọc tự động được thì ghi nơi cất bản sao lưu vào phiếu.
+- **Khẩn cấp:** bắt đầu được khi chưa đủ bốn mục, phiếu ghi lại đã thiếu gì.
+- Sửa phiếu đã duyệt thì phải duyệt lại. Phiếu đã bắt đầu thì không huỷ được, quay về như cũ rồi đóng phiếu.
+
+## Sơ đồ
+
+Mục **Sơ đồ** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy chủ**, **Vùng an ninh**, **Tủ rack**. Màu, chữ tình trạng trên từng ô lấy từ phần giám sát.
+
+### Khai đường nối
+
+1. Mở **Sơ đồ**, **Mạng**, chọn địa điểm. Bấm **Thêm đường Internet** để khai thiết bị nhận đường truyền.
+2. Bấm **Thêm đường nối**, chọn hai thiết bị, ghi tên cổng hai đầu. Loại VPN dùng cho đường nối giữa hai địa điểm, ghi tên đường VPN đúng như trên thiết bị thì sơ đồ biết khi nào VPN đứt.
+3. Thiết bị có bật SNMP, LLDP thì EveSystem tự đọc mỗi ngày rồi gợi ý. Bấm **Xác nhận** mới đưa vào sơ đồ, bấm **Bỏ qua** thì không hỏi lại. Cần ngay thì bấm **Đọc LLDP ngay**.
+
+- Chuyển thiết bị sang địa điểm khác thì sơ đồ hai nơi đổi theo, đường nối cũ hiện **Cần xác nhận lại**. Bấm **Vẫn đúng** hoặc sửa lại.
+- Thiết bị ngừng dùng không hiện trên sơ đồ, đường nối vẫn được giữ.
+
+### Chỉnh bố cục, tải file
+
+- Bấm **Chỉnh bố cục** rồi kéo từng ô. Không dùng chuột thì chọn thiết bị ở ô **Đang chọn**, bấm 4 nút mũi tên. Vị trí tự lưu, tải lại trang vẫn giữ nguyên.
+- **Tải ảnh PNG**, **Tải PDF** luôn ra nền sáng để in. PDF của sơ đồ mạng có thêm danh sách đường nối. File có tên thiết bị, cổng, vì vậy không gửi ra ngoài công ty.
+
+### Kiểm tra sơ đồ
+
+EveSystem tự chỉ ra: thiết bị chưa có đường nối, một cổng khai hai lần, nhiều thiết bị đi qua một mình một switch, chỉ có một đường Internet, đường nối cần xác nhận lại. Đây là gợi ý, EveSystem không tự sửa gì.
+
+### Máy chủ, backup
+
+- Thêm máy ảo ở **Thiết bị** với loại **Máy ảo**, sau đó bấm **Sửa** ở trang **Máy chủ** để chọn máy chủ đang chạy nó, vai trò, nơi backup.
+- Bấm **Khai bản sao nữa** khi bản backup trên NAS được chép tiếp sang nơi khác. EveSystem nhắc khi chưa đủ quy tắc 3-2-1.
+
+### Vùng an ninh
+
+1. **Thêm vùng**: WAN, DMZ, LAN, Wi-Fi khách, Máy chủ quản trị.
+2. **Thêm quy định**: vùng nào được mở kết nối tới vùng nào, vùng nào phải chặn.
+3. **Thêm policy**: khai lại policy đang mở trên tường lửa. Policy khác quy định thì trang chỉ ra, sửa trên tường lửa hoặc ghi lý do giữ.
+
+## IP, VLAN
+
+1. Vào **IP, VLAN**, bấm **Thêm dải IP**: địa điểm, dải (ví dụ `10.10.0.0/24`), số VLAN nếu có, gateway, dải DHCP.
+2. Thiết bị đã ghi **IP quản trị** nằm trong dải tự vào danh sách. IP khác của máy in, camera, card mạng phụ thì bấm **Lấy IP trống tiếp theo** hoặc bấm vào ô IP còn trống.
+3. Không dùng IP nữa thì bấm **Thu hồi**, IP trở lại ô trống.
+
+- Hai thiết bị trong cùng dải không dùng chung được một IP, màn hình báo tên thiết bị đang dùng. Hai địa điểm khác nhau được dùng dải trùng nhau.
+- Thiết bị khai báo trước khi có dải IP mà bị trùng thì hiện cảnh báo ở đầu trang, sửa một trong hai thiết bị là hết.
+- IP quản trị chỉ sửa ở trang thiết bị. Thiết bị **Ngừng dùng** tự nhả IP.
+- Địa chỉ trong dải DHCP tính là đã dùng, không được gợi ý làm IP trống. Vẫn ghi được IP trong dải này cho máy đã đặt giữ chỗ (reservation) trên máy chủ DHCP.
+- **Nhập từ Excel**: tải file mẫu, điền, xem trước rồi mới lưu, dòng sai không được lưu. File từ **Xuất Excel** nhập lại được. Mỗi lần xuất đều vào nhật ký vì file có toàn bộ IP nội bộ.
+
+### So với bảng ARP
+
+Bảng ARP cho biết IP nào đang có máy dùng. Ở trang thiết bị làm gateway của dải IP, mở tài khoản **Đọc cấu hình**, bật **Đọc bảng ARP mỗi đêm để so với trang IP, VLAN**. EveSystem đọc mỗi đêm, cần ngay thì bấm **So lại ngay** ở trang **IP, VLAN**.
+
+| Khuyến nghị | Nghĩa | Nên làm |
+| --- | --- | --- |
+| IP lạ, chưa khai báo | Có máy đang dùng IP chưa ghi trong EveSystem, không tính dải DHCP | Tìm máy theo MAC, sau đó **Khai báo** hoặc **Bỏ qua** |
+| Đổi địa chỉ MAC | IP cũ, máy khác. Có thể vừa thay thiết bị, có thể trùng IP | Kiểm tra rồi bấm **Đã kiểm tra** |
+| Không thấy dùng 30 ngày | IP có ghi nhưng không thấy máy nào dùng | Hỏi lại người dùng trước khi **Thu hồi IP** |
+
+EveSystem chỉ khuyến nghị, không tự xoá IP nào.
+
+## Kho vật tư, bàn giao
+
+### Vật tư theo số lượng
+
+1. Vào **Kho vật tư**, bấm **Thêm vật tư**: tên, đơn vị, mức báo sắp hết, nơi cất.
+2. Bấm **Nhập kho** để lập phiếu nhập, **Xuất kho** khi lấy ra dùng, chọn được thiết bị đã lắp vào.
+3. Đếm lại kho thì mở vật tư, nhập **Số đếm được**. Lệch với sổ thì EveSystem tự lập phiếu cho phần chênh.
+
+- Số tồn luôn cộng từ phiếu. Không xuất được quá số đang còn.
+- Phiếu đã lập không sửa, không xoá được. Ghi nhầm thì lập phiếu ngược lại.
+- Còn bằng hoặc dưới mức báo thì hiện ở trang **Hôm nay**, trong tin sáng.
+- Máy tính, switch, ổ cứng có serial thì khai báo ở **Thiết bị** vì quản lý theo từng chiếc.
+
+### Biên bản bàn giao, thu hồi
+
+1. Ở trang thiết bị bấm **Lập biên bản bàn giao**, hoặc vào **Kho vật tư** bấm **Tạo biên bản**.
+2. Thêm thiết bị, vật tư, tình trạng, ảnh lúc giao.
+3. Bấm **Tải PDF để ký**, in ra cho hai bên ký, chụp lại bản đã ký rồi bấm **Đã ký xong**.
+
+- Bấm **Đã ký xong** thì biên bản khoá lại, **Người giữ** của thiết bị đổi theo, vật tư trong biên bản tự trừ hoặc cộng vào kho.
+- Lập nhầm thì **Huỷ biên bản**, ghi lý do. Biên bản đã ký thì lập biên bản thu hồi.
+- Ảnh của biên bản giữ cùng biên bản, không tự xoá sau 12 tháng như ảnh của Sổ việc.
 
 ### Kết nối thiết bị: Domain Controller (dự kiến, v0.1.3)
 
@@ -447,8 +670,14 @@ Quét sâu chạy quét thường trước, sau đó giao từng nhóm bốn má
 - Email lỗi thì trang báo ngay lý do, sửa xong bấm gửi lại. EveSystem không tự gửi lại báo cáo.
 - Tin sáng đầu tiên của tháng nhắc gửi báo cáo tháng trước. Đã khai người nhận thì trang Hôm nay cũng nhắc trong 10 ngày đầu tháng, gửi xong thì hết nhắc.
 
+## Menu
+
+- Trên máy tính, menu bên trái chia nhóm **Vận hành**, **Hạ tầng**. Góc dưới có **Cài đặt**, **Đăng xuất**, tài khoản đang dùng, mã phiên bản.
+- Nút cạnh mã phiên bản thu gọn menu còn hình để có thêm chỗ cho nội dung, bấm lần nữa để mở lại. Rê chuột vào hình thì hiện tên mục. Lựa chọn được nhớ trên trình duyệt đang dùng.
+
 ## Cài đặt
 
+- **Ảnh đại diện**: bấm vào tài khoản ở góc dưới menu, điện thoại thì vào **Thêm**. Chọn ảnh, xem trước rồi bấm **Lưu ảnh**. Ảnh được cắt vuông ở giữa, xoá vị trí GPS. Bấm **Xoá ảnh** thì hiện lại chữ cái đầu của tên.
 - **Backup**: trạng thái lần backup gần nhất, nút **Backup ngay**, lệnh khôi phục.
 - **Bảo mật đăng nhập**: đổi mật khẩu, tạo lại mã dự phòng.
 - **Giao diện**: chọn nền sáng, tối, cỡ chữ lớn. Lựa chọn chỉ áp dụng cho trình duyệt đang dùng.
@@ -457,4 +686,4 @@ Quét sâu chạy quét thường trước, sau đó giao từng nhóm bốn má
 ## Phím, thao tác nhanh
 
 - Mọi màn hình dùng được bằng bàn phím: phím Tab để chuyển ô, phím Enter để bấm nút.
-- Trên điện thoại, thanh dưới có **Hôm nay**, **Công việc**, **Ghi việc**. Các trang khác nằm trong **Thêm**.
+- Trên điện thoại, thanh dưới có **Hôm nay**, **Tổng quan**, **Ghi việc**, **Sự cố**. Các trang khác nằm trong **Thêm**.

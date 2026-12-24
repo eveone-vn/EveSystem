@@ -1,0 +1,11 @@
+{% extends "connect/session.html" %}{% load eve static %}
+{% block screen_scripts %}<script src="{% static 'js/rdp.js' %}" type="module"></script>{% endblock %}
+{% block trust %}<h2>Xác nhận chứng chỉ của máy chủ</h2>
+          <p>Lần đầu EveSystem nối tới máy chủ này. So Thumbprint dưới đây với máy chủ, đúng thì bấm xác nhận. Từ lần sau chứng chỉ đổi thì EveSystem tự dừng.</p>
+          <div><span class="muted"><span data-live-kind></span>, Thumbprint</span><code class="command" data-live-fingerprint></code></div>
+          <details><summary>Xem Thumbprint trên Windows ở đâu?</summary><p class="muted">Trên máy chủ, mở <strong>certlm.msc</strong>, vào Remote Desktop, Certificates, mở chứng chỉ, tab Details, dòng Thumbprint.</p></details>{% endblock %}
+{% block more %}<div class="stack"><h2>Phím, bộ nhớ tạm</h2>
+        <p class="muted">Ctrl Alt Del, phím Windows bị máy tính của mình giữ lại nên bấm ở đây. Bộ nhớ tạm chỉ chuyển khi bấm nút.</p>
+        <div class="buttons"><button class="btn" type="button" data-live-do="ctrl-alt-del" data-live-needs disabled>Ctrl Alt Del</button><button class="btn" type="button" data-live-do="windows" data-live-needs disabled>Phím Windows</button><button class="btn" type="button" data-live-do="paste" data-live-needs disabled data-done="Đã gửi, bấm Ctrl V trong máy chủ để dán" data-failed="Trình duyệt không cho đọc bộ nhớ tạm, hoặc bộ nhớ tạm trống">Gửi bộ nhớ tạm lên máy chủ</button><button class="btn" type="button" data-live-do="copy" data-live-needs disabled data-done="Đã lấy về máy mình" data-failed="Máy chủ chưa có gì trong bộ nhớ tạm, hoặc trình duyệt không cho ghi">Lấy bộ nhớ tạm về</button></div>
+        <p class="muted" data-live-clipboard role="status"></p></div>
+      <p class="muted">Phiên tự ngắt sau 15 phút không thao tác. EveSystem không quay lại màn hình, chỉ ghi giờ mở, giờ đóng, lý do. Ngắt kết nối thì chương trình trên máy chủ vẫn chạy, muốn thoát hẳn thì Sign out trước.</p>{% endblock %}

@@ -2,20 +2,18 @@
 {% block heading_title %}Thêm{% endblock %}
 {% block heading %}Thêm{% endblock %}
 {% block content %}
-<nav class="card links" aria-label="Trang khác">
-  <a class="btn" href="{% url 'viec-danh-sach' %}">{% icon "work" %}Công việc</a>
-  <a class="btn" href="{% url 'thiet-bi' %}">{% icon "device" %}Thiết bị</a>
-  <a class="btn" href="{% url 'dia-diem' %}">{% icon "place" %}Địa điểm</a>
-  <a class="btn" href="{% url 'ke-hoach' %}">{% icon "maintenance" %}Kế hoạch</a>
-  <a class="btn" href="{% url 'quy-trinh' %}">{% icon "sop" %}Quy trình</a>
-  <a class="btn" href="{% url 'het-han' %}">{% icon "expiry" %}Ngày hết hạn</a>
-  <a class="btn" href="{% url 'second-brain' %}">{% icon "brain" %}Second Brain</a>
-  <a class="btn" href="{% url 'tro-chuyen' %}">{% icon "ai" %}Trò chuyện</a>
-  <a class="btn" href="{% url 'chay-lenh' %}">{% icon "run" %}Chạy lệnh</a>
-  <a class="btn" href="{% url 'bao-mat' %}">{% icon "shield" %}Bảo mật</a>
-  <a class="btn" href="{% url 'backup' %}">{% icon "backup" %}Backup</a>
-  <a class="btn" href="{% url 'bao-cao' %}">{% icon "report" %}Báo cáo</a>
+{% menu_groups as groups %}
+<a class="card user-card" href="{% url 'cai-dat' %}#tai-khoan">{% avatar request.user %}<span><strong>{{ request.user.username }}</strong><span class="muted">Đổi ảnh đại diện, mật khẩu</span></span>{% icon "right" %}</a>
+{% for group in groups %}{% if group.title %}
+<nav class="card links" aria-label="{{ group.title }}">
+  <h2>{{ group.title }}</h2>
+  {% for item in group.items %}<a class="btn" href="{{ item.url }}">{% icon item.icon %}{{ item.label }}</a>
+  {% if item.name == "thiet-bi" %}<a class="btn" href="{% url 'dia-diem' %}">{% icon "place" %}Địa điểm</a>{% endif %}{% endfor %}
+</nav>
+{% endif %}{% endfor %}
+<nav class="card links" aria-label="Hệ thống">
   <a class="btn" href="{% url 'cai-dat' %}">{% icon "settings" %}Cài đặt</a>
   <form method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button class="btn" type="submit">{% icon "logout" %}Đăng xuất</button></form>
 </nav>
+<p class="muted">EveSystem {% version %}</p>
 {% endblock %}

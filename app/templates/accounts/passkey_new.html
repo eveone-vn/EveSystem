@@ -1,0 +1,13 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Đăng ký máy này{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'xac-minh' %}">Face ID, vân tay, mã MFA</a>{% endblock %}
+{% block heading %}Đăng ký máy này{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <p>Bước 1 trên 2: đặt tên máy, nhập lại mật khẩu kèm mã. Khi đăng ký xong, EveSystem gửi tin báo ra các kênh đã bật.</p>
+  <input type="text" name="username" value="{{ request.user.username }}" autocomplete="username" hidden>
+  {% include "parts/form.html" %}
+  {% include "parts/passkey.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Tiếp tục</button><a class="btn" href="{% url 'xac-minh' %}">Huỷ</a></div>
+</form>
+{% endblock %}

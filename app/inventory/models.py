@@ -3,10 +3,13 @@ import uuid
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import IntegerRangeField, RangeOperators
 from django.core.exceptions import ValidationError
-from django.core.validators import URLValidator
-from django.db import models
-from django.db.models.functions import Lower
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
+from django.db import models, transaction
+from django.db.models import F, Func, Q
+from django.db.models.functions import Lower, Upper
 from django.urls import reverse
 from django.utils import timezone
 
@@ -48,11 +51,59 @@ class Site(models.Model):
         return self.name
 
 
+class Units(Func):
+    """Các U thiết bị chiếm trong tủ, để PostgreSQL so chồng lấn."""
+
+    function = "int4range"
+    output_field = IntegerRangeField()
+
+
+@audited()
+class Rack(models.Model):
+    MAX_UNITS = 60
+
+    site = models.ForeignKey(
+        Site, verbose_name="địa điểm", on_delete=models.PROTECT, related_name="racks"
+    )
+    name = models.CharField("tên tủ", max_length=50)
+    room = models.CharField("phòng", max_length=100, blank=True)
+    units = models.PositiveSmallIntegerField(
+        "số U",
+        default=42,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_UNITS)],
+    )
+    note = models.TextField("ghi chú", max_length=2000, blank=True)
+
+    class Meta:
+        verbose_name = "tủ rack"
+        verbose_name_plural = "tủ rack"
+        ordering = ["site__name", "name"]
+        constraints = [
+            models.UniqueConstraint("site", Lower("name"), name="rack_name_unique"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class DeviceQuerySet(models.QuerySet):
     def search(self, text):
         """Mỗi từ phải có ở ít nhất một trường, vì vậy gõ "forti truso" vẫn tìm ra."""
         found = self
-        fields = ("name", "vendor", "model", "serial", "mgmt_ip", "site__name", "place")
+        fields = (
+            "name",
+            "asset_code",
+            "vendor",
+            "model",
+            "serial",
+            "mgmt_ip",
+            "site__name",
+            "place",
+            "holder",
+            "rack__name",
+            "rack__room",
+            "parent__name",
+        )
         for word in words(text):
             found = found.filter(has(fields, word) | has_label("kind", Device.Kind.choices, word))
         return found
@@ -74,18 +125,47 @@ class Device(models.Model):
         SWITCH = "switch", "Switch"
         WIFI = "wifi", "Wi-Fi"
         SERVER = "server", "Máy chủ"
+        VM = "vm", "Máy ảo"
         STORAGE = "storage", "Lưu trữ"
         UPS = "ups", "Bộ lưu điện"
         CAMERA = "camera", "Camera"
         PRINTER = "printer", "Máy in"
+        MODULE = "module", "Module"
         OTHER = "other", "Khác"
 
     name = models.CharField("tên thiết bị", max_length=100)
+    asset_code = models.CharField("mã tài sản", max_length=30, blank=True)
     kind = models.CharField("loại", max_length=20, choices=Kind.choices)
     site = models.ForeignKey(
         Site, verbose_name="địa điểm", on_delete=models.PROTECT, related_name="devices"
     )
     place = models.CharField("vị trí đặt", max_length=150, blank=True)
+    rack = models.ForeignKey(
+        Rack,
+        verbose_name="tủ rack",
+        on_delete=models.PROTECT,
+        related_name="devices",
+        null=True,
+        blank=True,
+    )
+    rack_unit = models.PositiveSmallIntegerField(
+        "U thấp nhất", null=True, blank=True, validators=[MinValueValidator(1)]
+    )
+    rack_height = models.PositiveSmallIntegerField(
+        "số U chiếm",
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(Rack.MAX_UNITS)],
+    )
+    # Module rời là một thiết bị có mã riêng, luôn ở cùng địa điểm với thiết bị chính.
+    parent = models.ForeignKey(
+        "self",
+        verbose_name="gắn vào",
+        on_delete=models.PROTECT,
+        related_name="modules",
+        null=True,
+        blank=True,
+    )
+    holder = models.CharField("người giữ", max_length=100, blank=True)
     vendor = models.CharField("hãng", max_length=100, blank=True)
     model = models.CharField("model", max_length=100, blank=True)
     serial = models.CharField("serial", max_length=100, blank=True)
@@ -107,13 +187,99 @@ class Device(models.Model):
         verbose_name = "thiết bị"
         verbose_name_plural = "thiết bị"
         ordering = ["name"]
-        constraints = [models.UniqueConstraint(Lower("name"), name="device_name_unique")]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="device_name_unique"),
+            models.UniqueConstraint(
+                Upper("asset_code"), name="device_code_unique", condition=~Q(asset_code="")
+            ),
+            models.CheckConstraint(
+                name="device_unit_needs_rack",
+                condition=Q(rack_unit__isnull=True) | Q(rack__isnull=False),
+            ),
+            models.CheckConstraint(
+                name="device_module_no_rack",
+                condition=Q(parent__isnull=True) | Q(rack__isnull=True),
+            ),
+            models.CheckConstraint(
+                name="device_not_in_itself", condition=Q(parent__isnull=True) | ~Q(parent=F("id"))
+            ),
+            ExclusionConstraint(
+                name="device_unit_taken",
+                expressions=[
+                    ("rack", RangeOperators.EQUAL),
+                    (
+                        Units(F("rack_unit"), F("rack_unit") + F("rack_height")),
+                        RangeOperators.OVERLAPS,
+                    ),
+                ],
+                # Thiết bị ngừng dùng đã tháo khỏi tủ nên nhả chỗ.
+                condition=Q(is_active=True, rack_unit__isnull=False),
+            ),
+        ]
 
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if not self.asset_code:
+                self.asset_code = self._free_code()
+                Device.objects.filter(pk=self.pk).update(asset_code=self.asset_code)
+            # Chuyển thiết bị chính thì module đi theo.
+            for module in self.modules.exclude(site=self.site_id):
+                module.site = self.site
+                module.save()
+
     def get_absolute_url(self):
         return reverse("thiet-bi-chi-tiet", args=[self.pk])
+
+    def validate_constraints(self, exclude=None):
+        # Django báo lỗi khi biểu mẫu không có cột is_active mà ràng buộc chỗ trong tủ có dùng.
+        # Biểu mẫu tự kiểm tra chỗ trong tủ để nêu được tên thiết bị đang chiếm.
+        super().validate_constraints(exclude={*(exclude or ()), "rack"})
+
+    def _free_code(self):
+        code = base = f"TB-{self.pk:04d}"
+        number = 1
+        while Device.objects.filter(asset_code__iexact=code).exists():
+            number += 1
+            code = f"{base}-{number}"
+        return code
+
+    @property
+    def top_unit(self):
+        return self.rack_unit + self.rack_height - 1 if self.rack_unit else None
+
+    @property
+    def units_text(self):
+        if not self.rack_unit:
+            return ""
+        if self.rack_height == 1:
+            return f"U{self.rack_unit}"
+        return f"U{self.rack_unit} tới U{self.top_unit}"
+
+    @property
+    def location(self):
+        """Vị trí lắp đặt, ví dụ: Phòng máy, tủ RACK-01, U18 tới U19."""
+        parts = []
+        if self.rack:
+            parts = [self.rack.room, f"tủ {self.rack.name}", self.units_text]
+        parts.append(self.place)
+        return ", ".join(part for part in parts if part)
+
+    def unit_clashes(self):
+        """Thiết bị đang dùng khác nằm chồng lên chỗ này trong cùng tủ."""
+        if not (self.rack_id and self.rack_unit and self.rack_height):
+            return Device.objects.none()
+        return (
+            Device.objects.filter(
+                rack=self.rack_id, is_active=True, rack_unit__lt=self.rack_unit + self.rack_height
+            )
+            .annotate(end=F("rack_unit") + F("rack_height"))
+            .filter(end__gt=self.rack_unit)
+            .exclude(pk=self.pk)
+        )
 
     @property
     def web_url(self):
@@ -135,10 +301,44 @@ class Device(models.Model):
         return "sap" if self.warranty_until <= today + WARRANTY_SOON else "con"
 
 
+class ModuleMove(models.Model):
+    """Mỗi lần gắn, tháo, chuyển một module. Chỉ thêm, không sửa."""
+
+    module = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="moves")
+    before = models.ForeignKey(
+        Device, on_delete=models.PROTECT, related_name="modules_out", null=True
+    )
+    after = models.ForeignKey(
+        Device, on_delete=models.PROTECT, related_name="modules_in", null=True
+    )
+    at = models.DateTimeField(auto_now_add=True)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    note = models.CharField("ghi chú", max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = "lần gắn module"
+        verbose_name_plural = "lần gắn module"
+        ordering = ["-at", "-id"]
+
+    def __str__(self):
+        return self.text
+
+    @property
+    def text(self):
+        if self.before and self.after:
+            return f"Chuyển từ {self.before} sang {self.after}"
+        return f"Gắn vào {self.after}" if self.after else f"Tháo khỏi {self.before}"
+
+
 class ImportDraft(models.Model):
     """Nội dung file Excel đã đọc, chờ người dùng xem trước rồi mới nhập. Tự xoá sau một ngày."""
 
+    class Kind(models.TextChoices):
+        DEVICE = "device", "Thiết bị"
+        IP = "ip", "Địa chỉ IP"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.DEVICE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     file_name = models.CharField(max_length=255)
@@ -150,3 +350,8 @@ class ImportDraft(models.Model):
 
     def __str__(self):
         return self.file_name
+
+    @classmethod
+    def start(cls, user, kind, file_name, rows):
+        cls.objects.filter(user=user, kind=kind).delete()
+        return cls.objects.create(user=user, kind=kind, file_name=file_name[:255], rows=rows)

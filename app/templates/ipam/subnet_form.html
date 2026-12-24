@@ -1,0 +1,11 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if subnet %}Sửa dải {{ subnet }}{% else %}Thêm dải IP{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ip' %}{% if subnet %}?dai={{ subnet.pk }}{% endif %}">IP, VLAN</a>{% endblock %}
+{% block heading %}{% if subnet %}Sửa dải {{ subnet }}{% else %}Thêm dải IP{% endif %}{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  <p class="muted">Ô có dấu * là bắt buộc.</p>
+  <div class="grid">{% include "parts/form.html" with mark_required=True %}</div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu dải IP</button><a class="btn" href="{% url 'ip' %}{% if subnet %}?dai={{ subnet.pk }}{% endif %}">Huỷ</a></div>
+</form>
+{% endblock %}

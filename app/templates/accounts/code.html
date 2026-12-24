@@ -4,11 +4,13 @@
 <main class="center">
   <form class="card login" method="post" action="{% url 'nhap-ma' %}" novalidate>{% csrf_token %}
     <div class="logo">EveSystem</div>
-    <h1>{% if backup %}Nhập mã dự phòng{% else %}Nhập mã xác thực{% endif %}</h1>
+    <h1>{% if backup %}Nhập mã dự phòng{% elif form.passkey_first %}Xác minh là anh{% else %}Nhập mã xác thực{% endif %}</h1>
     {% if backup %}<input type="hidden" name="cach" value="du-phong">{% endif %}
+    {% if form.passkey_first %}{% include "parts/passkey.html" %}{% endif %}
     {% include "parts/form.html" %}
+    <button class="btn{% if not form.passkey_first %} btn-primary{% endif %} btn-wide" type="submit">Vào EveSystem{% if form.passkey_first %} bằng mã{% endif %}</button>
+    {% if not form.passkey_first %}{% include "parts/passkey.html" %}{% endif %}
     <p class="muted">Sai 5 lần thì tạm khoá 15 phút.</p>
-    <button class="btn btn-primary btn-wide" type="submit">Vào EveSystem</button>
     {% if backup %}<a class="btn btn-link btn-wide" href="{% url 'nhap-ma' %}">Dùng mã trong ứng dụng xác thực</a>
     {% else %}<a class="btn btn-link btn-wide" href="{% url 'nhap-ma' %}?cach=du-phong">Dùng mã dự phòng</a>{% endif %}
     <a class="btn btn-wide" href="{% url 'dang-nhap' %}">{% icon "back" %}Quay lại</a>

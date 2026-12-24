@@ -1,0 +1,12 @@
+{% extends "app.html" %}
+{% block heading_title %}{{ title }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ back }}">Sơ đồ</a>{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+{% if note %}<div class="note note-warning narrow"><span>{{ note }}</span></div>{% endif %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  {% include "diagram/fields.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{{ back }}">Huỷ</a></div>
+</form>
+{% if delete %}<form class="narrow" method="post" action="{{ delete }}">{% csrf_token %}<details><summary>Xoá mục này</summary><p>Nhật ký kiểm toán vẫn giữ lại nội dung đã xoá.</p><button class="btn" type="submit">Xoá {{ row }}</button></details></form>{% endif %}
+{% endblock %}

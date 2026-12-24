@@ -18,7 +18,8 @@
       {% include "parts/field.html" with field=form.username mark_required=True %}
       {% if row %}{% include "parts/field.html" with field=form.password %}{% else %}{% include "parts/field.html" with field=form.password mark_required=True %}{% endif %}
     </div>
-    {% include "parts/field.html" with field=code.code mark_required=True %}
+    {{ code.passkey }}{% include "parts/field.html" with field=code.code mark_required=True %}
+    {% include "parts/passkey.html" with form=code %}
     <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu, thử kết nối</button><a class="btn" href="{% url 'quet' %}">Huỷ</a></div>
   </form>
 </div>

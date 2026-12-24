@@ -14,3 +14,7 @@ cryptography==51.0.1
 pypdf==7.4.2
 markdown-it-py==4.4.0
 nh3==0.3.8
+webauthn==3.1.0
+paramiko==5.1.0
+pyspnego==0.13.0
+netmiko==4.8.0

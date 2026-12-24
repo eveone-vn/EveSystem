@@ -1,0 +1,68 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ handover }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'ban-giao' %}">Bàn giao</a>{% endblock %}
+{% block heading %}{{ handover }}, {{ handover.get_kind_display|lower }} {{ handover.person }}{% endblock %}
+{% block actions %}
+<div class="buttons">
+  {% if not handover.is_locked %}<a class="btn" href="{% url 'bien-ban-sua' handover.pk %}">Sửa thông tin</a>{% endif %}
+  {% if lines %}<a class="btn{% if not handover.is_locked %} btn-primary{% endif %}" href="{% url 'bien-ban-pdf' handover.pk %}">{% icon "download" %}Tải PDF để ký</a>{% endif %}
+</div>
+{% endblock %}
+{% block content %}
+{% if handover.cancel_reason %}<div class="note">{% icon "warning" %}<span>Biên bản đã huỷ: {{ handover.cancel_reason }}</span></div>{% endif %}
+<div class="columns">
+<div class="stack">
+<section class="card">
+  <h2>Thiết bị, vật tư: {{ lines|length }}</h2>
+  {% if lines %}<table class="table">
+    <thead><tr><th scope="col">Tên</th><th scope="col">Mã, serial</th><th scope="col" class="number">Số lượng</th><th scope="col">Tình trạng</th>{% if not handover.is_locked %}<th scope="col">Thao tác</th>{% endif %}</tr></thead>
+    <tbody>{% for line in lines %}<tr>
+      <td class="first">{% if line.device %}<a href="{{ line.device.get_absolute_url }}">{{ line.name }}</a>{% else %}<a href="{{ line.item.get_absolute_url }}">{{ line.name }}</a>{% endif %}</td>
+      <td data-label="Mã, serial" class="{% if not line.serial %}nowrap{% endif %}">{% if line.device %}{{ line.asset_code }}{% if line.serial %}<span class="muted block">{{ line.serial }}</span>{% endif %}{% else %}Vật tư{% endif %}</td>
+      <td data-label="Số lượng" class="number nowrap">{{ line.quantity }} {{ line.unit|lower }}</td>
+      <td data-label="Tình trạng">{{ line.condition|default:"Chưa ghi" }}</td>
+      {% if not handover.is_locked %}<td class="action"><form method="post" action="{% url 'bien-ban-dong-xoa' line.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ {{ line.name }}">Bỏ</button></form></td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table>{% else %}<p>Chưa có thiết bị nào trong biên bản.</p>{% endif %}
+  {% if line_form %}<details{% if not lines or line_form.is_bound %} open{% endif %}><summary>Thêm thiết bị, vật tư</summary>
+    <form class="stack" method="post" action="{% url 'bien-ban-dong' handover.pk %}" novalidate>{% csrf_token %}
+      {% include "parts/form.html" with form=line_form %}
+      <button class="btn" type="submit">{% icon "plus" %}Thêm vào biên bản</button>
+    </form>
+  </details>{% endif %}
+</section>
+<section class="card">
+  <h2>Ảnh lúc {% if handover.kind == "give" %}giao{% else %}thu hồi{% endif %}</h2>
+  {% if handover.is_locked %}{% include "stock/photo_card.html" with photos=before alt="Ảnh lúc giao" can_add=False %}{% else %}{% include "stock/photo_card.html" with photos=before alt="Ảnh lúc giao" label="Thêm ảnh" can_add=True %}{% endif %}
+</section>
+</div>
+<div class="stack">
+<section class="card">
+  <div class="card-head"><h2>Thông tin</h2><span class="chip{% if handover.state.0 %} chip-{{ handover.state.0 }}{% endif %}">{{ handover.state.1 }}</span></div>
+  <dl class="facts">
+    <div><dt>Ngày</dt><dd>{{ handover.day|date:"d/m/Y" }}</dd></div>
+    <div><dt>{% if handover.kind == "give" %}Người nhận{% else %}Người trả{% endif %}</dt><dd>{{ handover.person }}{% if handover.person_title %}, {{ handover.person_title }}{% endif %}</dd></div>
+    <div><dt>Phụ trách IT</dt><dd>{{ handover.staff }}</dd></div>
+    {% if handover.reason %}<div><dt>Lý do</dt><dd>{{ handover.reason }}</dd></div>{% endif %}
+    {% if handover.signed_at %}<div><dt>Đánh dấu ký lúc</dt><dd>{{ handover.signed_at|date:"H:i d/m/Y" }}</dd></div>{% endif %}
+    {% for slip in slips %}<div><dt>Phiếu kho</dt><dd><a href="{{ slip.item.get_absolute_url }}">{{ slip.code }}</a></dd></div>{% endfor %}
+    {% if handover.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ handover.note|linebreaksbr }}</dd></div>{% endif %}
+  </dl>
+</section>
+{% if not handover.cancel_reason %}<section class="card">
+  <h2>Bản đã ký</h2>
+  {% if not handover.signed_at %}<p class="muted">Tải PDF, in ra cho hai bên ký, chụp lại bản đã ký rồi bấm Đã ký xong.</p>{% endif %}
+  {% include "stock/photo_card.html" with photos=signed alt="Bản đã ký" label="Thêm ảnh bản đã ký" signed=True can_add=True %}
+  {% if not handover.is_locked and lines %}<form class="stack" method="post" action="{% url 'bien-ban-ky' handover.pk %}">{% csrf_token %}
+    <p>Bấm nút này thì biên bản khoá lại, {% if handover.kind == "give" %}người giữ thiết bị đổi thành {{ handover.person }}, vật tư tự trừ khỏi kho{% else %}thiết bị không còn người giữ, vật tư tự cộng lại vào kho{% endif %}.</p>
+    <button class="btn btn-primary" type="submit">{% icon "check" %}Đã ký xong</button>
+  </form>{% endif %}
+</section>{% endif %}
+{% if not handover.is_locked %}<section class="card"><details><summary>Huỷ biên bản</summary>
+  <form class="stack" method="post" action="{% url 'bien-ban-huy' handover.pk %}" novalidate>{% csrf_token %}
+    {% include "parts/form.html" with form=cancel %}
+    <button class="btn" type="submit">Huỷ biên bản này</button>
+  </form></details></section>{% endif %}
+</div>
+</div>
+{% endblock %}

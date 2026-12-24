@@ -11,6 +11,8 @@ dong="$(grep -m1 '^## ' CHANGELOG.md || true)"
 [[ "$dong" =~ ^##\ (v[0-9]+\.[0-9]+\.[0-9]+)\ -\ [0-9]{2}/[0-9]{2}/[0-9]{4}$ ]] \
   || loi "Mục đầu tiên trong CHANGELOG.md phải có dạng '## v0.1.1 - 31/12/2026', đang là '$dong'"
 ban="${BASH_REMATCH[1]}"
+grep -qxF "VERSION = \"${ban#v}\"" app/eve/__init__.py \
+  || loi "Mã phiên bản hiện trên menu (app/eve/__init__.py) khác $ban trong CHANGELOG.md"
 
 da_co="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --paginate --jq '.[].ref | ltrimstr("refs/tags/")')"
 

@@ -3,7 +3,7 @@
 Cập nhật: 24/12/2026
 
 - Phiên bản đã nghiệm thu: v0.1.1 ngày 24/12/2026, nằm trên nhánh `main`, [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.1 chạy thử với thiết bị thật, v0.1.2 chuẩn bị
+- Giai đoạn hiện tại: v0.1.1 xong, v0.1.2 chuẩn bị. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể v0.1.4
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -34,8 +34,7 @@ Cập nhật: 24/12/2026
 
 ## Đang chờ anh Trung
 
-- Zalo Bot hoặc Telegram, App Password của Gmail, Healthchecks.io để thử kênh gửi thật.
-- Trước khi thử với thiết bị thật: danh sách 5 tới 10 thiết bị chạy thử, SNMP chỉ đọc trên các thiết bị đó, VM chuyển sang mạng Bridged.
+- v0.1.1 không còn việc chờ anh.
 
 ## v0.1.1 Giám sát, cảnh báo
 
@@ -79,14 +78,38 @@ Cập nhật: 24/12/2026
 - Trợ lý AI mới chạy với máy giả lập của các hãng, chưa hỏi OpenAI, Claude, DeepSeek, Ollama thật. Chờ anh Trung đăng nhập ChatGPT thật lần đầu, sau đó chạy `cham_ai`, `cham_tro_chuyen` để chấm model.
 - Chưa thử quét trên thiết bị thật: thời gian quét một dải thật, phản ứng của thiết bị mạng, của IPS. Phép kiểm tra RDP, MS17-010, Smart Install, VNC, MongoDB, Docker mới thử bằng dữ liệu mẫu.
 - Quét sâu chưa thử: file Compose chính thức của Greenbone, nhiều máy cùng lúc, thiết bị thật.
-- Phần tiếp theo: kiểm tra cấu hình (F414). Phiên cấp quyền, bộ chạy lệnh cần OpenBao của v0.1.2.
+- Đã gộp `dev/v0.1.2` (bản fa61621, đủ 10 phần, chưa qua QA) vào nhánh này: duyệt kịch bản, sửa phạm vi quét, khai báo Greenbone, xuất Second Brain nay dùng được Face ID, vân tay.
+- Phần tiếp theo: kiểm tra cấu hình (F414), phiên cấp quyền, bộ chạy lệnh.
 - Chưa làm trong F426: sơ đồ, IP, VLAN, cấu hình đã sao lưu (cần v0.1.2).
 - Giới hạn đã biết: tìm mật khẩu trong chữ tự do dựa trên quy tắc, có thể sót kiểu viết lạ như `root/calvin`. Vì vậy trước khi gửi AI vẫn phải có bước xem bản đã che. Chưa thử với cấu hình thật của FortiGate, Cisco, Ruijie, Aruba.
 - Nhánh gộp dự kiến: `dev/v0.1.3`, tạo sau khi v0.1.2 xong.
 
 ## Bước tiếp theo
 
-1. Chạy thử với 5 tới 10 thiết bị thật, đối chiếu số liệu với trang quản trị của thiết bị.
+1. Làm tiếp v0.1.2, v0.1.3, v0.1.4. Thử v0.1.1 trên hệ thống thật nằm ở mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+
+## v0.1.2 Sơ đồ, kết nối nhanh
+
+- Giai đoạn: viết code. Anh Trung duyệt kế hoạch kỹ thuật, 15 màn hình ngày 24/12/2026.
+- Phần 1 (F42): tủ rack, vị trí U, mã tài sản, người giữ, module gắn kèm. Đã gộp vào `dev/v0.1.2`, GitHub kiểm tra đạt.
+- Phần 2 (F34): dải IP, VLAN, IP đã dùng, IP trống, nhập xuất Excel, chặn trùng IP. Tự kiểm thử đạt.
+- Phần 3 (F37): vật tư theo số lượng, phiếu nhập xuất, kiểm kê, báo sắp hết, biên bản bàn giao PDF. Tự kiểm thử đạt.
+- Phần 4 (F36): in tem QR nhiều khổ, quét mở hồ sơ thiết bị. Tự kiểm thử đạt, chưa in thử ra nhãn giấy.
+- Phần 5 (F33): 5 loại sơ đồ, đường nối khai tay hoặc LLDP gợi ý, kiểm tra theo quy tắc, xuất PNG, PDF. Tự kiểm thử đạt, 100 thiết bị mở khoảng 0,7 giây trong môi trường thử. LLDP mới thử với thiết bị giả lập.
+- Phần 6 (F43): đăng ký, gỡ từng máy, xác minh bằng Face ID, vân tay, Windows Hello thay mã 6 số, tin báo khi có máy mới, tải chứng chỉ gốc, tài liệu chuyển sang `eve.internal`. Tự kiểm thử đạt với bộ xác thực giả lập, chưa thử trên điện thoại thật. VM vẫn mở bằng IP, chờ anh thêm bản ghi DNS.
+- Phần 7 (F38): kho mật khẩu OpenBao tự mở khoá, tài khoản EveSystem dùng trên từng thiết bị, mật khẩu SNMP tự chuyển vào kho, Super Admin xem lại có lý do, tin báo, kho đi cùng backup, khôi phục được sang máy mới. Tự kiểm thử đạt trên hệ thống giả lập, chưa lên VM.
+- Phần 8 (F39, phần SSH): mở SSH trong trình duyệt, xác nhận khoá máy chủ, hỏi MFA theo hiệu lực 15 phút, bản ghi mã hoá giữ 90 ngày, tự ngắt, ngắt mọi phiên, ghi chú vào Sổ việc. Đã thử với OpenSSH trên Debian, MikroTik CHR 7.24.8 ảo, thiết bị giả đời cũ chỉ có SHA-1. Chưa thử với FortiGate, Cisco, Aruba, Ruijie, UniFi thật.
+- Phần 9 (F40, F44, F41): sao lưu cấu hình mỗi đêm, trước và sau thay đổi, so sánh có che bí mật, so IP với bảng ARP, phiếu thay đổi 5 bước. Đã thử với MikroTik CHR 7.24.8 ảo, OpenSSH trên Debian, thiết bị giả. Lệnh của FortiGate, Cisco, Aruba, Ruijie viết theo tài liệu, chưa thử với thiết bị thật.
+- Phần 10 (F39, phần Remote Desktop): mở Windows Server trong trình duyệt bằng IronRDP, container `cong` tự đăng nhập NLA nên mật khẩu không xuống trình duyệt, xác nhận chứng chỉ, tự ngắt như SSH. Đã lên hình, gõ phím được với FreeRDP có NLA. Chưa thử: Windows Server thật, bộ nhớ tạm từ máy chủ về, gõ tiếng Việt bằng Unikey.
+- Đã làm theo yêu cầu riêng ngày 24/12/2026 (F45): menu mới, icon Cài đặt, nút thu gọn menu, ảnh đại diện, mã phiên bản ở góc dưới. Kiểm thử tự động đạt, chưa qua QA, Security độc lập.
+- GitHub kiểm tra tự động đạt trên `dev/v0.1.2` bản 5bd4b22 (24/12/2026), VM đang chạy bản này, chờ anh Trung xem menu mới.
+- Anh Trung đã trả lời [19 câu hỏi làm rõ](https://claude.ai/artifact/XrHTAHwJV8tToS98vnbart), chốt [yêu cầu v0.1.2](https://claude.ai/artifact/5NBFi6RZBWmU8qHC8MG5Rs) ngày 24/12/2026, 11 chức năng.
+- Ticket kèm SLA tạm dừng theo yêu cầu của anh Trung.
+- Developer đã xong [kế hoạch kỹ thuật v0.1.2](https://claude.ai/artifact/MJeSZxRCLJitSospNzYhvU), [bản mẫu 15 màn hình](https://claude.ai/artifact/W4WT8W4A6EbjMR5T5jvpmY).
+- Đã thử trong môi trường riêng: OpenBao, quyền đọc kho ngắn hạn, SSH qua trình duyệt, Face ID bằng bộ xác thực giả lập, tem QR.
+- Chưa chứng minh được: RDP với Windows Server thật, SSH với FortiGate, Cisco, Aruba, Ruijie, Face ID trên điện thoại thật.
+- Đã thử thêm ngày 24/12/2026: guacd nhánh 1.6.1 và IronRDP (qua Devolutions Gateway) đều mở được máy giả lập có NLA; guacd 1.6.0 bỏ phần RDP thì SSH chạy được. guacd 1.6.1 chưa phát hành (kiểm tra 24/12/2026) nên dùng IronRDP theo kế hoạch đã duyệt.
+- Nhánh phát triển: `dev/v0.1.2`, đã tách sau khi v0.1.1 nghiệm thu.
 
 ## Cần theo dõi
 
@@ -98,9 +121,9 @@ Cập nhật: 24/12/2026
 
 | Mã | Mức | Lỗi | Kế hoạch |
 | --- | --- | --- | --- |
-| SEC-03 | Low | Nhánh trên GitHub chưa có khoá bảo vệ | Cần gói GitHub trả phí cho repository private. Tạm thời Claude chỉ đẩy lên `main` sau nghiệm thu |
 | SEC-10 | Low | Tài khoản không phải Super Admin đổi IP thiết bị sang máy của mình rồi bấm Thử kết nối thì nhận được community SNMP v2c | Hiện chỉ có một tài khoản. Dùng SNMPv3 cho thiết bị hỗ trợ. Xử lý trước khi thêm tài khoản khác |
 | QA-27 | Low | Lần cài đầu tiên, nhật ký Prometheus có một dòng chưa đọc được chứng chỉ, tự hết sau 30 giây | Chấp nhận, không ảnh hưởng số liệu |
+| QA-28 | Low | Bước khôi phục đôi khi báo cổng 443 đang bận, chỉ gặp trên máy kiểm tra của GitHub | Đã rõ nguyên nhân 24/12/2026: máy của GitHub có sẵn chương trình `outbound-proxy` giữ `127.0.0.2:443`, trùng địa chỉ bài thử dùng làm "máy mới". EveSystem không có lỗi. Bài thử đã đổi sang địa chỉ khác, chờ QA kiểm tra lại rồi đóng |
 
 ## Lỗi đã đóng của v0.1.1
 
@@ -114,8 +137,8 @@ Cập nhật: 24/12/2026
 | QA-24 | Low | Link thiết bị ở Tổng quan, link trong khung thông báo có vùng bấm thấp hơn 44px | Đạt 24/12/2026 |
 | QA-25 | Low | Kéo thanh nút ở trang Sửa bố cục không di chuyển được biểu đồ | Đạt 24/12/2026 |
 | QA-26 | Low | Lệnh cập nhật trong tài liệu báo lỗi khi nhánh chưa gắn upstream | Đạt 24/12/2026 |
-| QA-28 | Low | Khôi phục báo lỗi khi Docker chưa kịp trả cổng 443, chạy lại thì được | Đạt 24/12/2026 |
 | SEC-09 | Low | Nhận tin NAS bị lỗi 500 thì mã bí mật nằm trong nhật ký | Đạt 24/12/2026 |
+| SEC-03 (v0.1.0) | Low | Nhánh `main` trên GitHub chưa có khoá bảo vệ | Đạt 24/12/2026: ruleset chặn xoá nhánh, chặn ghi đè lịch sử |
 
 ## Lỗi đã đóng của v0.1.0
 

@@ -17,8 +17,8 @@ Giám sát, cảnh báo.
 
 ### Kiểm thử
 
-- QA, Security (OWASP Top 10): đã xử lý 10/12 mục, không còn lỗi Critical, High, Medium
-- Còn SEC-10, QA-27 (Low), kế hoạch nằm trong STATUS.md
+- QA, Security (OWASP Top 10): đã xử lý 9/12 mục, không còn lỗi Critical, High, Medium
+- Còn SEC-10, QA-27, QA-28 (Low), kế hoạch nằm trong STATUS.md
 - Đã thử trên hệ thống giả lập. Chưa kiểm chứng với thiết bị thật, Zalo, Gmail, Healthchecks.io, webhook của Synology
 
 ### Cập nhật từ v0.1.0

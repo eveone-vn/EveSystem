@@ -1,0 +1,27 @@
+{% load eve su_co static %}{% url 'home' as home_url %}{% url 'tong-quan' as overview_url %}{% url 'su-co' as incident_url %}{% url 'cai-dat' as settings_url %}{% url 'ghi-nhanh' as quick_url %}{% url 'them' as more_url %}{% incident_count as still_open %}{% menu_groups as groups %}
+<nav class="menu desktop" aria-label="Menu chính">
+  <a class="brand" href="{{ home_url }}"><img src="{% static 'eve.svg' %}" alt="" width="28" height="28"><span>EveSystem</span></a>
+  <div class="menu-list">
+    {% for group in groups %}
+    <div class="menu-group"{% if group.title %} role="group" aria-label="{{ group.title }}"{% endif %}>
+      {% if group.title %}<p class="menu-title" aria-hidden="true">{{ group.title }}</p>{% endif %}
+      {% for item in group.items %}
+      <a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{% icon item.icon %}<span>{{ item.label }}</span>{% if item.name == "su-co" %}{% include "parts/menu_count.html" %}{% endif %}</a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="menu-end">
+    <a href="{{ settings_url }}"{% if settings_url in request.path %} aria-current="page"{% endif %}>{% icon "settings" %}<span>Cài đặt</span></a>
+    <form method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button type="submit">{% icon "logout" %}<span>Đăng xuất</span></button></form>
+    <a class="menu-user" href="{{ settings_url }}#tai-khoan">{% avatar request.user %}<span><span class="hidden-text">Tài khoản </span>{{ request.user.username }}</span></a>
+    <div class="menu-foot"><button type="button" data-menu-fold>{% icon "panel" %}<span class="hidden-text">{% if look.menu %}Mở rộng menu{% else %}Thu gọn menu{% endif %}</span></button><small>{% version %}</small></div>
+  </div>
+</nav>
+<nav class="tabbar phone" aria-label="Menu chính">
+  <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "today" %}<span>Hôm nay</span></a>
+  <a href="{{ overview_url }}"{% if overview_url in request.path %} aria-current="page"{% endif %}>{% icon "dash" %}<span>Tổng quan</span></a>
+  <a href="{{ quick_url }}"{% if request.path == quick_url %} aria-current="page"{% endif %}>{% icon "plus" %}<span>Ghi việc</span></a>
+  <a href="{{ incident_url }}"{% if incident_url in request.path %} aria-current="page"{% endif %}>{% icon "bell" %}<span>Sự cố</span>{% include "parts/menu_count.html" %}</a>
+  <a href="{{ more_url }}"{% if request.path != home_url and request.path != quick_url and not overview_url in request.path and not incident_url in request.path %} aria-current="page"{% endif %}>{% icon "more" %}<span>Thêm</span></a>
+</nav>

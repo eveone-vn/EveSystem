@@ -5,6 +5,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.dispatch import receiver
 
+from accounts.models import Passkey
+
 from .log import record
 from .models import AuditEvent
 from .tracking import audited
@@ -23,7 +25,9 @@ def _known(username):
 
 @receiver(user_logged_in)
 def on_login(request, user, **_):
-    record(Action.LOGIN, "Thành công, có MFA", actor=user, request=request)
+    device = getattr(user, "otp_device", None)
+    how = f"xác minh bằng máy {device.name}" if isinstance(device, Passkey) else "có MFA"
+    record(Action.LOGIN, f"Thành công, {how}", actor=user, request=request)
 
 
 @receiver(user_login_failed)

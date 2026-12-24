@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 13 container. Chỉ caddy mở cổng ra mạng nội bộ.
+# EveSystem chạy bằng 16 container. Chỉ caddy mở cổng ra mạng nội bộ.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
 
@@ -54,13 +54,17 @@ services:
   web:
     <<: *ung-dung
     build: {context: app, dockerfile: ../docker/app/Dockerfile, target: chay}
-    environment: *moi-truong
+    environment:
+      <<: *moi-truong
+      EVE_ROLE: web
+      VAULT_ROLE: web
+      VAULT_SECRET: ${BAO_WEB_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     volumes:
       - static:/srv/static:ro
       - media:/srv/media
       - trang-thai:/trang-thai:ro
       - yeu-cau:/srv/yeu-cau
-    networks: [web, du-lieu, giam-sat, ai]
+    networks: [web, du-lieu, giam-sat, kho, ai]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -69,6 +73,94 @@ services:
       interval: 30s
       timeout: 10s
       start_period: 30s
+
+  # Cổng kết nối: nơi duy nhất đọc được mật khẩu thiết bị trong kho. Chỉ nhận địa chỉ /cong/ từ caddy.
+  cong:
+    <<: *ung-dung
+    command: ["gunicorn", "-c", "gunicorn_cong.py", "eve.asgi:application"]
+    environment:
+      <<: *moi-truong
+      EVE_ROLE: cong
+      VAULT_ROLE: cong
+      VAULT_SECRET: ${BAO_CONG_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    mem_limit: 512m
+    volumes:
+      - static:/srv/static:ro
+      - tep-cong:/srv/cong
+    networks: [web, du-lieu, kho, ra-lan]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      kho-cau-hinh: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-m", "eve.healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      start_interval: 2s
+
+  # Đọc cấu hình, bảng ARP của thiết bị mỗi đêm. Trong kho chỉ đọc được tài khoản Đọc cấu hình,
+  # không đọc được tài khoản quản trị.
+  doc-cau-hinh:
+    <<: *ung-dung
+    command: ["python", "manage.py", "doc_cau_hinh"]
+    environment:
+      <<: *moi-truong
+      VAULT_ROLE: doc
+      VAULT_SECRET: ${BAO_DOC_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    mem_limit: 512m
+    volumes:
+      - tep-cong:/srv/cong
+    networks: [du-lieu, kho, ra-lan]
+    depends_on:
+      khoi-tao: {condition: service_completed_successfully}
+      kho-cau-hinh: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      # Mỗi vài giây chạm vào file này một lần, một lượt đọc chậm nhất là vài phút.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/doc_cau_hinh -mmin -12)\""]
+      interval: 60s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  # Kho mật khẩu thiết bị. Tự mở khoá bằng BAO_SEAL_KEY mỗi lần khởi động.
+  openbao:
+    <<: *chung
+    build: docker/openbao
+    image: evesystem-openbao:${EVE_TAG:-dev}
+    mem_limit: 512m
+    environment:
+      BAO_SEAL_KEY: ${BAO_SEAL_KEY:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      BAO_SETUP_SECRET: ${BAO_SETUP_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    # Lúc khôi phục, OpenBao cần chỗ tạm để nhận bản chụp. Bản chụp vẫn đang mã hoá.
+    tmpfs: [/tmp]
+    volumes:
+      - kho-data:/openbao/file
+    networks: [kho]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8200/v1/sys/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  # Chạy xong thì thoát: đặt quyền từng container trong kho.
+  kho-cau-hinh:
+    <<: *ung-dung
+    restart: "no"
+    command: ["python", "-m", "vault.setup"]
+    environment:
+      VAULT_URL: http://openbao:8200
+      BAO_SETUP_SECRET: ${BAO_SETUP_SECRET}
+      BAO_WEB_SECRET: ${BAO_WEB_SECRET}
+      BAO_CONG_SECRET: ${BAO_CONG_SECRET}
+      BAO_CANH_BAO_SECRET: ${BAO_CANH_BAO_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      BAO_DOC_SECRET: ${BAO_DOC_SECRET}
+      BAO_BACKUP_SECRET: ${BAO_BACKUP_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+    networks: [kho]
+    depends_on:
+      openbao: {condition: service_healthy}
 
   worker:
     <<: *ung-dung
@@ -138,9 +230,12 @@ services:
       PGUSER: eve_backup
       PGPASSWORD: ${DB_BACKUP_PASSWORD}
       RESTIC_REPOSITORY: /kho
+      BAO_BACKUP_SECRET: ${BAO_BACKUP_SECRET}
+      BAO_KEY_ID: ${BAO_KEY_ID:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
       RESTIC_PASSWORD: ${RESTIC_PASSWORD:?Thiếu RESTIC_PASSWORD trong .env}
     volumes:
       - media:/anh:ro
+      - tep-cong:/tep:ro
       - yeu-cau:/yeu-cau:ro
       - trang-thai:/trang-thai
       - type: bind
@@ -148,7 +243,7 @@ services:
         target: /kho
         # Thiếu thư mục đích thì báo lỗi, không tự tạo thư mục rỗng.
         bind: {create_host_path: false}
-    networks: [du-lieu]
+    networks: [du-lieu, kho]
     depends_on:
       postgres: {condition: service_healthy}
 
@@ -156,14 +251,18 @@ services:
   canh-bao:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_canh_bao"]
-    environment: *moi-truong
+    environment:
+      <<: *moi-truong
+      VAULT_ROLE: canh-bao
+      VAULT_SECRET: ${BAO_CANH_BAO_SECRET}
     volumes:
       - muc-tieu:/srv/muc-tieu
       - mat-khau-snmp:/srv/mat-khau-snmp
       - chung-chi:/srv/chung-chi
-    networks: [du-lieu, giam-sat, quet]
+    networks: [du-lieu, giam-sat, kho, quet]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
+      kho-cau-hinh: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
     healthcheck:
       # Mỗi lượt 15 giây chạm vào file này một lần.
@@ -299,7 +398,8 @@ networks:
   web: {internal: true}
   du-lieu: {internal: true}
   giam-sat: {internal: true}
-  # Để ba container thu số liệu hỏi được thiết bị trong LAN, qua VPN.
+  kho: {internal: true}
+  # Để cổng kết nối, bộ đọc cấu hình, ba container thu số liệu tới được thiết bị trong LAN, qua VPN.
   ra-lan: {}
   ra-internet: {}
   # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
@@ -320,6 +420,9 @@ volumes:
   prometheus-data:
   # Mã đăng nhập ChatGPT, API key, đã mã hoá. Không nằm trong backup, khôi phục xong thì kết nối lại.
   ket-noi-ai:
+  kho-data:
+  # Bản ghi phiên SSH, cấu hình thiết bị, đã mã hoá bằng khoá nằm trong kho mật khẩu.
+  tep-cong:
   muc-tieu:
   # Mật khẩu SNMP đã giải mã chỉ nằm trong RAM, không ghi xuống ổ đĩa. canh-bao ghi lại mỗi lần khởi động.
   mat-khau-snmp: &trong-ram

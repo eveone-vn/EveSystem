@@ -1,0 +1,22 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Xem {{ what }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ back }}">Quay lại</a>{% endblock %}
+{% block heading %}Xem {{ what }}{% endblock %}
+{% block content %}
+{% if secrets %}<section class="card narrow" data-hide-after="30" data-hide-to="{{ back }}">
+  <p role="status">Tự ẩn sau <strong><span data-left>30</span> giây</strong>. Lần xem này đã được ghi vào nhật ký kiểm toán, có tin báo tới anh.</p>
+  {% for label, value in secrets %}<div><span class="muted">{{ label }}</span><code class="command">{{ value }}</code></div>{% endfor %}
+  <a class="btn" href="{{ back }}">Ẩn ngay</a>
+</section>
+{% elif lost %}<section class="card narrow">
+  <div class="note note-error">{% icon "warning" %}<span>Không lấy lại được mật khẩu này, thường do khôi phục sang máy mới mà thiếu khoá mở kho hoặc DJANGO_SECRET_KEY đã đổi.</span></div>
+  <a class="btn btn-primary" href="{{ edit }}">Nhập lại mật khẩu</a>
+</section>
+{% else %}<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <input type="text" name="username" value="{{ request.user.username }}" autocomplete="username" hidden>
+  {% include "parts/form.html" %}
+  {% include "parts/passkey.html" %}
+  <div class="note note-warning">{% icon "warning" %}<span>Hiện 30 giây rồi ẩn. Lần xem này được ghi nhật ký, có tin báo cho anh.</span></div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "eye" %}Hiện mật khẩu</button><a class="btn" href="{{ back }}">Huỷ</a></div>
+</form>{% endif %}
+{% endblock %}

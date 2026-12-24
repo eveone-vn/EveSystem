@@ -6,8 +6,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.forms import CodeForm
-from accounts.views import confirm_code
+from accounts.proof import ProofForm, prove
 from assistant.models import Ask, Job, State
 from audit.log import record
 from audit.models import AuditEvent
@@ -236,10 +235,10 @@ def playbook_approve(request, pk, number):
     if version.approved_at or number != playbook.number or not playbook.is_active:
         messages.error(request, "Chỉ duyệt được bản mới nhất, đang chờ duyệt")
         return redirect(playbook)
-    form = CodeForm(request.POST or None)
+    form = ProofForm(request, request.user)
     if request.method == "POST" and request.POST.get("ma-bam") != version.digest:
         return HttpResponseBadRequest("Nội dung khác với bản đang xem")
-    if confirm_code(request, form, "Sai mã MFA khi duyệt kịch bản"):
+    if form.is_valid() and prove(form, "duyệt kịch bản"):
         problem = _approve(playbook, number, request.user)
         if problem:
             messages.error(request, problem)

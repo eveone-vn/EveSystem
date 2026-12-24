@@ -1,33 +1,15 @@
 """Xuất báo cáo ra PDF cho quản lý, Excel chi tiết."""
 
 import tempfile
-from io import BytesIO
 
-from django.conf import settings
-from django.template.loader import render_to_string
 from django.utils import timezone
-from weasyprint import HTML
-from weasyprint.urls import URLFetcher
 
+from core.pdf import render
 from core.xlsx import add_table, workbook
 from work.views import STATES
 
-# Bản phông đủ chữ trong một file. Phông của trang web chia làm ba phần, ghép lại trong PDF thì
-# nhìn đúng nhưng chép chữ, tìm chữ bị sai.
-FONTS = settings.BASE_DIR / "reports" / "fonts"
-FONT_SCHEME = "phong-chu:"
 OVERDUE_SHOWN = 30
 INCIDENTS_SHOWN = 20
-
-
-class OnlyOurFonts(URLFetcher):
-    """Trình tạo PDF chỉ được đọc phông chữ có sẵn, không mở địa chỉ mạng hay file nào khác."""
-
-    def fetch(self, url, headers=None):
-        name = url.removeprefix(FONT_SCHEME)
-        if url == name or name not in {path.name for path in FONTS.glob("*.ttf")}:
-            raise ValueError("Báo cáo không được tải tài nguyên này")
-        return super().fetch((FONTS / name).as_uri(), headers)
 
 
 def file_name(report):
@@ -36,7 +18,7 @@ def file_name(report):
 
 
 def pdf(report, note, author):
-    html = render_to_string(
+    return render(
         "reports/pdf.html",
         {
             "report": report,
@@ -47,11 +29,6 @@ def pdf(report, note, author):
             "incidents_shown": report.incidents[:INCIDENTS_SHOWN],
         },
     )
-    out = BytesIO()
-    fetcher = OnlyOurFonts(allowed_protocols=["file"], allow_redirects=False)
-    HTML(string=html, url_fetcher=fetcher).write_pdf(out)
-    out.seek(0)
-    return out
 
 
 def _summary(report, note):

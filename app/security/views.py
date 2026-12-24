@@ -10,8 +10,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.forms import CodeForm
-from accounts.views import confirm_code
+from accounts.proof import ProofForm, prove
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, query_without_page
@@ -264,11 +263,12 @@ def range_edit(request, pk=None):
     """Mở rộng phạm vi quét là việc nhạy cảm nên lần nào lưu cũng hỏi mã MFA."""
     row = get_object_or_404(ScanRange, pk=pk) if pk else ScanRange()
     form = RangeForm(request.POST or None, instance=row)
-    code = CodeForm(request.POST or None)
+    code = ProofForm(request, request.user)
     if (
         request.method == "POST"
         and form.is_valid()
-        and confirm_code(request, code, "Sai mã MFA khi sửa phạm vi quét")
+        and code.is_valid()
+        and prove(code, "sửa phạm vi quét")
     ):
         saved = form.save()
         messages.success(request, f"Đã lưu dải {saved.network}")
@@ -300,8 +300,8 @@ def exclusion_add(request):
 @require_http_methods(["GET", "POST"])
 def exclusion_delete(request, pk):
     row = get_object_or_404(ScanExclusion, pk=pk)
-    form = CodeForm(request.POST or None)
-    if confirm_code(request, form, "Sai mã MFA khi bỏ IP loại trừ"):
+    form = ProofForm(request, request.user)
+    if form.is_valid() and prove(form, "bỏ IP loại trừ"):
         row.delete()
         messages.success(request, f"Đã bỏ {row.network} khỏi danh sách loại trừ")
         return redirect("pham-vi")

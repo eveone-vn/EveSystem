@@ -20,6 +20,7 @@ class AuditEvent(models.Model):
         BACKUP = "backup", "Backup, khôi phục"
         REVEAL = "reveal", "Xem mật khẩu"
         BLOCKED = "blocked", "Từ chối"
+        CONNECT = "connect", "Kết nối thiết bị"
 
     at = models.DateTimeField("thời gian", default=timezone.now, db_index=True)
     actor = models.ForeignKey(

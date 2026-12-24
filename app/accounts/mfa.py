@@ -9,7 +9,7 @@ from django.utils.crypto import salted_hmac
 from django_otp import verify_token
 from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
 
-from .models import AppDevice
+from .models import AppDevice, Passkey
 
 CODE_COUNT = 8
 # Bỏ các ký tự dễ nhìn nhầm: 0 với o, 1 với l, i.
@@ -104,3 +104,4 @@ def check(user, device, code):
 def reset(user):
     AppDevice.objects.filter(user=user).delete()
     StaticDevice.objects.filter(user=user).delete()
+    Passkey.objects.filter(user=user).delete()

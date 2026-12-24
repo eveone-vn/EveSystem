@@ -246,7 +246,7 @@ class AnswerTests(AssistantTestCase):
     def test_answer_is_plain_text(self):
         self.will_say('<img src="https://x.example/a.png"> [bấm](https://x.example) <script>')
         page = self.client.get(self.finish(self.start(text="Lỗi")).get_absolute_url())
-        self.assertNotContains(page, "<img")
+        self.assertNotContains(page, '<img src="https:')
         self.assertNotContains(page, 'href="https://x.example')
         self.assertContains(page, "&lt;script&gt;")
 

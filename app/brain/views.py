@@ -9,8 +9,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.forms import CodeForm
-from accounts.views import confirm_code
+from accounts.proof import ProofForm, prove
 from alerts.models import Incident
 from audit.log import record
 from audit.models import AuditEvent
@@ -364,8 +363,8 @@ def bring_back(request, kind, pk):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def export_view(request):
-    form = CodeForm(request.POST or None)
-    if confirm_code(request, form, "Sai mã MFA khi xuất Second Brain"):
+    form = ProofForm(request, request.user)
+    if form.is_valid() and prove(form, "xuất Second Brain"):
         record(AuditEvent.Action.EXPORT, "Second Brain, Markdown, tất cả các trang")
         name = f"second-brain-{timezone.localdate():%Y-%m-%d}.zip"
         return FileResponse(export.build(), as_attachment=True, filename=name)
