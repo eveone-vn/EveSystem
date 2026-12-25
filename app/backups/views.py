@@ -85,8 +85,14 @@ def backup_list(request):
     for job in jobs:
         job.late = job.is_watched and job.is_late(now)
     sources = list(BackupSource.objects.select_related("device"))
+    # Một truy vấn cho mọi nguồn, mỗi nguồn giữ ba tin chưa đọc được đầu tiên.
+    unread = {}
+    for row in BackupResult.objects.filter(state=BackupResult.State.UNREAD):
+        kept = unread.setdefault(row.source_id, [])
+        if len(kept) < 3:
+            kept.append(row)
     for source in sources:
-        source.unread = [row for row in source.results.filter(state=BackupResult.State.UNREAD)[:3]]
+        source.unread = unread.get(source.pk, [])
     context = {
         "jobs": sorted(jobs, key=lambda job: (not job.is_watched, job.is_ok and not job.late)),
         "bad": [job for job in jobs if job.is_watched and (job.late or not job.is_ok)],

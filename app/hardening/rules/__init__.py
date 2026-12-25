@@ -61,7 +61,3 @@ BOOK = {
         "Chỉ đọc từng máy ESXi, không đọc cài đặt của vCenter. Bản vá xem ở mục Bản vá.",
     ),
 }
-
-
-def rules_of(platform):
-    return BOOK[platform][1] if platform in BOOK else []

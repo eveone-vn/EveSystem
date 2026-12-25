@@ -43,7 +43,9 @@ def sign(kind, facts):
 
 
 def is_signed(kind, facts, signature):
-    return hmac.compare_digest(sign(kind, facts), signature)
+    # So theo byte: chữ ký trong cơ sở dữ liệu bị sửa thành chữ có dấu thì trả về sai,
+    # không văng lỗi làm bộ chạy lệnh thử lại mãi.
+    return hmac.compare_digest(sign(kind, facts).encode(), str(signature).encode())
 
 
 def lock(text, owner):

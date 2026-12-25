@@ -3,7 +3,6 @@ import re
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
-from django.urls import reverse
 from django.utils import timezone
 
 from audit.tracking import audited
@@ -320,7 +319,3 @@ class OpenPolicy(ZonePair):
 
     def __str__(self):
         return self.name
-
-
-def diagram_url(site):
-    return f"{reverse('so-do')}?dia-diem={site.pk}"
