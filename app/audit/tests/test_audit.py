@@ -98,6 +98,16 @@ class AuditTests(AccountTestCase):
         self.assertContains(page, "Dòng 04")
         self.assertEqual(self.client.get("/cai-dat", {"trang": "x"}).status_code, 200)
 
+    def test_ordinary_account_sees_only_its_own_lines_and_cannot_export(self):
+        record(AuditEvent.Action.CREATE, "Việc của người khác")
+        self.set_admin(False)
+        self.sign_in()
+        page = self.client.get("/cai-dat")
+        self.assertNotContains(page, "Việc của người khác")
+        self.assertNotContains(page, "Tải Excel")
+        self.assertTrue(all(event.actor == self.user for event in page.context["page"]))
+        self.assertEqual(self.client.post("/cai-dat/nhat-ky.xlsx").status_code, 403)
+
     def test_page_escapes_content(self):
         record("create", "<script>alert(1)</script>")
         self.sign_in()

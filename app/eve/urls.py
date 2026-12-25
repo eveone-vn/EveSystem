@@ -423,7 +423,12 @@ urlpatterns = [
 # Lọc theo đầu địa chỉ để trang thêm sau này không bị quên. Dừng khẩn cấp thì ai cũng bấm được.
 SUPER_ADMIN = (
     "backup-thiet-bi",
+    "backup/nguon",
     "bao-mat",
+    "cai-dat/backup",
+    "cai-dat/kenh-gui",
+    "cai-dat/nguong",
+    "cai-dat/nhat-ky.xlsx",
     "chay-lenh",
     "hoi-ai",
     "nhat-ky",
