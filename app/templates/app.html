@@ -14,6 +14,7 @@
     {% if request.path != quick_url %}<a class="btn btn-primary desktop" href="{{ quick_url }}">{% icon "plus" %}Ghi nhanh việc</a>{% endif %}
   </header>
   {% include "parts/looks.html" %}
+  {% include "parts/alerts.html" %}
   <main id="noi-dung" class="page" tabindex="-1">
     <div class="note note-error" id="loi-gui" role="alert" hidden></div>
     <div class="page-head">

@@ -161,3 +161,15 @@ def sources(start, end):
     """Địa chỉ đang gửi: {địa chỉ: (số dòng, lần cuối)}."""
     rows = _ask(f"_time:[{start}, {end}) | stats by (remote_ip) count() so, max(_time) cuoi", 5000)
     return {row["remote_ip"]: (int(row["so"]), _time(row["cuoi"])) for row in rows}
+
+
+def per_hour(look):
+    """Số dòng trong từng giờ: {giờ bắt đầu: số dòng}. Giờ không có dòng nào thì không có mặt."""
+    rows = _ask(f"{look.query} | stats by (_time:1h) count() so", 1000)
+    return {_time(row["_time"]): int(row["so"]) for row in rows}
+
+
+def loudest(look, limit):
+    """Địa chỉ gửi nhiều dòng nhất: [(địa chỉ, số dòng)]."""
+    query = f"{look.query} | stats by (remote_ip) count() so | sort by (so desc) limit {limit}"
+    return [(row["remote_ip"], int(row["so"])) for row in _ask(query, limit)]

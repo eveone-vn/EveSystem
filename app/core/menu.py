@@ -9,7 +9,7 @@ GROUPS = [
         "Giám sát",
         "overview",
         [
-            ("tong-quan", "overview", "Tổng quan", ()),
+            ("tong-quan", "overview", "Tổng quan", ("home",)),
             ("su-co", "incident", "Sự cố", ()),
             ("nhat-ky", "syslog", "Nhật ký thiết bị", ()),
         ],
@@ -19,7 +19,7 @@ GROUPS = [
         "Công việc",
         "work",
         [
-            ("home", "today", "Hôm nay", ()),
+            ("hom-nay", "today", "Hôm nay", ()),
             ("viec-danh-sach", "work", "Công việc", ()),
             ("ke-hoach", "plan", "Kế hoạch", ()),
             ("quy-trinh", "sop", "Quy trình", ()),

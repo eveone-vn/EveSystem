@@ -1,0 +1,2 @@
+{% load eve %}{% if rows %}<ul class="rows tight">{% for item in rows %}<li><span class="grow"><a href="{{ item.edit_url }}"><strong>{{ item.name }}</strong></a><small>{{ item.kind_name }}{% if item.site %}, {{ item.site.name }}{% endif %}</small></span><span class="chip {{ item.level }}">{{ item.text }}</span></li>{% endfor %}</ul>{% if more > 0 %}<a class="more-link" href="{% url 'het-han' %}?thoi-gian=60-ngay">Còn {{ more }} mục nữa</a>{% endif %}
+{% else %}<p class="calm">{% icon "ok" %}<strong>Không có mục nào hết hạn trong 60 ngày tới</strong></p>{% endif %}

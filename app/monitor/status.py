@@ -199,16 +199,11 @@ def watched():
     return {row.device_id: row.device for row in rows}
 
 
-def highest(metric, count):
-    """Thiết bị có số liệu cao nhất: [(thiết bị, giá trị)]."""
+def fullest_disks(count, chosen=None, with_forecast=True):
+    """count None là tất cả. chosen là các mã thiết bị cần xem, không có thì xem hết."""
     devices = watched()
-    rows = [row for row in query(metric) if row.device_id in devices]
-    rows.sort(key=lambda row: -row.value)
-    return [(devices[row.device_id], row.value) for row in rows[:count]]
-
-
-def fullest_disks(count):
-    devices = watched()
+    if chosen is not None:
+        devices = {key: device for key, device in devices.items() if key in chosen}
     limits = Thresholds()
     rows = [
         Disk(
@@ -222,7 +217,7 @@ def fullest_disks(count):
     ]
     rows.sort(key=lambda disk: -disk.percent)
     rows = rows[:count]
-    if rows:
+    if rows and with_forecast:
         guesses = forecast.of_devices({disk.device.pk for disk in rows})
         for disk in rows:
             disk.forecast = guesses.get(disk.device.pk, {}).get(disk.name)
@@ -244,11 +239,11 @@ def broken_parts():
     ]
 
 
-def by_site():
+def by_site(devices=None):
     """Từng địa điểm: bao nhiêu thiết bị còn kết nối, thiết bị nào mất kết nối."""
     online = reachable()
     sites = {}
-    for device in watched().values():
+    for device in (watched() if devices is None else devices).values():
         place = sites.setdefault(
             device.site_id,
             {"site": device.site, "total": 0, "online": 0, "lost": [], "unknown": []},

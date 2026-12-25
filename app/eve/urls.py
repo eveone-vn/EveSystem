@@ -40,7 +40,8 @@ from stock import views as stock
 from work import views as work
 
 urlpatterns = [
-    path("", core.home, name="home"),
+    path("", pages.overview, name="home"),
+    path("hom-nay", core.home, name="hom-nay"),
     path("dang-nhap", accounts.login_view, name="dang-nhap"),
     path("dang-nhap/ma", accounts.code_view, name="nhap-ma"),
     path("dang-nhap/cai-mfa", accounts.setup_view, name="cai-mfa"),
@@ -58,6 +59,9 @@ urlpatterns = [
     path("tong-quan/<int:pk>/o/<int:number>", pages.widget, name="tong-quan-o"),
     path("su-co", alerts.incident_list, name="su-co"),
     path("su-co/xuat.xlsx", alerts.incident_export, name="su-co-xuat"),
+    path("su-co/bang", alerts.alert_panel, name="canh-bao-bang"),
+    path("su-co/tin", alerts.alert_feed, name="canh-bao-tin"),
+    path("su-co/tuy-chon", alerts.alert_choice, name="canh-bao-chon"),
     path("su-co/<int:pk>", alerts.incident_detail, name="su-co-xem"),
     path("su-co/<int:pk>/dien-bien", alerts.incident_live, name="su-co-song"),
     path("su-co/<int:pk>/nhan", alerts.incident_ack, name="su-co-nhan"),

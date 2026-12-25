@@ -39,7 +39,7 @@ class HomeTests(ExpiryTestCase):
             self.add(f"Mục {left}", left)
         shown = {item.left: (item.level, item.text) for item in due_soon()}
         self.assertEqual(shown, expected)
-        page = self.client.get("/")
+        page = self.client.get("/hom-nay")
         self.assertContains(page, "Sắp hết hạn: 6 mục")
         self.assertContains(page, "Đã quá hạn: 1 mục")
         self.assertNotContains(page, "Mục 61")
@@ -47,7 +47,7 @@ class HomeTests(ExpiryTestCase):
     def test_warranty_comes_from_active_devices(self):
         self.fw.warranty_until = self.today + timedelta(days=5)
         self.fw.save()
-        self.assertContains(self.client.get("/"), f"Bảo hành {self.fw.name}")
+        self.assertContains(self.client.get("/hom-nay"), f"Bảo hành {self.fw.name}")
         self.fw.is_active = False
         self.fw.save()
         self.assertEqual(due_soon(), [])
@@ -59,20 +59,20 @@ class HomeTests(ExpiryTestCase):
         self.client.post(f"/buoc/{task.steps.first().pk}", {"xong": "1"})
         self.add_task("Ngày mai", due_on=self.today + timedelta(days=1))
         self.add_task("Xong rồi", closed=True)
-        page = self.client.get("/")
+        page = self.client.get("/hom-nay")
         for text in ("Quá hạn: 1 việc", "Trễ 2 ngày", "Hôm nay: 1 việc", "1/6 bước", "Đã xong 1"):
             self.assertContains(page, text)
         for text in ("Ngày mai", "Xong rồi"):
             self.assertNotContains(page, text)
 
     def test_empty_and_long(self):
-        page = self.client.get("/")
+        page = self.client.get("/hom-nay")
         self.assertContains(page, "Không còn việc nào tới hạn hôm nay")
         self.assertContains(page, "Không có mục nào hết hạn trong 60 ngày tới")
         for i in range(12):
             self.add_task(f"Trễ {i}", due_on=self.today - timedelta(days=1))
             self.add(f"Mục {i}")
-        page = self.client.get("/")
+        page = self.client.get("/hom-nay")
         self.assertContains(page, "Xem tất cả 12 việc quá hạn")
         self.assertContains(page, "Trễ 1 ngày", count=10)
         self.assertContains(page, "Sắp hết hạn: 12 mục")
@@ -82,7 +82,7 @@ class HomeTests(ExpiryTestCase):
             self.add_device(name=f"cu-{i}", warranty_until=self.today - timedelta(days=400 + i))
         self.add("SSL mail", 7)
         self.add("SSL web", -1)
-        page = self.client.get("/")
+        page = self.client.get("/hom-nay")
         for text in ("Sắp hết hạn: 1 mục", "SSL mail", "Đã quá hạn: 16 mục", "SSL web"):
             self.assertContains(page, text)
         self.assertContains(page, "Xem đủ 16 mục đã quá hạn")
@@ -98,7 +98,7 @@ class HomeTests(ExpiryTestCase):
         for i in range(14):
             self.add(f"Gấp {i}", 3)
         self.add("Còn lâu", 40)
-        page = self.client.get("/")
+        page = self.client.get("/hom-nay")
         self.assertContains(page, "Còn 3 ngày", count=14)
         self.assertNotContains(page, "Còn lâu")
         self.assertContains(page, "Xem đủ 15 mục sắp hết hạn")
@@ -116,7 +116,7 @@ class HomeTests(ExpiryTestCase):
 
     def count_home(self):
         with CaptureQueriesContext(connection) as queries:
-            self.client.get("/")
+            self.client.get("/hom-nay")
         return len(queries)
 
 

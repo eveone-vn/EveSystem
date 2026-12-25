@@ -4,14 +4,15 @@ from django import template
 from django.urls import reverse
 from django.utils.formats import number_format
 
-from monitor.charts import DAY, SCALES, readable
+from monitor.charts import DAY, readable, scale_of
 
 register = template.Library()
 
 
 def _number(value, digits=1):
     """2,0 viết thành 2, 2,5 giữ nguyên."""
-    text = number_format(value, digits, force_grouping=True)
+    # number_format chỉ cắt bớt số lẻ, không làm tròn.
+    text = number_format(round(value, digits), digits, force_grouping=True)
     return text.rstrip("0").rstrip(",") if "," in text else text
 
 
@@ -19,7 +20,7 @@ def _number(value, digits=1):
 def bps(value):
     if value is None:
         return ""
-    divide, unit = next((s for s in SCALES if value >= s[0]), SCALES[-1])
+    divide, unit = scale_of(value)
     return f"{_number(value / divide)} {unit}"
 
 

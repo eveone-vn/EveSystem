@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -24,7 +24,7 @@ from monitor.models import Monitor
 from monitor.pages import data_page
 from monitor.prometheus import PrometheusDown, query_range
 
-from . import notify
+from . import advice, notify
 from .forms import MaintenanceForm, SettingsForm, ThresholdForm
 from .models import (
     AlertSettings,
@@ -34,7 +34,9 @@ from .models import (
     Kind,
     Level,
     Maintenance,
+    PopUp,
 )
+from .quiet import Quiet
 
 PER_PAGE = 50
 DAYS = {"7": "7 ngày qua", "30": "30 ngày qua", "90": "90 ngày qua", "tat-ca": "Từ trước tới nay"}
@@ -211,6 +213,10 @@ def incident_ack(request, pk):
             text = "đã nhận, ngừng nhắc" + (f". Ghi chú: {note}" if note else "")
             _save_ack(request, incident, Event.ACKED, text, now)
             messages.success(request, "Đã nhận. EveSystem không nhắc lại sự cố này nữa.")
+    if "nhanh" in request.POST:
+        # Bấm trong bảng cảnh báo: trang tự làm mới, không tải lại nên không cần dòng thông báo.
+        list(messages.get_messages(request))
+        return HttpResponse(status=204)
     if request.POST.get("ve") == "danh-sach":
         return redirect("su-co")
     return redirect(incident)
@@ -221,6 +227,71 @@ def _save_ack(request, incident, kind, text, now):
     incident.tell(kind, f"{request.user.get_username()} {text}", at=now, user=request.user)
     what = "Nhận" if kind == Event.ACKED else "Bỏ nhận"
     record(AuditEvent.Action.UPDATE, f"{what} sự cố {incident.pk}: {incident.title}", obj=incident)
+
+
+# Bảng cảnh báo
+
+
+@data_page
+def alert_panel(request):
+    """Mọi sự cố đang mở, kèm hướng xử lý của sự cố đang chọn."""
+    rows = list(Incident.objects.open().urgent_first().select_related("site", "device", "acked_by"))
+    wanted = id_param(request, "chon")
+    chosen = next((row for row in rows if row.pk == wanted), rows[0] if rows else None)
+    context = {
+        "rows": rows,
+        "chosen": chosen,
+        "only_critical": PopUp.objects.filter(user=request.user, only_critical=True).exists(),
+        "ended": Incident.objects.exclude(ended_at=None).order_by("-ended_at").first(),
+    }
+    if chosen:
+        context |= {
+            "facts": advice.facts(chosen),
+            "steps": advice.steps(chosen),
+            "changes": advice.nearby_changes(chosen),
+        }
+    return render(request, "alerts/panel.html", context)
+
+
+@data_page
+def alert_feed(request):
+    """Trang nào cũng hỏi địa chỉ này 15 giây một lần để biết có cảnh báo mới."""
+    rows = list(Incident.objects.open().urgent_first().select_related("site", "device"))
+    quiet = Quiet(timezone.now())
+    only_critical = PopUp.objects.filter(user=request.user, only_critical=True).exists()
+    waiting = [
+        row
+        for row in rows
+        if not row.acked_at
+        and (row.is_critical or not only_critical)
+        and not quiet.maintenance_of(row)
+    ]
+    return JsonResponse(
+        {
+            "open": len(rows),
+            "critical": sum(row.is_critical for row in rows),
+            "waiting": [
+                {
+                    "id": row.pk,
+                    "title": row.title,
+                    "critical": row.is_critical,
+                    "level": row.get_level_display(),
+                    "place": row.site.name if row.site and row.kind != Kind.SITE else "",
+                    "at": f"{timezone.localtime(row.started_at):%H:%M}",
+                    "first": advice.steps(row)[0],
+                    "ack": row.needs_ack,
+                }
+                for row in waiting
+            ],
+        }
+    )
+
+
+@require_POST
+def alert_choice(request):
+    only = request.POST.get("chi-khan-cap") == "1"
+    PopUp.objects.update_or_create(user=request.user, defaults={"only_critical": only})
+    return HttpResponse(status=204)
 
 
 # Ngưỡng

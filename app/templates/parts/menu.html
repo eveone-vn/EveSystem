@@ -1,4 +1,4 @@
-{% load eve su_co static %}{% url 'home' as home_url %}{% url 'tong-quan' as overview_url %}{% url 'su-co' as incident_url %}{% url 'cai-dat' as settings_url %}{% url 'ghi-nhanh' as quick_url %}{% url 'them' as more_url %}{% incident_count as still_open %}{% menu_groups as groups %}
+{% load eve su_co static %}{% url 'home' as home_url %}{% url 'hom-nay' as today_url %}{% url 'tong-quan' as overview_url %}{% url 'su-co' as incident_url %}{% url 'cai-dat' as settings_url %}{% url 'ghi-nhanh' as quick_url %}{% url 'them' as more_url %}{% incident_count as still_open %}{% menu_groups as groups %}
 <nav class="menu desktop" aria-label="Menu chính">
   <a class="brand" href="{{ home_url }}"><img src="{% static 'eve.svg' %}" alt="" width="28" height="29"><span>EveSystem</span></a>
   <div class="menu-list">
@@ -25,9 +25,9 @@
   </div>
 </nav>
 <nav class="tabbar phone" aria-label="Menu chính">
-  <a href="{{ overview_url }}"{% if overview_url in request.path %} aria-current="page"{% endif %}>{% icon "overview" %}<span>Tổng quan</span></a>
+  <a href="{{ overview_url }}"{% if request.path == home_url or overview_url in request.path %} aria-current="page"{% endif %}>{% icon "overview" %}<span>Tổng quan</span></a>
   <a href="{{ incident_url }}"{% if incident_url in request.path %} aria-current="page"{% endif %}>{% icon "incident" %}<span>Sự cố</span>{% include "parts/menu_count.html" %}</a>
   <a href="{{ quick_url }}"{% if request.path == quick_url %} aria-current="page"{% endif %}>{% icon "plus" %}<span>Ghi việc</span></a>
-  <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "today" %}<span>Hôm nay</span></a>
-  <a href="{{ more_url }}"{% if request.path != home_url and request.path != quick_url and not overview_url in request.path and not incident_url in request.path %} aria-current="page"{% endif %}>{% icon "more" %}<span>Thêm</span></a>
+  <a href="{{ today_url }}"{% if request.path == today_url %} aria-current="page"{% endif %}>{% icon "today" %}<span>Hôm nay</span></a>
+  <a href="{{ more_url }}"{% if request.path != home_url and request.path != today_url and request.path != quick_url and not overview_url in request.path and not incident_url in request.path %} aria-current="page"{% endif %}>{% icon "more" %}<span>Thêm</span></a>
 </nav>

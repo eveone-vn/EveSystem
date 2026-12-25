@@ -1,5 +1,4 @@
 import logging
-from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
@@ -18,11 +17,11 @@ from core.net import client_ip
 from .forms import JobForm, SourceForm
 from .inbox import Refused, TooMany, receive
 from .models import BackupJob, BackupResult, BackupSource
+from .week import nights
 
 log = logging.getLogger("eve.backups")
 
 MAX_BODY = 64 * 1024
-NIGHTS = 7
 HISTORY = 30
 
 
@@ -56,32 +55,12 @@ def inbox(request, token):
     return _answer(204)
 
 
-def _nights(jobs, today):
-    """7 ngày gần nhất của từng job, cũ đứng trước. Một ngày chạy nhiều lần thì lấy lần cuối."""
-    days = [today - timedelta(days=back) for back in range(NIGHTS - 1, -1, -1)]
-    last = {}
-    rows = BackupResult.objects.filter(job__in=jobs, at__date__gte=days[0]).order_by("at", "pk")
-    for row in rows:
-        last[row.job_id, timezone.localdate(row.at)] = row
-    for job in jobs:
-        first = timezone.localdate(job.first_at)
-        job.nights = [
-            {
-                "day": day,
-                "row": last.get((job.pk, day)),
-                # Hôm nay có thể chưa tới giờ chạy, trước ngày đầu tiên thì chưa biết.
-                "is_blank": day < first or day == today,
-            }
-            for day in days
-        ]
-
-
 @never_cache
 @require_safe
 def backup_list(request):
     now = timezone.now()
     jobs = list(BackupJob.objects.select_related("source__device"))
-    _nights(jobs, timezone.localdate(now))
+    nights(jobs, timezone.localdate(now))
     for job in jobs:
         job.late = job.is_watched and job.is_late(now)
     sources = list(BackupSource.objects.select_related("device"))

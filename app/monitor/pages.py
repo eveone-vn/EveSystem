@@ -12,15 +12,15 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from core.forms import NfcMixin
 from core.middleware import quiet
-from core.params import choice_param
-from expiry.items import due_soon
-from inventory.models import Device
+from core.params import choice_param, id_param
+from inventory.models import Device, Site
+from logs.store import StoreDown, TooWide
 
 from . import charts, dashboards, status
+from .desk import Desk, age, missing
 from .models import Dashboard, Monitor
 from .prometheus import PrometheusDown
 
-ROWS = 5
 MAX_PAGES = 10
 
 
@@ -86,6 +86,12 @@ def _own(request, pk):
     return get_object_or_404(Dashboard, pk=pk, owner=request.user)
 
 
+def _site(request):
+    """Địa điểm đang lọc. Không chọn, chọn nơi đã xoá thì xem tất cả."""
+    wanted = id_param(request, "dia-diem")
+    return Site.objects.filter(pk=wanted).first() if wanted is not None else None
+
+
 @never_cache
 @require_safe
 def overview(request, pk=None):
@@ -93,60 +99,74 @@ def overview(request, pk=None):
     page = next((item for item in pages if item.pk == pk), None) if pk else pages[0]
     if not page:
         raise Http404
+    site = _site(request)
+    widgets = dashboards.without(dashboards.shown(page), missing(request.user))
     context = {
         "pages": pages,
         "page": page,
-        "widgets": dashboards.decorate(dashboards.shown(page)),
+        "widgets": dashboards.decorate(widgets, site),
         "can_add_page": len(pages) < MAX_PAGES,
+        "site": site,
+        "sites": Site.objects.filter(devices__monitor__is_on=True).distinct(),
+        "periods": [charts.PERIODS[key] for key in ("24h", "7d", "90d")],
     }
     return render(request, "monitor/overview.html", context)
 
 
 @data_page
 def overview_tiles(request):
-    context = {}
+    """Hàng ô tóm tắt, kèm tuổi của số liệu để trang biết lúc nào là số cũ."""
+    context = {"site": _site(request)}
+    desk = Desk(request.user, context["site"])
     try:
-        online = status.reachable()
+        context |= {"tiles": desk.tiles(), "age": age()}
+        status_code = 200
     except PrometheusDown:
-        context["down"] = True
-    else:
-        devices = status.watched()
-        context["total"] = len(devices)
-        context["online"] = sum(bool(online.get(key)) for key in devices)
-        context["lost"] = sum(online.get(key) is False for key in devices)
-        context["unknown"] = len(devices) - context["online"] - context["lost"]
-    return render(request, "monitor/tiles.html", context)
+        # Trang giữ nguyên các số đang hiện, chỉ đổi màu thành số cũ.
+        context |= {"tiles": desk.blind_tiles(), "down": True}
+        status_code = 503
+    return render(request, "monitor/tiles.html", context, status=status_code)
 
 
 @data_page
 def widget(request, pk, number):
-    """Nội dung một ô dạng danh sách. Ô biểu đồ lấy số liệu qua chart_data."""
+    """Nội dung một khối. Khối biểu đồ lấy số liệu qua chart_data."""
     item = dashboards.find(_own(request, pk), number)
     if not item or item["kind"] in (dashboards.DEVICE_CHART, dashboards.GATEWAY):
         raise Http404
     kind = item["kind"]
-    context = {"kind": kind}
+    if kind in missing(request.user):
+        # Tài khoản không được xem phần này, hoặc phần này chưa khai báo gì.
+        return render(request, "monitor/blocks/nothing.html")
     try:
-        if kind == "places":
-            context["rows"] = status.by_site()
-        elif kind == "disks":
-            context["rows"] = status.fullest_disks(ROWS)
-        elif kind in ("cpu", "ram"):
-            context["rows"] = status.highest(f"eve:{kind}:percent", ROWS)
-        elif kind == "hardware":
-            context["rows"] = status.broken_parts()
-        elif kind == "expiry":
-            found = due_soon()
-            context |= {"rows": found[:ROWS], "more": len(found) - ROWS}
+        context = getattr(Desk(request.user, _site(request)), kind)()
     except PrometheusDown:
-        context["down"] = True
-    return render(request, "monitor/widget.html", context)
+        return render(request, "monitor/blocks/down.html", status=503)
+    except (StoreDown, TooWide):
+        return render(request, "monitor/blocks/down.html", {"what": "nhật ký"}, status=503)
+    return render(request, f"monitor/blocks/{kind}.html", context)
 
 
 class PageForm(NfcMixin, forms.ModelForm):
     class Meta:
         model = Dashboard
         fields = ["name"]
+
+
+class NewPageForm(PageForm):
+    preset = forms.ChoiceField(
+        label="Bố cục mẫu",
+        choices=[
+            ("", "Trang trống"),
+            *((row.key, row.name) for row in dashboards.PRESETS.values()),
+        ],
+        required=False,
+    )
+
+    @property
+    def presets(self):
+        chosen = self["preset"].value() or ""
+        return [(row, row.key == chosen) for row in dashboards.PRESETS.values()]
 
 
 def _save_name(page, form):
@@ -167,10 +187,16 @@ def overview_new(request):
         messages.warning(request, f"Mỗi tài khoản tối đa {MAX_PAGES} trang. Xoá bớt trang cũ.")
         return redirect("tong-quan")
     page = Dashboard(owner=request.user, position=MAX_PAGES)
-    form = PageForm(request.POST or None, instance=page)
-    if request.method == "POST" and form.is_valid() and _save_name(page, form):
-        messages.success(request, f"Đã tạo trang {page}. Thêm biểu đồ đầu tiên.")
-        return redirect("tong-quan-them-o", page.pk)
+    form = NewPageForm(request.POST or None, instance=page)
+    if request.method == "POST" and form.is_valid():
+        if preset := dashboards.PRESETS.get(form.cleaned_data["preset"]):
+            page.widgets = dashboards.widgets_of(preset)
+        if _save_name(page, form):
+            if preset:
+                messages.success(request, f"Đã tạo trang {page} theo mẫu {preset.name}")
+                return redirect(page)
+            messages.success(request, f"Đã tạo trang {page}. Thêm khối đầu tiên.")
+            return redirect("tong-quan-them-o", page.pk)
     return render(request, "monitor/overview_new.html", {"form": form})
 
 
@@ -278,7 +304,7 @@ def widget_new(request, pk):
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         if len(page.widgets) >= dashboards.MAX_WIDGETS:
-            messages.warning(request, f"Mỗi trang tối đa {dashboards.MAX_WIDGETS} biểu đồ")
+            messages.warning(request, f"Mỗi trang tối đa {dashboards.MAX_WIDGETS} khối")
             return redirect(page)
         dashboards.add(page, data["kind"], data["device"], data["chart"], data.get("item", ""))
         page.save()

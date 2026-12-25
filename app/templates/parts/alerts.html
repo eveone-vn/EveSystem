@@ -1,0 +1,15 @@
+{% load eve static %}{# Bảng cảnh báo, hộp cảnh báo mới. Trang nào có người đăng nhập cũng có. #}
+<dialog class="alert-panel" id="bang-canh-bao" data-url="{% url 'canh-bao-bang' %}" data-feed="{% url 'canh-bao-tin' %}" data-choice="{% url 'canh-bao-chon' %}" aria-label="Bảng cảnh báo"><div data-alert-body></div></dialog>
+<section class="alert-new" id="canh-bao-moi" popover="manual" role="alert" aria-label="Cảnh báo mới">{% csrf_token %}
+  <div class="alert-card" tabindex="-1">
+    <header>{% icon "incident" %}<strong data-new-head></strong><span data-new-at></span></header>
+    <div class="stack">
+      <h2 data-new-title></h2>
+      <p data-new-place></p>
+      <p><strong>Làm trước:</strong> <span data-new-first></span></p>
+      <ul class="alert-more" data-new-more></ul>
+      <div class="buttons"><button class="btn btn-primary" type="button" data-new="xem">Xem hướng xử lý</button><button class="btn" type="button" data-new="nhan">{% icon "check" %}Nhận xử lý</button><button class="btn" type="button" data-new="sau">Nhắc lại sau 5 phút</button></div>
+    </div>
+  </div>
+</section>
+<script src="{% static 'js/canh-bao.js' %}" defer></script>

@@ -43,6 +43,10 @@ class IncidentQuerySet(models.QuerySet):
     def open(self):
         return self.filter(ended_at=None)
 
+    def urgent_first(self):
+        """Khẩn cấp trước, chưa ai nhận trước, mới trước."""
+        return self.order_by("level", models.F("acked_at").asc(nulls_first=True), "-started_at")
+
 
 class Incident(models.Model):
     """Một sự cố, từ lúc phát hiện tới lúc hết. Bộ xét cảnh báo ghi, người dùng chỉ bấm Đã nhận."""
@@ -239,6 +243,22 @@ class Message(models.Model):
 
     def __str__(self):
         return self.subject or self.get_kind_display()
+
+
+class PopUp(models.Model):
+    """Mỗi người muốn hộp cảnh báo tự hiện cho mức nào. Chưa đặt thì hiện cả hai mức."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="alert_pop_up"
+    )
+    only_critical = models.BooleanField("chỉ hiện mức Khẩn cấp", default=False)
+
+    class Meta:
+        verbose_name = "cách hiện cảnh báo"
+        verbose_name_plural = "cách hiện cảnh báo"
+
+    def __str__(self):
+        return f"cách hiện cảnh báo của {self.user}"
 
 
 @audited()

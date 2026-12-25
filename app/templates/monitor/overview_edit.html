@@ -8,10 +8,10 @@
 {% block heading %}Sửa bố cục{% endblock %}
 {% block content %}
 <form method="post" class="stack" id="form-bo-cuc" novalidate>{% csrf_token %}
-  <div class="note">{% icon "edit" %}<span>Kéo thanh tiêu đề để di chuyển, kéo góc dưới bên phải để đổi kích thước hoặc dùng các nút trên từng biểu đồ. Chưa bấm Lưu thì bố cục cũ vẫn giữ nguyên.</span></div>
+  <div class="note">{% icon "edit" %}<span>Kéo thanh tiêu đề để di chuyển, kéo góc dưới bên phải để đổi kích thước hoặc dùng các nút trên từng khối. Chưa bấm Lưu thì bố cục cũ vẫn giữ nguyên.</span></div>
   <div class="edit-bar">
     {% include "parts/field.html" with field=form.name %}
-    <div class="buttons"><a class="btn" href="{% url 'tong-quan-them-o' page.pk %}">{% icon "plus" %}Thêm biểu đồ</a><a class="btn" href="{{ page.get_absolute_url }}">Huỷ</a><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu bố cục</button></div>
+    <div class="buttons"><a class="btn" href="{% url 'tong-quan-them-o' page.pk %}">{% icon "plus" %}Thêm khối</a><a class="btn" href="{{ page.get_absolute_url }}">Huỷ</a><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu bố cục</button></div>
   </div>
   <input type="hidden" name="bo-cuc" value="">
   <p class="hidden-text" role="status" id="bo-cuc-bao"></p>

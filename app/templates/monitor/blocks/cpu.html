@@ -1,0 +1,1 @@
+{% if rows %}<ul class="meters">{% for device, value in rows %}{% include "monitor/meter.html" with name=device.name link=device.get_absolute_url shown=value|floatformat:0 level="" %}{% endfor %}</ul>{% else %}<p class="muted">Chưa có số liệu.</p>{% endif %}

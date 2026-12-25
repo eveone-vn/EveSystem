@@ -15,9 +15,9 @@ HTTPS = {"HTTP_X_FORWARDED_PROTO": "https", "HTTP_HOST": settings.EVE_HOST}
 class HomeTests(AccountTestCase):
     def test_home_shows_status(self):
         self.sign_in()
-        self.assertContains(self.client.get("/"), "Bộ chạy nền chưa sẵn sàng")
+        self.assertContains(self.client.get("/hom-nay"), "Bộ chạy nền chưa sẵn sàng")
         jobs.beat()
-        self.assertNotContains(self.client.get("/"), "Bộ chạy nền")
+        self.assertNotContains(self.client.get("/hom-nay"), "Bộ chạy nền")
 
     def test_clock_uses_vietnam_time(self):
         # 17:30:05 ngày 23 giờ UTC là 00:30:05 ngày 24 giờ Việt Nam.
