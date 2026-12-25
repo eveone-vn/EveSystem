@@ -2,9 +2,9 @@
 
 Cập nhật: 25/12/2026
 
-- Phiên bản mới nhất trên `main`: v0.1.6 ngày 25/12/2026, [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6). VM đang chạy bản này.
+- Phiên bản mới nhất trên `main`: v0.1.6 ngày 25/12/2026, [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6). VM đang chạy v0.1.7 đợt 1 (c3ef7c1).
 - Phiên bản trước: [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.7 đợt 1 đã code xong, QA cùng Security đạt, chờ anh Trung cho phép đưa lên VM. Tiếp theo là đợt 2. v0.1.6 đã nghiệm thu ngày 25/12/2026.
+- Giai đoạn hiện tại: v0.1.7 đợt 1 đã xong, đang chạy trên VM từ 19:26 ngày 25/12/2026. Đợt 2 (UPS, DHCP, Active Directory, tóm tắt sự cố, mẫu báo cáo) đã code xong, đang kiểm thử. v0.1.6 đã nghiệm thu ngày 25/12/2026.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -35,7 +35,7 @@ Cập nhật: 25/12/2026
 
 ## Đang chờ anh Trung
 
-- v0.1.7: [Kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) đã duyệt 25/12/2026. Đợt 1 chờ anh cho phép đưa lên VM. Đợt 2 còn cần file mẫu báo cáo của công ty, model UPS.
+- v0.1.7: [Kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) đã duyệt 25/12/2026. Đợt 2 còn cần file mẫu báo cáo của công ty, model UPS.
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
 - v0.1.3: dùng thử khi tiện, đăng nhập ChatGPT để chấm model thật.

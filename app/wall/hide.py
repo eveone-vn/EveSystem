@@ -26,3 +26,8 @@ def hide_addresses(text):
     text = IPV6.sub(_if_address, IPV4.sub(_if_address, text))
     # "FW-01 (10.0.0.1) mất kết nối" thành "FW-01 mất kết nối".
     return text.replace(f" ({HIDDEN})", "")
+
+
+def without_address(name, spare):
+    """ "Kho 10.1.0.0/24" thành "Kho". Tên chỉ có địa chỉ thì dùng tên spare."""
+    return hide_addresses(name).replace(HIDDEN, "").strip(" ,()-") or spare

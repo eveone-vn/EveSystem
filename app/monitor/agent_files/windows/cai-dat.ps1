@@ -39,8 +39,19 @@ if ((Get-FileHash $Msi -Algorithm SHA256).Hash -ne $MsiHash) {
 Say 'Đang chép chứng chỉ'
 New-Item -ItemType Directory -Force -Path $Folder | Out-Null
 # Chỉ SYSTEM, nhóm Administrators mở được. Dùng mã SID để chạy được trên Windows mọi ngôn ngữ.
-& icacls.exe $Folder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Không đặt được quyền cho $Folder" }
+# Người dùng thường tạo sẵn được thư mục trong ProgramData, nên lấy lại quyền sở hữu, bỏ quyền cũ trước.
+foreach ($Path in (Split-Path $Folder), $Folder) {
+    foreach ($Change in @('/setowner', '*S-1-5-32-544'), @('/reset'), @('/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F')) {
+        & icacls.exe $Path @Change | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Không đặt được quyền cho $Path" }
+    }
+}
+# File cũ bên trong giữ quyền riêng của nó, đưa về theo thư mục.
+if (Get-ChildItem $Folder -Force) {
+    & icacls.exe "$Folder\*" /setowner '*S-1-5-32-544' /T /L | Out-Null
+    & icacls.exe "$Folder\*" /reset /T /L | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Không đặt được quyền cho các file trong $Folder" }
+}
 foreach ($Name in 'web-config.yml', 'agent.crt', 'agent.key', 'ca.crt') {
     $Source = Join-Path $PSScriptRoot $Name
     if (Test-Path $Source) { Copy-Item $Source $Folder -Force }

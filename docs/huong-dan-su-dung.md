@@ -426,21 +426,22 @@ Chọn đúng **Loại thiết bị** để EveSystem biết phải hỏi gì. C
 | --- | --- | --- |
 | MikroTik | CPU, RAM, ổ đĩa, nhiệt độ, nguồn, quạt, từng cổng | Winbox: **IP**, **SNMP** |
 | FortiGate | CPU, RAM, số phiên, VPN IPsec, đồng bộ HA, cảm biến, từng cổng | **System**, **SNMP**; cổng quản trị phải bật **SNMP** trong Administrative Access |
-| Windows Server | CPU, RAM, ổ đĩa, card mạng, dịch vụ tự chạy đang dừng | Bộ cài agent, xem bên dưới |
+| Windows Server | CPU, RAM, ổ đĩa, card mạng, dịch vụ tự chạy đang dừng. DHCP Server, Domain Controller có thêm số riêng | Bộ cài agent, xem bên dưới |
 | VMware ESXi | CPU, RAM, datastore, card mạng | Bật SNMP bằng `esxcli system snmp set` |
-| Synology | CPU, RAM, nhiệt độ, volume, RAID, từng ổ đĩa, nguồn, quạt | **Control Panel**, **Terminal & SNMP**, thẻ **SNMP** |
+| Synology | CPU, RAM, nhiệt độ, volume, RAID, từng ổ đĩa, nguồn, quạt, UPS cắm vào NAS | **Control Panel**, **Terminal & SNMP**, thẻ **SNMP** |
 | Linux | CPU, RAM, ổ đĩa, card mạng | Bộ cài agent, xem bên dưới |
 | Cisco (IOS, IOS XE, NX-OS, CBS, SG) | CPU, RAM, nhiệt độ, nguồn, quạt, từng cổng kèm gói lỗi. CBS, SG không có RAM | IOS: lệnh `snmp-server`; CBS, SG: trang web, mục **SNMP** |
 | Ruijie | CPU, RAM, nhiệt độ, nguồn, quạt, từng cổng | Trang web hoặc lệnh `snmp-server` |
 | UniFi | Số máy đang kết nối Wi-Fi của Access Point, từng cổng | UniFi Network: **Settings**, tìm chữ **SNMP** |
 | Aruba (Instant, AOS-S, AOS-CX) | CPU, RAM, số máy đang kết nối Wi-Fi, từng Access Point trong cụm, nguồn, quạt, từng cổng | Trang web, mục **SNMP** |
+| Bộ lưu điện (UPS) | Điện lưới hay pin, phần trăm pin, số phút còn lại, tải | Card mạng của UPS, mục **SNMP** |
 | Dell iDRAC 7 trở lên | Ổ cứng, SMART, RAID, pin card RAID, RAM, nguồn, quạt, nhiệt độ | **iDRAC Settings**, **Services**, **SNMP Agent** |
 
 - Datastore VMFS của ESXi hiện bằng 8 ký tự đầu của mã, ví dụ "datastore 5c18205f", vì SNMP của ESXi không trả về tên. Xem mã trong vSphere Client, mục **Storage**, cột **Location**.
 - Dell iDRAC là một thiết bị riêng, khai báo tách với hệ điều hành chạy trên máy chủ đó vì hai bên có IP khác nhau. Thời gian chạy là của máy chủ, không phải của iDRAC.
 - Aruba Instant: khai báo IP của Virtual Controller. EveSystem đọc mọi Access Point trong cụm, mất một cái thì báo Cảnh báo.
 - Switch UniFi chỉ có tình trạng kết nối, từng cổng. USW Flex, USW Ultra không có SNMP, chọn **Chỉ kiểm tra kết nối**.
-- Aruba Instant On, camera, máy in, UPS: chọn **Loại khác**, có thời gian chạy, từng cổng nếu thiết bị có SNMP.
+- Aruba Instant On, camera, máy in: chọn **Loại khác**, có thời gian chạy, từng cổng nếu thiết bị có SNMP.
 - Số liệu của các loại trên đã thử với thiết bị giả lập, agent Linux đã cài thử trên Ubuntu 24.04. **Chưa kiểm chứng trên thiết bị thật.** Thiết bị thật thiếu số liệu nào thì gửi tên hãng, model, firmware để bổ sung.
 
 ### Xem biểu đồ của một thiết bị
@@ -452,6 +453,24 @@ Mở trang thiết bị đang được giám sát:
 - Bấm "Bảng số liệu" để xem con số của từng thời điểm.
 - Chỗ đường biểu đồ bị ngắt là lúc không thu được số liệu.
 - Dưới mỗi ổ đĩa, datastore, volume có **ngày dự báo đầy**, tính từ tốc độ tăng trong 28 ngày qua. Chưa đủ 7 ngày số liệu thì ghi rõ là chưa đủ. Một lần chép dữ liệu lớn hoặc dọn ổ đĩa gần như không làm lệch dự báo. Đây là ước tính để lên kế hoạch, không phải ngày chính xác.
+
+### UPS, DHCP, Active Directory (từ v0.1.7)
+
+Số liệu nằm ở trang của thiết bị, có khối riêng để đưa lên [Màn hình giám sát](#màn-hình-giám-sát-từ-v017).
+
+| Phần | Lấy từ đâu | Việc cần làm |
+| --- | --- | --- |
+| UPS cắm vào Synology | SNMP của Synology | Bật hỗ trợ UPS trong DSM, giám sát NAS bằng SNMP |
+| UPS có card mạng | SNMP của UPS | Thêm UPS thành một thiết bị, chọn loại **Bộ lưu điện (UPS)** |
+| DHCP trên FortiGate | SNMP, có sẵn phần trăm đã cấp. Tên dải lấy từ bản backup cấu hình | Giám sát bằng SNMP, bật backup cấu hình |
+| DHCP trên MikroTik | SNMP có số địa chỉ đã cấp, tổng số địa chỉ lấy từ bản backup cấu hình | Như FortiGate. Có nhiều dải thì chỉ có một con số chung, ghi là ước tính |
+| DHCP trên Windows Server | Agent | Cài agent, máy đã cài từ bản trước thì tải bộ cài mới, chạy lại |
+| Active Directory | Agent trên Domain Controller | Cài agent trên từng Domain Controller, máy đã cài thì chạy lại bộ cài mới |
+
+- Phần Active Directory chỉ có số tài khoản đang bị khoá, lỗi đồng bộ giữa các DC. Không giữ tên tài khoản, không giữ mật khẩu nào. Muốn xem tên thì dùng trang [Active Directory](#active-directory).
+- DC tự kiểm tra 5 phút một lần bằng một tác vụ trong Task Scheduler tên **EveSystem AD**. Quá 30 phút không có kết quả mới thì EveSystem báo.
+- UPS không cắm vào NAS, không có card mạng thì EveSystem không đọc được.
+- Mới thử bằng số liệu giả lập. **Chưa kiểm chứng trên UPS, DHCP Server, Domain Controller thật.**
 
 ### Cài agent trên Windows Server
 
@@ -513,8 +532,8 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 
 | Mức | Khi nào |
 | --- | --- |
-| Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu |
-| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; đường hầm VPN của tường lửa bị ngắt đủ 2 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80% hoặc dự báo đầy trong 14 ngày; nguồn, quạt, HA cần kiểm tra; thiết bị khởi động lại ngoài giờ bảo trì; thiết bị còn kết nối nhưng 10 phút không đọc được số liệu |
+| Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu; UPS chạy bằng pin đủ 1 phút; dải DHCP đã cấp từ 95%; DC không đồng bộ được quá 24 giờ |
+| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; đường hầm VPN của tường lửa bị ngắt đủ 2 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80% hoặc dự báo đầy trong 14 ngày; nguồn, quạt, HA cần kiểm tra; thiết bị khởi động lại ngoài giờ bảo trì; thiết bị còn kết nối nhưng 10 phút không đọc được số liệu; UPS tải trên 80% liên tục 5 phút; dải DHCP đã cấp từ 85%; từ 5 tài khoản AD đang bị khoá; DC lỗi đồng bộ từ 2 lần liền, quá 1 giờ |
 
 - **Mất đường mạng của một địa điểm:** chỉ có một sự cố cho cả địa điểm, thiết bị phía sau không báo riêng. Muốn vậy phải đánh dấu "cửa ngõ" cho router hoặc tường lửa trong phần khai báo giám sát.
 - **Đã nhận:** bấm khi bắt đầu xử lý để ngừng nhắc. Chưa ai nhận thì nhắc lại sau 30 phút, sau đó 2 giờ, rồi mỗi 4 giờ.
@@ -526,6 +545,18 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 - **Tự tạo việc:** sự cố Khẩn cấp kéo dài quá 15 phút thì có một việc trong Sổ việc. Trang của việc hiện giờ bắt đầu, giờ hết, thời gian gián đoạn.
 - **Tài khoản EveSystem bị khoá:** mỗi lần khoá có một tin, tối đa 5 tin mỗi giờ.
 - **Lịch sử:** lọc theo địa điểm, mức, thời gian, bấm "Xuất Excel" để tải về.
+
+### Tóm tắt sự cố (từ v0.1.7)
+
+Dùng để lưu lại hoặc gửi quản lý sau khi xử lý xong.
+
+1. Mở sự cố, bấm **Viết tóm tắt**. Năm phần Diễn biến, Ảnh hưởng, Nguyên nhân, Đã xử lý, Phòng ngừa đã điền sẵn những gì EveSystem biết chắc.
+2. Sửa lại cho đúng. Muốn AI viết giúp thì bấm **Nhờ AI viết**, xem bản AI viết rồi mới đưa vào ô. Tên thiết bị, IP được che trước khi gửi.
+3. Bấm **Lưu**. Đánh dấu đưa vào báo cáo tháng thì bản này nằm trong báo cáo của tháng đó.
+4. Tải file Word theo mẫu có sẵn hoặc [mẫu của công ty](#mẫu-báo-cáo-của-công-ty-từ-v017).
+
+- Bản nháp chỉ ghi điều có trong dữ liệu, phần nguyên nhân chưa rõ thì để anh tự viết.
+- Hai người cùng sửa thì người lưu sau được báo, không ghi đè bản của người trước.
 
 ### Bảng cảnh báo, hộp cảnh báo tự hiện (từ v0.1.6)
 
@@ -1103,9 +1134,24 @@ Vào **Bảo mật**, bấm **Active Directory**. EveSystem đọc từ DC: tài
 - Mục sắp hết hạn tính tới ngày lập báo cáo, không phải ngày cuối tháng.
 - **Gián đoạn** là thời gian có ít nhất một tường lửa, router, switch, máy chủ, thiết bị lưu trữ mất kết nối. Nhiều thiết bị mất cùng lúc chỉ tính một lần, không tính giờ bảo trì.
 - **Lần backup đạt** tính trên các kết quả NAS đã gửi. Đêm nào NAS không gửi gì thì không nằm trong tỷ lệ này, xem cột "Lần đạt cuối" của từng job.
-- Bản Excel có 6 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sự cố, backup, sắp hết hạn. Nội dung, kết quả của từng việc đều nằm trong bản này, cân nhắc trước khi gửi ra ngoài phòng IT.
+- **Tóm tắt sự cố (từ v0.1.7):** báo cáo gom các bản tóm tắt đã lưu trong tháng, kèm số sự cố Khẩn cấp chưa viết tóm tắt.
+- Bản Excel có 7 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sự cố, tóm tắt sự cố, backup, sắp hết hạn. Nội dung, kết quả của từng việc đều nằm trong bản này, cân nhắc trước khi gửi ra ngoài phòng IT.
 - Email lỗi thì trang báo ngay lý do, sửa xong bấm gửi lại. EveSystem không tự gửi lại báo cáo.
 - Tin sáng đầu tiên của tháng nhắc gửi báo cáo tháng trước. Đã khai người nhận thì trang Hôm nay cũng nhắc trong 10 ngày đầu tháng, gửi xong thì hết nhắc.
+
+### Mẫu báo cáo của công ty (từ v0.1.7)
+
+Vào **Cài đặt**, **Mẫu báo cáo**, chỉ Super Admin mở được. Có hai mẫu: tóm tắt sự cố, báo cáo tháng. Chưa tải mẫu lên thì dùng mẫu Word có sẵn.
+
+1. Bấm tải mẫu có sẵn về xem cách đặt ô, hoặc mở file mẫu của công ty bằng Word, Excel.
+2. Gõ tên ô vào chỗ cần điền, dạng `{{ten}}`, `{{nguyen_nhan}}`. Danh sách đủ các ô nằm ngay trên trang.
+3. Lưu dạng `.docx` hoặc `.xlsx`, tải lên. Ô viết sai tên thì trang chỉ ra ngay, chưa nhận file.
+
+- **Bảng có nhiều dòng:** làm một dòng mẫu, gõ các ô cùng nhóm, ví dụ `{{su_co.stt}}`, `{{su_co.ten}}`. EveSystem tự thêm dòng theo số lượng. Không có gì thì dòng đó bỏ trống.
+- Chữ, màu, logo, đầu trang của file giữ nguyên.
+- **Không nhận:** file có macro, file nhúng, liên kết ra ngoài, file quá 5 MB, file cũ `.doc`, `.xls`.
+- Trong Excel, trang tính có dòng tự thêm thì không được có công thức, Table, ô gộp nhiều hàng. Đặt các phần này ở trang tính khác.
+- Tải mẫu mới thì thay mẫu cũ. Bấm bỏ mẫu thì quay về mẫu có sẵn.
 
 ## Menu
 

@@ -48,6 +48,7 @@ Tải từ PyPI khi dựng image. Giấy phép ghi theo thông tin trên PyPI c�
 | idna | 3.22 | BSD-3-Clause |
 | inflate64 | 1.0.4 | LGPL-2.1-or-later |
 | invoke | 3.0.3 | BSD-2-Clause |
+| lxml | 6.2.1 | BSD-3-Clause |
 | markdown-it-py | 4.4.0 | MIT |
 | mdurl | 0.1.2 | MIT |
 | multivolumefile | 0.2.3 | LGPL-2.1-or-later |

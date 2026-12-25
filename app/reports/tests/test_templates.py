@@ -243,6 +243,45 @@ class AcceptTests(SimpleTestCase):
         simple = word('<w:p><w:fldSimple w:instr="DDE cmd"/></w:p>' + line("{{ten}}"))
         self.refused(simple, "lệnh trường")
 
+    def test_link_field_only_opens_a_web_page(self):
+        def simple(code):
+            code = code.replace('"', "&quot;")
+            return word(f'<w:p><w:fldSimple w:instr="{code}"/></w:p>' + line("{{ten}}"))
+
+        for code in ('HYPERLINK "https://eveone.vn" \\o "Eve One"', 'HYPERLINK \\l "_Toc1"'):
+            fields.accept(BRIEF, simple(code))
+        for code in ('HYPERLINK "\\\\xau\\a"', 'HYPERLINK "file:///c:/a.exe"', "HYPERLINK a.exe"):
+            self.refused(simple(code), "không phải trang web")
+
+    def test_nothing_hides_from_the_checks(self):
+        """SEC-31: phần đuôi lạ, kiểu Strict, địa chỉ ghi thẳng trong hình."""
+        good = package.read(samples.build(BRIEF))
+        moved = {
+            name: good[name].replace(b"word/document.xml", b"word/that.dat")
+            for name in ("[Content_Types].xml", "_rels/.rels")
+        }
+        evil = b"DDEAUTO"
+        self.refused(package.write(good | moved | {"word/that.dat": evil}), "không nhận được")
+        self.refused(package.write(good | {"word/media/a.exe": b"MZ"}), "không nhận được")
+        strict = '<w:hdr xmlns:w="http://purl.oclc.org/ooxml/wordprocessingml/main"/>'
+        self.refused(package.write(good | {"word/header9.xml": strict}), "kiểu Strict")
+        shape = '<v:imagedata xmlns:v="urn:schemas-microsoft-com:vml" src="{}"/>'
+        for target in ("http://xau.example/a.png", "\\\\xau.example\\a.png"):
+            picture = f"<w:p><w:r><w:pict>{shape.format(target)}</w:pict></w:r></w:p>"
+            self.refused(word(picture + line("{{ten}}")), "từ nơi khác")
+        self.refused(self.link("image", "file://xau.example/a.png"), "từ nơi khác")
+
+    def test_template_that_would_fill_the_memory(self):
+        """SEC-32: mỗi hàng lặp được chép ra cho từng sự cố."""
+        with mock.patch.object(package, "MOST_XML", 1000):
+            self.refused(samples.build(BRIEF), "quá dài")
+        self.refused(word(line("{{ten}}") * 1001), "hơn 1000 ô")
+        wide = word(table(["{{su_co.ten}}"] + ["a"] * 1300))
+        self.refused(wide, "quá nhiều nội dung", MONTHLY)
+        inner = table(["{{su_co.ten}}"])
+        cell = f"<w:tc>{line('{{tom_tat.ten}}')}{inner}</w:tc>"
+        self.refused(word(f"<w:tbl><w:tr>{cell}</w:tr></w:tbl>"), "hàng lặp khác", MONTHLY)
+
     def test_formulas_that_call_out(self):
         for formula in ('=WEBSERVICE("http://x")', "=cmd|'/c calc'!A0"):
             data = sheet(lambda book, page, f=formula: page.write_formula("A1", f))

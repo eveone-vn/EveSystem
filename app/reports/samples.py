@@ -34,7 +34,8 @@ def _style(key, name, size, *, bold=False, color="", before=0, after=80, more=""
     ink = f'<w:color w:val="{color}"/>' if color else ""
     return (
         f'<w:style w:type="paragraph" w:styleId="{key}"{more}><w:name w:val="{name}"/>'
-        f'<w:pPr><w:spacing w:before="{before}" w:after="{after}"/></w:pPr>'
+        f"<w:pPr>{'<w:keepNext/>' if key == 'Heading1' else ''}"
+        f'<w:spacing w:before="{before}" w:after="{after}"/></w:pPr>'
         f"<w:rPr>{'<w:b/>' if bold else ''}{ink}"
         f'<w:sz w:val="{size}"/><w:szCs w:val="{size}"/></w:rPr></w:style>'
     )

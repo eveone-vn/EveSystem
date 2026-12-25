@@ -13,6 +13,9 @@ from .package import EXCEL, WORD, Refused, S, W, dump, parse, write
 
 MARK = re.compile(r"\{\{\s*([a-z0-9_]+(?:\.[a-z0-9_]+)?)\s*\}\}", re.IGNORECASE)
 NOTHING = "Không có"
+# Hàng lặp được chép ra cho từng dòng số liệu nên một mẫu quá nặng sẽ làm đầy bộ nhớ.
+MOST_BOXES = 1000
+MOST_REPEATED = 5000
 SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 _WORD_PART = re.compile(r"word/(document|header\d*|footer\d*|footnotes|endnotes)\.xml")
 _SHEET_PART = re.compile(r"xl/worksheets/[^/]+\.xml")
@@ -357,11 +360,30 @@ def texts(kind, parts):
                 yield _cell_text(cell, shared), True
 
 
+def _check_repeated(kind, parts):
+    """Tổng số thẻ trong mọi hàng lặp. Hàng lặp lồng trong hàng lặp thì tăng theo cấp nhân."""
+    size, shared = 0, _shared(parts) if kind == EXCEL else []
+    for name in filter((_WORD_PART if kind == WORD else _SHEET_PART).fullmatch, parts):
+        for row in parse(parts[name]).iter(f"{W}tr", f"{S}row"):
+            if kind == WORD:
+                names = _row_names(row)
+                inner = [n for r in row.iter(f"{W}tr") if r is not row for n in _row_names(r)]
+                if _group(names) and _group(inner):
+                    raise Refused("Hàng lặp đang nằm trong một hàng lặp khác. Tách thành hai bảng")
+            else:
+                names = [n for cell in row.iter(f"{S}c") for n in _names(_cell_text(cell, shared))]
+            if _group(names):
+                size += sum(1 for _ in row.iter())
+    if size > MOST_REPEATED:
+        raise Refused("Hàng lặp có quá nhiều nội dung. Bỏ bớt cột, định dạng rồi tải lên lại")
+
+
 def check(kind, parts, known):
     """known: {tên ô, tên nhóm.tên ô}. Trả về các ô đang dùng."""
-    used = set()
+    used, count = set(), 0
     for text, in_row in texts(kind, parts):
         for name in _names(text):
+            count += 1
             if name not in known:
                 raise Refused(f"Không có ô nào tên {{{{{name}}}}}. Xem danh sách ô bên dưới")
             if "." in name and not in_row:
@@ -369,6 +391,9 @@ def check(kind, parts, known):
             used.add(name)
     if not used:
         raise Refused("File chưa có ô nào để điền. Ghi ít nhất một ô, ví dụ {{ngay_lap}}")
+    if count > MOST_BOXES:
+        raise Refused(f"File có hơn {MOST_BOXES} ô để điền")
+    _check_repeated(kind, parts)
     return used
 
 

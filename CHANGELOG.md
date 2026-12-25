@@ -18,6 +18,10 @@ Màn hình giám sát chạy liền 24/24, Internet, lưu lượng lạ, robot t
 - Trang Kết nối Model AI với 13 thẻ, có Claude Code chạy trong container riêng
 - Trò chuyện ba cột, chọn model, thư mục, lịch sử lưu trong Second Brain riêng từng tài khoản
 - Menu tài khoản ở góc trên bên phải, trang Cài đặt gọn, trang Giới thiệu
+- Giám sát UPS, dải DHCP, Active Directory: số liệu ở trang thiết bị, cảnh báo, khối trên màn hình giám sát
+- Tóm tắt sự cố điền sẵn nội dung, có nút nhờ AI viết, tải file Word
+- Mẫu báo cáo Word, Excel của công ty cho tóm tắt sự cố, báo cáo tháng
+- Báo cáo tháng gom các bản tóm tắt sự cố
 
 ### Bảo mật
 

@@ -114,6 +114,12 @@ class SharedTextTests(ConfigTestCase):
         self.assertTrue(kept.text.endswith('comment="mang noi bo"'), kept.text)
         self.assertIn("chỉ tìm được trong phần đầu", self.kept())
 
+    def test_dhcp_pool_is_learnt_from_the_copy(self):
+        text = "\n/ip pool\nadd name=p ranges=10.10.0.10-10.10.0.59\n"
+        text += "/ip dhcp-server\nadd address-pool=p interface=bridge name=lan\n"
+        runner.keep(self.fw, (mikrotik() + text).encode(), platform=Platform.MIKROTIK)
+        self.assertEqual(self.fw.dhcp_pool.size, 50)
+
     def test_binary_file_has_no_text(self):
         runner.keep(self.fw, mikrotik().encode(), platform=Platform.MIKROTIK)
         runner.keep(self.fw, b"\0\1", is_text=False)

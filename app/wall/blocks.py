@@ -18,7 +18,7 @@ from monitor.desk import Desk
 from monitor.prometheus import query, query_range, quote
 
 from . import plot
-from .hide import hide_addresses
+from .hide import hide_addresses, without_address
 from .layout import ALERTS, KINDS, pixels
 
 # Phần tên khối, lề trong khung chiếm chừng này, còn lại dành cho nội dung.
@@ -185,9 +185,13 @@ def power(source, width, room):
 
 def leases(source, width, room):
     rows = [
-        {"device": device, "scope": scope}
+        {
+            "device": device,
+            "scope": scope,
+            "name": without_address(scope.name, f"dải thứ {number}"),
+        }
         for device, scopes in _by_device(source, source.infra.scopes)
-        for scope in status.graded(scopes, source.thresholds)
+        for number, scope in enumerate(status.graded(scopes, source.thresholds), start=1)
     ]
     rows.sort(key=lambda row: -row["scope"].percent)
     return {"rows": rows[: _fit(room, SHORT_LINE)]}

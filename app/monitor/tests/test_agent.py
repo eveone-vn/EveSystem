@@ -67,6 +67,9 @@ class PackageTests(AgentTestCase):
         self.assertTrue(script.startswith(b"\xef\xbb\xbf"))
         self.assertIn("$EveIP = '10.0.0.5'", script.decode("utf-8-sig"))
         self.assertNotIn("@@", "".join(p.read_text("utf-8-sig") for p in files.iterdir()))
+        # Domain Controller cần thêm script này, thiếu thì bộ cài dừng giữa chừng.
+        self.assertIn("kiem-tra-ad.ps1", script.decode("utf-8-sig"))
+        self.assertTrue((files / "kiem-tra-ad.ps1").exists())
         issued = AgentCertificate.objects.get()
         self.assertEqual((issued.device, issued.address), (self.server, "127.0.0.1"))
         self.assertTrue(AuditEvent.objects.filter(object_type="bộ cài agent").exists())

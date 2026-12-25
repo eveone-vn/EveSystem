@@ -15,6 +15,11 @@ from lxml import etree
 MAX_MB = 5
 MOST_PARTS = 1000
 MOST_INSIDE = 50 * 1024 * 1024
+# Đọc XML tốn RAM gấp nhiều lần cỡ của nó. Mẫu thật thường chưa tới 1 MB.
+MOST_XML = 8 * 1024 * 1024
+XML_ENDS = (".xml", ".rels", ".vml", ".svg")
+# Ngoài XML chỉ nhận hình, font. Phần khác không rõ là gì nên không nhận.
+PLAIN_ENDS = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".emf", ".wmf", ".odttf")
 
 WORD, EXCEL = "docx", "xlsx"
 _MAIN = "application/vnd.openxmlformats-officedocument."
@@ -29,6 +34,8 @@ TYPE = {
 CONTENT_TYPES = "[Content_Types].xml"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 S = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+# Kiểu Strict dùng tên thẻ khác hẳn, các bước kiểm tra bên dưới không nhìn thấy.
+STRICT = "{http://purl.oclc.org/ooxml/"
 
 # Đoạn cuối của kiểu liên kết giữa các phần trong file.
 KNOWN_LINKS = set(
@@ -43,8 +50,17 @@ KNOWN_FIELDS = set(
     "PAGE NUMPAGES SECTION SECTIONPAGES DATE TIME CREATEDATE SAVEDATE PRINTDATE TOC REF PAGEREF"
     " HYPERLINK STYLEREF SEQ AUTHOR TITLE SUBJECT FORMTEXT".split()
 )
+_GOOD_LINK = re.compile(
+    r"""HYPERLINK(?=\s)(?:\s+"(?:https?://|mailto:)[^"]*")?(?:\s+\\[a-z](?:\s+"[^"]*")?)*""",
+    re.IGNORECASE,
+)
+_OUTSIDE = re.compile(r"[a-z][a-z0-9+.-]*:|[\\/]{2}", re.IGNORECASE)
 _BAD_FORMULA = re.compile(r"\||\b(?:CALL|REGISTER|EXEC|RTD|WEBSERVICE|DDE|IMAGE)\b", re.IGNORECASE)
+_FORMULAS = "f definedName formula formula1 formula2 calculatedColumnFormula".split()
 _BAD_TYPE = re.compile(r"macro|vba|activex|oleobject|addin|template", re.IGNORECASE)
+
+
+FROM_OUTSIDE = "File lấy nội dung từ nơi khác. Chèn thẳng hình vào file, đừng link"
 
 
 class Refused(Exception):
@@ -60,11 +76,19 @@ def parse(data):
         raise Refused("File bị hỏng, mở bằng Word hoặc Excel, lưu lại rồi thử lần nữa") from None
     if root.getroottree().docinfo.doctype:
         raise Refused("File có phần khai báo DTD nên không nhận")
+    if any(node.tag.startswith(STRICT) for node in root.iter(etree.Element)):
+        raise Refused(
+            "File lưu kiểu Strict Open XML. Chọn Save As, lưu lại kiểu .docx, .xlsx thường"
+        )
     return root
 
 
 def dump(root):
     return etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
+def _is_xml(name):
+    return name.lower().endswith(XML_ENDS)
 
 
 def read(data):
@@ -75,6 +99,8 @@ def read(data):
             names = [item.filename for item in items]
             if len(items) > MOST_PARTS or sum(item.file_size for item in items) > MOST_INSIDE:
                 raise Refused("File chứa quá nhiều nội dung bên trong")
+            if sum(item.file_size for item in items if _is_xml(item.filename)) > MOST_XML:
+                raise Refused("File mẫu quá dài. Bỏ bớt trang, bảng không cần rồi tải lên lại")
             if len({name.casefold() for name in names}) != len(names):
                 raise Refused("File có hai phần trùng tên nên không nhận")
             if any(item.flag_bits & 1 for item in items):
@@ -95,13 +121,18 @@ def write(parts):
 def _kind(parts):
     if CONTENT_TYPES not in parts:
         raise Refused("Đây không phải file Word .docx, Excel .xlsx")
-    types = [row.get("ContentType") or "" for row in parse(parts[CONTENT_TYPES])]
+    rows = parse(parts[CONTENT_TYPES])
+    types = [row.get("ContentType") or "" for row in rows]
     kinds = {MAIN[name] for name in types if name in MAIN}
     if len(kinds) != 1 or any(_BAD_TYPE.search(name) for name in types):
         raise Refused(
             "Chỉ nhận file .docx, .xlsx không có macro, không có đối tượng nhúng."
             " Trong Word, Excel chọn Save As rồi lưu lại đúng loại này"
         )
+    for row in rows:
+        name = row.get("PartName") or f".{row.get('Extension')}"
+        if "xml" in (row.get("ContentType") or "").lower() and not _is_xml(name):
+            raise Refused(f"File có thành phần không nhận được: {name[:40]}")
     return kinds.pop()
 
 
@@ -113,13 +144,17 @@ def _check_links(name, root):
         target = (row.get("Target") or "").strip().lower()
         if (row.get("TargetMode") or "").lower() == "external":
             if kind != "hyperlink" or not target.startswith(("http://", "https://", "mailto:")):
-                raise Refused("File lấy nội dung từ nơi khác. Chèn thẳng hình vào file, đừng link")
+                raise Refused(FROM_OUTSIDE)
+        elif _OUTSIDE.match(target):
+            raise Refused(FROM_OUTSIDE)
 
 
 def _check_field(text):
     word = text.split()[0].upper() if text.split() else ""
     if word not in KNOWN_FIELDS:
         raise Refused(f"File có lệnh trường không nhận được: {word[:30] or 'trống'}")
+    if word == "HYPERLINK" and not _GOOD_LINK.fullmatch(text.strip()):
+        raise Refused("File có đường dẫn không phải trang web, email nên không nhận")
 
 
 def _check_fields(root):
@@ -145,8 +180,16 @@ def _check_fields(root):
         raise Refused("File có lệnh trường sai cách viết")
 
 
+def _check_shapes(root):
+    """Hình kiểu cũ ghi thẳng địa chỉ trong thẻ, không qua danh sách liên kết."""
+    for node in root.iter("{urn:schemas-microsoft-com:vml}*"):
+        for key, value in node.attrib.items():
+            if key.rpartition("}")[2].lower() in ("src", "althref") and _OUTSIDE.match(value):
+                raise Refused(FROM_OUTSIDE)
+
+
 def _check_formulas(root):
-    for node in root.iter(f"{S}f", f"{S}definedName", f"{S}formula1", f"{S}formula2"):
+    for node in root.iter(*(f"{S}{tag}" for tag in _FORMULAS)):
         if _BAD_FORMULA.search(node.text or ""):
             raise Refused("File có công thức gọi ra ngoài nên không nhận")
 
@@ -172,14 +215,18 @@ def check(data):
     kind = _kind(parts)
     _forget_template(parts)
     for name, content in parts.items():
-        if name.lower().endswith((".xml", ".rels", ".vml")):
+        if _is_xml(name):
             root = parse(content)
+            _check_shapes(root)
             if name.lower().endswith(".rels"):
                 _check_links(name, root)
             elif kind == WORD:
                 _check_fields(root)
             else:
                 _check_formulas(root)
-        elif name.lower().endswith(".bin") and "/printersettings/" not in f"/{name.lower()}":
-            raise Refused("File có đối tượng nhúng nên không nhận")
+        elif name.lower().endswith(".bin"):
+            if "/printersettings/" not in f"/{name.lower()}":
+                raise Refused("File có đối tượng nhúng nên không nhận")
+        elif not name.lower().endswith(PLAIN_ENDS):
+            raise Refused(f"File có thành phần không nhận được: {name[:40]}")
     return kind, parts

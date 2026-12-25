@@ -10,7 +10,7 @@ from django.utils import timezone
 from monitor.prometheus import PrometheusDown
 from shifts.models import Handover
 from wall import feed
-from wall.hide import hide_addresses
+from wall.hide import hide_addresses, without_address
 from wall.layout import KINDS, PRESETS, BadLayout, clean
 from wall.models import Block, Screen
 
@@ -66,6 +66,8 @@ class HideTests(SimpleTestCase):
 
     def test_an_address_after_a_name_leaves_no_trace(self):
         self.assertEqual(hide_addresses("FW-1 (10.0.0.1) lỗi"), "FW-1 lỗi")
+        self.assertEqual(without_address("Kho 10.1.0.0/24", "một dải"), "Kho")
+        self.assertEqual(without_address("10.1.0.0", "một dải"), "một dải")
 
     def test_other_numbers_stay(self):
         for text in ("12:05:33", "RouterOS 7.24.8", "99,98%", "25/12/2026", "1.2.3", "v0.1.7"):

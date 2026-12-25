@@ -54,6 +54,8 @@
 /* Danh sách */
 .w-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .w-rows > li + li { border-top: 1px solid var(--border); }
+.w-few { justify-content: center; }
+.w-few > li { flex: 0 1 96px; display: grid; align-content: center; }
 .w-rows > li:not(:has(> a)), .w-rows > li > a { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 5px 0; }
 .w-rows .icon { width: 26px; height: 26px; color: var(--muted); }
 .w-rows .ink-danger .icon, .w-rows .is-bad > .icon, .is-bad .w-side strong { color: var(--danger); }

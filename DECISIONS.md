@@ -311,3 +311,8 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: lưu lượng 10 phút lấy mức mà 8 phần 10 thời gian đều đạt, không lấy trung bình | Tăng rất cao trong 5 phút thì trung bình vẫn gấp nhiều lần, sẽ báo nhầm |
 | 25/12/2026 | v0.1.7: mỗi địa điểm chỉ mở một sự cố lưu lượng lạ, cổng gần máy gây ra nhất xếp đầu | Một máy tải nhiều làm mọi cổng trên đường đi cùng tăng, báo từng cổng thì có quá nhiều tin |
 | 25/12/2026 | v0.1.7: chỉ Super Admin xem được máy gây ra, bấm được Bình thường | Phần này đọc nhật ký tường lửa, có nơi từng máy truy cập |
+| 25/12/2026 | v0.1.7: điền file mẫu Word, Excel bằng lxml 6.2.1 (BSD-3-Clause), thay cho python-docx, openpyxl ghi trong kế hoạch | openpyxl ra bản cuối tháng 6/2024, lưu lại thì làm mất biểu đồ, hình trong file. lxml chỉ sửa đúng ô cần điền, phần còn lại của file giữ nguyên. Còn được bảo trì, bản mới nhất 29/11/2026 |
+| 25/12/2026 | v0.1.7: file mẫu chỉ nhận docx, xlsx tới 5 MB, chỉ gồm các phần nằm trong danh sách cho phép. Có macro, file nhúng, liên kết ra ngoài thì từ chối | File mẫu được mở trên máy người quản lý, không để thành đường phát tán mã độc |
+| 25/12/2026 | v0.1.7: số tài khoản AD bị khoá lấy qua agent trên DC, chỉ có con số, không có tên. Phần cần mật khẩu vẫn chỉ chạy khi anh bấm Kiểm tra ngay | Không phải giữ mật khẩu AD trong EveSystem |
+| 25/12/2026 | v0.1.7: tổng số địa chỉ DHCP của MikroTik đọc từ bản backup cấu hình, nhiều dải thì ghi chung một con số ước tính | SNMP của MikroTik chỉ cho biết tổng số địa chỉ đã cấp |
+| 25/12/2026 | v0.1.7: AI viết tóm tắt sự cố chỉ điền vào ô, người viết đọc lại rồi mới lưu | AI có thể viết sai, bản này gửi cho quản lý |

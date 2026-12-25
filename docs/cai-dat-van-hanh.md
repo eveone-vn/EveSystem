@@ -341,6 +341,10 @@ Bản này có thêm container `do-toc-do` để đo tốc độ Internet, tải
 
 Không muốn đo tốc độ: bỏ dấu ở **Internet**, **Tuỳ chỉnh cách đo**, **Tự đo tốc độ theo hai giờ trên**.
 
+Muốn có số liệu Active Directory, DHCP của Windows: trên từng Domain Controller, DHCP Server đã cài agent, tải bộ cài mới ở trang thiết bị rồi chạy lại `cai-dat.ps1`. Không phải khởi động lại máy chủ. Chưa làm thì phần này chưa có số, các số liệu cũ vẫn chạy.
+
+Đã lên bản có UPS, DHCP, tóm tắt sự cố rồi muốn quay về bản trước đó: các sự cố loại UPS, DHCP, Active Directory vẫn nằm trong cơ sở dữ liệu, bản cũ chỉ không hiện tên loại. Bảng mới không ảnh hưởng tới bản cũ.
+
 ### Quay về v0.1.0 từ v0.1.1
 
 v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:

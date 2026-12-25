@@ -9,7 +9,7 @@ from monitor.charts import readable
 from monitor.models import Monitor
 from monitor.status import PARTS
 from monitor.templatetags.so_lieu import bps, khoang
-from wall.hide import hide_addresses
+from wall.hide import without_address
 
 from . import flows
 from .models import OWN_RULES, Incident, Kind, Level
@@ -301,7 +301,7 @@ class Review:
         if scope.percent < warning:
             return
         # Tên dải có thể chứa địa chỉ mạng, tin này đi ra Zalo, Telegram.
-        name = hide_addresses(scope.name)
+        name = without_address(scope.name, "một dải DHCP")
         guess = ", ước tính" if scope.is_guess else ""
         self._add(
             kind=Kind.DHCP,
