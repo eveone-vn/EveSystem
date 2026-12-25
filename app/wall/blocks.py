@@ -34,7 +34,7 @@ class Source:
 
     def __init__(self, site=None):
         # Quản trị viên đã chọn khối nào được hiện, nên ở đây đọc đủ mọi phần.
-        self.desk = Desk(SimpleNamespace(is_superuser=True), site)
+        self.desk = Desk(SimpleNamespace(is_superuser=True, is_active=True, pk=None), site)
         self._tiles = None
 
     @cached_property

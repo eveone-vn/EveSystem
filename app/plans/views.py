@@ -47,7 +47,11 @@ def plan_edit(request, pk=None):
     with transaction.atomic():
         # Khoá để không ghi đè ngày tới hạn mà bộ chạy nền vừa cập nhật.
         plan = get_object_or_404(Plan.objects.select_for_update(), pk=pk) if pk else None
-        form = PlanForm(request.POST or None, instance=plan or Plan(owner=request.user))
+        form = PlanForm(
+            request.POST or None,
+            instance=plan or Plan(owner=request.user, assignee=request.user),
+            by=request.user,
+        )
         saved = form.save() if request.method == "POST" and form.is_valid() else None
     if saved:
         # Tới hạn ngay hôm nay thì có việc luôn, không phải chờ bộ chạy nền.

@@ -17,7 +17,7 @@
       {% else %}<td colspan="4" class="muted">Chưa kiểm tra lần nào</td>{% endif %}</tr>{% endfor %}</tbody>
   </table>{% else %}{% trong "server" "Chưa có DC nào" %}<p>Chọn máy chủ bên dưới để khai báo.</p>{% endtrong %}{% endif %}
 </section>
-{% if request.user.is_superuser %}<section class="card">
+{% if can.at4 %}<section class="card">
   <h2>Khai báo thêm</h2>
   {% if servers %}<p class="muted">Chọn đúng máy đang chạy Active Directory.</p>
   <ul class="rows">{% for device in servers %}<li><span class="grow"><strong>{{ device.name }}</strong><span class="muted block">{{ device.site.name }}</span></span><a class="btn" href="{% url 'ad-khai-bao' device.pk %}" aria-label="Khai báo {{ device.name }} là Domain Controller">Khai báo</a></li>{% endfor %}</ul>

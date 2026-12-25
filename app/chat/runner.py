@@ -11,6 +11,9 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from access import scope
+from access.catalog import EDIT
+from access.rights import rights_of
 from assistant import calling
 from assistant.models import AiSettings
 from gateway.net import AiError
@@ -81,7 +84,7 @@ def _hear(setup, turn):
     is_last = turn.rounds == MOST_ROUNDS
     question = {
         "rules": prompts.rules(turn),
-        "tools": tools.offered(turn.is_planning),
+        "tools": tools.offered(turn.is_planning, turn.chat.user),
         "turns": prompts.turns(turn, is_last),
     }
     turn.answer = ""
@@ -155,7 +158,11 @@ def answer(turn, now, desk=None):
     setup = AiSettings.load()
     state, error = State.FAILED, ""
     try:
-        state = _work(setup, turn, now, desk)
+        rights = rights_of(turn.chat.user)
+        if rights.level("tl") < EDIT:
+            raise AiError("stopped", "Tài khoản này không còn quyền dùng trò chuyện")
+        with scope.only(rights.places, rights):
+            state = _work(setup, turn, now, desk)
     except calling.Stopped:
         error = calling.STOPPED
     except AiError as problem:

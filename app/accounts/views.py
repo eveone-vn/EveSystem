@@ -37,6 +37,7 @@ from .forms import (
 from .lock import LOCKED, fail, is_locked
 from .middleware import SIGNED_IN_AT
 from .models import Avatar, Passkey
+from .places import bind, has_moved, remember_place
 from .proof import ProofForm, prove
 from .signals import passkey_added, password_changed
 
@@ -66,7 +67,26 @@ def _finish(request, user, device):
     user.otp_device = device
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     request.session[SIGNED_IN_AT] = int(time.time())
+    bind(request)
+    remember_place(user, request)
     return next_url
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def moved_view(request):
+    """Giữa phiên mà đổi địa chỉ, đổi trình duyệt thì hỏi lại MFA."""
+    target = _safe_next(request, request.POST.get("next") or request.GET.get("next") or "")
+    target = target or resolve_url("home")
+    if not has_moved(request):
+        return redirect(target)
+    form = ProofForm(request, request.user)
+    if request.method == "POST" and form.is_valid() and prove(form, "đổi máy giữa phiên"):
+        bind(request)
+        remember_place(request.user, request)
+        record(AuditEvent.Action.MFA, "Xác minh lại vì phiên chuyển sang máy, mạng khác")
+        return redirect(target)
+    return render(request, "accounts/moved.html", {"form": form, "next": target})
 
 
 @login_not_required

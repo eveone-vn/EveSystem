@@ -55,7 +55,7 @@ class RdpLive(ScreenLive):
         raise Ended(SERVER_CLOSED)
 
     async def type(self, receive):
-        outgoing = rdp.Outgoing(self.link.protocol)
+        outgoing = rdp.Outgoing(self.link.protocol, self.session.can_copy)
         while True:
             event = await receive()
             if event["type"] == "websocket.disconnect":

@@ -1,0 +1,24 @@
+{% extends "access/base.html" %}{% load eve %}
+{% block part %}
+<form class="bar" method="get" role="search">
+  {% if chosen %}<input type="hidden" name="loc" value="{{ chosen }}">{% endif %}
+  <input type="search" name="tim" value="{{ text }}" maxlength="200" aria-label="Tìm nhân viên" placeholder="Tìm tên, chức danh, mã chi nhánh">
+  <select name="vai-tro" aria-label="Lọc theo vai trò" data-autosubmit><option value="">Mọi vai trò</option>{% for row in roles %}<option value="{{ row.pk }}"{% if row.pk == role %} selected{% endif %}>{{ row }}</option>{% endfor %}</select>
+  <button class="btn" type="submit">{% icon "search" %}Tìm</button>
+  <a class="btn btn-primary" href="{% url 'nhan-su-them' %}">{% icon "plus" %}Tạo tài khoản</a>
+</form>
+<nav class="pills" aria-label="Lọc nhanh">{% for item in filters %}<a href="?loc={{ item.key }}{% if text %}&amp;tim={{ text|urlencode }}{% endif %}{% if role %}&amp;vai-tro={{ role }}{% endif %}"{% if item.key == chosen %} aria-current="true"{% endif %}>{{ item.label }}<b>{{ item.count }}</b></a>{% endfor %}</nav>
+<section class="card tight">{% if rows %}
+  <table class="table"><thead><tr><th>Nhân viên</th><th>Vai trò</th><th>Chi nhánh</th><th>Trạng thái</th><th></th></tr></thead>
+  <tbody>{% for row in rows %}<tr>
+    <td class="first"><div class="person"><span class="avatar" aria-hidden="true">{{ row.user.letter }}</span><span><a class="link" href="{% url 'nhan-su-xem' row.pk %}">{{ row.user.shown_name }}</a><small>{{ row.job|default:row.user.username }}</small></span></div></td>
+    <td data-label="Vai trò"><span><strong>{{ row.role }}</strong>{% if row.own_count %}<span class="cell-sub">{{ row.own_count }} quyền chỉnh riêng</span>{% endif %}</span></td>
+    <td data-label="Chi nhánh"><span>{% if row.is_everywhere %}Mọi chi nhánh{% else %}{% for site in row.sites.all %}{% include "access/code.html" %} {% empty %}<span class="muted">Chưa giao</span>{% endfor %}{% endif %}</span></td>
+    <td data-label="Trạng thái"><span><span class="chip{% if row.state == 'on' %} chip-ok{% elif row.state == 'waiting' %} chip-warning{% endif %}">{{ row.state_name }}</span>{% if row.state != "waiting" and row.user.last_login %}<span class="cell-sub">Đăng nhập {{ row.user.last_login|date:"d/m/Y H:i" }}</span>{% endif %}</span></td>
+    <td class="action"><span class="buttons"><a class="btn btn-small" href="{% url 'nhan-su-xem' row.pk %}">Phân quyền</a></span></td>
+  </tr>{% endfor %}</tbody></table>
+{% elif text or chosen or role %}<div class="empty"><strong>Không có ai khớp</strong><p>Xoá chữ tìm hoặc chọn lại bộ lọc.</p></div>
+{% else %}<div class="empty"><strong>Chưa có nhân viên nào</strong><p>Bấm Tạo tài khoản, EveSystem gửi email kích hoạt cho người đó.</p></div>{% endif %}
+</section>
+<p class="muted under">Super Admin luôn toàn quyền nên không nằm trong danh sách: {% for user in owners %}{{ user.shown_name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+{% endblock %}

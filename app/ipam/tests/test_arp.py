@@ -60,7 +60,7 @@ class ArpTests(IpamTestCase):
         self.assertEqual(IpAddress.objects.count(), 1)
 
     def test_only_super_admin_sees_it(self):
-        self.set_admin(False)
+        self.set_admin(False, ip=1)
         arp.save_seen(self.router, {"10.10.0.9": MAC}, self.now)
         self.assertNotContains(self.client.get("/ip"), "So với bảng ARP")
         for url in (f"/ip/arp/{self.hq.pk}/doc", f"/ip/arp/{ArpSeen.objects.get().pk}/bo-qua"):

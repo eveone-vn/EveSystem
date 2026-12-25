@@ -35,6 +35,7 @@ ENTRIES = {
         "delivery.outbox:send_due",
         "delivery.heartbeat:beat",
         "reports.mail:send_waiting",
+        "access.invites:send_waiting",
         "security.feeds:fetch_next",
     ),
     "eve_canh_bao": (
@@ -113,7 +114,9 @@ class _Now:
 
 def _switch(name):
     _Now.name = name
-    with connection.cursor() as cursor:
+    connection.ensure_connection()
+    # Con trỏ của psycopg, để bài thử giả CSDL hỏng không làm hỏng việc đổi tài khoản.
+    with connection.connection.cursor() as cursor:
         cursor.execute(f"SET ROLE {name}" if name else "RESET ROLE")
         cursor.execute(f"SET search_path TO {dbroles.path_of(name) if name else 'public'}")
 
@@ -170,9 +173,9 @@ def _wrapped(work, name):
 def _wrap_gate(call):
     @wraps(call)
     def run(self, request):
-        if not request.path_info.startswith(self.PREFIX) or _Now.name not in (None, "eve_app"):
+        if _Now.name not in (None, "eve_app"):
             return call(self, request)
-        with inside("eve_cong"):
+        with inside("eve_cong" if request.path_info.startswith(self.PREFIX) else "eve_app"):
             return call(self, request)
 
     return run
@@ -217,6 +220,7 @@ def give_rights(sender, **_):
                 f"DO $$ BEGIN CREATE ROLE {name}; EXCEPTION "
                 "WHEN duplicate_object OR unique_violation THEN NULL; END $$"
             )
+            cursor.execute(f"ALTER ROLE {name} {dbroles.row_rule(name)}")
         cursor.execute("GRANT USAGE ON SCHEMA public TO eve_app")
         cursor.execute("GRANT ALL ON ALL TABLES IN SCHEMA public TO eve_app")
         cursor.execute("GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO eve_app")

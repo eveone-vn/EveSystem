@@ -1,0 +1,26 @@
+{% extends "access/base.html" %}{% load eve %}
+{% block part %}
+<div class="bar"><p class="lead">Sửa vai trò thì mọi người giữ vai trò đó đổi theo.</p>
+  {% if is_comparing %}<a class="btn" href="?vai-tro={{ role.pk }}">{% icon "back" %}Chỉnh từng vai trò</a>{% else %}<a class="btn" href="?so=1">{% icon "filter" %}So các vai trò</a>{% endif %}</div>
+{% if is_comparing %}
+<section class="card tight"><div class="rights-wrap"><table class="rights compare"><thead><tr><th scope="col">Chức năng</th>{% for row in rows %}<th scope="col">{{ row }}</th>{% endfor %}</tr></thead>
+{% for title, parts in compared %}<tbody><tr class="group"><th colspan="{{ rows|length|add:1 }}">{{ title }}</th></tr>{% for name, cells in parts %}<tr><th scope="row">{{ name }}</th>{% for level, label in cells %}<td><span class="lv lv{{ level }}">{{ label }}</span></td>{% endfor %}</tr>{% endfor %}</tbody>{% endfor %}
+<tbody><tr class="group"><th colspan="{{ rows|length|add:1 }}">Việc rủi ro</th></tr>{% for name, cells in compared_risks %}<tr><th scope="row">{{ name }}</th>{% for level, label in cells %}<td><span class="lv lv{{ level }}">{{ label }}</span></td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+{% else %}
+<nav class="role-cards" aria-label="Chọn vai trò">{% for row in rows %}<a href="?vai-tro={{ row.pk }}"{% if row.pk == role.pk %} aria-current="true"{% endif %}><strong>{{ row }}</strong><small>{{ row.size }} người</small></a>{% endfor %}</nav>
+<form class="stack" method="post" novalidate data-guard>{% csrf_token %}<input type="hidden" name="vai-tro" value="{{ role.pk }}">
+  <section class="card"><div class="two">{% include "parts/field.html" with field=form.name %}{% include "parts/field.html" with field=form.note %}</div></section>
+  {% include "access/tasks.html" %}
+  {% include "access/grid.html" %}
+  <h3 class="set-part">Việc rủi ro, đặt riêng khỏi bảng trên</h3>
+  <p class="muted under">Phải xin duyệt: Admin của chi nhánh đó hoặc Super Admin duyệt từng lần.</p>
+  {% include "access/risks.html" %}
+  {% include "access/save.html" with label="Lưu vai trò" %}
+</form>
+<div class="buttons">
+  <details class="add-role"><summary class="btn">{% icon "plus" %}Thêm vai trò giống {{ role }}</summary><form class="bar" method="post" action="{% url 'vai-tro-them' %}">{% csrf_token %}<input type="hidden" name="tu" value="{{ role.pk }}"><input name="name" maxlength="50" required aria-label="Tên vai trò mới" placeholder="Tên vai trò mới"><button class="btn btn-primary" type="submit">Thêm</button></form></details>
+  {% if role.is_built_in %}<form method="post">{% csrf_token %}<input type="hidden" name="vai-tro" value="{{ role.pk }}"><button class="btn btn-risk" type="submit" name="ve-goc" value="1" data-ask="Đưa vai trò {{ role }} về mức ban đầu?" data-ask-text="Mọi ô đã chỉnh ở vai trò này trở lại như lúc cài đặt." data-ask-yes="Đưa về">{% icon "undo" %}Về mức ban đầu</button></form>
+  {% else %}<form method="post" action="{% url 'vai-tro-xoa' role.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="Xoá vai trò {{ role }}?" data-ask-text="Không lấy lại được. Còn người giữ vai trò này thì EveSystem không cho xoá." data-ask-yes="Xoá">{% icon "trash" %}Xoá vai trò này</button></form>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

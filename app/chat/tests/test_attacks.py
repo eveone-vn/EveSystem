@@ -55,7 +55,7 @@ class NeverTests(ChatTestCase):
             | dict.fromkeys(("sua_ghi_chu", "xoa_ghi_chu", "dong_viec"), Level.ASK)
             | {"dien_san_kich_ban": Level.FILL, "chay_kich_ban_xem": Level.RUN},
         )
-        for tool in tools.offered(False):
+        for tool in tools.offered(False, self.user):
             self.assertIs(tool["parameters"]["additionalProperties"], False)
 
     def test_planning_refuses_every_change(self):
@@ -154,7 +154,7 @@ class ArgumentTests(ChatTestCase):
         task.steps.create(order=1, text="Sao lưu", required=True)
         self.wrong(("dong_viec", {"trang": f"task:{task.pk}", "ket_qua": "x"}))
         task.steps.all().delete()
-        task.close()
+        task.close(self.user)
         self.wrong(("dong_viec", {"trang": f"task:{task.pk}", "ket_qua": "x"}))
 
 

@@ -71,6 +71,7 @@ def make(study, user):
                 anchor=due,
                 next_on=due,
                 owner=user,
+                assignee=user,
             )
             plans += 1
         else:
@@ -81,6 +82,7 @@ def make(study, user):
                 device=device,
                 site=site,
                 assignee=user,
+                giver=user,
                 due_on=due,
             )
             tasks += 1

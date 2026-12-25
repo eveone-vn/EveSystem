@@ -6,7 +6,6 @@ from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
-from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from core.stats import stat
@@ -71,7 +70,6 @@ def _stats(counts, result):
     ]
 
 
-@super_admin_only
 @data_page
 def controller_detail(request, device_pk):
     """Trang này tự tải lại khi lần đang chạy xong."""
@@ -101,7 +99,6 @@ def controller_detail(request, device_pk):
     return response
 
 
-@super_admin_only
 @require_POST
 def controller_remove(request, device_pk):
     controller = get_object_or_404(Controller, pk=device_pk)

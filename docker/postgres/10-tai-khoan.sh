@@ -9,7 +9,7 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
   -v db="$POSTGRES_DB" -v owner_pw="$DB_OWNER_PASSWORD" -v app_pw="$DB_APP_PASSWORD" -v backup_pw="$DB_BACKUP_PASSWORD" <<'SQL'
 CREATE ROLE eve_owner LOGIN PASSWORD :'owner_pw';
 CREATE ROLE eve_app LOGIN PASSWORD :'app_pw';
-CREATE ROLE eve_backup LOGIN PASSWORD :'backup_pw';
+CREATE ROLE eve_backup LOGIN BYPASSRLS PASSWORD :'backup_pw';
 CREATE ROLE eve_run;
 CREATE ROLE eve_cong;
 CREATE ROLE eve_doc;

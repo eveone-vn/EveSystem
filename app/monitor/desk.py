@@ -12,6 +12,7 @@ from django.db.models import Count, Q
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.roles import allows
 from alerts.models import Incident, Kind, Level, Maintenance
 from audit.alerts import login_alert
 from audit.models import AuditEvent
@@ -128,7 +129,7 @@ class Desk:
             self._storage(),
             self._backup(),
         ]
-        return [*rows, self._risk()] if self.user.is_superuser else rows
+        return [*rows, self._risk()] if allows(self.user, "at") else rows
 
     def blind_tiles(self):
         """Không đọc được số liệu: ô Cảnh báo lấy từ cơ sở dữ liệu nên vẫn phải còn."""
@@ -581,11 +582,13 @@ def _columns(counts, most):
 def missing(user):
     """Khối chưa có gì để hiện: chưa khai báo phần đó hoặc tài khoản không được xem."""
     checks = {
-        "week": BackupJob.objects.watched().exists() or ConfigRun.objects.exists(),
+        "week": allows(user, "bm")
+        and allows(user, "bt")
+        and (BackupJob.objects.watched().exists() or ConfigRun.objects.exists()),
         "path": Link.objects.shown().exists(),
-        "security": user.is_superuser and Finding.objects.exists(),
-        "changes": user.is_superuser and (Entry.objects.exists() or Change.objects.exists()),
-        "logs": user.is_superuser,
+        "security": allows(user, "at") and Finding.objects.exists(),
+        "changes": allows(user, "nt") and (Entry.objects.exists() or Change.objects.exists()),
+        "logs": allows(user, "nk"),
     }
     return {kind for kind, is_there in checks.items() if not is_there}
 

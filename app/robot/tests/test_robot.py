@@ -31,8 +31,7 @@ class RobotTests(AlertTestCase):
 
     def plain(self):
         """Tài khoản thường, không mở được trang của Super Admin."""
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
 
     # Robot trên trang
 
@@ -123,7 +122,7 @@ class RobotTests(AlertTestCase):
     def test_closed_task_is_left_alone(self):
         self.say(nut="them-viec", them="Kiểm tra tủ rack")
         task = Task.objects.get()
-        task.close()
+        task.close(self.user)
         self.client.post(f"/robot/viec/{task.pk}", {"lam": "bo"})
         task.refresh_from_db()
         self.assertEqual(task.cancel_reason, "")

@@ -11,7 +11,7 @@
     <tbody>
     {% for site in sites %}
       <tr>
-        <td class="first"><a href="{% url 'thiet-bi' %}?dia-diem={{ site.pk }}"><strong>{{ site.name }}</strong></a>{% if site.note %}<span class="muted block">{{ site.note }}</span>{% endif %}</td>
+        <td class="first"><a href="{% url 'thiet-bi' %}?dia-diem={{ site.pk }}"><strong>{{ site.name }}</strong></a> <span class="code">{{ site.code }}</span>{% if site.note %}<span class="muted block">{{ site.note }}</span>{% endif %}</td>
         <td data-label="Địa chỉ">{{ site.address|default:"Chưa ghi" }}</td>
         <td data-label="Đang dùng">{{ site.active }} thiết bị</td>
         <td class="action"><div class="buttons"><a class="btn" href="{% url 'dia-diem-sua' site.pk %}" aria-label="Sửa {{ site.name }}">Sửa</a>

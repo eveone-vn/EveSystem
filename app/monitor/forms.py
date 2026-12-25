@@ -170,8 +170,17 @@ class MonitorForm(NfcMixin, forms.ModelForm):
         }
         widgets = {"method": forms.RadioSelect}
 
-    def __init__(self, *args, account=None, **kwargs):
+    def __init__(self, *args, account=None, picks=True, **kwargs):
+        """picks=False: người này không được gán bộ mật khẩu nào khác bộ đang dùng, để không gửi
+        được mật khẩu SNMP tới một địa chỉ tuỳ ý.
+        """
         super().__init__(*args, **kwargs)
+        if not picks:
+            account = None
+            for name in ("account3", "account2", "spare"):
+                field = self.fields[name]
+                field.queryset = field.queryset.filter(pk=self.instance.account_id)
+                field.help_text = "Chỉ người được gán mật khẩu SNMP mới đổi được bộ khác."
         self.fields["method"].choices = Monitor.Method.choices
         for name in ("ping_every", "pace"):
             # Trang mở từ trước lúc cập nhật chưa có hai ô này thì giữ mức đang dùng.

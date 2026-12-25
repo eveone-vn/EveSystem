@@ -113,6 +113,7 @@ def _rules(device, check):
 @data_page
 def check_detail(request, device_pk):
     device = get_object_or_404(Device.objects.select_related("site"), pk=device_pk)
+    request.access.at(device.site_id)
     check = Check.objects.select_related("user").filter(device=device).first()
     rules, limit, is_manual = _rules(device, check)
     if not check and not is_manual:

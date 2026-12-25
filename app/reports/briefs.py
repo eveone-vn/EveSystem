@@ -2,6 +2,7 @@
 
 from django.utils import timezone
 
+from accounts.roles import allows
 from alerts import advice
 from alerts.models import IncidentEvent, Kind, Level
 from monitor.templatetags.so_lieu import khoang
@@ -42,7 +43,7 @@ def _impact(incident):
 
 def _cause(incident, user):
     """Chỉ là việc xảy ra ngay trước đó. Kết luận là của người viết."""
-    rows = advice.nearby_changes(incident) if user.is_superuser else []
+    rows = advice.nearby_changes(incident) if allows(user, "nt") else []
     if not rows:
         return ""
     lines = [_line(row.ended_at, f"{row.device.name}: {row.what}") for row in rows]

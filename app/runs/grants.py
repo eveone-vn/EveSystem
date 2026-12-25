@@ -11,6 +11,8 @@ from django.contrib.sessions.models import Session
 from django.db import transaction
 from django.utils import timezone
 
+from access.catalog import DENY, EDIT
+from access.rights import rights_of
 from accounts.middleware import SIGNED_IN_AT
 from connect.models import DeviceAccount
 from playbooks.rules import Level
@@ -34,14 +36,27 @@ def _signs_out_at(session_key):
     return timezone.now() + timedelta(seconds=left - time.time())
 
 
+def may_run(user, devices, level):
+    """Còn được chạy lệnh ở mọi thiết bị này không. Lệnh làm thay đổi thì phải xin duyệt riêng, xem
+    runs/views.py, ở đây chỉ chặn người bị cấm hẳn.
+    """
+    rights = rights_of(user)
+    return all(
+        rights.level("cl", device.site_id) >= EDIT
+        and (level == Level.READ or rights.risk("cl", device.site_id) != DENY)
+        for device in devices
+    )
+
+
 def _is_signed_in(grant, now):
     """Chỉ gọi trong bộ chạy lệnh. Nó không có DJANGO_SECRET_KEY nên không đọc được phiên, chỉ thấy
     mã băm của phiên còn hạn qua view, xem core/dbroles.py. Đăng xuất, đổi mật khẩu thì web đã
     đóng quyền ngay lúc đó.
     """
-    people = get_user_model().objects.filter(pk=grant.user_id, is_active=True, is_superuser=True)
+    user = get_user_model().objects.filter(pk=grant.user_id, is_active=True).first()
     return (
-        people.exists()
+        user is not None
+        and may_run(user, grant.devices.all(), grant.level)
         and Session.objects.filter(session_key=grant.login, expire_date__gt=now).exists()
     )
 

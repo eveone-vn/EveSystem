@@ -40,5 +40,6 @@ def plan_key_check():
             anchor=today,
             next_on=today,
             owner=owner,
+            assignee=owner,
         )
         JobRun.objects.create(name=DONE, last_run_at=now, last_success_at=now)

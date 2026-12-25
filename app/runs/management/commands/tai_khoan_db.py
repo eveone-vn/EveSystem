@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from psycopg import sql
 
+from access import scope
 from accounts import seal
 from assistant.client import derived as ai_key
 from core import dbroles
@@ -17,12 +18,13 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
-        parser.add_argument("--go", action="store_true", help="Chỉ gỡ view che cột")
+        parser.add_argument("--go", action="store_true", help="Chỉ gỡ view che cột, luật giấu dòng")
 
     def handle(self, *args, go, **options):
         if go:
             with connection.cursor() as cursor:
                 cursor.execute(dbroles.unveil())
+                scope.close(cursor)
             return
         self._check_keys()
         self._make_roles()
@@ -43,12 +45,18 @@ class Command(BaseCommand):
         admin = {"user": "postgres", "password": required("DB_SUPERUSER_PASSWORD")}
         name = sql.Identifier(database["NAME"])
         with psycopg.connect(**login, **admin) as link:
+            # Backup phải chép được mọi dòng.
+            link.execute("ALTER ROLE eve_backup BYPASSRLS")
             for account, variable in dbroles.VARIABLES.items():
                 role, password = sql.Identifier(account), sql.Literal(required(variable))
                 found = link.execute("SELECT FROM pg_roles WHERE rolname = %s", [account])
                 if found.fetchone() is None:
                     link.execute(sql.SQL("CREATE ROLE {}").format(role))
-                link.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(role, password))
+                link.execute(
+                    sql.SQL("ALTER ROLE {} LOGIN PASSWORD {} {}").format(
+                        role, password, sql.SQL(dbroles.row_rule(account))
+                    )
+                )
                 link.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(name, role))
                 link.execute(
                     sql.SQL("ALTER ROLE {} IN DATABASE {} SET search_path = {}").format(

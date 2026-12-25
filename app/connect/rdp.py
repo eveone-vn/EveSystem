@@ -357,9 +357,12 @@ class Outgoing:
 
     # Vị trí serverSelectedProtocol tính từ đầu khối TS_UD_CS_CORE (MS-RDPBCGR 2.2.1.3.2).
     CORE, SELECTED = b"\x01\xc0", 212
+    # Kênh bộ nhớ tạm. Đổi sang tên mà Windows không biết thì không bên nào chép, dán được.
+    CLIPBOARD, NOTHING = b"cliprdr\0", b"khongco\0"
 
-    def __init__(self, protocol):
+    def __init__(self, protocol, can_copy=True):
         self.protocol, self.is_first, self.rest = protocol, True, b""
+        self.can_copy = can_copy
 
     def feed(self, data):
         """Trả về (dữ liệu để gửi đi, có thao tác của người dùng không)."""
@@ -369,6 +372,8 @@ class Outgoing:
             packet, self.rest = self.rest[:size], self.rest[size:]
             if self.is_first:
                 packet, self.is_first = self._mend(packet), False
+                if not self.can_copy:
+                    packet = packet.replace(self.CLIPBOARD, self.NOTHING)
             # Gói phím, chuột kiểu nhanh: hai bit thấp là 0. Gói thường bắt đầu bằng 3.
             is_typing = is_typing or packet[0] & 3 == 0
             out += packet

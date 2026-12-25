@@ -16,6 +16,9 @@ from django.db.models import TextChoices
 from django.urls import reverse
 from django.utils import timezone
 
+from access import scope
+from access.catalog import DELETE, EDIT, FULL, VIEW
+from access.rights import NOWHERE, rights_of
 from assistant.gather import MOST_READ, usable_playbooks
 from audit.log import acting, record
 from audit.models import AuditEvent
@@ -349,7 +352,7 @@ def _new_task(room, data, is_sure):
     device, site = _place(room, data)
     values = {"kind": TASKS[data["loai"]], "title": data["noi_dung"], "day": data["han"]}
     values |= {"device": device.pk if device else NO_DEVICE, "site": site and site.pk}
-    form = QuickForm(values, instance=Task(assignee=room.user))
+    form = QuickForm(values, instance=Task(assignee=room.user, giver=room.user), by=room.user)
     _check(form)
     title = form.cleaned_data["title"]
     facts = [
@@ -449,6 +452,9 @@ def _remove_note(room, data, is_sure):
 
 def _close_task(room, data, is_sure):
     task = _own_row(Task.objects.filter(closed_at=None), data["trang"], "việc chưa xong")
+    if room.user.pk not in (task.assignee_id, task.giver_id):
+        if rights_of(room.user).level("cv", task.site_id or NOWHERE) < FULL:
+            raise Wrong("Việc này của người khác, người hỏi không chốt được")
     task.result = "\n".join(filter(None, (task.result, data["ket_qua"])))
     if len(task.result) > Task._meta.get_field("result").max_length:
         raise Wrong("Kết quả dài quá 4.000 ký tự")
@@ -457,7 +463,7 @@ def _close_task(room, data, is_sure):
     facts = [["Kết quả", task.result], ["Lưu ý", "Chốt rồi thì không mở lại, không sửa được"]]
     outcome = Outcome("", f"Việc {task.title}", facts, task.get_absolute_url())
     if is_sure:
-        task.close()
+        task.close(room.user)
         outcome.more = {"task": task.pk}
         outcome.text = f"Đã chốt việc task:{task.pk}"
     return outcome
@@ -629,6 +635,8 @@ class Tool:
     fields: dict
     run: Callable
     undo: Callable | None = None
+    # (chức năng, mức) người hỏi phải có.
+    need: tuple = ("tl", EDIT)
 
     @property
     def schema(self):
@@ -649,6 +657,7 @@ TOOLS = {
         "Tìm trong Second Brain: thiết bị, quy trình, việc đã ghi, sự cố, ghi chú, tài liệu.",
         {"cau": Text("Vài từ khoá chính, không viết cả câu", 200)},
         _find,
+        need=("sb", VIEW),
     ),
     "doc_trang": Tool(
         Level.READ,
@@ -656,6 +665,7 @@ TOOLS = {
         "Đọc một trang theo mã trang đã thấy.",
         {"trang": PageKey("Mã trang, ví dụ device:12 hoặc document:…:3")},
         _open,
+        need=("sb", VIEW),
     ),
     "liet_ke": Tool(
         Level.READ,
@@ -684,6 +694,7 @@ TOOLS = {
         },
         _new_note,
         _undo_new_page,
+        need=("sb", EDIT),
     ),
     "tao_viec": Tool(
         Level.SMALL,
@@ -698,6 +709,7 @@ TOOLS = {
         },
         _new_task,
         _undo_new_row(Task),
+        need=("cv", EDIT),
     ),
     "nhac_han": Tool(
         Level.SMALL,
@@ -713,6 +725,7 @@ TOOLS = {
         },
         _new_expiry,
         _undo_new_row(Expiry),
+        need=("hh", EDIT),
     ),
     "sua_ghi_chu": Tool(
         Level.ASK,
@@ -725,6 +738,7 @@ TOOLS = {
         },
         _edit_note,
         _undo_edit,
+        need=("sb", EDIT),
     ),
     "xoa_ghi_chu": Tool(
         Level.ASK,
@@ -733,6 +747,7 @@ TOOLS = {
         {"trang": PageKey("Mã trang, dạng page:12", (Kind.PAGE,))},
         _remove_note,
         _undo_remove,
+        need=("sb", DELETE),
     ),
     "dong_viec": Tool(
         Level.ASK,
@@ -743,6 +758,7 @@ TOOLS = {
             "ket_qua": Text("Kết quả đã làm, chỉ ghi điều người dùng đã nói", 2000),
         },
         _close_task,
+        need=("cv", EDIT),
     ),
     "dien_san_kich_ban": Tool(
         Level.FILL,
@@ -753,6 +769,7 @@ TOOLS = {
             "gia_tri": Values("Giá trị từng ô, theo tên ô trong danh sách kịch bản", False),
         },
         _fill,
+        need=("cl", VIEW),
     ),
     RUN_TOOL: Tool(
         Level.RUN,
@@ -767,16 +784,22 @@ TOOLS = {
             "gia_tri": Values("Giá trị từng ô, theo tên ô trong danh sách kịch bản", False),
         },
         _run,
+        need=("cl", EDIT),
     ),
 }
 
 
-def offered(is_planning):
+def may_use(tool, user):
+    part, level = tool.need
+    return rights_of(user).level(part) >= level
+
+
+def offered(is_planning, user):
     """Công cụ báo cho AI biết. Chế độ lập kế hoạch chỉ có phần đọc."""
     return [
         {"name": name, "description": tool.about, "parameters": tool.schema}
         for name, tool in TOOLS.items()
-        if tool.level == Level.READ or not is_planning
+        if (tool.level == Level.READ or not is_planning) and may_use(tool, user)
     ]
 
 
@@ -840,9 +863,17 @@ def handle(room, step, is_sure=False):
         return _refuse(room, step, "không có công cụ này")
     if room.turn.is_planning and tool.level != Level.READ:
         return _refuse(room, step, "đang ở chế độ chỉ lập kế hoạch")
+    if not may_use(tool, room.user):
+        return _refuse(room, step, "người hỏi không có quyền làm việc này")
     room.shown = step.result if is_sure else {}
+    rights = rights_of(room.user)
     try:
-        with transaction.atomic(), acting(room.user, THROUGH):
+        # Chỉ thấy, chỉ ghi được ở các chi nhánh người hỏi có đủ quyền cho đúng việc này.
+        with (
+            scope.only(rights.sites(*tool.need), rights),
+            transaction.atomic(),
+            acting(room.user, THROUGH),
+        ):
             data = _arguments(tool, step.arguments, room)
             if tool.level in (Level.READ, Level.FILL):
                 outcome, step.state = tool.run(room, data), State.DONE
@@ -871,7 +902,12 @@ def undo(user, step):
     if step.state != State.DONE or tool is None or not step.result.get("undo"):
         raise Wrong("Bước này không hoàn tác được")
     try:
-        with transaction.atomic(), acting(user, THROUGH):
+        rights = rights_of(user)
+        with (
+            scope.only(rights.sites(*tool.need), rights),
+            transaction.atomic(),
+            acting(user, THROUGH),
+        ):
             tool.undo(user, step.result["undo"])
     except IntegrityError:
         raise Wrong("Đã có mục khác trùng tên, đổi tên mục đó trước") from None

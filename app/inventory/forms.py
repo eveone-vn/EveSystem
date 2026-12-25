@@ -1,12 +1,13 @@
 from django import forms
 from django.utils.choices import CallableChoiceIterator
 
+from accounts.roles import allows
 from core.forms import NfcMixin
 from core.sheets import MAX_MB
 from ipam.rules import owner_of
 
 from .labels import CUSTOM, MAX_SIDE, MIN_SIDE, SIZES, parse_size
-from .models import Device, Rack, Site
+from .models import CODE_HELP, Device, Rack, Site
 
 
 def _same_name(model, name, instance):
@@ -16,15 +17,34 @@ def _same_name(model, name, instance):
 class SiteForm(NfcMixin, forms.ModelForm):
     class Meta:
         model = Site
-        fields = ["name", "address", "note"]
+        fields = ["name", "code", "address", "note"]
         widgets = {"note": forms.Textarea(attrs={"rows": 3})}
         error_messages = {"name": {"required": "Nhập tên địa điểm"}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Gõ chữ thường cũng nhận, clean_code đổi sang chữ hoa.
+        self.fields["code"] = forms.RegexField(
+            r"^[A-Za-z0-9]{2,6}$",
+            label="Mã ngắn",
+            required=False,
+            max_length=6,
+            help_text=f"{CODE_HELP}. Bỏ trống thì EveSystem tự đặt.",
+            error_messages={"invalid": CODE_HELP},
+        )
 
     def clean_name(self):
         name = " ".join(self.cleaned_data["name"].split())
         if _same_name(Site, name, self.instance):
             raise forms.ValidationError("Đã có địa điểm này")
         return name
+
+    def clean_code(self):
+        code = self.cleaned_data["code"].upper()
+        same = Site.objects.filter(code=code).exclude(pk=self.instance.pk).first() if code else None
+        if same:
+            raise forms.ValidationError(f"Mã này đang dùng cho {same}")
+        return code
 
 
 class RackForm(NfcMixin, forms.ModelForm):
@@ -164,10 +184,10 @@ class DeviceForm(NfcMixin, forms.ModelForm):
 
     def clean_mgmt_ip(self):
         address, device = self.cleaned_data["mgmt_ip"], self.instance
-        is_admin = self.user and self.user.is_superuser
+        is_admin = self.user and allows(self.user, "kn", 4)
         if device.pk and "mgmt_ip" in self.changed_data and not is_admin and device.has_logins:
             raise forms.ValidationError(
-                "EveSystem đang giữ mật khẩu của thiết bị này nên chỉ Super Admin đổi được IP"
+                "EveSystem giữ mật khẩu của thiết bị này. Đổi IP cần toàn quyền ở Kết nối thiết bị"
             )
         return address
 

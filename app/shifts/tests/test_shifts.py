@@ -75,8 +75,7 @@ class ShiftTests(AlertTestCase):
             f"/giao-ca/{row.pk}/sua", {"receiver": self.other.pk, "note": "của người khác"}
         )
         self.assertEqual(page.status_code, 403)
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
         self.assertEqual(self.client.post(f"/giao-ca/{row.pk}/thu-hoi").status_code, 403)
         Handover.objects.update(giver=self.user, receiver=self.other)
         self.client.post(f"/giao-ca/{row.pk}/thu-hoi")
@@ -117,8 +116,7 @@ class ShiftTests(AlertTestCase):
         self.give()
         row = Handover.objects.get()
         self.assertContains(self.client.get(row.get_absolute_url()), "Đổi VLAN bí mật")
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
         self.assertNotContains(self.client.get(row.get_absolute_url()), "Đổi VLAN bí mật")
 
     def test_summary_lists_failed_backups_and_only_this_shift(self):

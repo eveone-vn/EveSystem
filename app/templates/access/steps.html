@@ -1,0 +1,1 @@
+<div><p class="muted">Bước {{ step }} trên 4</p><div class="gate-steps" aria-hidden="true">{% for name in "1234" %}<i{% if forloop.counter <= step %} class="on"{% endif %}></i>{% endfor %}</div></div>

@@ -1,6 +1,7 @@
 from django import forms
 from django.utils import timezone
 
+from access.catalog import FREE
 from changes.models import Change
 from core.forms import NfcMixin
 from playbooks import content as contents
@@ -83,6 +84,11 @@ class GrantForm(DevicesMixin, MinutesForm):
     def clean(self):
         data = super().clean()
         if self.errors or data["level"] != Level.CHANGE:
+            return data
+        sites = {choice.device.site_id for choice in self.picked}
+        if self.guard.risk("cl", sites) != FREE:
+            text = "Muốn chạy lệnh có thay đổi thì mở kịch bản, xin duyệt từng lần chạy"
+            self.add_error("level", text)
             return data
         platforms = {choice.platform for choice in self.picked}
         ready = plan.choices(platforms, Level.CHANGE, only=data["devices"])

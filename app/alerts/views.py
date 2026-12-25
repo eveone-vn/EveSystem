@@ -13,7 +13,6 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from core.forms import nfc
@@ -247,6 +246,7 @@ def _live(incident):
 @require_safe
 def incident_detail(request, pk):
     incident = _incident(pk)
+    request.access.at(incident.site_id)
     context = _live(incident) | {"spot": spot(incident, request.user)[1]}
     if incident.flows and incident.is_open:
         context["fixes"] = fixes(incident, request.user)
@@ -266,7 +266,6 @@ def incident_spot(request, pk):
 
 
 @data_page
-@super_admin_only
 def incident_culprits(request, pk):
     """Máy nào làm lưu lượng tăng, tra nhật ký tường lửa. Tải sau vì có thể mất vài giây."""
     incident = get_object_or_404(Incident, pk=pk, kind=Kind.FLOW)
@@ -282,13 +281,14 @@ def incident_culprits(request, pk):
     return render(request, "alerts/culprits.html", context)
 
 
-@super_admin_only
 @require_POST
 def incident_normal(request, pk):
     """Lưu lượng này là việc bình thường: nhớ mức hiện tại của các cổng để không báo lại."""
     incident = get_object_or_404(Incident, pk=pk, kind=Kind.FLOW)
     now = timezone.now()
     with transaction.atomic():
+        text = f"Không báo nữa: {incident}"
+        request.access.spend("tg", request.path, text, incident.site_id)
         for row in incident.flows:
             if Device.objects.filter(pk=row["device"]).exists():
                 NormalFlow.objects.create(
@@ -474,7 +474,13 @@ def maintenance_list(request):
     }
     form = MaintenanceForm(request.POST or None, initial=first)
     if request.method == "POST" and form.is_valid():
-        row = form.save()
+        row = form.instance
+        row.by, site_id = request.user, row.device.site_id if row.device else row.site_id
+        times = f"{row.starts_at:%Y%m%d%H%M}-{row.ends_at:%Y%m%d%H%M}"
+        target = f"{request.path}?dat={row.device_id or 0}-{row.site_id or 0}-{times}"
+        with transaction.atomic():
+            request.access.spend("tg", target, f"Đặt giờ bảo trì: {row}", site_id)
+            row = form.save()
         messages.success(request, f"Đã đặt giờ bảo trì: {row}.")
         return redirect("bao-tri")
     rows = Maintenance.objects.select_related("device", "site").annotate(silent=Count("incidents"))
@@ -490,6 +496,7 @@ def maintenance_list(request):
 def maintenance_stop(request, pk):
     """Đang bảo trì thì kết thúc ngay, chưa tới giờ thì huỷ."""
     row = get_object_or_404(Maintenance.objects.select_related("device", "site"), pk=pk)
+    request.access.require_own("bi", row.device.site_id if row.device else row.site_id, row.by)
     now = timezone.now()
     if row.starts_at > now:
         row.delete()

@@ -366,8 +366,7 @@ class PageTests(ReportTestCase):
         self.assertFalse(ReportTemplate.objects.exists())
 
     def test_ordinary_account_cannot_change_templates(self):
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
         for url in (PAGE, f"{PAGE}/su-co/tai/co-san"):
             self.assertEqual(self.client.get(url).status_code, 403)
         self.assertEqual(self.client.post(f"{PAGE}/su-co/bo").status_code, 403)

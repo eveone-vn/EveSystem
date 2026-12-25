@@ -14,6 +14,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 
+from access.catalog import VIEW
+from access.rights import rights_of
 from accounts import mfa
 from accounts.lock import LOCKED, fail, is_locked
 from audit.log import record
@@ -21,6 +23,7 @@ from audit.models import AuditEvent
 from core.net import client_ip
 
 from .models import LOST, Viewer, WallPage, WallSession, digest
+from .signals import wall_moved
 
 COOKIE = "__Host-eve_man_hinh"
 KEEP_ENDED_DAYS = 90
@@ -103,7 +106,7 @@ def _why_over(session, now):
     if not constant_time_compare(session.auth_hash, user.get_session_auth_hash()):
         return "Mật khẩu của tài khoản đã đổi"
     if session.by_admin:
-        if not (user.is_active and user.is_superuser):
+        if rights_of(user).sites("mh", VIEW) is not None:
             return "Tài khoản quản trị không còn quyền"
     else:
         viewer = Viewer.objects.filter(user=user).first()
@@ -129,11 +132,13 @@ def current(request):
     if reason := _why_over(session, timezone.now()):
         end(session, reason)
         raise Refused(reason)
-    if session.ip != client_ip(request):
+    browser = request.headers.get("User-Agent", "")[:300]
+    if session.ip != client_ip(request) or session.browser != browser:
         # Cookie bị chép sang máy khác. Không đóng phiên, nếu không kẻ chép làm tắt được màn hình.
         summary = f"Phiên màn hình của {session.user} bị mở từ máy khác"
         record(AuditEvent.Action.BLOCKED, summary, request=request, obj=session)
-        raise Refused("Địa chỉ IP của máy đã đổi")
+        wall_moved.send(sender=WallSession, session=session)
+        raise Refused("Địa chỉ IP hoặc trình duyệt của máy đã đổi")
     return session
 
 

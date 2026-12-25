@@ -32,7 +32,7 @@
     </dl>
     <p class="muted">Các dòng này tự có trong file xuất ra.</p>
   </section>
-  {% ai_is_on as has_ai %}{% if has_ai and request.user.is_superuser %}<section class="card">
+  {% ai_is_on as has_ai %}{% if has_ai and can.tl2 %}<section class="card">
     <h2>Nhờ AI viết</h2>
     <p>AI đọc dòng thời gian, bản đã lưu, lịch sử của thiết bị. Anh xem bản đã che trước khi gửi.</p>
     {% ask_ai "incident" incident.pk "brief" %}

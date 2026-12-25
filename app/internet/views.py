@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from accounts.roles import super_admin_only
+from accounts.roles import can_open
 from audit.log import record
 from audit.models import AuditEvent
 from core.stats import stat
@@ -77,7 +77,7 @@ def _speed(request, setup):
 def page(request):
     setup = NetSettings.load()
     form = None
-    if request.user.is_superuser:
+    if can_open(request.user, reverse("internet-do-ngay")):
         form = NetSettingsForm(request.POST or None, instance=setup)
         if request.method == "POST" and form.is_valid():
             form.save()
@@ -129,7 +129,6 @@ def speed(request):
     return render(request, "internet/speed.html", _speed(request, NetSettings.load()))
 
 
-@super_admin_only
 @require_POST
 def run_now(request):
     test = runner.add(timezone.now(), request.user)

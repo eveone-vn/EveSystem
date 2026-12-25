@@ -18,7 +18,7 @@
   {% if chat.archived_at %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'tra-lai' %}">{% icon "unarchive" %}Bỏ lưu trữ</button>{% else %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'luu-tru' %}">{% icon "archive" %}Lưu trữ</button>{% endif %}
 </form>
 <details class="tc-risk"><summary>{% icon "trash" %}<span class="grow">Xoá</span>{% icon "right" %}</summary>
-  <form method="post" class="tc-form">{% csrf_token %}<p>Xoá cuộc này khỏi danh sách? {% if not chat.archived_at %}Chỉ muốn cất đi thì chọn Lưu trữ.{% endif %}{% if request.user.is_superuser %} Cuộc đã xoá nằm trong Thùng rác {{ keep }} ngày.{% endif %}</p>
+  <form method="post" class="tc-form">{% csrf_token %}<p>Xoá cuộc này khỏi danh sách? {% if not chat.archived_at %}Chỉ muốn cất đi thì chọn Lưu trữ.{% endif %}{% if can.super %} Cuộc đã xoá nằm trong Thùng rác {{ keep }} ngày.{% endif %}</p>
     {% if not chat.archived_at %}<button class="btn" type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'luu-tru' %}">Lưu trữ</button>{% endif %}
     <button class="btn btn-danger" type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'xoa' %}">Xoá</button></form>
 </details>

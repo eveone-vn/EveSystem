@@ -324,3 +324,13 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: đề xuất chỉ nêu thông số tối thiểu kèm công thức, không ghi model, giá | Giá, model thay đổi, người mua điền theo báo giá |
 | 25/12/2026 | Gộp v0.1.7 đủ ba đợt vào `main` | Anh Trung nói "gộp đi" sau khi cả ba đợt chạy trên VM |
 | 25/12/2026 | 30 chức năng QA đề xuất sau đợt kiểm thử doanh nghiệp giả lập chia làm ba bản v0.1.9, v0.1.10, v0.1.11, bắt đầu sau khi phát hành xong v0.1.8. Danh sách từng bản nằm trong `BACKLOG.md`, là đề xuất của Claude, chốt lại ở bước chốt yêu cầu của từng bản | Anh Trung quyết định để lên lịch xử lý. Không chen vào v0.1.7, v0.1.8 đang làm |
+| 25/12/2026 | v0.1.8: làm đủ, chia bốn đợt. Xong đợt nào thì sang đợt sau, xong cả bốn mới gộp vào `main` | Anh Trung chọn |
+| 25/12/2026 | v0.1.8: mỗi container có một tài khoản cơ sở dữ liệu, một bộ khoá con của riêng mình. Container chạy nền không giữ `DJANGO_SECRET_KEY` | Một container bị chiếm thì không giả được phiên đăng nhập, không đọc được phần của container khác. Khoá con suy ra từ khoá đang có nên không phải mã hoá lại dữ liệu cũ |
+| 25/12/2026 | v0.1.8: chi nhánh được tách ngay trong PostgreSQL (Row Level Security), không chỉ lọc ở trang web | Trang viết sau này quên lọc thì vẫn không lộ dữ liệu của chi nhánh khác |
+| 25/12/2026 | v0.1.8: 4 vai trò có sẵn là Admin, IT Helpdesk, IT Support, Thực tập sinh. Super Admin luôn toàn quyền nên không nằm trong bảng phân quyền | Anh Trung chốt khi xem demo |
+| 25/12/2026 | v0.1.8: quyền tính theo thứ tự riêng ở một chi nhánh, riêng từng người, rồi tới vai trò. Địa chỉ nào chưa khai quyền thì không ai ngoài Super Admin mở được | Quên khai thì khoá, không phải mở |
+| 25/12/2026 | v0.1.8: thư kích hoạt gộp link, tên đăng nhập, mật khẩu tạm. Link dùng một lần, hết hạn sau 24 giờ, lần đầu bắt đặt mật khẩu mới, cài MFA | Anh Trung chọn "Gửi chung một email", dùng App Password Gmail đang có |
+| 25/12/2026 | v0.1.8: việc rủi ro có ba mức Không được, Phải xin duyệt, Tự làm. Duyệt một lần chỉ dùng cho đúng việc đó trong 30 phút, không ai duyệt được yêu cầu của chính mình | Người trực vẫn làm được việc gấp, có người thứ hai kiểm tra |
+| 25/12/2026 | v0.1.8: mục "Chép file qua phiên" trong demo đổi thành "Chép, dán qua phiên RDP, trang quản trị" | EveSystem chưa có chức năng chép file, chỉ có chép dán nội dung |
+| 25/12/2026 | v0.1.8: phiên đăng nhập gắn với địa chỉ IP, loại trình duyệt. Đổi một trong hai thì nhập lại mã MFA, phiên gốc vẫn chạy | Cookie bị chép sang máy khác thì không dùng được |
+| 25/12/2026 | v0.1.8: đếm chung số lần đăng nhập sai của một tài khoản từ mọi địa chỉ. Máy đã từng đăng nhập trong 90 ngày thì không bị khoá theo | Chặn được dò mật khẩu từ nhiều máy, người dò không khoá được chính chủ tài khoản |

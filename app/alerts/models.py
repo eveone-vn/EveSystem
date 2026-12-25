@@ -281,6 +281,15 @@ class Maintenance(models.Model):
     starts_at = models.DateTimeField("bắt đầu")
     ends_at = models.DateTimeField("kết thúc", db_index=True)
     reason = models.CharField("lý do", max_length=200)
+    # Trống là đặt trước v0.1.8.
+    by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="người đặt",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        editable=False,
+    )
 
     class Meta:
         verbose_name = "giờ bảo trì"

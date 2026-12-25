@@ -7,6 +7,7 @@ from urllib.parse import quote, urlencode
 
 from django.urls import reverse
 
+from accounts.roles import allows
 from backups.models import BackupJob
 from directory.models import Controller
 from inventory.models import Device
@@ -59,12 +60,12 @@ def spot(incident, user):
         return at(page, "dhcp", incident.item), "Mở đúng dải DHCP"
     if kind == Kind.AD:
         # Tên các tài khoản bị khoá chỉ xem được ở trang Active Directory.
-        if incident.item.startswith("locked:") and user.is_superuser:
+        if incident.item.startswith("locked:") and allows(user, "at"):
             if Controller.objects.filter(device=device).exists():
                 return reverse("ad", args=[device.pk]), "Xem tài khoản bị khoá"
         return at(page, "ad"), "Mở Active Directory"
-    if kind == Kind.UNREAD and user.is_superuser:
+    if kind == Kind.UNREAD and allows(user, "tb", 2):
         return reverse("giam-sat", args=[device.pk]), "Mở khai báo giám sát"
-    if kind == Kind.REBOOT and user.is_superuser:
+    if kind == Kind.REBOOT and allows(user, "nk"):
         return around(device.pk, incident.started_at), "Mở nhật ký quanh lúc đó"
     return page, "Mở thiết bị"

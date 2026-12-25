@@ -288,7 +288,7 @@ class World(reading.Desk):
     """Hệ thống bịa. Chỉ gọi trong transaction sẽ bị bỏ."""
 
     def __init__(self):
-        self.user = get_user_model().objects.create_user("bo-cham-tro-chuyen")
+        self.user = get_user_model().objects.create_user("bo-cham-tro-chuyen", is_superuser=True)
         self.keys = {}
         self.names = set()
         self._devices()
@@ -350,7 +350,7 @@ class World(reading.Desk):
             task.due_on, task.result = due, result
             if result:
                 task.worked_on = due
-                task.close()
+                task.close(self.user)
             else:
                 task.save()
             self.keys[name] = f"task:{task.pk}"

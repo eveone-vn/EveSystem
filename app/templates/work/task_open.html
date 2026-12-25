@@ -16,6 +16,7 @@
     <div class="grid">
       {% include "parts/field.html" with field=form.due_on mark_required=True %}
       {% include "parts/field.html" with field=form.worked_on %}
+      {% if form.assignee %}{% include "parts/field.html" with field=form.assignee %}{% endif %}
       {% include "parts/field.html" with field=form.start_time %}
       {% include "parts/field.html" with field=form.end_time %}
       {% if form.asks_overnight %}<label class="check">{{ form.overnight }}<span>{{ form.overnight.label }}</span></label>{% endif %}

@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     "internet",
     "robot",
     "assess",
+    "access",
 ]
 
 MIDDLEWARE = [
@@ -95,6 +96,8 @@ MIDDLEWARE = [
     "django_otp.middleware.OTPMiddleware",
     "accounts.middleware.RequireMfaMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    # Sau khi biết là ai, trước mọi thứ đọc dữ liệu.
+    "access.middleware.AccessMiddleware",
     "audit.middleware.AuditContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -116,6 +119,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "access.context.can",
                 "core.look.look",
             ],
         },

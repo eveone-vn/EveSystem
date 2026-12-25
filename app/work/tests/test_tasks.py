@@ -279,7 +279,7 @@ class CancelTests(WorkTestCase):
         self.assertContains(self.cancel(task, "a" * 301), "Dài quá 300 ký tự")
         task.refresh_from_db()
         self.assertEqual(task.state, "chua-lam")
-        task.close()
+        task.close(self.user)
         self.assertContains(self.cancel(task), "đã được chốt hoặc huỷ")
         task.refresh_from_db()
         self.assertEqual(task.state, "da-chot")

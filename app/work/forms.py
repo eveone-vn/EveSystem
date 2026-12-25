@@ -2,6 +2,9 @@ from django import forms
 from django.db.models import Q
 from django.utils import timezone
 
+from access.catalog import FULL
+from access.people import can_work, workers
+from access.rights import rights_of
 from core.forms import NfcMixin
 from inventory.models import Device
 
@@ -69,7 +72,50 @@ class PlaceMixin:
         return data
 
 
-class TaskForm(NfcMixin, PlaceMixin, forms.ModelForm):
+class GiveMixin:
+    """Ô Giao cho. Người không được giao việc cho người khác thì không có ô này.
+
+    Đứng trước PlaceMixin, vì địa điểm phải lấy theo thiết bị xong rồi mới kiểm người nhận.
+    """
+
+    def setup_people(self, by):
+        current = self.instance.assignee
+        rights = rights_of(by)
+        others = workers() if rights.level("cv") >= FULL else []
+        self._workers = {str(user.pk): user for user in {current, by, *others}}
+        if len(self._workers) < 2:
+            return
+        self._by = rights
+        self.fields["assignee"] = forms.ChoiceField(
+            label="Giao cho",
+            choices=sorted(
+                ((pk, user.shown_name) for pk, user in self._workers.items()),
+                key=lambda row: row[1],
+            ),
+            initial=str(current.pk),
+            required=False,
+            error_messages={"invalid_choice": "Người này không còn trong danh sách"},
+        )
+
+    def clean_assignee(self):
+        return self._workers.get(self.cleaned_data["assignee"], self.instance.assignee)
+
+    def clean(self):
+        data = super().clean()
+        user = data.get("assignee")
+        if user is None or user == self.instance.assignee:
+            return data
+        site = data.get("site")
+        if user != self._by.user and self._by.level("cv", site.pk if site else None) < FULL:
+            self.add_error("assignee", "Tài khoản này không giao được việc ở chi nhánh này")
+        elif not can_work(user, site):
+            self.add_error("assignee", f"{user.shown_name} không được giao chi nhánh này")
+        else:
+            self.instance.assignee = user
+        return data
+
+
+class TaskForm(NfcMixin, GiveMixin, PlaceMixin, forms.ModelForm):
     """Phần chung của ghi nhanh, sửa việc: loại, thiết bị, nội dung, thời gian, kết quả."""
 
     kind = forms.ChoiceField(
@@ -107,9 +153,11 @@ class TaskForm(NfcMixin, PlaceMixin, forms.ModelForm):
             "result": {"max_length": "Dài quá 4.000 ký tự"},
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, by, **kwargs):
         super().__init__(*args, **kwargs)
+        self.by = by
         self.setup_place()
+        self.setup_people(by)
         for name in ("title", "result"):
             # Ô nhiều dòng gửi xuống dòng thành 2 ký tự nên máy chủ là nơi đếm đúng.
             self.fields[name].widget.attrs.pop("maxlength", None)
@@ -173,7 +221,7 @@ class QuickForm(TaskForm):
             task.copy_steps(self.version)
         elif self.cleaned_data["done"]:
             task.worked_on = day
-            task.close()
+            task.close(self.by)
         else:
             task.is_started = day <= timezone.localdate()
             task.save()

@@ -14,7 +14,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import super_admin_only
+from access.catalog import EDIT
 from inventory.models import Device
 from vault.client import VaultProblem, vault
 
@@ -38,7 +38,6 @@ def _uuid(text):
         return None
 
 
-@super_admin_only
 @never_cache
 @require_http_methods(["GET", "POST"])
 def monitor_edit(request, pk):
@@ -49,7 +48,7 @@ def monitor_edit(request, pk):
         return redirect("thiet-bi-sua", device.pk)
     # Vừa thêm bộ mật khẩu từ trang này thì chọn sẵn bộ đó.
     added = SnmpAccount.objects.filter(pk=_uuid(request.GET.get("bo"))).first()
-    form = MonitorForm(request.POST or None, instance=monitor, account=added)
+    form = MonitorForm(request.POST or None, instance=monitor, account=added, picks=_picks(request))
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
@@ -69,6 +68,10 @@ def monitor_edit(request, pk):
     return render(request, "monitor/monitor_form.html", context)
 
 
+def _picks(request):
+    return request.access.rights.level("sn") >= EDIT
+
+
 def _own_ip():
     """EVE_HOST là tên miền thì để người dùng tự nhập."""
     try:
@@ -77,12 +80,12 @@ def _own_ip():
         return ""
 
 
-@super_admin_only
 @never_cache
 @require_POST
 def monitor_agent(request, pk):
     """Tải bộ cài agent. Mỗi lần tải cấp chứng chỉ mới, bộ cài cũ vẫn dùng được tới khi hết hạn."""
     device = get_object_or_404(Device, pk=pk, is_active=True)
+    request.access.at(device.site_id)
     form = AgentForm(request.POST)
     kind = agent.KINDS.get(request.POST.get("profile"))
     if not device.mgmt_ip:
@@ -99,13 +102,12 @@ def monitor_agent(request, pk):
     return FileResponse(BytesIO(body), as_attachment=True, filename=name)
 
 
-@super_admin_only
 @never_cache
 @require_POST
 def monitor_try(request, pk):
     """Thử bằng nội dung đang chọn trên trang, chưa lưu gì."""
     monitor = _monitor_of(pk)
-    form = MonitorForm(request.POST, instance=monitor)
+    form = MonitorForm(request.POST, instance=monitor, picks=_picks(request))
     context = {}
     if not monitor.device.mgmt_ip:
         context["problem"] = "Thiết bị chưa có IP quản trị"
@@ -132,6 +134,9 @@ def monitor_try(request, pk):
 def monitor_toggle(request, pk):
     monitor = get_object_or_404(Monitor.objects.select_related("device"), device=pk)
     monitor.is_on = request.POST.get("giam-sat") == "1"
+    if not monitor.is_on:
+        text = f"Tắt giám sát {monitor.device}"
+        request.access.spend("tg", request.path, text, monitor.device.site_id)
     monitor.save()
     state = "đang được giám sát" if monitor.is_on else "đã ngừng giám sát"
     messages.success(request, f"{monitor.device} {state}")
@@ -145,7 +150,6 @@ def account_list(request):
     return render(request, "monitor/account_list.html", {"accounts": accounts})
 
 
-@super_admin_only
 @never_cache
 @sensitive_post_parameters("auth", "priv", "community")
 @require_http_methods(["GET", "POST"])
@@ -177,7 +181,6 @@ def account_edit(request, pk=None):
     return render(request, "monitor/account_form.html", context)
 
 
-@super_admin_only
 @require_POST
 def account_delete(request, pk):
     account = get_object_or_404(SnmpAccount, pk=pk)

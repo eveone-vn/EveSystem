@@ -25,9 +25,12 @@ from django.db import close_old_connections
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 
+from access.catalog import EDIT
+from access.rights import is_ended, rights_of
 from accounts.middleware import SIGNED_IN_AT
 from audit.log import record
 from audit.models import AuditEvent
+from inventory.models import Device
 from vault.client import SecretLost, VaultProblem
 from vault.signals import host_key_changed
 
@@ -46,6 +49,7 @@ BIGGEST = 64 * 1024
 
 STOPPED = "Đã bấm ngắt từ trang Phiên kết nối"
 SIGNED_OUT = "Đã đăng xuất EveSystem"
+NO_RIGHT = "Tài khoản này không còn quyền kết nối tới thiết bị"
 CLOSED = "Đã ngắt kết nối"
 LEFT = "Trình duyệt đóng trang hoặc mất mạng"
 TIMED_OUT = "Tự ngắt sau 15 phút không thao tác"
@@ -73,6 +77,10 @@ def in_database(work):
     return sync_to_async(run, thread_sensitive=True)
 
 
+def may_connect(user, device):
+    return rights_of(user).level("kn", device.site_id) >= EDIT
+
+
 def login_of(session_key, user_id):
     """Người dùng nếu phiên đăng nhập này vẫn còn hiệu lực, cùng điều kiện với các trang khác."""
     store = import_module(settings.SESSION_ENGINE).SessionStore(session_key)
@@ -81,11 +89,11 @@ def login_of(session_key, user_id):
         return None
     if time.time() - data.get(SIGNED_IN_AT, 0) > settings.SESSION_LIFETIME.total_seconds():
         return None
-    user = get_user_model().objects.filter(pk=user_id, is_active=True, is_superuser=True).first()
+    user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
     same = user and constant_time_compare(
         data.get(HASH_SESSION_KEY, ""), user.get_session_auth_hash()
     )
-    return user if same else None
+    return user if same and not is_ended(user, data.get(SIGNED_IN_AT, 0)) else None
 
 
 @in_database
@@ -148,7 +156,10 @@ def backup_state(run):
 def must_stop(session_id, user_id, session_key):
     if Session.objects.filter(pk=session_id, stop_asked=True).exists():
         return STOPPED
-    return "" if login_of(session_key, user_id) else SIGNED_OUT
+    if (user := login_of(session_key, user_id)) is None:
+        return SIGNED_OUT
+    device = Device.objects.get(sessions=session_id)
+    return "" if may_connect(user, device) else NO_RIGHT
 
 
 @in_database

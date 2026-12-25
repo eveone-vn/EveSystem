@@ -11,6 +11,7 @@ from django.db.models import Count, F, Q
 from django.db.models.signals import post_delete, post_save
 from django.urls import reverse
 
+from access import scope
 from inventory.models import Device
 
 from . import words
@@ -120,7 +121,8 @@ def _changed(kind, pk):
 def _safely(change, *args):
     """Chỉ mục lỗi thì việc lưu dữ liệu vẫn phải xong. Lần đối chiếu hằng ngày sẽ bù lại."""
     try:
-        with transaction.atomic():
+        # Người vừa lưu có thể không được xem hết các trang có nhắc tới thứ này.
+        with scope.everything(), transaction.atomic():
             change(*args)
     except Exception:
         log.exception("Chưa cập nhật được Second Brain cho %s %s", *args)

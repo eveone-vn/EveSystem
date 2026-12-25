@@ -5,10 +5,12 @@ Quyền ghi luôn liệt kê từng bảng. Container có việc hẹp thì quy�
 đọc rộng thì được đọc mọi bảng trừ các bảng tài khoản, phiên đăng nhập, MFA, trò chuyện.
 
 eve_app (web) và eve_run (chay-lenh) nằm ở runs/roles.py vì ràng buộc lẫn nhau.
+Dữ liệu của chi nhánh khác được giấu bằng row level security, xem access/scope.py.
 """
 
 from dataclasses import dataclass, field
 
+from access import scope
 from runs import roles as run_roles
 
 # Schema chỉ chứa view che cột nhạy cảm. Tài khoản của container nền tìm bảng ở đây trước, nên
@@ -79,6 +81,7 @@ ROLES = {
             "security_findingevent",
         ),
         changes={
+            "access_ask": "used_at",
             "accounts_passkey": "sign_count, is_synced, last_used_at",
             "axes_accessattempt": ALL,
             BRAIN: ALL,
@@ -106,6 +109,7 @@ ROLES = {
         more=(
             USERS,
             "accounts_avatar",
+            "accounts_knownplace",
             "accounts_look",
             "accounts_passkey",
             "axes_accessattempt",
@@ -322,6 +326,7 @@ ROLES = {
     "eve_gui_tin": Role(
         "DB_GUI_TIN_PASSWORD",
         reads=(
+            "access_invite",
             "alerts_incident",
             "alerts_message",
             "alerts_message_incidents",
@@ -343,6 +348,7 @@ ROLES = {
         ),
         changes=JOB
         | {
+            "access_invite": "sealed_text, is_taken, sent_at, error",
             "delivery_channelrequest": ALL,
             "delivery_channelstate": ALL,
             "delivery_delivery": ALL,
@@ -396,6 +402,13 @@ ROLES = {
 VARIABLES = {run_roles.RUNNER: "DB_RUN_PASSWORD"} | {
     name: role.variable for name, role in ROLES.items()
 }
+# Chỉ các tài khoản này có lúc làm việc thay một người, nên phải chịu luật giấu dữ liệu của chi
+# nhánh khác. Các tài khoản còn lại luôn làm việc cho cả hệ thống.
+LIMITED = {"eve_app", "eve_cong", "eve_tro_ly"}
+
+
+def row_rule(name):
+    return "NOBYPASSRLS" if name in LIMITED else "BYPASSRLS"
 
 
 def path_of(name):
@@ -476,3 +489,4 @@ def apply(connection):
         columns = [name for (name,) in cursor.fetchall()]
         for statement in statements(tables, columns):
             cursor.execute(statement)
+        scope.apply(cursor)

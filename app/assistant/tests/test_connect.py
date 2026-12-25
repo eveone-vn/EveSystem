@@ -120,8 +120,7 @@ class KeyTests(ConnectTestCase):
         self.assertEqual(self.client.get(f"{PAGE}/ngat").status_code, 405)
 
     def test_only_super_admin(self):
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
         for path in (PAGE, f"{PAGE}/model/openai", f"{PAGE}/cho"):
             self.assertIn(self.client.get(path).status_code, (302, 403, 404), path)
         self.assertIn(self.client.post(f"{PAGE}/bat-tat").status_code, (302, 403, 404))

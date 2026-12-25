@@ -5,7 +5,6 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
-from accounts.roles import super_admin_only
 from inventory.models import Device
 from vault.client import SecretLost, VaultProblem
 
@@ -15,7 +14,7 @@ from .models import Check, Controller
 
 
 def _page(view):
-    view = super_admin_only(require_http_methods(["GET", "POST"])(view))
+    view = require_http_methods(["GET", "POST"])(view)
     hidden = ("read_password", "unlock_password", "password")
     return never_cache(sensitive_post_parameters(*hidden)(view))
 

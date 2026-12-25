@@ -6,6 +6,7 @@ from cryptography.hazmat.primitives.serialization import load_ssh_private_key
 from django import forms
 from django.utils import timezone
 
+from access.catalog import ASK
 from accounts.confirm import ConfirmForm
 from accounts.proof import ProofForm
 from core.forms import NfcMixin, nfc
@@ -300,6 +301,7 @@ class OpenForm(ProofForm):
             "min_length": "Ghi rõ hơn, từ 10 ký tự",
         },
     )
+    copy = forms.BooleanField(label="Cần chép, dán trong phiên này, phải xin duyệt", required=False)
     field_order = (
         "account",
         "reason",
@@ -307,11 +309,14 @@ class OpenForm(ProofForm):
         "change",
         "reason_text",
         "emergency",
+        "copy",
         "code",
         "passkey",
     )
 
     def __init__(self, request, device, protocol, *, skip_proof, initial, is_emergency=False):
+        # Dòng lệnh thì không chặn chép, dán được nên không hỏi.
+        asks = protocol != Protocol.SSH and request.access.rights.risk("cf", device.site_id) == ASK
         accounts = device.accounts.filter(protocol=protocol)
         tasks = Task.objects.kept().filter(closed_at=None)
         tasks = tasks.filter(device=device) | tasks.filter(device=None)
@@ -326,6 +331,8 @@ class OpenForm(ProofForm):
         self.fields["change"].queryset = device.changes.open()
         if not is_emergency:
             del self.fields["emergency"]
+        if not asks:
+            del self.fields["copy"]
         if skip_proof:
             del self.fields["code"], self.fields["passkey"]
             self.passkey_ready = False

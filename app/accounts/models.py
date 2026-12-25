@@ -27,6 +27,11 @@ class User(AbstractUser):
         """Tên hiển thị do người dùng tự đặt, chưa đặt thì là tên đăng nhập."""
         return self.first_name or self.get_username()
 
+    @property
+    def letter(self):
+        """Chữ cái hiện khi chưa có ảnh đại diện. Tên tiếng Việt là từ cuối."""
+        return self.shown_name.split()[-1][:1].upper()
+
 
 class Avatar(models.Model):
     """Ảnh đại diện. Ảnh chỉ vài chục KB nên nằm trong cơ sở dữ liệu, đi cùng mọi bản backup.
@@ -154,3 +159,21 @@ class Passkey(Device):
     @property
     def is_usable(self):
         return self.host == settings.EVE_HOST
+
+
+class KnownPlace(models.Model):
+    """Địa chỉ đã đăng nhập đúng. Bị dò mật khẩu từ nơi khác thì các địa chỉ này vẫn vào được."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="known_places"
+    )
+    ip = models.GenericIPAddressField("địa chỉ")
+    seen_at = models.DateTimeField("dùng lần cuối")
+
+    class Meta:
+        verbose_name = "nơi đăng nhập"
+        verbose_name_plural = "nơi đăng nhập"
+        constraints = [models.UniqueConstraint(fields=["user", "ip"], name="known_place_one")]
+
+    def __str__(self):
+        return f"{self.user} từ {self.ip}"

@@ -1,7 +1,7 @@
 """Giữ các trình duyệt đang mở. Chỉ container cong gọi vào, chương trình này không gọi đi đâu.
 
 Mỗi đường nối bắt đầu bằng một dòng JSON {"do": ...}:
-    open {url, spki, width, height}   mở một trình duyệt. Đường này đóng thì trình duyệt tắt theo
+    open {url, spki, width, height, copy}   mở một trình duyệt. Đường này đóng thì trình duyệt tắt theo
     screen {id}                       từ đây là dữ liệu màn hình (RFB)
     tunnel {id, number}               từ đây là dữ liệu của một kết nối tới thiết bị
 Trả lời trên đường open, mỗi dòng một JSON:
@@ -69,10 +69,10 @@ def tell(writer, **message):
 
 
 class Browser:
-    def __init__(self, control, url, spki, width, height):
+    def __init__(self, control, url, spki, width, height, can_copy):
         self.id = secrets.token_urlsafe(24)
         self.control = control
-        self.url, self.spki = url, spki
+        self.url, self.spki, self.copy = url, spki, int(can_copy)
         self.size = f"{width}x{height}"
         self.home = Path(tempfile.mkdtemp(prefix="eve-"))
         self.screen = self.home / "screen"
@@ -101,6 +101,7 @@ class Browser:
             *("Xvnc", display, "-geometry", self.size, "-depth", "24", "-nolisten", "tcp"),
             *("-SecurityTypes", "None", "-rfbport", "-1", "-rfbunixpath", str(self.screen)),
             *("-rfbunixmode", "0600", "-AlwaysShared=0", "-AcceptSetDesktopSize=1"),
+            *(f"-AcceptCutText={self.copy}", f"-SendCutText={self.copy}"),
         )
         async with asyncio.timeout(START):
             while not self.screen.exists():
@@ -179,7 +180,7 @@ async def opened(line, reader, writer):
     if not url.startswith(("http://", "https://")):
         raise ValueError
     size = number_of(line["width"], WIDEST), number_of(line["height"], TALLEST)
-    browser = Browser(writer, url, spki, *size)
+    browser = Browser(writer, url, spki, *size, line.get("copy") is True)
     browsers[browser.id] = browser
 
     async def listen():

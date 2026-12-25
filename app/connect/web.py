@@ -140,10 +140,10 @@ class Browser:
         self.reader = self.writer = self.id = None
         self.tunnels = set()
 
-    async def open(self, url, spki, size):
+    async def open(self, url, spki, size, can_copy=True):
         until = time.monotonic() + READY
         while True:
-            answer = await self._ask(url, spki, *size)
+            answer = await self._ask(url, spki, *size, can_copy)
             if "id" in answer:
                 self.id = answer["id"]
                 return
@@ -155,13 +155,13 @@ class Browser:
                 raise WebProblem(NO_BROWSER)
             await asyncio.sleep(0.3)
 
-    async def _ask(self, url, spki, width, height):
+    async def _ask(self, url, spki, width, height, can_copy):
         """Rỗng là container đang chạy lại, thử lần nữa."""
         self.close()
         try:
             async with asyncio.timeout(READY):
                 self.reader, self.writer = await _call(
-                    do="open", url=url, spki=spki, width=width, height=height
+                    do="open", url=url, spki=spki, width=width, height=height, copy=can_copy
                 )
                 return json.loads(await self.reader.readline())
         except (TimeoutError, OSError, ValueError):

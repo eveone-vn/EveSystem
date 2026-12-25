@@ -3,7 +3,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.forms import NfcMixin
-from work.forms import PlaceMixin, date_field
+from work.forms import GiveMixin, PlaceMixin, date_field
 
 from .models import Plan, Procedure
 
@@ -66,7 +66,7 @@ class ProcedureForm(NfcMixin, forms.ModelForm):
         return data
 
 
-class PlanForm(NfcMixin, PlaceMixin, forms.ModelForm):
+class PlanForm(NfcMixin, GiveMixin, PlaceMixin, forms.ModelForm):
     next_on = date_field("Lần tới")
 
     class Meta:
@@ -82,10 +82,13 @@ class PlanForm(NfcMixin, PlaceMixin, forms.ModelForm):
             "cycle": {"required": "Chọn chu kỳ"},
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, by, **kwargs):
         super().__init__(*args, **kwargs)
         self.setup_place()
-        self.order_fields(["name", "kind", "device", "site", "cycle", "next_on", "procedure"])
+        self.setup_people(by)
+        self.order_fields(
+            ["name", "kind", "device", "site", "assignee", "cycle", "next_on", "procedure"]
+        )
         self.fields["kind"].choices = [("", "Chọn loại"), *Plan._meta.get_field("kind").choices]
         self.fields["cycle"].choices = [("", "Chọn chu kỳ"), *Plan.Cycle.choices]
         self.fields[

@@ -69,8 +69,7 @@ class SpotTests(AlertTestCase):
     def test_monitoring_settings_only_for_super_admin(self):
         row = self.incident(self.switch, "x", kind="unread")
         self.assertIn("/giam-sat", self.go(row))
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False, tb=1)
         self.assertEqual(self.go(row), self.switch.get_absolute_url())
 
     def test_incident_without_device_opens_itself(self):

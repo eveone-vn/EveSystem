@@ -16,6 +16,7 @@
   {% include "parts/field.html" with field=form.change %}
   {% include "parts/field.html" with field=form.reason_text %}
   {% if form.emergency %}{% include "parts/field.html" with field=form.emergency %}{% endif %}
+  {% if form.copy %}<label class="check">{{ form.copy }}<span>{{ form.copy.label }}</span></label>{% endif %}
   {% if skip %}<p class="muted">Vừa xác minh chưa tới 15 phút nên không hỏi lại.</p>
   {% else %}{{ form.passkey }}{% include "parts/field.html" with field=form.code %}{% include "parts/passkey.html" %}{% endif %}
   {% if can_back_up and not failed %}<p class="muted">EveSystem backup thiết bị trước khi vào, backup lại sau khi đóng phiên. Thường thêm vài giây.</p>{% endif %}

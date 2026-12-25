@@ -242,6 +242,8 @@ class Session(models.Model):
     is_plain = models.BooleanField("không mã hoá", default=False)
     # Backup trước phiên bị lỗi mà vẫn phải vào. Rỗng là phiên thường.
     emergency = models.CharField("lý do mở khẩn cấp", max_length=300, blank=True)
+    # Chép, dán giữa máy mình với thiết bị. Dòng lệnh SSH nằm sẵn trong trang nên không chặn được.
+    can_copy = models.BooleanField("được chép, dán", default=True)
     # Bản ghi đã xoá vì quá hạn thì về lại False.
     has_recording = models.BooleanField(default=False)
 

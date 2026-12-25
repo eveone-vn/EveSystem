@@ -116,11 +116,11 @@ class SearchTests(WorkTestCase):
         self.fw.name = "FW-MOI"
         self.fw.save()
         self.assertIn(task.title, titles("fw-moi nguon"))
-        task.close()
+        task.close(self.user)
         TaskNote.objects.create(task=task, author=self.user, text="Bổ sung ghi Omega")
         self.assertIn(task.title, titles("omega"))
         other = self.add_task("Việc ghi nhầm Sigma")
-        other.cancel("nhầm")
+        other.cancel("nhầm", self.user)
         self.assertEqual(titles("sigma"), [])
 
     def test_incident_and_backup(self):

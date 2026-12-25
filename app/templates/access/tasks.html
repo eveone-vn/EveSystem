@@ -1,0 +1,2 @@
+{% load eve %}<div class="tasks" data-tasks hidden><span>Tích nhanh theo nhiệm vụ</span>{% for name, codes in tasks %}<button class="btn btn-small" type="button" data-task="{{ codes }}">{% icon "plus" %}{{ name }}</button>{% endfor %}</div>
+<div class="sum"><button class="btn btn-small fold" type="button" data-shut-all hidden>{% icon "panel" %}<span>Gọn các nhóm</span></button>{% for level, count, name in summary %}<span class="lv lv{{ level }}">{{ count }} {{ name }}</span>{% endfor %}</div>

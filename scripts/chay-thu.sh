@@ -220,7 +220,7 @@ Monitor.objects.create(device=off, method='ping')
 task = Task.objects.create(title='Việc có ảnh', kind='check', device=fw, site=site, assignee=User.objects.get())
 out = BytesIO(); Image.new('RGB', (900, 600), 'red').save(out, 'JPEG'); out.size = out.tell(); out.seek(0)
 photos.store(task.photos, photos.clean_all([out]))
-task.close()"
+task.close(task.assignee)"
 
 # Kho mật khẩu: mỗi container đúng quyền của mình, trang web không đọc được mật khẩu nào.
 for name in canh-bao chay-lenh chep-drive chep-nas cong doc-cau-hinh web; do

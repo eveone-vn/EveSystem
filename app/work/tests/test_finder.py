@@ -54,8 +54,7 @@ class FinderTests(AlertTestCase):
 
     def test_every_line_opens_for_the_person_who_sees_it(self):
         for is_admin in (True, False):
-            self.user.is_superuser = is_admin
-            self.user.save()
+            self.set_admin(is_admin)
             lines = finder._commands("", self.user)
             lines += finder.doings(self.switch, self.user).values()
             for line in lines:

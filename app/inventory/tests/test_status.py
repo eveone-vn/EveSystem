@@ -104,6 +104,5 @@ class StatusTests(InventoryTestCase):
         path = f"/thiet-bi/{self.good.pk}/ssh"
         self.assertContains(self.client.get("/thiet-bi"), path)
         self.assertNotContains(self.client.get("/thiet-bi"), f"/thiet-bi/{self.new.pk}/ssh")
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
         self.assertNotContains(self.client.get("/thiet-bi"), path)

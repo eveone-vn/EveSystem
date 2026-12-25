@@ -7,6 +7,11 @@ eve_app: container web. Tạo được yêu cầu chạy, không ghi được k�
 
 RUNNER = "eve_run"
 READS = [
+    # Tính quyền của người đã yêu cầu chạy.
+    "access_member",
+    "access_member_sites",
+    "access_own",
+    "access_role",
     "changes_change",
     "changes_change_devices",
     "configs_configcopy",

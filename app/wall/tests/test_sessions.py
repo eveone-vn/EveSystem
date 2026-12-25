@@ -5,6 +5,7 @@ from unittest import mock
 
 from django.utils import timezone
 
+from accounts.lock import LOCKED
 from accounts.tests.helpers import PASSWORD, HttpsClient, code_for
 from audit.models import AuditEvent
 from wall.models import WallPage, WallSession
@@ -55,7 +56,7 @@ class LoginTests(WallTestCase):
     def test_too_many_mistakes_lock_the_account(self):
         for _ in range(5):
             self.log_in(password="sai-mat-khau")
-        self.assertContains(self.log_in(), "Đã nhập sai 5 lần")
+        self.assertContains(self.log_in(), LOCKED)
         self.assertFalse(WallSession.objects.exists())
 
     def test_a_code_works_only_once(self):
@@ -89,7 +90,7 @@ class ReachTests(WallTestCase):
         self.assertRedirects(answer, "/man-hinh/vao?so=1", fetch_redirect_response=False)
 
     def test_an_ordinary_account_cannot_manage_screens(self):
-        self.set_admin(False)
+        self.set_admin(False, mh=0)
         for page in (
             "/cai-dat/man-hinh",
             "/cai-dat/man-hinh/1",
@@ -113,7 +114,7 @@ class ReachTests(WallTestCase):
         self.assertEqual(WallSession.objects.count(), 1)
         admin.post("/dang-xuat")
         self.assertEqual(self.ask(key, admin).status_code, 200)
-        self.set_admin(False)
+        self.set_admin(False, mh=0)
         self.assertEqual(self.ask(key, admin).status_code, 401)
 
 

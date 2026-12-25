@@ -6,12 +6,12 @@
 {% block actions %}
 <div class="buttons">
   {% if device.is_active %}<a class="btn btn-primary" href="{% url 'ghi-nhanh' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Ghi việc cho thiết bị này</a>{% endif %}
-  {% if request.user.is_superuser and device.is_active and device.mgmt_ip %}<a class="btn" href="{% url 'ssh-mo' device.pk %}">{% icon "session" %}Kết nối</a>{% endif %}
+  {% if can.kn2 and device.is_active and device.mgmt_ip %}<a class="btn" href="{% url 'ssh-mo' device.pk %}">{% icon "session" %}Kết nối</a>{% endif %}
   <details class="drop"><summary class="btn btn-icon" title="Thao tác khác">{% icon "dots" %}<span class="hidden-text">Thao tác khác</span></summary><div class="drop-list">
-    {% if request.user.is_superuser and device.is_active and device.mgmt_ip %}<a href="{% url 'ssh-mo' device.pk %}?bang=web">{% icon "web" %}Mở trang quản trị</a>{% endif %}
+    {% if can.kn2 and device.is_active and device.mgmt_ip %}<a href="{% url 'ssh-mo' device.pk %}?bang=web">{% icon "web" %}Mở trang quản trị</a>{% endif %}
     {% if device.web_url %}<a href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở web ở tab mới</a>{% endif %}
     <a href="{% url 'thiet-bi-sua' device.pk %}">{% icon "edit" %}Sửa thông tin</a>
-    {% if request.user.is_superuser %}<a href="{% url 'nhat-ky' %}?thiet-bi={{ device.pk }}&amp;khoang=24h">{% icon "syslog" %}Nhật ký</a>
+    {% if can.nk1 %}<a href="{% url 'nhat-ky' %}?thiet-bi={{ device.pk }}&amp;khoang=24h">{% icon "syslog" %}Nhật ký</a>
     <a href="{% url 'sb-thiet-bi' device.pk %}">{% icon "brain" %}Ghi chú, liên quan</a>{% endif %}
     <a href="{% url 'tem-in' %}?thiet-bi={{ device.pk }}">{% icon "qr" %}In tem QR</a>
   </div></details>
@@ -38,14 +38,14 @@
     <div><dt>Bảo hành tới</dt><dd>{% include "inventory/warranty.html" %}</dd></div>
     {% if device.note %}<div><dt>Ghi chú</dt><dd class="plain">{{ device.note|linebreaksbr }}</dd></div>{% endif %}
   </dl>
-  {% if request.user.is_superuser %}<form method="post" action="{% url 'thiet-bi-trang-thai' device.pk %}">{% csrf_token %}
+  {% if can.tb3 %}<form method="post" action="{% url 'thiet-bi-trang-thai' device.pk %}">{% csrf_token %}
     <input type="hidden" name="dang-dung" value="{% if device.is_active %}0{% else %}1{% endif %}">
     <button class="btn" type="submit">{% if device.is_active %}Ngừng dùng thiết bị{% else %}Dùng trở lại{% endif %}</button>
   </form>{% endif %}
 </section>
 <div class="stack">
-{% if accounts or device.is_active and request.user.is_superuser and not device.parent %}{% include "connect/device_accounts.html" %}{% endif %}
-{% if request.user.is_superuser %}{% if configs or accounts %}{% include "configs/device_card.html" %}{% endif %}
+{% if accounts or device.is_active and can.kn2 and not device.parent %}{% include "connect/device_accounts.html" %}{% endif %}
+{% if can.bt1 %}{% if configs or accounts %}{% include "configs/device_card.html" %}{% endif %}
 {% if changes %}<section class="card">
   <div class="card-head"><h2>Phiếu thay đổi</h2><a class="btn" href="{% url 'thay-doi-them' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Lập phiếu</a></div>
   <ul class="rows">{% for change in changes %}<li><span class="grow"><a class="row-link" href="{{ change.get_absolute_url }}"><strong>{{ change }}</strong></a><span class="muted block">{{ change.plan_start|date:"H:i d/m/Y" }}</span></span><span class="chip{% if change.state.0 %} chip-{{ change.state.0 }}{% endif %}">{{ change.state.1 }}</span></li>{% endfor %}</ul>
@@ -61,7 +61,7 @@
   </ul>
   {% elif monitor %}<p>Đã ngừng giám sát. Khai báo cũ vẫn còn.</p>
   {% else %}<p>Chưa giám sát thiết bị này.</p>{% endif %}
-  {% if device.is_active %}{% if request.user.is_superuser %}<a class="btn" href="{% url 'giam-sat' device.pk %}">{% if monitor.is_on %}Sửa khai báo{% else %}{% icon "link" %}Bật giám sát{% endif %}</a>{% endif %}{% if monitor.is_on %}<a class="btn" href="{% url 'bao-tri' %}?thiet-bi={{ device.pk }}">{% icon "pause" %}Đặt giờ bảo trì</a>{% endif %}{% endif %}
+  {% if device.is_active %}{% if can.tb2 %}<a class="btn" href="{% url 'giam-sat' device.pk %}">{% if monitor.is_on %}Sửa khai báo{% else %}{% icon "link" %}Bật giám sát{% endif %}</a>{% endif %}{% if monitor.is_on %}<a class="btn" href="{% url 'bao-tri' %}?thiet-bi={{ device.pk }}">{% icon "pause" %}Đặt giờ bảo trì</a>{% endif %}{% endif %}
 </section>
 {% if monitor %}<section class="card">
   <h2>Lịch sử cảnh báo: {{ incident_total }}</h2>

@@ -132,6 +132,8 @@ def channel_pick(request, pk, number):
 def ping_toggle(request):
     """Tạm dừng trước khi tắt VM có kế hoạch, để Healthchecks.io không gửi email nhầm."""
     setup = DeliverySettings.load()
+    if request.POST.get("dung") == "1":
+        request.access.spend("tg", request.path, "Tạm dừng tín hiệu tới Healthchecks.io")
     setup.is_ping_paused = request.POST.get("dung") == "1" and bool(setup.secret("pause"))
     setup.save()
     if setup.is_ping_paused:

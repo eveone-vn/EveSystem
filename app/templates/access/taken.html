@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load eve static %}
+{% block title %}Đã có người dùng{% endblock %}
+{% block body %}
+<main class="center gate">
+  <section class="card login">
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <div class="problem">{% icon "warning" %}<span class="muted">Mã lỗi 409</span></div>
+    <h1>Tên hoặc mã này đã có</h1>
+    <p>Tên, mã, IP vừa nhập đang dùng ở một chi nhánh khác mà tài khoản này không xem được. Bấm nút quay lại của trình duyệt, đổi tên khác rồi lưu.</p>
+    <a class="btn btn-primary btn-wide" href="/">Về trang chính</a>
+  </section>
+</main>
+{% endblock %}

@@ -186,7 +186,7 @@ class AskTests(SessionTestCase):
         self.client.post(f"/phien-ket-noi/{session.pk}/ghi", {"text": "Trễ 12 ms"})
         task = Task.objects.get()
         self.assertEqual((task.result, task.device), ("VPN thông\nTrễ 12 ms", self.fw))
-        task.close()
+        task.close(self.user)
         self.client.post(f"/phien-ket-noi/{session.pk}/ghi", {"text": "Xem lại"})
         self.assertEqual(task.notes.get().text, "Xem lại")
         self.assertContains(
