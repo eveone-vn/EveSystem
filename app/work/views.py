@@ -11,12 +11,19 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from core.params import choice_param, date_param, id_param, query_without_page, text_param
+from core.params import (
+    choice_param,
+    date_param,
+    id_param,
+    query_without,
+    query_without_page,
+    text_param,
+)
 from inventory.models import Device, Site
 from ipam.models import IpAddress
 from plans.models import Procedure
 
-from . import photos
+from . import finder, photos
 from .forms import CancelForm, EditForm, NoteForm, QuickForm
 from .models import Photo, StepsLeft, Task, TaskStep
 
@@ -64,9 +71,7 @@ def task_list(request):
         "trang_thai": choice_param(request, "trang-thai", dict(STATES)),
         "thoi_gian": choice_param(request, "thoi-gian", dict(PERIODS)),
     }
-    tasks = _rows().search(text).state(chosen["trang_thai"])
-    if chosen["trang_thai"] != "da-huy":
-        tasks = tasks.kept()
+    tasks = _rows().search(text)
     if chosen["loai"]:
         tasks = tasks.filter(kind=chosen["loai"])
     if chosen["thiet_bi"] is not None:
@@ -82,18 +87,25 @@ def task_list(request):
         tasks = tasks.filter(day__gte=start)
     if end:
         tasks = tasks.filter(day__lte=end)
+    states = [(key, label, tasks.state(key).count()) for key, label in STATES]
+    total = tasks.kept().count()
+    tasks = tasks.state(chosen["trang_thai"])
+    if chosen["trang_thai"] != "da-huy":
+        tasks = tasks.kept()
     filter_count = sum(value not in ("", None) for value in chosen.values())
     return render(
         request,
         "work/task_list.html",
         {
+            "total": total,
+            "state_query": query_without(request, "trang", "trang-thai"),
             "page": Paginator(tasks.order_by("-day", "-id"), PER_PAGE).get_page(
                 request.GET.get("trang")
             ),
             "devices": Device.objects.all(),
             "sites": Site.objects.all(),
             "kinds": Task.Kind.choices,
-            "states": STATES,
+            "states": states,
             "periods": PERIODS,
             "text": text,
             "chosen": chosen,
@@ -126,6 +138,16 @@ def search(request):
             "task_count": tasks.count(),
         }
     return render(request, "work/search.html", context)
+
+
+@never_cache
+@require_safe
+def quick_find(request):
+    """Danh sách hiện ngay dưới ô tìm khi đang gõ, mở bằng Ctrl + K."""
+    text = text_param(request, "tim")
+    return render(
+        request, "work/find.html", {"text": text, "groups": finder.find(text, request.user)}
+    )
 
 
 def _finish(request, target):

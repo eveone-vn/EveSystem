@@ -13,7 +13,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from alerts.models import Incident, Kind, Level, Maintenance
-from alerts.thresholds import Thresholds
 from audit.alerts import login_alert
 from audit.models import AuditEvent
 from backups.models import BackupJob
@@ -368,13 +367,7 @@ class Desk:
 
     def load(self):
         """Thiết bị tải cao nhất, xét cả CPU lẫn RAM."""
-        limits = Thresholds()
-        found = {}
-        for metric in ("cpu", "ram"):
-            for row in self._mine(f"eve:{metric}:percent"):
-                limit = limits.percent(metric, row.device_id)
-                level = "danger" if row.value >= 90 else "warning" if row.value > limit else ""
-                found.setdefault(row.device_id, {})[metric] = {"value": row.value, "level": level}
+        found = status.loads(self.devices)
         rows = [{"device": self.devices[key]} | numbers for key, numbers in found.items()]
         rows.sort(key=lambda row: -max(row[m]["value"] for m in ("cpu", "ram") if m in row))
         return {"rows": rows[: ROWS + 1]}

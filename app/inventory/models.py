@@ -304,6 +304,11 @@ class Device(models.Model):
         return self.accounts.exists() or bool(monitor and monitor.account_id)
 
     @property
+    def icon(self):
+        """Tên icon trong core/icons.py, trùng tên loại thiết bị."""
+        return "server" if self.kind == self.Kind.OTHER else self.kind
+
+    @property
     def warranty_state(self):
         if self.warranty_until is None:
             return ""

@@ -101,6 +101,138 @@ if (menu) {
   sync();
 }
 
+// Tìm nhanh: gõ tới đâu hiện tới đó, Ctrl + K ở trang nào cũng mở được. Không có JavaScript thì ô tìm vẫn gửi như thường.
+const find = document.querySelector("[data-find]");
+if (find) {
+  const input = find.elements.tim;
+  const list = find.querySelector(".find-list");
+  let wait = 0;
+  let last = null;
+  let request = null;
+  const options = () => [...list.querySelectorAll("[role=option]")];
+  const pick = (option) => {
+    for (const other of options()) other.setAttribute("aria-selected", String(other === option));
+    if (option) {
+      input.setAttribute("aria-activedescendant", option.id);
+      option.scrollIntoView({ block: "nearest" });
+    } else input.removeAttribute("aria-activedescendant");
+  };
+  const show = (isOpen) => {
+    list.hidden = !isOpen;
+    input.setAttribute("aria-expanded", String(isOpen));
+    if (!isOpen) pick(null);
+  };
+  const load = async () => {
+    const text = input.value.trim();
+    if (text === last) {
+      show(true);
+      return;
+    }
+    request?.abort();
+    request = new AbortController();
+    try {
+      const answer = await fetch(`${find.dataset.find}?tim=${encodeURIComponent(text)}`, { signal: request.signal });
+      // Hết phiên thì máy chủ chuyển sang trang đăng nhập, không đổ trang đó vào đây.
+      if (!answer.ok || answer.redirected) throw new Error("find");
+      list.innerHTML = await answer.text();
+      last = text;
+      options().forEach((option, index) => {
+        option.id = `tim-nhanh-${index}`;
+      });
+      if (document.activeElement !== input) return;
+      show(true);
+      if (text) pick(options()[0]);
+    } catch (error) {
+      if (error.name !== "AbortError") show(false);
+    }
+  };
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-controls", list.id);
+  input.setAttribute("aria-autocomplete", "list");
+  show(false);
+  input.addEventListener("input", () => {
+    clearTimeout(wait);
+    // Bấm Enter ngay thì không mở nhầm kết quả của chữ vừa gõ trước đó.
+    pick(null);
+    wait = setTimeout(load, 150);
+  });
+  input.addEventListener("click", load);
+  input.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    const rows = list.hidden ? [] : options();
+    const now = rows.findIndex((row) => row.getAttribute("aria-selected") === "true");
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (list.hidden) load();
+      else if (rows.length) pick(rows[(now + (event.key === "ArrowDown" ? 1 : now < 0 ? 0 : -1) + rows.length) % rows.length]);
+    } else if (event.key === "Enter" && now >= 0) {
+      event.preventDefault();
+      rows[now].click();
+    } else if (event.key === "Escape" && !list.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      show(false);
+    }
+  });
+  find.addEventListener("focusout", (event) => {
+    if (!find.contains(event.relatedTarget)) show(false);
+  });
+  // Bấm vào dòng kết quả không được làm ô tìm mất con trỏ, nếu không danh sách đóng trước khi kịp mở.
+  list.addEventListener("mousedown", (event) => event.preventDefault());
+  document.addEventListener("keydown", (event) => {
+    if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    if (document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    input.focus();
+    input.select();
+    load();
+  });
+}
+
+// Bấm ra ngoài hoặc Escape thì đóng danh sách thao tác thêm.
+const closeDrops = (except) => {
+  for (const drop of document.querySelectorAll(".drop[open]")) if (drop !== except) drop.open = false;
+};
+document.addEventListener("click", (event) => closeDrops(event.target.closest(".drop")));
+document.addEventListener("keydown", (event) => {
+  const drop = event.key === "Escape" && document.querySelector(".drop[open]");
+  if (!drop) return;
+  drop.open = false;
+  drop.querySelector("summary").focus();
+});
+
+// Mở từ cảnh báo: địa chỉ có #loi=..., tô dòng đang lỗi rồi cuộn tới. Phần tải sau thì tô khi nó hiện.
+{
+  let wanted = "";
+  let isFound = false;
+  const mark = () => {
+    if (!wanted) return;
+    const spots = [...document.querySelectorAll("[data-spot]")];
+    // Không thấy đúng dòng thì tô cả khối, ví dụ ổ đĩa vừa được tháo.
+    const exact = spots.find((item) => item.dataset.spot === wanted);
+    const spot = exact || spots.find((item) => item.dataset.spot === wanted.split("|")[0]);
+    if (!spot) return;
+    for (const item of document.querySelectorAll(".is-spot")) item.classList.remove("is-spot");
+    spot.classList.add("is-spot");
+    spot.closest("details")?.setAttribute("open", "");
+    if (isFound) return;
+    isFound = Boolean(exact);
+    spot.scrollIntoView({ block: "center" });
+  };
+  const read = () => {
+    try {
+      wanted = decodeURIComponent(location.hash).match(/^#loi=(.+)$/)?.[1] || "";
+    } catch {
+      wanted = "";
+    }
+    isFound = false;
+    mark();
+  };
+  addEventListener("hashchange", read);
+  document.addEventListener("eve:part", mark);
+  read();
+}
+
 // Bảng chọn nhanh giao diện: đổi ngay trên trang đang mở, không tải lại.
 const drawAgain = () => document.dispatchEvent(new CustomEvent("eve:look"));
 const setTone = () => {

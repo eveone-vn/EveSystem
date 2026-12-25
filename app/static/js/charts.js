@@ -301,6 +301,7 @@
     // Nội dung do máy chủ EveSystem dựng, tên thiết bị đã được mã hoá an toàn.
     box.innerHTML = await answer.text();
     for (const name of open) box.querySelector(`details[data-keep="${name}"]`)?.setAttribute("open", "");
+    document.dispatchEvent(new CustomEvent("eve:part"));
     for (const spot of box.querySelectorAll("[data-at]")) {
       const at = Number(spot.dataset.at);
       spot.title = `${clockOf(at - 1800)} tới ${clockOf(at)}: ${spot.title}`;

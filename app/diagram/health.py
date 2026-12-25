@@ -30,6 +30,14 @@ SHORT = {
 }
 
 
+GROUPS = {
+    "tot": "Đang tốt",
+    "can-xem": "Cần xem",
+    "mat": "Mất kết nối",
+    "chua": "Chưa có số liệu",
+}
+
+
 class Health:
     """Đọc một lần cho cả sơ đồ."""
 
@@ -58,6 +66,20 @@ class Health:
             level = "danger" if row.level == Level.CRITICAL else "warning"
             return State(SHORT.get(row.kind, row.get_kind_display()), level)
         return GOOD if self.online.get(device.pk) else NO_DATA
+
+    def split(self, devices):
+        """Chia thiết bị vào 4 nhóm tình trạng, dùng để lọc danh sách."""
+        groups = {key: [] for key in GROUPS}
+        for device in devices:
+            state = self.of(device)
+            if state is LOST:
+                key = "mat"
+            elif not state.level:
+                key = "chua"
+            else:
+                key = "tot" if state is GOOD else "can-xem"
+            groups[key].append(device.pk)
+        return groups
 
     @staticmethod
     def values(metric):

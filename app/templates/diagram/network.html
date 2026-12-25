@@ -1,4 +1,6 @@
 {% extends "diagram/base.html" %}{% load eve tro_ly %}
+{% block heading_title %}Sơ đồ mạng{% endblock %}
+{% block heading %}Sơ đồ mạng{% if site %}, {{ site.name }}{% endif %}{% endblock %}
 {% block tools %}{% if site %}{% ask_ai "diagram" site.pk "layout" %}{% endif %}<button class="btn" type="button" data-edit aria-pressed="false" hidden>Chỉnh bố cục</button>{% endblock %}
 {% block diagram %}
 {% if not site %}<section class="card"><p>Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.</p></section>
@@ -7,11 +9,13 @@
 {% for hint in hints %}<div class="hint"><span class="grow"><strong>LLDP gợi ý:</strong> {{ hint.row.device }} cổng {{ hint.row.port }} với {{ hint.other }}{% if hint.row.other_port %} cổng {{ hint.row.other_port }}{% endif %}{% if hint.other.site_id != site.pk %} ở {{ hint.other.site.name }}{% endif %}. {% if hint.clash %}Đang khai khác: {{ hint.clash }}.{% else %}Chưa có trên sơ đồ.{% endif %}</span><div class="buttons"><form method="post" action="{% url 'lldp-dung' hint.row.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "check" %}{% if hint.clash %}Sửa theo LLDP{% else %}Xác nhận{% endif %}</button></form><form method="post" action="{% url 'lldp-bo-qua' hint.row.pk %}">{% csrf_token %}<button class="btn btn-link" type="submit">Bỏ qua</button></form></div></div>{% endfor %}
 {% if hint_count > hints|length %}<p class="muted">Còn {{ hint_count|add:"-5" }} gợi ý nữa, xử lý xong các gợi ý trên thì hiện tiếp.</p>{% endif %}
 <div class="columns map-columns">
-  {% include "diagram/stage.html" %}
+  <div>{% include "diagram/stage.html" %}
+  <ul class="wires"><li class="wire-copper">Cáp mạng</li><li class="wire-fiber">Cáp quang</li><li class="wire-vpn">Internet, VPN</li><li class="wire-wireless">Không dây</li><li class="wire-lost">Mất kết nối</li></ul></div>
   <section class="card">
     <div class="field"><label for="chon-o">Đang chọn</label><select id="chon-o">{% for item in graph.nodes %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}</select></div>
     {% for panel in panels %}<div class="stack map-panel" data-node="{{ panel.key }}"{% if not forloop.first %} hidden{% endif %}>
-      <div class="card-head"><h2>{{ panel.device.name }}</h2>{% include "diagram/state.html" with state=panel.state %}</div>
+      <div class="card-head"><h2>{{ panel.device.name }}</h2>{% include "parts/state.html" with state=panel.state %}</div>
+      {% if panel.load %}<div class="rings">{% include "parts/ring.html" with name="CPU" value=panel.load.cpu.value level=panel.load.cpu.level unit="%" %}{% include "parts/ring.html" with name="RAM" value=panel.load.ram.value level=panel.load.ram.level unit="%" %}</div>{% endif %}
       <dl class="facts">
         <div><dt>Loại</dt><dd>{{ panel.device.get_kind_display }}</dd></div>
         <div><dt>Serial</dt><dd>{{ panel.device.serial|default:"Chưa ghi" }}</dd></div>
@@ -20,7 +24,7 @@
         <div><dt>SNMP</dt><dd>{{ panel.snmp|default:"Chưa khai báo" }}</dd></div>
         <div><dt>Nối tới</dt><dd>{% for line in panel.lines %}<a class="block" href="{% url 'internet-sua' line.pk %}">Internet, {{ line.name }}{% if line.port %} qua {{ line.port }}{% endif %}</a>{% endfor %}{% for end in panel.ends %}<a class="block" href="{% url 'duong-noi-sua' end.link.pk %}">{{ end.other }}{% if end.port %} qua {{ end.port }}{% endif %}{% if end.link.needs_check %}, cần xác nhận lại{% endif %}</a>{% endfor %}{% if not panel.ends and not panel.lines %}Chưa khai{% endif %}</dd></div>
       </dl>
-      <div class="buttons"><a class="btn" href="{{ panel.device.get_absolute_url }}">Mở hồ sơ</a><a class="btn" href="{% url 'duong-noi-them' %}?thiet-bi={{ panel.device.pk }}">{% icon "plus" %}Thêm đường nối</a></div>
+      <div class="buttons">{% if request.user.is_superuser and panel.device.mgmt_ip %}<a class="btn btn-primary" href="{% url 'ssh-mo' panel.device.pk %}">{% icon "session" %}Kết nối</a>{% endif %}<a class="btn" href="{{ panel.device.get_absolute_url }}">Mở hồ sơ</a>{% if panel.device.kind == "switch" %}<a class="btn" href="{% url 'cong-switch-xem' panel.device.pk %}">{% icon "switch" %}Xem cổng</a>{% endif %}<a class="btn" href="{% url 'duong-noi-them' %}?thiet-bi={{ panel.device.pk }}">{% icon "plus" %}Thêm đường nối</a></div>
     </div>{% endfor %}
     <p class="map-panel" data-node="" hidden>Ô này không phải thiết bị ở {{ site.name }}.</p>
     {% include "diagram/move.html" %}

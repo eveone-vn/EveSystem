@@ -8,11 +8,13 @@ from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.forms import LookForm
+from alerts.models import Incident
 from audit.alerts import login_alert
 from audit.log import record
 from audit.models import AuditEvent
@@ -24,6 +26,7 @@ from work.models import Task
 
 from . import backup, look
 from .jobs import worker_alive
+from .stats import stat
 
 log = logging.getLogger("eve")
 
@@ -61,21 +64,53 @@ def home(request):
     due = _tasks_with_steps().filter(closed_at=None, due_on=today).order_by("-is_started", "id")
     expiring = due_soon(today)
     coming, past = for_home(expiring, SHOWN)
+    late_count, done = late.count(), Task.objects.state("da-chot").filter(worked_on=today).count()
+    soon, over = (sum(item.left >= 0 for item in expiring), sum(item.left < 0 for item in expiring))
+    due = list(due)
+    incidents = list(Incident.objects.open().urgent_first())
+    todo = reverse("viec-danh-sach")
     context = {
+        "stats": [
+            stat(
+                "incident",
+                "Sự cố đang mở",
+                len(incidents),
+                incidents[0].title if incidents else "mọi thứ đang chạy tốt",
+                "ok" if not incidents else "danger" if incidents[0].is_critical else "warning",
+                reverse("su-co"),
+            ),
+            stat(
+                "work",
+                "Việc quá hạn",
+                late_count,
+                "làm trước" if late_count else "không có việc trễ",
+                "danger" if late_count else "ok",
+                f"{todo}?trang-thai=qua-han",
+            ),
+            stat("today", "Tới hạn hôm nay", len(due), f"đã xong {done} việc", url=todo),
+            stat(
+                "expiry",
+                "Sắp hết hạn",
+                soon,
+                f"{over} mục đã quá hạn" if over else "trong 60 ngày tới",
+                "danger" if over else "warning" if soon else "ok",
+                reverse("het-han"),
+            ),
+        ],
         "today": today,
         "report_due": DeliverySettings.load().report_to and due_report(today),
         "worker": worker_alive(),
         "login_alert": login_alert(request.user),
         "late": late_rows,
-        "late_count": late.count(),
-        "due": list(due),
-        "done_count": Task.objects.state("da-chot").filter(worked_on=today).count(),
+        "late_count": late_count,
+        "due": due,
+        "done_count": done,
         "backup": backup.status(),
         "low_items": list(Item.objects.low()[:LOW_SHOWN]),
         "coming": coming,
-        "coming_count": sum(item.left >= 0 for item in expiring),
+        "coming_count": soon,
         "past": past,
-        "past_count": sum(item.left < 0 for item in expiring),
+        "past_count": over,
     }
     return render(request, "home.html", context)
 

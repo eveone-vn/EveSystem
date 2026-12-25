@@ -13,13 +13,14 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from core.forms import NfcMixin
 from core.middleware import quiet
 from core.params import choice_param, id_param
+from diagram.health import Health
 from inventory.models import Device, Site
 from logs.store import StoreDown, TooWide
 
-from . import charts, dashboards, status
+from . import charts, dashboards, ports, status
 from .desk import Desk, age, missing
 from .models import Dashboard, Monitor
-from .prometheus import PrometheusDown
+from .prometheus import PrometheusDown, query
 
 MAX_PAGES = 10
 
@@ -62,6 +63,69 @@ def device_now(request, pk):
     except PrometheusDown:
         context["down"] = True
     return render(request, "monitor/device_now.html", context)
+
+
+@never_cache
+@require_safe
+def port_list(request):
+    """Các thiết bị có nhiều cổng mạng, thiết bị có cổng cần xem lên trước."""
+    site = _site(request)
+    devices = Device.objects.filter(kind__in=ports.KINDS, is_active=True).select_related("site")
+    if site:
+        devices = devices.filter(site=site)
+    health = Health()
+    context = {"site": site, "sites": Site.objects.filter(devices__in=devices).distinct()}
+    try:
+        boards = ports.boards([row.pk for row in devices if row.pk in health.watched])
+    except PrometheusDown:
+        boards, context["down"] = {}, True
+    rows = [
+        {"device": row, "state": health.of(row), "board": boards.get(row.pk)} for row in devices
+    ]
+    order = {"danger": 0, "warning": 1, "ok": 2}
+    rows.sort(
+        key=lambda row: (
+            order.get(row["board"].level, 3) if row["board"] else 4,
+            row["device"].kind != Device.Kind.SWITCH,
+            row["device"].name.lower(),
+        )
+    )
+    return render(request, "monitor/port_list.html", context | {"rows": rows})
+
+
+def _port_context(device):
+    health = Health()
+    context = {"device": device, "state": health.of(device), "is_watched": False}
+    if device.pk in health.watched:
+        context["is_watched"] = True
+        try:
+            context["board"] = ports.boards([device.pk]).get(device.pk)
+            context["load"] = status.loads([device.pk]).get(device.pk)
+            warm = query(f'eve:temperature:celsius{{device="{device.pk}"}}')
+            context["heat"] = max((row.value for row in warm), default=None)
+        except PrometheusDown:
+            context["down"] = True
+    if not context.get("board"):
+        context["declared"] = ports.declared(device)
+    return context
+
+
+@never_cache
+@require_safe
+def port_page(request, pk):
+    device = get_object_or_404(Device.objects.select_related("site"), pk=pk)
+    context = _port_context(device)
+    context["others"] = Device.objects.filter(
+        kind__in=ports.KINDS, is_active=True, site=device.site
+    ).order_by("name")
+    return render(request, "monitor/port_page.html", context)
+
+
+@data_page
+def port_now(request, pk):
+    context = _port_context(get_object_or_404(Device, pk=pk))
+    code = 503 if context.get("down") else 200
+    return render(request, "monitor/port_now.html", context, status=code)
 
 
 def device_context(request, monitor):

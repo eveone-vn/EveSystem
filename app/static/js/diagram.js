@@ -18,6 +18,7 @@
   const SAME_ROW = 40;
   // Ảnh quá lớn thì trình duyệt không vẽ được, máy chủ cũng không nhận.
   const MAX_PIXELS = 20_000_000;
+  const WIRES = { copper: "wire-copper", fiber: "wire-fiber" };
   const TONES = { ok: "ok", warning: "warn", danger: "danger", primary: "primary", neutral: "neutral" };
 
   // Ảnh, PDF tải về luôn dùng bảng màu này trên nền sáng, in ra giấy không tốn mực.
@@ -33,7 +34,7 @@
     if (paper) onPaper(probe);
     document.body.append(probe);
     const colors = {};
-    const names = "text muted surface border control primary link ok warn danger neutral";
+    const names = "text muted surface border control primary link ok warn danger neutral primary-soft warn-fill wire-copper wire-fiber";
     for (const name of [...names.split(" "), ...Object.values(TONES).map((tone) => `${tone}-soft`)]) {
       probe.style.color = `var(--${name})`;
       colors[name] = getComputedStyle(probe).color;
@@ -60,6 +61,10 @@
         "stroke-linejoin": "round",
       };
       for (const [attribute, value] of Object.entries(looks)) svg.setAttribute(attribute, value);
+      // Hình rời không đọc được eve.css nên ghi thẳng màu của phần tô.
+      const fill = svg.querySelector(".f");
+      for (const [attribute, value] of Object.entries({ fill: color, "fill-opacity": 0.22, stroke: "none" }))
+        fill?.setAttribute(attribute, value);
       const image = new Image();
       image.src = `data:image/svg+xml,${encodeURIComponent(svg.outerHTML)}`;
       pictures.set(key, image.decode().then(() => image));
@@ -74,7 +79,7 @@
     return `${text.slice(0, end).trimEnd()}…`;
   }
 
-  const SIGNS = { ok: "check", warning: "warning", danger: "close" };
+  const SIGNS = { ok: "ok", warning: "warn", danger: "bad" };
 
   async function card(node, colors) {
     const canvas = document.createElement("canvas");
@@ -85,44 +90,58 @@
     const tone = TONES[node.tone];
     const level = TONES[node.level];
     const loud = node.level === "danger" || node.level === "warning";
+    const ink = tone ? colors[tone] : colors.link;
+    const mark = level === "warn" ? colors["warn-fill"] : colors[level];
+    const [icon, sign] = await Promise.all([
+      iconPicture(node.icon, loud ? colors[level] : ink),
+      SIGNS[node.level] ? iconPicture(SIGNS[node.level], colors[level]) : null,
+    ]);
     ctx.beginPath();
     ctx.roundRect(1, 1, node.w - 2, node.h - 2, 10);
     ctx.fillStyle = tone ? colors[`${tone}-soft`] : colors.surface;
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = tone ? colors[tone] : loud ? colors[level] : colors.border;
+    ctx.lineWidth = loud ? 2 : 1.4;
+    ctx.strokeStyle = tone ? colors[tone] : loud ? mark : colors.control;
     ctx.stroke();
-    const rows = [node.title, ...node.lines, ...(node.state ? [node.state] : [])];
-    const ink = tone ? colors[tone] : colors.text;
-    const [line, left] = [22, 14];
-    let y = (node.h - rows.length * line) / 2 + line / 2;
+    // Vạch bên trái theo tình trạng, đứng xa vẫn thấy ô nào có chuyện.
+    ctx.beginPath();
+    ctx.roundRect(7, 14, 4, node.h - 28, 2);
+    ctx.fillStyle = level ? mark : tone ? colors[tone] : colors.control;
+    ctx.fill();
+    const box = 40;
+    ctx.beginPath();
+    ctx.roundRect(19, (node.h - box) / 2, box, box, 8);
+    ctx.fillStyle = loud ? colors[`${level}-soft`] : tone ? colors.surface : colors["primary-soft"];
+    ctx.fill();
+    ctx.drawImage(icon, 27, node.h / 2 - 12, 24, 24);
+    const rows = node.lines.length + 1 + (node.state ? 1 : 0);
+    const [line, left] = [21, 69];
+    const room = node.w - left - 12;
+    let y = (node.h - rows * line) / 2 + line / 2;
     ctx.textBaseline = "middle";
-    const [icon, sign] = await Promise.all([
-      iconPicture(node.icon, ink),
-      node.state && SIGNS[node.level] ? iconPicture(SIGNS[node.level], colors[level]) : null,
-    ]);
-    ctx.drawImage(icon, left, y - 9, 18, 18);
     ctx.font = `600 16px ${FONT}`;
-    ctx.fillStyle = ink;
-    ctx.fillText(clip(ctx, node.title, node.w - left * 2 - 26), left + 26, y);
+    ctx.fillStyle = tone ? colors[tone] : colors.text;
+    ctx.fillText(clip(ctx, node.title, room), left, y);
     ctx.font = `400 14px ${FONT}`;
     ctx.fillStyle = tone ? colors.text : colors.muted;
     for (const text of node.lines) {
       y += line;
-      ctx.fillText(clip(ctx, text, node.w - left * 2), left, y);
+      ctx.fillText(clip(ctx, text, room), left, y);
     }
     if (node.state) {
       y += line;
       ctx.font = `600 14px ${FONT}`;
       ctx.fillStyle = level ? colors[level] : colors.muted;
       if (sign) ctx.drawImage(sign, left, y - 8, 16, 16);
-      ctx.fillText(clip(ctx, node.state, node.w - left * 2 - (sign ? 22 : 0)), left + (sign ? 22 : 0), y);
+      ctx.fillText(clip(ctx, node.state, room - (sign ? 21 : 0)), left + (sign ? 21 : 0), y);
     }
     return canvas.toDataURL();
   }
 
   function looks(colors) {
+    // Dây có chuyện thì theo màu tình trạng, còn lại theo màu vỏ dây.
     const line = (name) => (edge) => colors[TONES[edge.data("level")] || name];
+    const cover = (edge) => colors[TONES[edge.data("level")] || WIRES[edge.data("wire")] || "control"];
     return [
       {
         selector: "node",
@@ -145,8 +164,8 @@
       {
         selector: "edge",
         style: {
-          width: 2,
-          "line-color": line("control"),
+          width: (edge) => (edge.data("wire") === "fiber" ? 3.5 : 2.5),
+          "line-color": cover,
           "curve-style": isTree ? "taxi" : "bezier",
           "taxi-direction": "vertical",
           "taxi-turn": "50%",
@@ -168,7 +187,9 @@
           events: "no",
         },
       },
-      { selector: "edge[?dash]", style: { "line-style": "dashed" } },
+      { selector: "edge[wire = 'vpn'], edge[wire = 'internet']", style: { "line-style": "dashed", "line-dash-pattern": [9, 5] } },
+      { selector: "edge[wire = 'wireless']", style: { "line-style": "dotted" } },
+      { selector: "edge[?dash]", style: { "line-style": "dashed", "line-dash-pattern": [4, 5] } },
       {
         // Hai ô cùng hàng, hoặc dây mới là gợi ý: đi vòng cung để không nằm dưới ô, không đè dây có sẵn.
         selector: "edge[?arc]",
@@ -392,7 +413,7 @@
     holder.append(svg);
     document.body.append(holder);
     // Hình rời không đọc được eve.css nên chép màu, cỡ chữ vào từng phần tử.
-    for (const item of svg.querySelectorAll("rect, text")) {
+    for (const item of svg.querySelectorAll("rect, circle, text")) {
       const style = getComputedStyle(item);
       const kept = ["fill", "stroke", "stroke-width", "font-size", "font-weight", "font-family"];
       for (const name of kept) item.setAttribute(name, style.getPropertyValue(name));

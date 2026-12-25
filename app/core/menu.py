@@ -2,6 +2,8 @@
 
 from django.urls import reverse
 
+from accounts.roles import can_open
+
 # (mã, tên nhóm, hình, [(tên địa chỉ, hình, chữ, các địa chỉ khác cũng thuộc mục này)])
 GROUPS = [
     (
@@ -20,6 +22,7 @@ GROUPS = [
         "work",
         [
             ("hom-nay", "today", "Hôm nay", ()),
+            ("giao-ca", "handover", "Bàn giao ca", ()),
             ("viec-danh-sach", "work", "Công việc", ()),
             ("ke-hoach", "plan", "Kế hoạch", ()),
             ("quy-trinh", "sop", "Quy trình", ()),
@@ -33,8 +36,9 @@ GROUPS = [
         "rack",
         [
             ("thiet-bi", "server", "Thiết bị", ("dia-diem",)),
+            ("cong-switch", "switch", "Cổng switch", ()),
             ("so-do", "topology", "Sơ đồ mạng", ()),
-            ("tu-rack", "rack", "Tủ rack", ()),
+            ("so-do-rack", "rack", "Tủ rack", ("tu-rack",)),
             ("ip", "ip", "IP, VLAN", ()),
             ("ket-noi", "session", "Phiên kết nối", ()),
             ("kho", "stock", "Kho vật tư", ("ban-giao",)),
@@ -80,10 +84,21 @@ def inside(path, name):
     return path == url or (url != "/" and path.startswith(f"{url}/"))
 
 
-def groups(path, opened=OPEN_AT_FIRST):
-    """opened là các mã nhóm đang mở, nối bằng dấu chấm. Nhóm chứa trang đang xem luôn mở."""
+def _best(path):
+    """Địa chỉ dài nhất khớp với trang đang mở: Tủ rack nằm trong /so-do nhưng là mục riêng."""
+    names = [name for *_, items in GROUPS for item in items for name in (item[0], *item[3])]
+    return max(
+        (name for name in names if inside(path, name)), key=lambda n: len(reverse(n)), default=""
+    )
+
+
+def groups(path, user, opened=OPEN_AT_FIRST):
+    """opened là các mã nhóm đang mở, nối bằng dấu chấm. Nhóm chứa trang đang xem luôn mở.
+
+    Mục người dùng không mở được thì bỏ.
+    """
     opened = opened.split(".")
-    rows = []
+    best, rows = _best(path), []
     for key, title, icon, items in GROUPS:
         links = [
             {
@@ -91,10 +106,13 @@ def groups(path, opened=OPEN_AT_FIRST):
                 "url": reverse(name),
                 "icon": image,
                 "label": label,
-                "current": any(inside(path, item) for item in (name, *others)),
+                "current": best in (name, *others),
             }
             for name, image, label, others in items
+            if can_open(user, reverse(name))
         ]
+        if not links:
+            continue
         current = any(link["current"] for link in links)
         rows.append(
             {

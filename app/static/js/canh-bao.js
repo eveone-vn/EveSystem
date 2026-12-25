@@ -46,6 +46,58 @@
   };
   const changed = () => document.dispatchEvent(new CustomEvent("eve:alerts"));
 
+  // Âm báo mức Khẩn cấp. Tắt sẵn, bật riêng từng máy vì máy khác có thể đang ở phòng họp.
+  const SOUND = "eve_am_bao";
+  const RUNG = "eve_am_bao_luc";
+  const wantsSound = () => localStorage.getItem(SOUND) === "1";
+  let audio = null;
+  const speaker = () => {
+    audio ??= new AudioContext();
+    return audio;
+  };
+  // Hai nốt cao, thấp lặp ba lần, khoảng hai giây. Tự tạo nên không phải tải file nào.
+  function beep() {
+    const { currentTime, destination } = speaker();
+    for (let index = 0; index < 6; index += 1) {
+      const start = currentTime + 0.05 + index * 0.3;
+      const tone = new OscillatorNode(audio, { type: "triangle", frequency: index % 2 ? 660 : 880 });
+      const volume = new GainNode(audio, { gain: 0 });
+      volume.gain.setValueAtTime(0, start);
+      volume.gain.linearRampToValueAtTime(0.4, start + 0.02);
+      volume.gain.setValueAtTime(0.4, start + 0.2);
+      volume.gain.linearRampToValueAtTime(0, start + 0.27);
+      tone.connect(volume).connect(destination);
+      tone.start(start);
+      tone.stop(start + 0.28);
+    }
+  }
+  // Máy mở nhiều tab thì chỉ một tab kêu, cứ 5 phút kêu lại tới khi có người nhận.
+  async function ring(isQuiet = false) {
+    if (!wantsSound() || !navigator.locks) return;
+    const rows = waiting.filter((row) => row.critical);
+    // Trình duyệt chỉ cho kêu sau khi người dùng đã bấm vào trang, chưa được thì để tab khác kêu.
+    if (rows.length && !isQuiet && speaker().state !== "running") return;
+    await navigator.locks.request(RUNG, () => {
+      let old = {};
+      try {
+        old = JSON.parse(localStorage.getItem(RUNG)) || {};
+      } catch {
+        // Dữ liệu hỏng thì coi như chưa kêu lần nào.
+      }
+      const now = Date.now();
+      const due = rows.filter(({ id }) => !old[id] || now - old[id] >= AGAIN);
+      if (due.length && !isQuiet) beep();
+      const times = rows.map(({ id }) => [id, due.some((row) => row.id === id) ? now : old[id]]);
+      localStorage.setItem(RUNG, JSON.stringify(Object.fromEntries(times)));
+    });
+  }
+  const wake = async () => {
+    if (!wantsSound() || speaker().state === "running") return;
+    await speaker().resume();
+    ring();
+  };
+  for (const name of ["pointerdown", "keydown"]) document.addEventListener(name, wake);
+
   // Bảng cảnh báo
 
   async function load(id) {
@@ -60,6 +112,7 @@
     // Nội dung do máy chủ EveSystem dựng, tên thiết bị đã được mã hoá an toàn.
     body.innerHTML = await answer.text();
     const ask = body.querySelector("[data-ask-windows]");
+    body.querySelector("[data-sound]").checked = wantsSound();
     ask.hidden = !("Notification" in window) || Notification.permission !== "default";
     if (isLive) for (const link of body.querySelectorAll("a")) link.target = "_blank";
   }
@@ -92,7 +145,15 @@
       event.target.closest("[data-ask-windows]").hidden = true;
     }
   });
-  panel.addEventListener("change", (event) => {
+  panel.addEventListener("change", async (event) => {
+    if (event.target.matches("[data-sound]")) {
+      localStorage.setItem(SOUND, event.target.checked ? "1" : "0");
+      if (!event.target.checked) return;
+      // Kêu một lần để biết loa đang bật, cảnh báo đang mở thì coi như đã báo.
+      await speaker().resume();
+      beep();
+      ring(true);
+    }
     if (!event.target.matches("[data-only-critical]")) return;
     post(panel.dataset.choice, { "chi-khan-cap": event.target.checked ? "1" : "0" }).then(ask);
   });
@@ -115,6 +176,9 @@
 
   // Hộp cảnh báo mới
 
+  const spotOf = ({ id }) => `/su-co/${id}/cho-loi`;
+  // Đang trong phiên SSH, RDP thì mở ở tab khác, không làm ngắt phiên.
+  if (isLive) for (const link of box.querySelectorAll("a")) link.target = "_blank";
   const part = (name) => box.querySelector(`[data-new-${name}]`);
   let shown = [];
 
@@ -125,12 +189,16 @@
     part("head").textContent = rows.length > 1 ? `${rows.length} cảnh báo chưa xử lý` : `Cảnh báo mới, mức ${first.level}`;
     part("at").textContent = first.at;
     part("title").textContent = first.title;
+    // Bấm vào cảnh báo nào thì mở đúng trang, đúng dòng đang lỗi của cảnh báo đó.
+    for (const link of [part("title"), part("go")]) link.href = spotOf(first);
     part("place").textContent = first.place ? `Địa điểm: ${first.place}` : "";
     part("first").textContent = first.first;
     part("more").replaceChildren(
       ...rest.slice(0, 3).map((row) => {
         const item = document.createElement("li");
-        item.textContent = `${row.at}, ${row.title}`;
+        const link = Object.assign(document.createElement("a"), { href: spotOf(row), textContent: row.title });
+        if (isLive) link.target = "_blank";
+        item.append(`${row.at}, `, link);
         return item;
       }),
       ...(rest.length > 3 ? [Object.assign(document.createElement("li"), { textContent: `Còn ${rest.length - 3} cảnh báo nữa` })] : []),
@@ -154,6 +222,7 @@
   }
 
   box.addEventListener("click", async (event) => {
+    if (event.target.closest("a")) return hide();
     const what = event.target.closest("[data-new]")?.dataset.new;
     if (!what) return;
     const rows = shown;
@@ -190,6 +259,8 @@
     one.onclick = () => {
       window.focus();
       one.close();
+      if (isLive) open(rows[0].id);
+      else location.href = spotOf(rows[0]);
     };
   }
 
@@ -237,6 +308,7 @@
     const now = JSON.stringify([body.open, waiting.map((row) => row.id)]);
     if (known !== null && known !== now) changed();
     known = now;
+    ring();
     review();
   }
   document.addEventListener("visibilitychange", () => !document.hidden && ask());

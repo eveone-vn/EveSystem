@@ -25,7 +25,7 @@ class AdviceTests(SimpleTestCase):
                     self.assertEqual(len(advice.steps(row)), 3)
 
 
-class PanelTests(AccountTestCase):
+class AlertTestCase(AccountTestCase):
     def setUp(self):
         super().setUp()
         self.prometheus = FakePrometheus(self)
@@ -55,13 +55,15 @@ class PanelTests(AccountTestCase):
     def feed(self):
         return self.client.get("/su-co/tin").json()
 
+
+class PanelTests(AlertTestCase):
     def test_panel_opens_the_worst_one_or_the_chosen_one(self):
         hot = self.incident(self.switch, "SW-KHO nóng", "warning", "cpu")
-        self.assertContains(self.client.get("/su-co/bang"), "<h3>SW-KHO mất kết nối</h3>")
-        self.assertContains(self.client.get(f"/su-co/bang?chon={hot.pk}"), "<h3>SW-KHO nóng</h3>")
+        self.assertContains(self.client.get("/su-co/bang"), "SW-KHO mất kết nối</a></h3>")
+        self.assertContains(self.client.get(f"/su-co/bang?chon={hot.pk}"), "SW-KHO nóng</a></h3>")
         for wrong in ("999", "a"):
             answer = self.client.get(f"/su-co/bang?chon={wrong}")
-            self.assertContains(answer, "<h3>SW-KHO mất kết nối</h3>")
+            self.assertContains(answer, "SW-KHO mất kết nối</a></h3>")
 
     def test_panel_says_what_is_hurt_and_where(self):
         host, guest = self.add("ESXI", "server"), self.add("DC01", "vm")

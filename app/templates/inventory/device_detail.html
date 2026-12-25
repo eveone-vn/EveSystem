@@ -5,13 +5,16 @@
 {% block heading %}{{ device.name }}{% endblock %}
 {% block actions %}
 <div class="buttons">
-  {% if request.user.is_superuser and device.is_active and device.mgmt_ip %}<a class="btn" href="{% url 'ssh-mo' device.pk %}?bang=web">{% icon "web" %}Mở trang quản trị</a>{% endif %}
-  {% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở web ở tab mới</a>{% endif %}
-  <a class="btn" href="{% url 'sb-thiet-bi' device.pk %}">{% icon "brain" %}Ghi chú, liên quan</a>
-  <a class="btn" href="{% url 'nhat-ky' %}?thiet-bi={{ device.pk }}&amp;khoang=24h">{% icon "sop" %}Nhật ký</a>
-  <a class="btn" href="{% url 'tem-in' %}?thiet-bi={{ device.pk }}">{% icon "qr" %}In tem QR</a>
-  <a class="btn" href="{% url 'thiet-bi-sua' device.pk %}">Sửa thông tin</a>
   {% if device.is_active %}<a class="btn btn-primary" href="{% url 'ghi-nhanh' %}?thiet-bi={{ device.pk }}">{% icon "plus" %}Ghi việc cho thiết bị này</a>{% endif %}
+  {% if request.user.is_superuser and device.is_active and device.mgmt_ip %}<a class="btn" href="{% url 'ssh-mo' device.pk %}">{% icon "session" %}Kết nối</a>{% endif %}
+  <details class="drop"><summary class="btn btn-icon" title="Thao tác khác">{% icon "dots" %}<span class="hidden-text">Thao tác khác</span></summary><div class="drop-list">
+    {% if request.user.is_superuser and device.is_active and device.mgmt_ip %}<a href="{% url 'ssh-mo' device.pk %}?bang=web">{% icon "web" %}Mở trang quản trị</a>{% endif %}
+    {% if device.web_url %}<a href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở web ở tab mới</a>{% endif %}
+    <a href="{% url 'thiet-bi-sua' device.pk %}">{% icon "edit" %}Sửa thông tin</a>
+    <a href="{% url 'nhat-ky' %}?thiet-bi={{ device.pk }}&amp;khoang=24h">{% icon "syslog" %}Nhật ký</a>
+    <a href="{% url 'sb-thiet-bi' device.pk %}">{% icon "brain" %}Ghi chú, liên quan</a>
+    <a href="{% url 'tem-in' %}?thiet-bi={{ device.pk }}">{% icon "qr" %}In tem QR</a>
+  </div></details>
 </div>
 {% endblock %}
 {% block content %}

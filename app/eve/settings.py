@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "rollback",
     "journal",
     "hardening",
+    "shifts",
 ]
 
 MIDDLEWARE = [

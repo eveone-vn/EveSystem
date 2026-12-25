@@ -16,6 +16,7 @@ from audit.log import record
 from audit.models import AuditEvent
 from core.forms import nfc
 from core.params import choice_param, id_param, query_without_page
+from core.stats import stat
 from core.xlsx import add_table, workbook
 from inventory.models import Site
 from logs import views as logs
@@ -23,6 +24,7 @@ from monitor import charts, status
 from monitor.models import Monitor
 from monitor.pages import data_page
 from monitor.prometheus import PrometheusDown, query_range
+from monitor.templatetags.so_lieu import khoang
 
 from . import advice, notify
 from .forms import MaintenanceForm, SettingsForm, ThresholdForm
@@ -37,6 +39,7 @@ from .models import (
     PopUp,
 )
 from .quiet import Quiet
+from .spots import spot
 
 PER_PAGE = 50
 DAYS = {"7": "7 ngày qua", "30": "30 ngày qua", "90": "90 ngày qua", "tat-ca": "Từ trước tới nay"}
@@ -61,12 +64,72 @@ def _filtered(request):
     return rows.open().order_by("level", "-started_at"), ended, chosen
 
 
+HISTORY = 30
+BAR_HEIGHT = 96
+
+
+def _stats(open_rows, recent):
+    """Bốn ô đầu trang Sự cố."""
+    critical = sum(row.is_critical for row in open_rows)
+    alone = sum(row.needs_ack for row in open_rows)
+    acked = [(row.acked_at - row.started_at).total_seconds() for row in recent if row.acked_at]
+    mean = khoang(sum(acked) / len(acked)) if acked else "Chưa có"
+    number, unit = mean.split()[:2] if acked else (mean, "")
+    return [
+        stat("incident", "Khẩn cấp", critical, "đang mở", "danger" if critical else "ok"),
+        stat(
+            "warn",
+            "Cảnh báo",
+            len(open_rows) - critical,
+            "đang mở",
+            "warning" if len(open_rows) > critical else "ok",
+        ),
+        stat("eye", "Chưa ai nhận", alone, "cần bấm Nhận", "warning" if alone else "ok"),
+        stat("clock", "Nhận xử lý sau", number, f"trung bình {HISTORY} ngày qua", "", unit=unit),
+    ]
+
+
+def _bars(recent, today):
+    """Số sự cố bắt đầu mỗi ngày, mức Khẩn cấp nằm dưới."""
+    days = [today - timedelta(days=back) for back in range(HISTORY - 1, -1, -1)]
+    counts = {day: [0, 0] for day in days}
+    for row in recent:
+        day = timezone.localdate(row.started_at)
+        if day in counts:
+            counts[day][not row.is_critical] += 1
+    top = max((sum(pair) for pair in counts.values()), default=0)
+    bars = []
+    for index, (day, (critical, warning)) in enumerate(counts.items()):
+        low, high = (round(BAR_HEIGHT * n / top) if top else 0 for n in (critical, warning))
+        bars.append(
+            {
+                "day": day,
+                "critical": critical,
+                "warning": warning,
+                "x": index * 15 + 30,
+                "low": low,
+                "low_y": BAR_HEIGHT + 8 - low,
+                "high": max(high - 2, 1) if high else 0,
+                "high_y": BAR_HEIGHT + 8 - low - high,
+                "is_marked": (HISTORY - 1 - index) % 7 == 0,
+            }
+        )
+    return {"bars": bars, "top": top, "total": sum(sum(pair) for pair in counts.values())}
+
+
 @never_cache
 @require_safe
 def incident_list(request):
     still, ended, chosen = _filtered(request)
+    still = list(still.select_related("device"))
+    recent = Incident.objects.filter(started_at__gte=timezone.now() - timedelta(days=HISTORY))
+    if chosen["dia_diem"] is not None:
+        recent = recent.filter(site=chosen["dia_diem"])
+    recent = list(recent.only("started_at", "acked_at", "level"))
     context = {
         "open": still,
+        "stats": _stats(still, recent),
+        "chart": _bars(recent, timezone.localdate()),
         "page": Paginator(ended, PER_PAGE).get_page(request.GET.get("trang")),
         "chosen": chosen,
         "sites": Site.objects.all(),
@@ -179,11 +242,18 @@ def _live(incident):
 @require_safe
 def incident_detail(request, pk):
     incident = _incident(pk)
-    context = _live(incident)
+    context = _live(incident) | {"spot": spot(incident, request.user)[1]}
     if incident.kind in (Kind.CPU, Kind.RAM, Kind.DISK) and incident.device:
         context["chart"] = charts.CHARTS[incident.kind]
         context["period"] = charts.DAY
     return render(request, "alerts/incident_detail.html", context)
+
+
+@never_cache
+@require_safe
+def incident_spot(request, pk):
+    """Bấm vào cảnh báo: mở đúng trang, đúng dòng đang lỗi."""
+    return redirect(spot(_incident(pk), request.user)[0])
 
 
 @data_page
@@ -246,6 +316,7 @@ def alert_panel(request):
     }
     if chosen:
         context |= {
+            "spot": spot(chosen, request.user)[1],
             "facts": advice.facts(chosen),
             "steps": advice.steps(chosen),
             "changes": advice.nearby_changes(chosen),

@@ -9,11 +9,16 @@
   --ok: #0a7234; --ok-soft: #dcf4e3; --warn: #8f5a00; --warn-soft: #fff0c2; --warn-fill: #f2a900; --on-warn: #231705;
   --danger: #c4161c; --danger-soft: #ffe6d5; --danger-fill: #c4161c; --on-danger: #ffffff;
   --info: #0b63c5; --info-soft: #dcebfc; --neutral: #5d6875; --neutral-soft: var(--surface-2); --led: #12a150;
+  /* Mặt trước thiết bị: khung kim loại tối ở mọi bảng màu, đèn giống đèn thật. */
+  --case: #29333f; --case-edge: #55616e; --case-text: #e4e9ee; --case-hole: #0d1217; --case-plug: #4a5663;
+  --case-off: #1f2831; --case-led: #35e07f; --case-warn: #ffc21f; --case-bad: #ff4b33; --case-ink: #ff9b8a; --case-fiber: #12a5ad;
+  /* Vỏ dây: đồng xanh dương, quang aqua. */
+  --wire-copper: #2f6fd6; --wire-fiber: #0095a0;
 }
 [data-nen=toi] {
   color-scheme: dark;
   --ok: #4fe08a; --ok-soft: #123f27; --warn: #ffd24a; --warn-soft: #4a3a08; --warn-fill: #ffc21f; --on-warn: #231705;
-  --danger: #ff7a66; --danger-soft: #4a2012; --danger-fill: #d92d20; --on-danger: #ffffff;
+  --danger: #ff7a66; --danger-soft: #4a2012; --danger-fill: #d92d20; --on-danger: #ffffff; --wire-copper: #5b9cf5; --wire-fiber: #1fc4cc;
   --info: #6cb8ff; --info-soft: #153c63; --neutral: #a3adb8; --neutral-soft: var(--surface-2); --led: #35e07f;
 }
 

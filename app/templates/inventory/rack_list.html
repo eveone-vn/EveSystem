@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Tủ rack{% endblock %}
-{% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
-{% block heading %}Tủ rack{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'so-do-rack' %}">Tủ rack</a>{% endblock %}
+{% block heading %}Danh sách tủ rack{% endblock %}
 {% block actions %}<a class="btn btn-primary" href="{% url 'tu-rack-them' %}">{% icon "plus" %}Thêm tủ rack</a>{% endblock %}
 {% block content %}
 <section class="card">
@@ -11,7 +11,7 @@
     <tbody>
     {% for rack in racks %}
       <tr>
-        <td class="first"><strong>{{ rack.name }}</strong>{% if rack.room %}<span class="muted block">{{ rack.room }}</span>{% endif %}</td>
+        <td class="first"><a class="row-link" href="{% url 'so-do-rack' %}?tu={{ rack.pk }}"><strong>{{ rack.name }}</strong></a>{% if rack.room %}<span class="muted block">{{ rack.room }}</span>{% endif %}</td>
         <td data-label="Địa điểm">{{ rack.site.name }}</td>
         <td data-label="Thiết bị">{% if rack.active %}<a href="{% url 'thiet-bi' %}?tu-rack={{ rack.pk }}">{{ rack.active }} thiết bị</a>{% else %}Chưa có{% endif %}</td>
         <td data-label="Đã dùng">{{ rack.used }} trên {{ rack.units }}U</td>

@@ -19,10 +19,6 @@ SITES = 3
 NAME = 15
 # Càng về sau càng nặng, dùng để lấy tình trạng xấu nhất.
 WEIGHT = {"": 0, "ok": 1, "warning": 2, "danger": 3}
-ICONS = {
-    Device.Kind.OTHER: "server",
-    Device.Kind.MODULE: "module",
-}
 
 
 @dataclass
@@ -123,8 +119,7 @@ class _Reader:
             text = f"{len(bad)} máy sau có lỗi"
         elif behind and level == "ok":
             text = f"{len(behind)} thiết bị sau"
-        icon = ICONS.get(device.kind, device.kind)
-        return Node(x, y, icon, device.name, text, level, device.get_absolute_url(), is_side)
+        return Node(x, y, device.icon, device.name, text, level, device.get_absolute_url(), is_side)
 
 
 def build(desk):

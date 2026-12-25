@@ -1,13 +1,15 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve so_lieu %}
 {% block heading_title %}Thiết bị{% endblock %}
 {% block heading %}Thiết bị{% endblock %}
 {% block actions %}
 <div class="buttons">
-  <a class="btn" href="{% url 'dia-diem' %}">Địa điểm</a>
-  <a class="btn" href="{% url 'tu-rack' %}">Tủ rack</a>
-  {% if page.object_list %}<a class="btn" href="{% url 'tem-in' %}?{{ query }}">{% icon "qr" %}In tem QR</a>{% endif %}
-  <a class="btn" href="{% url 'nhap-excel' %}">{% icon "upload" %}Nhập từ Excel</a>
   <a class="btn btn-primary" href="{% url 'thiet-bi-them' %}">{% icon "plus" %}Thêm thiết bị</a>
+  <details class="drop"><summary class="btn btn-icon" title="Thao tác khác">{% icon "dots" %}<span class="hidden-text">Thao tác khác</span></summary><div class="drop-list">
+    <a href="{% url 'nhap-excel' %}">{% icon "upload" %}Nhập từ Excel</a>
+    {% if page.object_list %}<a href="{% url 'tem-in' %}?{{ query }}">{% icon "qr" %}In tem QR</a>{% endif %}
+    <a href="{% url 'dia-diem' %}">{% icon "site" %}Địa điểm</a>
+    <a href="{% url 'tu-rack' %}">{% icon "rack" %}Danh sách tủ rack</a>
+  </div></details>
 </div>
 {% endblock %}
 {% block content %}
@@ -26,18 +28,23 @@
       <select id="ngung" name="ngung" data-autosubmit><option value="">Đang dùng</option><option value="1"{% if chosen.ngung %} selected{% endif %}>Ngừng dùng</option></select></div>
     <div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button><button class="btn phone" type="button" data-fold aria-expanded="false">Bộ lọc{% if filter_count %}: {{ filter_count }} đang dùng{% endif %}</button>{% if filtering %}<a class="btn btn-link" href="{% url 'thiet-bi' %}">Bỏ lọc</a>{% endif %}</div>
   </form>
+  {% if group_total %}<nav class="pills" aria-label="Lọc theo tình trạng"><a href="?{{ group_query }}"{% if not state %} aria-current="true"{% endif %}>Tất cả <span>{{ group_total }}</span></a>{% for key, label, count in groups %}<a class="pill-{{ key }}" href="?{% if group_query %}{{ group_query }}&amp;{% endif %}tinh-trang={{ key }}"{% if key == state %} aria-current="true"{% endif %}>{{ label }} <span>{{ count }}</span></a>{% endfor %}</nav>{% endif %}
+  {% if is_down %}<div class="note note-warning">{% icon "warning" %}<span>Chưa đọc được số liệu giám sát nên chưa biết thiết bị nào còn kết nối. Kiểm tra container prometheus.</span></div>{% endif %}
   {% if page.object_list %}
-  <table class="table">
-    <thead><tr><th scope="col">Thiết bị</th><th scope="col">Loại</th><th scope="col">Địa điểm</th><th scope="col">IP quản trị</th><th scope="col">Bảo hành tới</th><th scope="col">Mở nhanh</th></tr></thead>
+  <table class="table table-middle">
+    <thead><tr><th scope="col">Thiết bị</th><th scope="col">Tình trạng</th><th scope="col">IP quản trị</th><th scope="col">Địa điểm</th>{% if chosen.bao_hanh %}<th scope="col">Bảo hành tới</th>{% else %}<th scope="col">CPU 24 giờ</th>{% endif %}<th scope="col">CPU</th><th scope="col">RAM</th><th scope="col"><span class="hidden-text">Mở nhanh</span></th></tr></thead>
     <tbody>
     {% for device in page %}
       <tr>
-        <td class="first"><a href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a>{% if device.vendor or device.model %}<span class="muted block">{{ device.vendor }} {{ device.model }}</span>{% endif %}{% if device.parent %}<span class="muted block">Gắn vào {{ device.parent.name }}</span>{% endif %}</td>
-        <td data-label="Loại">{{ device.get_kind_display }}</td>
+        <td class="first"><span class="device"><span class="device-icon{% if device.state.level %} lv-{{ device.state.level }}{% endif %}">{% icon device.icon %}</span><span><a class="row-link" href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a><small>{{ device.get_kind_display }}{% if device.vendor or device.model %}, {{ device.vendor }} {{ device.model }}{% endif %}{% if device.parent %}, gắn vào {{ device.parent.name }}{% endif %}</small></span></span></td>
+        <td data-label="Tình trạng">{% include "parts/state.html" with state=device.state %}</td>
+        <td data-label="IP quản trị"{% if device.mgmt_ip %} class="mono nowrap">{{ device.mgmt_ip }}{% else %} class="desktop muted">Chưa có{% endif %}</td>
         <td data-label="Địa điểm">{{ device.site.name }}</td>
-        <td data-label="IP quản trị" class="mono nowrap">{{ device.mgmt_ip|default:"Chưa có" }}</td>
-        <td data-label="Bảo hành tới" class="nowrap">{% include "inventory/warranty.html" %}</td>
-        <td class="action">{% if device.web_url %}<a class="btn" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer" aria-label="Mở web quản trị {{ device.name }}">{% icon "open" %}Mở web</a>{% endif %}</td>
+        {% if chosen.bao_hanh %}<td data-label="Bảo hành tới" class="nowrap">{% include "inventory/warranty.html" %}</td>
+        {% else %}<td class="desktop">{% if device.trend %}<svg class="spark" viewBox="0 0 96 28" role="img" aria-label="CPU 24 giờ qua">{% for line in device.trend|duong_nho %}<polyline points="{{ line }}"/>{% endfor %}</svg>{% endif %}</td>{% endif %}
+        <td data-label="CPU" class="number{% if not device.load.cpu %} desktop{% endif %}{% if device.load.cpu.level %} ink-{{ device.load.cpu.level }}{% endif %}">{% if device.load.cpu %}{{ device.load.cpu.value|floatformat:0 }}%{% endif %}</td>
+        <td data-label="RAM" class="number{% if not device.load.ram %} desktop{% endif %}{% if device.load.ram.level %} ink-{{ device.load.ram.level }}{% endif %}">{% if device.load.ram %}{{ device.load.ram.value|floatformat:0 }}%{% endif %}</td>
+        <td class="action{% if not device.mgmt_ip and not device.web_url %} desktop{% endif %}"><span class="buttons">{% if device.web_url %}<a class="btn btn-small btn-icon" href="{{ device.web_url }}" target="_blank" rel="noopener noreferrer" title="Mở web quản trị ở tab mới">{% icon "open" %}<span class="hidden-text">Mở web quản trị {{ device.name }}</span></a>{% endif %}{% if request.user.is_superuser and device.is_active and device.mgmt_ip %}<a class="btn btn-small" href="{% url 'ssh-mo' device.pk %}" aria-label="Kết nối {{ device.name }}">{% icon "session" %}Kết nối</a>{% endif %}</span></td>
       </tr>
     {% endfor %}
     </tbody>

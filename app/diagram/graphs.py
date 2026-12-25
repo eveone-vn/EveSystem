@@ -13,17 +13,8 @@ from . import layout
 from .health import GOOD, Health, State
 from .models import InternetLine, Link, ServerRole, Zone
 
-CARD = {"w": 200, "h": 88}
+CARD = {"w": 224, "h": 88}
 BIG = {"w": 268, "h": 136}
-ICONS = {
-    Device.Kind.FIREWALL: "shield",
-    Device.Kind.ROUTER: "ip",
-    Device.Kind.SWITCH: "ip",
-    Device.Kind.WIFI: "wifi",
-    Device.Kind.STORAGE: "backup",
-    Device.Kind.CAMERA: "camera",
-    Device.Kind.VM: "panel",
-}
 INTERNET = "net"
 SLOW_MS = 100
 
@@ -75,7 +66,7 @@ def device_node(device, state, line=""):
     model = " ".join(part for part in (device.vendor, device.model) if part)
     return node(
         device_key(device.pk),
-        ICONS.get(device.kind, "device"),
+        device.icon,
         device.name,
         [line or model or device.get_kind_display()],
         state,
@@ -130,7 +121,7 @@ def network(site):
             by_device.setdefault(line.device_id, []).append(line)
         for pk, rows in by_device.items():
             ports = ", ".join(line.port or line.name for line in rows)
-            edges.append(edge(f"i{pk}", INTERNET, device_key(pk), ports))
+            edges.append(edge(f"i{pk}", INTERNET, device_key(pk), ports, wire="internet"))
     far = {}
     for link in links:
         ends = []
@@ -160,7 +151,15 @@ def _link_edge(link, a, b, states):
     elif link.kind == Link.Kind.VPN:
         name = link.a_port or link.b_port
         label = name if name.upper().startswith("VPN") else f"VPN {name}".strip()
-    return edge(f"l{link.pk}", a, b, label, level=level, dash=link.needs_check or level == "danger")
+    return edge(
+        f"l{link.pk}",
+        a,
+        b,
+        label,
+        level=level,
+        dash=link.needs_check or level == "danger",
+        wire=link.kind,
+    )
 
 
 def sites():
@@ -397,7 +396,7 @@ def zones(site):
         nodes.append(
             node(
                 f"z{zone.pk}",
-                "shield",
+                "zone",
                 zone.name,
                 [zone.text, f"VLAN {vlans}" if vlans else ""],
                 State(""),

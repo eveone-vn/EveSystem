@@ -1,4 +1,4 @@
-{% extends "app.html" %}{% load eve kenh %}
+{% extends "app.html" %}{% load eve ca_truc kenh %}
 {% block heading_title %}{{ page.name }}{% endblock %}
 {% block head %}{% include "monitor/chart_script.html" %}{% endblock %}
 {% block heading %}Tổng quan{% endblock %}
@@ -9,10 +9,11 @@
   {% if can_add_page %}<a class="btn btn-icon desktop" href="{% url 'tong-quan-them' %}" title="Thêm trang">{% icon "plus" %}<span class="hidden-text">Thêm trang</span></a>{% endif %}<a class="btn desktop" href="{% url 'tong-quan-sua' page.pk %}">{% icon "settings" %}Sửa bố cục</a>
 </div>{% endblock %}
 {% block content %}
+{% shift_notice %}
 {% delivery_notice %}
 <div class="desk" data-desk>
 <div data-live="{% url 'tong-quan-so' %}{% if site %}?dia-diem={{ site.pk }}{% endif %}" data-tiles><div class="domains" aria-hidden="true">{% for _ in "1234567" %}<span class="domain is-loading"></span>{% endfor %}</div></div>
-<nav class="quick-actions" aria-label="Thao tác nhanh">{% if request.user.is_superuser %}<a class="btn" href="{% url 'thiet-bi' %}">{% icon "session" %}Kết nối thiết bị</a><a class="btn" href="{% url 'chay-lenh' %}">{% icon "run" %}Chạy lệnh</a>{% endif %}<a class="btn" href="{% url 'thay-doi-them' %}">{% icon "change" %}Lập phiếu</a><a class="btn" href="{% url 'ip' %}">{% icon "ip" %}Tra IP, MAC</a><a class="btn" href="{% url 'bao-tri' %}">{% icon "clock" %}Đặt bảo trì</a></nav>
+{% on_duty as duty %}<nav class="quick-actions" aria-label="Thao tác nhanh">{% if request.user.is_superuser %}<a class="btn" href="{% url 'thiet-bi' %}">{% icon "session" %}Kết nối thiết bị</a><a class="btn" href="{% url 'chay-lenh' %}">{% icon "run" %}Chạy lệnh</a>{% endif %}<a class="btn" href="{% url 'thay-doi-them' %}">{% icon "change" %}Lập phiếu</a><a class="btn" href="{% url 'ip' %}">{% icon "ip" %}Tra IP, MAC</a><a class="btn" href="{% url 'bao-tri' %}">{% icon "clock" %}Đặt bảo trì</a>{% if duty %}<a class="duty" href="{% url 'giao-ca' %}" title="Bàn giao ca">{% icon "handover" %}Đang trực: <strong>{{ duty.receiver.username }}</strong></a>{% endif %}</nav>
 {% if widgets %}<div class="board">{% for item in widgets %}<section class="card block-{{ item.kind }}" data-place="{{ item.x }} {{ item.y }} {{ item.w }} {{ item.h }}">{% include "monitor/widget_box.html" %}</section>{% endfor %}</div>
 {% else %}<p>Trang này chưa có khối nào. <a href="{% url 'tong-quan-them-o' page.pk %}">Thêm khối</a></p>{% endif %}
 </div>

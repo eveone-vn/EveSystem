@@ -1,0 +1,15 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Giao ca{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'giao-ca' %}">Bàn giao ca</a>{% endblock %}
+{% block heading %}{% if row %}Sửa phiếu giao ca{% else %}Giao ca{% endif %}{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  {% include "parts/form.html" with mark_required=True %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% if row %}Lưu{% else %}Giao ca{% endif %}</button><a class="btn" href="{% url 'giao-ca' %}">Huỷ</a></div>
+</form>
+<section class="card">
+  <h2>Kèm theo phiếu</h2>
+  <p class="muted">EveSystem tự gom từ {{ began_at|date:"H:i d/m" }} tới lúc bấm Giao ca.</p>
+  {% include "shifts/parts.html" %}
+</section>
+{% endblock %}

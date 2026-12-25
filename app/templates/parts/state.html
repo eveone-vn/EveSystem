@@ -1,0 +1,1 @@
+{% load eve %}{% if state.text %}<span class="chip chip-sign{% if state.level %} chip-{{ state.level }}{% endif %}">{% if state.level == "ok" %}{% icon "ok" %}{% elif state.level == "warning" %}{% icon "warn" %}{% elif state.level == "danger" %}{% icon "bad" %}{% else %}{% icon "off" %}{% endif %}{{ state.text }}</span>{% endif %}

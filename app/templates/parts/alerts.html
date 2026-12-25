@@ -4,11 +4,11 @@
   <div class="alert-card" tabindex="-1">
     <header>{% icon "incident" %}<strong data-new-head></strong><span data-new-at></span></header>
     <div class="stack">
-      <h2 data-new-title></h2>
+      <h2><a data-new-title href="{% url 'su-co' %}"></a></h2>
       <p data-new-place></p>
       <p><strong>Làm trước:</strong> <span data-new-first></span></p>
       <ul class="alert-more" data-new-more></ul>
-      <div class="buttons"><button class="btn btn-primary" type="button" data-new="xem">Xem hướng xử lý</button><button class="btn" type="button" data-new="nhan">{% icon "check" %}Nhận xử lý</button><button class="btn" type="button" data-new="sau">Nhắc lại sau 5 phút</button></div>
+      <div class="buttons"><a class="btn btn-primary" data-new-go href="{% url 'su-co' %}">{% icon "locate" %}Mở chỗ lỗi</a><button class="btn" type="button" data-new="xem">Hướng xử lý</button><button class="btn" type="button" data-new="nhan">{% icon "check" %}Nhận xử lý</button><button class="btn" type="button" data-new="sau">Nhắc lại sau 5 phút</button></div>
     </div>
   </div>
 </section>

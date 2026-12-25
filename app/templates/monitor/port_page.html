@@ -1,0 +1,12 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Cổng của {{ device.name }}{% endblock %}
+{% block head %}{% include "monitor/chart_script.html" %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'cong-switch' %}">Cổng switch</a>{% endblock %}
+{% block heading %}{{ device.name }}{% endblock %}
+{% block actions %}<div class="desk-bar">
+  {% if others|length > 1 %}<details class="drop"><summary class="btn">{% icon "switch" %}Đổi thiết bị{% icon "down" %}</summary><div class="drop-list drop-long">{% for item in others %}<a href="{% url 'cong-switch-xem' item.pk %}"{% if item.pk == device.pk %} aria-current="page"{% endif %}>{% icon item.icon %}{{ item.name }}</a>{% endfor %}</div></details>{% endif %}
+  <a class="btn" href="{{ device.get_absolute_url }}">{% icon "device" %}Trang thiết bị</a>
+  <a class="btn" href="{% url 'thay-doi-them' %}?thiet-bi={{ device.pk }}">{% icon "change" %}Lập phiếu thay đổi</a>
+  {% if request.user.is_superuser and device.is_active and device.mgmt_ip %}<a class="btn btn-primary" href="{% url 'ssh-mo' device.pk %}">{% icon "session" %}Kết nối</a>{% endif %}
+</div>{% endblock %}
+{% block content %}<div class="stack" data-live="{% url 'cong-switch-so' device.pk %}" data-loaded="1">{% include "monitor/port_now.html" %}</div>{% endblock %}

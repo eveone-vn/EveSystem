@@ -34,7 +34,8 @@ def clock():
 def menu_groups(context):
     """Các nhóm trên menu, mục đang mở có current=True."""
     request = context["request"]
-    return menu.groups(request.path, request.COOKIES.get(GROUP_COOKIE, menu.OPEN_AT_FIRST))
+    opened = request.COOKIES.get(GROUP_COOKIE, menu.OPEN_AT_FIRST)
+    return menu.groups(request.path, request.user, opened)
 
 
 @register.simple_tag
