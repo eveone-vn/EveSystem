@@ -51,7 +51,9 @@ mkdir "$WORK/kho" && chown "$OWNER" "$WORK/kho"
 
 # Bản thật đọc mỗi 60 giây, ổ đĩa 5 phút. Rút ngắn để khỏi chờ, phần còn lại của cấu hình giữ nguyên.
 mkdir "$WORK/prometheus"
-sed -E 's/(scrape_interval|scrape_timeout): (60s|30s|5m)/\1: 10s/' docker/prometheus/prometheus.yml > "$WORK/prometheus/prometheus.yml"
+# EveSystem ghi chu kỳ riêng cho từng thiết bị vào danh sách, nên phải đè cả chỗ đó.
+fast='      - {target_label: __scrape_interval__, replacement: 10s}\n      - {target_label: __scrape_timeout__, replacement: 10s}'
+sed -E "s/(scrape_interval|scrape_timeout): (60s|30s|5m)/\1: 10s/; s/^    relabel_configs:( &.*)?\$/&\n$fast/" docker/prometheus/prometheus.yml > "$WORK/prometheus/prometheus.yml"
 sed 's/interval: 60s/interval: 10s/; s/\[3m\]/[30s]/g' docker/prometheus/rules.yml > "$WORK/prometheus/rules.yml"
 cat > "$WORK/nhanh.yaml" <<EOF
 services:
