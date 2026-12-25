@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.6 ngày 25/12/2026, [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6). VM đang chạy v0.1.7 đợt 1 (c3ef7c1).
 - Phiên bản trước: [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.7 đợt 1 đã xong, đang chạy trên VM từ 19:26 ngày 25/12/2026. Đợt 2 (UPS, DHCP, Active Directory, tóm tắt sự cố, mẫu báo cáo) đã code xong, đang kiểm thử. v0.1.6 đã nghiệm thu ngày 25/12/2026.
+- Giai đoạn hiện tại: v0.1.7 đợt 1 đã xong, đang chạy trên VM từ 19:26 ngày 25/12/2026. Đợt 2 (UPS, DHCP, Active Directory, tóm tắt sự cố, mẫu báo cáo) đã code xong, QA cùng Security đạt trên hệ thống giả lập. Đang làm đợt 3. v0.1.6 đã nghiệm thu ngày 25/12/2026.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -141,16 +141,19 @@ Cập nhật: 25/12/2026
 ## v0.1.7 Màn hình giám sát, chức năng bổ sung
 
 - Anh Trung duyệt cả ba đợt của [kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) ngày 25/12/2026. Gộp vào `main` khi cả ba đợt đạt.
-- Đợt 1 (F701 tới F718, F720) đã code xong trên nhánh `claude/project-thread-dqkdf2`, chưa lên VM. F719 (tài khoản nhân viên, phân quyền) chuyển sang v0.1.8.
+- Đợt 1 (F701 tới F718, F720) đã code xong trên nhánh `claude/project-thread-dqkdf2`, đang chạy trên VM. F719 (tài khoản nhân viên, phân quyền) chuyển sang v0.1.8.
 - QA đợt 1: màn hình giả lập mở liền 24 giờ không lỗi, bộ nhớ không tăng. Với 100 thiết bị SNMP giả lập, 4 cửa sổ màn hình trong 5 phút, 232 lượt tải không lỗi, 95% dưới 218 ms, cả hệ thống dùng khoảng 29% một nhân CPU, 2,1 GB RAM.
 - Nâng cấp từ v0.1.6, quay về v0.1.6, nâng cấp lại: đủ dữ liệu, không trang nào lỗi.
 - Security đợt 1 tìm được 3 lỗi Low, đã sửa, kiểm tra lại đạt.
+- Đợt 2 (F721 tới F727) đã code xong, chưa lên VM: UPS, Active Directory, DHCP, tóm tắt sự cố, mẫu báo cáo của công ty, gom vào báo cáo tháng.
+- QA đợt 2: nâng cấp từ đợt 1, quay về đợt 1, lên lại đều mở được trang, đủ dữ liệu. Security đợt 2 tìm được 1 lỗi Medium, 2 lỗi Low, đã sửa.
+- Đợt 2 chưa thử được trên thiết bị thật: UPS, DHCP Server, Domain Controller, bộ cài agent Windows bản mới.
 - Chưa thử được trong môi trường giả lập: Edge kiosk trên hai màn hình thật, trình duyệt Smart TV, speed test với gói cước thật, forward traffic của FortiGate thật, đăng nhập Claude Code, ChatGPT thật.
 
 ## Bước tiếp theo
 
-1. v0.1.7 đợt 1: đưa lên VM khi anh Trung cho phép.
-2. v0.1.7 đợt 2 (UPS, Active Directory, DHCP, báo cáo), đợt 3 (đánh giá hệ thống, đề xuất thiết kế).
+1. v0.1.7 đợt 2: đưa lên VM khi anh Trung cho phép.
+2. v0.1.7 đợt 3 (đánh giá hệ thống, đề xuất thiết kế).
 3. v0.1.8: sửa đổi bổ sung, nghiệm thu tổng thể.
 4. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
@@ -199,6 +202,8 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 | SEC-28 | Low | Dòng nhật ký giả mạo có địa chỉ sai làm trang sự cố báo lỗi (`app/alerts/culprits.py`) | Đạt 25/12/2026: bài thử tự động |
 | SEC-29 | Low | Xem danh sách thùng rác, ảnh trò chuyện không ghi nhật ký kiểm toán (`app/chat/review.py`) | Đạt 25/12/2026: bài thử tự động |
 | SEC-30 | Low | Thời gian từ chối đăng nhập làm lộ tên tài khoản màn hình giám sát (`app/wall/sessions.py`) | Đạt 25/12/2026: bài thử tự động |
+| SEC-31 | Medium | File mẫu báo cáo có lệnh trường, đường dẫn ra ngoài giấu ở phần đuôi lạ vẫn được nhận (`app/reports/package.py`) | Đạt 25/12/2026: bài thử tự động, 7 mẫu tấn công đều bị từ chối |
+| SEC-32 | Low | File mẫu nén rất nhỏ làm đầy bộ nhớ (`app/reports/package.py`, `app/reports/fill.py`) | Đạt 25/12/2026: bài thử tự động |
 
 ## Lỗi đã đóng của v0.1.6
 
