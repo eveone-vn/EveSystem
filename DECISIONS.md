@@ -275,3 +275,4 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.5: chưa tự phát hiện thay đổi chưa `write memory`, chỉ nhắc rõ trong hướng dẫn của phiên SSH | Lệnh so sánh khác nhau theo từng dòng máy, phải có thiết bị thật mới thử được. Đã ghi vào BACKLOG.md |
 | 25/12/2026 | v0.1.5: giữ Django dòng 5.2 LTS, Prometheus dòng 3.13 | Hai dòng này còn nhận bản vá, đổi dòng lớn ngay trước nghiệm thu thì phải kiểm thử lại từ đầu |
 | 25/12/2026 | v0.1.5: phần cài đặt backup, kênh gửi tin, ngưỡng cảnh báo, tải nhật ký kiểm toán chỉ Super Admin dùng được | Chuẩn bị cho lúc có tài khoản thường, quyền tối thiểu |
+| 25/12/2026 | Yêu cầu v0.1.7 chia 3 đợt: màn hình giám sát 24/24, Internet, lưu lượng lạ; UPS, Active Directory, DHCP, báo cáo; đánh giá hệ thống, đề xuất thiết kế. Kèm 11 đề xuất ở đầu tài liệu [Yêu cầu EveSystem v0.1.7](https://claude.ai/artifact/Gy3QvzYMgjXmEv3buvG9gw) | Anh Trung chốt trong thread v0.1.7 |
