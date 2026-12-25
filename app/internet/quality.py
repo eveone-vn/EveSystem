@@ -3,7 +3,11 @@
 import time
 from dataclasses import dataclass
 
+from django.utils import timezone
+
+from alerts import flows
 from diagram.models import InternetLine, port_key
+from inventory.models import Device
 from monitor.charts import DAY
 from monitor.prometheus import query, query_range
 
@@ -96,6 +100,15 @@ def lines():
             )
         )
     return seen
+
+
+def flow_table(limit=5):
+    """Cổng đang cao nhất so với mức thường: (các dòng, số ngày còn phải học)."""
+    left = flows.days_left()
+    rows = [row for row in flows.read(timezone.now()) if row.bps >= 1e6]
+    rows.sort(key=lambda row: row.times, reverse=True)
+    names = Device.objects.in_bulk([row.device_id for row in rows[:limit]])
+    return [(names[row.device_id], row) for row in rows[:limit] if row.device_id in names], left
 
 
 def chart(key, period=DAY, now=None):

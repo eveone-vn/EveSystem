@@ -425,7 +425,7 @@ dc up -d --wait --quiet-pull > /dev/null 2>&1 || fail "dựng lại với cấu 
 
 # Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
 ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
-collected() { echo "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
+collected() { echo "$(ask 'count(probe_success{job!="internet"} == 0)') $(ask 'count(probe_success{job!="internet"} == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
 for _ in $(seq 15); do [[ "$(collected)" == "1 16 3" ]] && break; sleep 3; done
 [[ "$(collected)" == "1 16 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
 lost() { dc exec -T canh-bao python manage.py shell -v 0 -c "from alerts.models import Incident, Message; print(Incident.objects.open().filter(kind='lost').count(), Message.objects.exclude(released_at=None).filter(incidents__kind='lost').count())"; }
@@ -579,6 +579,9 @@ for name in cong-ai gui-tin; do
 done
 ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
+
+docker run --rm --network none --entrypoint promtool -v "$PWD/docker/prometheus/thu:/thu:ro" "$(docker inspect "$(dc ps -q prometheus)" --format '{{.Image}}')" test rules /thu/luu-luong.yml > /dev/null || fail "tính mức thường của lưu lượng"
+ok "lưu lượng lạ: gấp 3 lần thì báo, gấp 2 lần, tăng ngắn, việc hằng tuần, cổng đang học thì không"
 
 # Container đo tốc độ: chỉ canh-bao gọi vào được, không có gì để lộ. Không đo thật khi chạy thử.
 speed_ip="$(docker inspect "$(dc ps -q do-toc-do)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_hoi-toc-do\").IPAddress}}")"

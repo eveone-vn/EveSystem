@@ -14,7 +14,7 @@ from logs.views import around
 from .models import Kind
 
 
-def _at(url, *names):
+def at(url, *names):
     return f"{url}#loi={quote('|'.join(names), safe='')}"
 
 
@@ -36,20 +36,22 @@ def spot(incident, user):
             return reverse("backup-job", args=[number]), "Mở job backup"
     if not device:
         return incident.get_absolute_url(), "Mở sự cố"
+    if kind == Kind.FLOW:
+        return incident.get_absolute_url(), "Xem máy gây ra"
     page = device.get_absolute_url()
     if kind == Kind.LOST and device.is_active:
         # Máy ảo, module không có ô riêng trên sơ đồ mạng.
         if device.kind != Device.Kind.VM and not device.parent_id:
             return _map(device.site_id, device), "Mở đúng chỗ trên sơ đồ"
     if kind in (Kind.CPU, Kind.RAM):
-        return _at(page, kind), f"Mở biểu đồ {kind.upper()}"
+        return at(page, kind), f"Mở biểu đồ {kind.upper()}"
     if kind == Kind.DISK:
-        return _at(page, "disk", incident.item), "Mở đúng ổ đĩa"
+        return at(page, "disk", incident.item), "Mở đúng ổ đĩa"
     if kind in (Kind.PART, Kind.STORAGE):
         names = [incident.item] if incident.item else []
-        return _at(page, "part", *names), "Mở phần cứng đang lỗi"
+        return at(page, "part", *names), "Mở phần cứng đang lỗi"
     if kind == Kind.VPN:
-        return _at(page, "vpn", incident.item), "Mở đúng đường VPN"
+        return at(page, "vpn", incident.item), "Mở đúng đường VPN"
     if kind == Kind.UNREAD and user.is_superuser:
         return reverse("giam-sat", args=[device.pk]), "Mở khai báo giám sát"
     if kind == Kind.REBOOT and user.is_superuser:

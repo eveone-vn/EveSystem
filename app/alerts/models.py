@@ -28,6 +28,7 @@ class Kind(models.TextChoices):
     STORAGE = "storage", "Ổ cứng, RAID"
     PART = "part", "Phần cứng"
     VPN = "vpn", "VPN bị ngắt"
+    FLOW = "flow", "Lưu lượng lạ"
     REBOOT = "reboot", "Khởi động lại"
     UNREAD = "unread", "Không đọc được số liệu"
     NO_DATA = "no-data", "Không thu được số liệu"
@@ -79,6 +80,8 @@ class Incident(models.Model):
     item = models.CharField("mục", max_length=255, blank=True)
     # Các bộ phận đang hỏng. Thêm bộ phận mới thì báo lại.
     parts = models.JSONField("bộ phận", default=list, blank=True)
+    # Lưu lượng lạ: các cổng cùng tăng lúc phát hiện, xem alerts/flows.py.
+    flows = models.JSONField(default=list, db_default=[], blank=True, editable=False)
     # Số thiết bị phía sau cửa ngõ không kiểm tra được.
     behind = models.PositiveIntegerField("thiết bị phía sau", default=0)
 
@@ -325,6 +328,17 @@ class AlertSettings(models.Model):
     disk_critical = models.PositiveIntegerField(
         "ổ đĩa, mức Khẩn cấp", default=90, validators=between(2, 100)
     )
+    has_flow = models.BooleanField("báo lưu lượng lạ", default=True, db_default=True)
+    flow_times = models.PositiveIntegerField(
+        "lưu lượng lạ, gấp mấy lần mức thường",
+        default=3,
+        db_default=3,
+        validators=between(2, 50),
+    )
+    # Cổng ít dùng thì vài Mbps đã gấp nhiều lần mức thường, dưới mức này không báo.
+    flow_floor = models.PositiveIntegerField(
+        "lưu lượng lạ, mức sàn (Mbps)", default=20, db_default=20, validators=between(1, 10_000)
+    )
 
     class Meta:
         verbose_name = "ngưỡng cảnh báo"
@@ -336,6 +350,27 @@ class AlertSettings(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+
+@audited()
+class NormalFlow(models.Model):
+    """Super Admin đã bấm Bình thường: lưu lượng tới mức này thì không phải là lạ."""
+
+    device = models.ForeignKey(
+        Device, verbose_name="thiết bị", on_delete=models.CASCADE, related_name="+"
+    )
+    port = models.CharField("cổng", max_length=255)
+    way = models.CharField("chiều", max_length=3)
+    bps = models.FloatField("mức bình thường (bps)")
+    at = models.DateTimeField(default=timezone.now)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        verbose_name = "mức lưu lượng bình thường"
+        verbose_name_plural = "mức lưu lượng bình thường"
+
+    def __str__(self):
+        return f"{self.device}, cổng {self.port}"
 
 
 @audited()

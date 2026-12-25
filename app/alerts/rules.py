@@ -8,7 +8,9 @@ from monitor import pace
 from monitor.charts import readable
 from monitor.models import Monitor
 from monitor.status import PARTS
+from monitor.templatetags.so_lieu import bps
 
+from . import flows
 from .models import OWN_RULES, Incident, Kind, Level
 from .quiet import Quiet
 from .snapshot import EVERY, JUST_BOOTED, UNREAD_AFTER, Snapshot
@@ -37,6 +39,7 @@ class Finding:
     item: str = ""
     parts: tuple = ()
     behind: int = 0
+    flows: tuple = ()
     # Bắt đầu trước lúc phát hiện bao lâu.
     since: timedelta = timedelta(0)
 
@@ -72,8 +75,10 @@ class Review:
             for incident in Incident.objects.open().exclude(kind__in=OWN_RULES)
         }
         self.findings = {}
+        self.flows = flows.read(now) if self.thresholds.default.has_flow else []
         self._connections()
         self._numbers()
+        self._flows()
 
     def _add(self, **fields):
         finding = Finding(**fields)
@@ -285,6 +290,52 @@ class Review:
                 parts=tuple(storage),
             )
 
+    # Lưu lượng
+
+    def _flows(self):
+        """Mỗi địa điểm một sự cố: một máy tải nhiều làm mọi cổng trên đường đi cùng tăng."""
+        times = self.thresholds.default.flow_times
+        floor = self.thresholds.default.flow_floor * 1e6
+        old = {site: key for key in self.open if key[0] == Kind.FLOW for site in [key[2]]}
+        sites = defaultdict(list)
+        for row in self.flows:
+            monitor = self.monitors.get(row.device_id)
+            if monitor and monitor.device.kind in flows.KINDS:
+                sites[monitor.device.site_id].append(row)
+        for site_id, rows in sites.items():
+            part = flows.CALM if site_id in old else 1
+            high = [row for row in rows if row.is_over(times * part, floor * part)]
+            if not high:
+                continue
+            if site_id in old:
+                incident = self.open[old[site_id]]
+                self._add(
+                    kind=Kind.FLOW,
+                    level=incident.level,
+                    title=incident.title,
+                    device=incident.device,
+                    site=incident.site,
+                    item=incident.item,
+                )
+                continue
+            devices = {row.device_id: self.monitors[row.device_id].device for row in high}
+            ends = flows.other_ends(set(devices))
+            high = flows.nearest(high, ends, {key: row.kind for key, row in devices.items()})
+            first, device = high[0], devices[high[0].device_id]
+            usual = bps(first.usual) if first.usual >= 1e6 else "gần như không có"
+            self._add(
+                kind=Kind.FLOW,
+                level=Level.WARNING,
+                title=f"{device.name}, cổng {first.port} lên {bps(first.bps)}, thường {usual}",
+                device=device,
+                site=device.site,
+                item=first.port[:255],
+                since=timedelta(minutes=flows.MINUTES),
+                flows=tuple(
+                    flows.describe(high, ends, {key: row.name for key, row in devices.items()})
+                ),
+            )
+
     # Sự cố cũ không còn trong findings
 
     def is_over(self, incident):
@@ -309,6 +360,9 @@ class Review:
             # Đường hầm đã xoá khỏi tường lửa thì cũng coi là hết.
             is_read = self.data.read.get(key, 0) > 0
             return is_read and self.data.vpns.get(key, {}).get(incident.item, 1) > 0
+        if incident.kind == Kind.FLOW:
+            is_read = any(row.device_id == key for row in self.flows)
+            return is_read or not self.thresholds.default.has_flow
         if incident.kind == Kind.UNREAD:
             return self.data.read.get(key, 0) > 0
         if incident.kind == Kind.REBOOT:

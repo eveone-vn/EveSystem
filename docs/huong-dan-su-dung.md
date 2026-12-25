@@ -606,6 +606,22 @@ EveSystem ping ba nơi ngoài Internet mỗi 10 giây, tính trong 5 phút gần
 - Mặc định tự chọn máy chủ trả lời nhanh nhất trong danh sách của LibreSpeed. Máy chủ ở xa thường cho kết quả thấp hơn thật. Muốn so sánh giữa các ngày thì chọn cố định một máy chủ.
 - Kết quả hiện trên màn hình giám sát ở khối **Speed test**, trong khối **Băng thông**.
 
+### Lưu lượng lạ
+
+EveSystem so lưu lượng 10 phút qua của từng cổng switch, router, tường lửa với cùng giờ đó của 7 ngày trước. Gấp từ 3 lần, đạt ít nhất 20 Mbps, kéo dài gần đủ 10 phút thì báo mức Cảnh báo. Đợt tăng vài phút không báo.
+
+- **7 ngày đầu là đang học.** Chưa đủ số liệu thì trang **Internet**, khối **Băng thông** ghi còn mấy ngày, chưa báo gì. Hệ thống đã giám sát từ trước thì dùng luôn số liệu cũ.
+- Việc chạy hằng đêm, hằng tuần như backup được tính vào mức thường, tuần đầu tiên có thể báo một lần.
+- Một máy tải nhiều thì mọi cổng trên đường đi cùng tăng. EveSystem gộp thành một sự cố cho cả địa điểm, cổng gần máy đó nhất xếp đầu. Muốn xếp đúng thì khai đường nối giữa các switch ở **Sơ đồ mạng**.
+- Đổi số lần, mức sàn hoặc tắt hẳn ở **Cài đặt**, **Ngưỡng cảnh báo**.
+
+Trong trang sự cố:
+
+1. **Các cổng cùng tăng:** lưu lượng lúc phát hiện, mức thường, đang nối tới đâu.
+2. **Máy gây ra:** cộng nhật ký tường lửa đúng 10 phút đó, xếp máy dùng nhiều nhất lên đầu. Phần này cần FortiGate gửi nhật ký forward traffic, xem tài liệu Cài đặt, vận hành. Không có thì chỉ biết tới cổng.
+3. **Xem cổng**, **Nhật ký lúc đó**, **Tắt cổng này.** Nút tắt cổng mở kịch bản **Tắt một cổng** đã điền sẵn thiết bị, tên cổng. Anh vẫn xem lệnh, xác nhận rồi mới chạy. Cổng nối tới switch, router, tường lửa thì bị từ chối.
+4. **Bình thường:** đã biết máy nào dùng vào việc gì thì bấm. Các cổng đó lên tới mức này không báo nữa trong 8 ngày, đủ để EveSystem tự học mức mới. Chỉ Super Admin bấm được.
+
 ### Công ty có hai đường Internet
 
 Ping, speed test đi bằng đường mà máy chủ EveSystem đang dùng. Muốn đo đường thứ hai thì phải thêm policy route trên tường lửa cho máy chủ này trong lúc đo. Trạng thái, lưu lượng của cả hai đường vẫn đọc được từ tường lửa.

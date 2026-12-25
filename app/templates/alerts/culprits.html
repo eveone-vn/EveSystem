@@ -1,0 +1,13 @@
+{% load eve so_lieu %}<h2>Máy gây ra</h2>
+{% if problem %}<p class="muted">{{ problem }}</p>
+{% elif hosts %}<table class="table">
+  <thead><tr><th scope="col">Máy</th><th scope="col">Dung lượng</th><th scope="col">Nơi trao đổi nhiều nhất</th><th scope="col">Đang cắm vào</th></tr></thead>
+  <tbody>{% for host in hosts %}<tr>
+    <td class="first"><strong>{% if host.device %}<a href="{{ host.device.get_absolute_url }}">{{ host.device.name }}</a>{% else %}{{ host.address }}{% endif %}</strong><span class="muted block">{% if host.device %}{{ host.address }}{% elif host.mac %}MAC {{ host.mac }}{% else %}Chưa khai trong EveSystem{% endif %}</span></td>
+    <td data-label="Dung lượng"><strong>{{ host.size|dung_luong }}</strong><span class="muted block">{{ host.share|so:0 }}% của cả tường lửa</span></td>
+    <td data-label="Nơi trao đổi">{{ host.peer }}</td>
+    <td data-label="Đang cắm vào">{% if host.switch %}<a href="{% url 'cong-switch-xem' host.switch.pk %}#loi={% filter urlencode:"" %}port|{{ host.port }}{% endfilter %}">{{ host.switch.name }}, {{ host.port }}</a>{% else %}<span class="muted">Chưa khai</span>{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="muted">Cộng từ nhật ký tường lửa, {{ start|date:"H:i" }} tới {{ end|date:"H:i d/m/Y" }}. Máy trong cùng mạng LAN chép cho nhau không đi qua tường lửa thì không có ở đây, xem bảng Các cổng cùng tăng.</p>
+{% elif has_firewall %}<p>Nhật ký tường lửa lúc đó không có dung lượng từng kết nối, nên chỉ biết tới cổng, chưa biết tới máy.</p><p class="muted">FortiGate phải gửi nhật ký forward traffic về EveSystem. Cách bật nằm trong tài liệu Cài đặt, vận hành, phần Nhận nhật ký thiết bị.</p>
+{% else %}<p>Địa điểm này chưa có tường lửa trong EveSystem, nên chỉ biết tới cổng, chưa biết tới máy.</p>{% endif %}

@@ -29,6 +29,41 @@ groups:
         expr: |
           1000 * max by (target) (stddev_over_time((probe_icmp_duration_seconds{job="internet", phase="rtt"} > 0)[5m:10s]))
 
+  # Mức thường của từng cổng: trung bình một giờ quanh lúc này của 7 ngày trước, lấy số đứng giữa,
+  # hoặc của đúng thứ này tuần trước nếu cao hơn, để việc chạy hằng tuần không bị báo.
+  # Chưa đủ 7 ngày số liệu thì không có kết quả, EveSystem hiểu là đang học.
+  - name: muc-thuong
+    interval: 5m
+    rules:
+      - record: eve:port:usual_bps
+        labels: {way: in}
+        expr: |
+          max without (ngay) (label_replace(quantile without (ngay) (0.5,
+            label_replace(avg_over_time(eve:port:in_bps[1h] offset 23h30m), "ngay", "1", "", "")
+            or label_replace(avg_over_time(eve:port:in_bps[1h] offset 47h30m), "ngay", "2", "", "")
+            or label_replace(avg_over_time(eve:port:in_bps[1h] offset 71h30m), "ngay", "3", "", "")
+            or label_replace(avg_over_time(eve:port:in_bps[1h] offset 95h30m), "ngay", "4", "", "")
+            or label_replace(avg_over_time(eve:port:in_bps[1h] offset 119h30m), "ngay", "5", "", "")
+            or label_replace(avg_over_time(eve:port:in_bps[1h] offset 143h30m), "ngay", "6", "", "")
+            or label_replace(avg_over_time(eve:port:in_bps[1h] offset 167h30m), "ngay", "7", "", "")
+          ), "ngay", "0", "", "")
+            or label_replace(avg_over_time(eve:port:in_bps[1h] offset 167h30m), "ngay", "7", "", ""))
+          and on (device, port) count_over_time(eve:port:in_bps[2d] offset 6d)
+      - record: eve:port:usual_bps
+        labels: {way: out}
+        expr: |
+          max without (ngay) (label_replace(quantile without (ngay) (0.5,
+            label_replace(avg_over_time(eve:port:out_bps[1h] offset 23h30m), "ngay", "1", "", "")
+            or label_replace(avg_over_time(eve:port:out_bps[1h] offset 47h30m), "ngay", "2", "", "")
+            or label_replace(avg_over_time(eve:port:out_bps[1h] offset 71h30m), "ngay", "3", "", "")
+            or label_replace(avg_over_time(eve:port:out_bps[1h] offset 95h30m), "ngay", "4", "", "")
+            or label_replace(avg_over_time(eve:port:out_bps[1h] offset 119h30m), "ngay", "5", "", "")
+            or label_replace(avg_over_time(eve:port:out_bps[1h] offset 143h30m), "ngay", "6", "", "")
+            or label_replace(avg_over_time(eve:port:out_bps[1h] offset 167h30m), "ngay", "7", "", "")
+          ), "ngay", "0", "", "")
+            or label_replace(avg_over_time(eve:port:out_bps[1h] offset 167h30m), "ngay", "7", "", ""))
+          and on (device, port) count_over_time(eve:port:out_bps[2d] offset 6d)
+
   - name: chung
     interval: 60s
     rules:

@@ -22,6 +22,7 @@ class SettingsForm(forms.ModelForm):
     class Meta:
         model = AlertSettings
         fields = ["main_seconds", "minor_minutes", "cpu", "ram", "disk_warning", "disk_critical"]
+        fields += ["has_flow", "flow_times", "flow_floor"]
 
     def clean(self):
         data = super().clean()

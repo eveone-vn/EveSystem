@@ -433,6 +433,8 @@ config log syslogd setting
 end
 ```
 
+Từ v0.1.7, phần **Lưu lượng lạ** tìm máy gây ra bằng dòng forward traffic của FortiGate. Muốn dùng thì để `forward-traffic enable`, trên từng policy ra Internet chọn **Log Allowed Traffic**, **All Sessions**.
+
 FortiGate ghi một dòng cho mỗi kết nối đi qua nên rất nhiều. Muốn chỉ gửi sự kiện, không gửi traffic:
 
 ```

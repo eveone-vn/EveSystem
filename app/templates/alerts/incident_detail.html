@@ -3,7 +3,7 @@
 {% block head %}{% include "monitor/chart_script.html" %}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'su-co' %}">Sự cố</a>{% endblock %}
 {% block heading %}{{ incident.title }}{% endblock %}
-{% block actions %}<div class="desk-bar"><div class="chips"><span class="chip {{ incident.chip }}">{{ incident.get_level_display }}</span>{% if not incident.is_open %}<span class="chip chip-ok">Đã hết</span>{% endif %}</div>{% if incident.is_open %}<a class="btn" href="{% url 'su-co-cho-loi' incident.pk %}">{% icon "locate" %}{{ spot }}</a>{% endif %}</div>{% endblock %}
+{% block actions %}<div class="desk-bar"><div class="chips"><span class="chip {{ incident.chip }}">{{ incident.get_level_display }}</span>{% if not incident.is_open %}<span class="chip chip-ok">Đã hết</span>{% endif %}</div>{% if incident.is_open and not incident.flows %}<a class="btn" href="{% url 'su-co-cho-loi' incident.pk %}">{% icon "locate" %}{{ spot }}</a>{% endif %}</div>{% endblock %}
 {% block content %}
 {% if incident.task %}<div class="note">{% icon "work" %}<span>Đã có việc trong Sổ việc: <a href="{{ incident.task.get_absolute_url }}">{{ incident.task.title }}</a>, {% if incident.task.cancel_reason %}đã huỷ{% elif incident.task.closed_at %}đã chốt{% else %}chưa chốt{% endif %}.</span></div>{% endif %}
 {% if incident.is_open %}<section class="card ack">
@@ -16,6 +16,13 @@
     <button class="btn btn-primary" type="submit">{% icon "check" %}Đã nhận</button></form>{% endif %}
 </section>{% endif %}
 {% ask_ai "incident" incident.pk "explain" "suggest" %}
+{% if incident.flows %}<section class="card"><h2>Các cổng cùng tăng</h2>
+  <table class="table"><thead><tr><th scope="col">Cổng</th><th scope="col">Lúc phát hiện</th><th scope="col">Mức thường</th><th scope="col">Nối tới</th></tr></thead>
+  <tbody>{% for row in incident.flows %}<tr><td class="first"><strong>{{ row.name }}, {{ row.port }}</strong><span class="muted block">Chiều {% if row.way == "in" %}vào{% else %}ra{% endif %}</span></td><td data-label="Lúc phát hiện"><strong>{{ row.bps|bps }}</strong></td><td data-label="Mức thường">{{ row.usual|bps }}</td><td data-label="Nối tới">{{ row.to|default:"Chưa khai" }}</td></tr>{% endfor %}</tbody></table>
+  <p class="muted">Dòng đầu là cổng gần máy gây ra nhất. Mức thường là lưu lượng cùng giờ này của 7 ngày trước.</p>
+  {% if incident.is_open and request.user.is_superuser %}<div class="buttons">{% for fix in fixes %}<a class="btn" href="{{ fix.url }}">{% icon fix.icon %}{{ fix.label }}</a>{% endfor %}<form method="post" action="{% url 'su-co-binh-thuong' incident.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="Lưu lượng này là bình thường?" data-ask-text="Các cổng này lên tới mức hiện tại thì EveSystem không báo nữa. Chỉ bấm khi đã biết máy nào dùng, vào việc gì." data-ask-yes="Bình thường">{% icon "check" %}Bình thường</button></form></div>{% endif %}
+</section>
+{% if request.user.is_superuser %}<section class="card" hx-get="{% url 'su-co-may' incident.pk %}" hx-trigger="load" hx-swap="innerHTML"><h2>Máy gây ra</h2><p class="muted" role="status">Đang tìm trong nhật ký tường lửa…</p></section>{% endif %}{% endif %}
 <div data-live="{% url 'su-co-song' incident.pk %}">{% include "alerts/incident_live.html" %}</div>
 {% if chart %}<section class="card chart" data-chart="{% bieu_do incident.device chart incident.item period %}">
   <div class="card-head"><h2>{{ chart.title }} trong 24 giờ</h2><span data-now></span></div>

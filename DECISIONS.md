@@ -307,3 +307,7 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: đo tốc độ bằng `librespeed-cli` 1.0.15 của LibreSpeed, chạy trong container riêng `do-toc-do` | Ookla CLI chỉ cho dùng cá nhân. LibreSpeed là LGPL-3.0, dùng nguyên bản như một chương trình riêng. Container không có mật khẩu, không nối cơ sở dữ liệu, chỉ ra được cổng 443 ngoài Internet |
 | 25/12/2026 | v0.1.7: chỉ dùng máy chủ đo có HTTPS, không gửi kết quả cho LibreSpeed, không giữ IP công cộng | Kết quả chỉ để dùng trong công ty |
 | 25/12/2026 | v0.1.7: chất lượng Internet lấy theo nơi trả lời tốt nhất trong ba nơi, chỉ hiện, chưa cảnh báo | Một nơi bên ngoài bị lỗi không có nghĩa là công ty mất Internet |
+| 25/12/2026 | v0.1.7: lưu lượng lạ so với cùng giờ của 7 ngày trước, lấy số đứng giữa, hoặc của đúng thứ này tuần trước nếu cao hơn | Một ngày bất thường không làm lệch mức thường, việc chạy hằng tuần không bị báo |
+| 25/12/2026 | v0.1.7: lưu lượng 10 phút lấy mức mà 8 phần 10 thời gian đều đạt, không lấy trung bình | Tăng rất cao trong 5 phút thì trung bình vẫn gấp nhiều lần, sẽ báo nhầm |
+| 25/12/2026 | v0.1.7: mỗi địa điểm chỉ mở một sự cố lưu lượng lạ, cổng gần máy gây ra nhất xếp đầu | Một máy tải nhiều làm mọi cổng trên đường đi cùng tăng, báo từng cổng thì có quá nhiều tin |
+| 25/12/2026 | v0.1.7: chỉ Super Admin xem được máy gây ra, bấm được Bình thường | Phần này đọc nhật ký tường lửa, có nơi từng máy truy cập |

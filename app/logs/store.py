@@ -186,3 +186,24 @@ def loudest(look, limit):
     """Địa chỉ gửi nhiều dòng nhất: [(địa chỉ, số dòng)]."""
     query = f"{look.query} | stats by (remote_ip) count() so | sort by (so desc) limit {limit}"
     return [(row["remote_ip"], int(row["so"])) for row in _ask(query, limit)]
+
+
+def talkers(look, limit=1000):
+    """[(IP nguồn, IP đích, số byte hai chiều)], nhiều trước, theo nhật ký kết nối của FortiGate.
+
+    Kết nối kéo dài thì cứ 2 phút FortiGate ghi thêm một dòng, sentdelta, rcvddelta là phần mới.
+    Dòng lúc đóng của kết nối đó ghi tổng từ đầu nên bỏ qua để không cộng hai lần.
+    """
+    query = (
+        f'{look.query} _msg:~" srcip=" | unpack_logfmt fields '
+        "(srcip, dstip, sentbyte, rcvdbyte, sentdelta, rcvddelta, duration)"
+        " | stats by (srcip, dstip) sum(sentdelta, rcvddelta) dai,"
+        ' sum(sentbyte, rcvdbyte) if (sentdelta:"" duration:<=120) ngan'
+        " | math (dai default 0) + (ngan default 0) as tong"
+        f" | sort by (tong desc) limit {limit} | fields srcip, dstip, tong"
+    )
+    return [
+        (row["srcip"], row["dstip"], float(row["tong"]))
+        for row in _ask(query, limit)
+        if row.get("srcip") and row.get("dstip")
+    ]

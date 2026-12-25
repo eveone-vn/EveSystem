@@ -84,11 +84,12 @@ class PageTests(AccountTestCase):
 
     def test_default_limits(self):
         data = {"main_seconds": 90, "minor_minutes": 5, "cpu": 95, "ram": 90}
-        disk = {"disk_warning": 85, "disk_critical": 95}
+        disk = {"disk_warning": 85, "disk_critical": 95, "flow_times": 4, "flow_floor": 50}
         self.client.post("/cai-dat/nguong", data | disk)
-        self.assertEqual(AlertSettings.load().cpu, 95)
+        self.assertEqual((AlertSettings.load().cpu, AlertSettings.load().flow_times), (95, 4))
+        self.assertFalse(AlertSettings.load().has_flow)
         answer = self.client.post(
-            "/cai-dat/nguong", data | {"disk_warning": 95, "disk_critical": 90}
+            "/cai-dat/nguong", data | disk | {"disk_warning": 95, "disk_critical": 90}
         )
         self.assertContains(answer, "Mức Khẩn cấp phải cao hơn")
         self.assertContains(

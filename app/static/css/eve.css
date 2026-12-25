@@ -928,6 +928,7 @@ a:hover > .path-node > circle { stroke-width: 4; }
 .limit-form:has([value=lost]:checked) .only-percent,
 .limit-form:not(:has([value=disk]:checked)) .only-disk,
 .limit-form:has([name=is_muted]:checked) .when-loud { display: none; }
+.limit-pair { display: grid; gap: 8px; }
 
 /* Quy trình, kế hoạch */
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

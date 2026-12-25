@@ -13,8 +13,10 @@ from accounts.roles import can_open
 from backups.models import BackupJob
 from connect.models import DeviceAccount
 from logs.views import around
+from playbooks.models import Playbook
 
 from .models import Kind
+from .spots import at
 
 Protocol = DeviceAccount.Protocol
 # Trang mở từ một sự cố mang theo mã này để hiện dải hướng dẫn.
@@ -59,6 +61,16 @@ class _Buttons:
             self.add("So cấu hình", "copy", "cau-hinh", self.device.pk)
             self.add("Đưa về bản cũ", "undo", "backup-tb", self.device.pk)
 
+    def port(self):
+        """Tới đúng cổng đang tăng, tắt cổng đó. Kịch bản tự từ chối cổng nối tới thiết bị mạng."""
+        page = reverse("cong-switch-xem", args=[self.device.pk])
+        self.found.append(
+            Fix(f"Xem cổng {self.incident.item}", "switch", at(page, "port", self.incident.item))
+        )
+        if playbook := Playbook.objects.filter(starter="tat-cong", is_active=True).first():
+            query = {"thiet-bi": self.device.pk, "o-cong": self.incident.item}
+            self.add("Tắt cổng này", "stop", "chay-moi", playbook.pk, **query)
+
     def logs(self):
         url = around(self.device.pk, self.incident.started_at)
         self.found.append(Fix("Nhật ký lúc đó", "syslog", url))
@@ -73,6 +85,9 @@ def fixes(incident, user):
     elif device:
         if kind == Kind.UNREAD:
             row.add("Khai báo, thử kết nối", "link", "giam-sat", device.pk)
+        if kind == Kind.FLOW:
+            row.port()
+            row.logs()
         if kind == Kind.VPN:
             row.connect("Mở trang quản trị, nối lại VPN")
             row.add("Sơ đồ giữa các địa điểm", "topology", "so-do-dia-diem")

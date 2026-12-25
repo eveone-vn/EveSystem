@@ -22,4 +22,13 @@
   </table>
 </section>
 </div>
+<section class="card">
+  <div class="card-head"><h2>Lưu lượng so với mức thường</h2>{% if days_left %}<span class="chip">Đang học, còn {{ days_left }} ngày</span>{% endif %}</div>
+  {% if flows %}<table class="table">
+    <thead><tr><th scope="col">Cổng</th><th scope="col">10 phút qua</th><th scope="col">Mức thường giờ này</th><th scope="col">So với thường</th></tr></thead>
+    <tbody>{% for device, row in flows %}<tr>
+      <td class="first"><strong><a href="{{ device.get_absolute_url }}">{{ device.name }}</a>, {{ row.port }}</strong><span class="muted block">Chiều {% if row.way == "in" %}vào{% else %}ra{% endif %}</span></td>
+      <td data-label="10 phút qua">{{ row.bps|bps }}</td><td data-label="Mức thường">{{ row.usual|bps }}</td><td data-label="So với thường">{% if row.usual < 1000000 %}Thường gần như không dùng{% else %}Gấp {{ row.times|so }} lần{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>{% elif days_left %}<p class="muted">Cần đủ 7 ngày số liệu để biết mức thường của từng cổng theo từng giờ. Trong lúc học, EveSystem chưa báo lưu lượng lạ.</p>{% else %}<p class="muted">Không có cổng nào của switch, router, tường lửa đang dùng trên 1 Mbps.</p>{% endif %}
+</section>
 </div>{% endif %}

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from alerts import flows
 from expiry.items import due_soon
 from internet import quality
 from internet.models import NetSettings, latest
@@ -97,6 +98,7 @@ def bandwidth(source, width, room):
         "title": f"Băng thông {gateways[0].name}, {unit}",
         "names": [(name, row[max(row)] if row else None) for name, row in names],
         "speed": latest(),
+        "days_left": flows.days_left(),
         "plot": plot.draw(lines, start, end, 60, width - SIDES, room - 34),
     }
 

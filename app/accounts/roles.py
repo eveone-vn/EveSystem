@@ -1,6 +1,7 @@
 """Việc chỉ Super Admin được làm."""
 
 from functools import lru_cache, wraps
+from urllib.parse import urlsplit
 
 from django.core.exceptions import PermissionDenied
 from django.urls import resolve
@@ -26,4 +27,4 @@ def can_open(user, url):
     """Có mở được trang này không, để khỏi đưa ra link bấm vào chỉ thấy báo thiếu quyền."""
     if user.is_superuser:
         return True
-    return not _is_super_admin_only(url.partition("?")[0])
+    return not _is_super_admin_only(urlsplit(url).path)

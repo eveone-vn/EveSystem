@@ -106,6 +106,7 @@ def now(request):
     try:
         rows = quality.targets(setup)
         context = {"targets": rows, "lines": quality.lines()}
+        context["flows"], context["days_left"] = quality.flow_table()
         context["stats"] = _stats(setup, quality.best(rows))
     except PrometheusDown:
         return render(request, "internet/now.html", {"down": True}, status=503)

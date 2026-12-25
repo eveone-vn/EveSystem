@@ -26,9 +26,14 @@ class World:
         self.load = {"cpu": {}, "ram": {}}
         # Thiết bị còn kết nối mà không đọc được số liệu.
         self.unread = set()
+        # Các cổng đã có mức thường: alerts.flows.Flow.
+        self.flows = []
         self.broken = []
         self.is_prometheus_down = False
         self.sites = {}
+        patch = mock.patch("alerts.flows.read", lambda now: self.flows)
+        patch.start()
+        test.addCleanup(patch.stop)
         patch = mock.patch("monitor.forecast.of_devices", lambda now: self.forecasts)
         patch.start()
         test.addCleanup(patch.stop)

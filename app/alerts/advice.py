@@ -15,7 +15,9 @@ from monitor import status
 from monitor.charts import readable
 from monitor.models import Monitor
 from monitor.prometheus import PrometheusDown, query
+from monitor.templatetags.so_lieu import bps
 
+from .flows import WAYS
 from .models import Kind
 
 # Thay đổi cấu hình trong chừng này trước lúc xảy ra sự cố thì đáng nghi.
@@ -104,6 +106,13 @@ STEPS = {
         "Xem Internet ở cả hai đầu còn chạy không. Một đầu mất Internet thì VPN tự nối lại sau.",
         "Trên FortiGate mở IPsec Monitor, chọn đúng đường hầm rồi bấm Bring Up.",
         "Vẫn không lên thì so khoá, Phase 1, Phase 2 hai đầu, xem lần đổi cấu hình gần nhất.",
+    ),
+    Kind.FLOW: (
+        "Mở sự cố này xem các cổng cùng tăng, máy nào dùng nhiều nhất trong 10 phút đó.",
+        "Hỏi người dùng máy đó: đang chép dữ liệu, cập nhật, backup hay xem phim. "
+        "Đúng là việc bình thường thì bấm Bình thường.",
+        "Không ai biết vì sao thì có thể máy bị nhiễm mã độc: tắt cổng switch của máy đó, "
+        "quét virus trước khi cho nối lại.",
     ),
     Kind.REBOOT: (
         "Hỏi người cùng quản trị có ai vừa khởi động lại không.",
@@ -195,6 +204,10 @@ def _seen(incident):
             if disk.name == incident.item:
                 text = f"{readable(disk.name)} đã dùng {disk.shown}%"
                 return f"{text}. {disk.forecast.text}" if disk.forecast else text
+    if incident.flows:
+        row = incident.flows[0]
+        text = f"Cổng {row['port']} đang {WAYS[row['way']]} {bps(row['bps'])}"
+        return f"{text}, thường {bps(row['usual'])}"
     if incident.parts:
         return ", ".join(incident.parts)
     return ""
@@ -224,6 +237,9 @@ def _hurt(incident):
 
 def _around(incident):
     """Lỗi nằm ở một thiết bị hay cả khu."""
+    if incident.flows[1:]:
+        ports = dict.fromkeys(f"{row['name']} cổng {row['port']}" for row in incident.flows[1:])
+        return f"Cùng tăng: {_names(ports)}"
     if incident.kind != Kind.LOST or not incident.device:
         return ""
     online = status.reachable()

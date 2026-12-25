@@ -1,0 +1,29 @@
+# Kiểm tra mức thường, lưu lượng lạ bằng 8 ngày số liệu giả, mỗi điểm cách nhau 5 phút (chạy trong scripts/chay-thu.sh).
+# Câu hỏi cuối giống alerts/flows.py. Ở đây mỗi 5 phút mới có một điểm nên lấy 50 phút thay cho 10 phút.
+rule_files: [/etc/prometheus/rules.yml]
+evaluation_interval: 5m
+tests:
+  - interval: 5m
+    input_series:
+      # Thường 50. Gấp hơn 3 lần, gấp 2 lần, tăng rất cao nhưng ngắn.
+      - {series: 'eve:port:in_bps{device="1", port="ba-lan"}', values: "50+0x2304 160+0x20"}
+      - {series: 'eve:port:in_bps{device="1", port="hai-lan"}', values: "50+0x2304 100+0x20"}
+      - {series: 'eve:port:in_bps{device="1", port="ngan"}', values: "50+0x2304 50+0x6 900+0x2 50+0x20"}
+      # Việc chạy hằng tuần, tuần trước cũng cao như vậy.
+      - {series: 'eve:port:in_bps{device="1", port="hang-tuan"}', values: "50+0x276 400+0x60 50+0x1965 400+0x20"}
+      # Mới có 3 ngày số liệu, còn đang học.
+      - {series: 'eve:port:in_bps{device="1", port="moi"}', values: "_x1440 50+0x863 900+0x20"}
+    promql_expr_test:
+      - expr: max by (port) (last_over_time(eve:port:usual_bps{way="in"}[15m]))
+        eval_time: 8d50m
+        exp_samples:
+          - {labels: '{port="ba-lan"}', value: 50}
+          - {labels: '{port="hai-lan"}', value: 50}
+          - {labels: '{port="ngan"}', value: 50}
+          - {labels: '{port="hang-tuan"}', value: 400}
+      - expr: |
+          sum by (port) (quantile_over_time(0.2, eve:port:in_bps[50m])
+            >= on (device, port) 3 * last_over_time(eve:port:usual_bps{way="in"}[15m]))
+        eval_time: 8d55m
+        exp_samples:
+          - {labels: '{port="ba-lan"}', value: 160}

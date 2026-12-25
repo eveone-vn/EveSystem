@@ -13,13 +13,15 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from core.forms import nfc
 from core.params import choice_param, id_param, query_without_page
 from core.stats import stat
 from core.xlsx import add_table, workbook
-from inventory.models import Site
+from inventory.models import Device, Site
+from logs import store
 from logs import views as logs
 from monitor import charts, status
 from monitor.models import Monitor
@@ -27,8 +29,8 @@ from monitor.pages import data_page
 from monitor.prometheus import PrometheusDown, query_range
 from monitor.templatetags.so_lieu import khoang
 
-from . import advice, notify
-from .fixes import carry
+from . import advice, culprits, notify
+from .fixes import carry, fixes
 from .forms import MaintenanceForm, SettingsForm, ThresholdForm
 from .models import (
     AlertSettings,
@@ -38,6 +40,7 @@ from .models import (
     Kind,
     Level,
     Maintenance,
+    NormalFlow,
     PopUp,
 )
 from .quiet import unclaimed
@@ -245,6 +248,8 @@ def _live(incident):
 def incident_detail(request, pk):
     incident = _incident(pk)
     context = _live(incident) | {"spot": spot(incident, request.user)[1]}
+    if incident.flows and incident.is_open:
+        context["fixes"] = fixes(incident, request.user)
     if incident.kind in (Kind.CPU, Kind.RAM, Kind.DISK) and incident.device:
         context["chart"] = charts.CHARTS[incident.kind]
         context["period"] = charts.DAY
@@ -258,6 +263,46 @@ def incident_spot(request, pk):
     incident = _incident(pk)
     url = spot(incident, request.user)[0]
     return redirect(url if url == incident.get_absolute_url() else carry(url, incident))
+
+
+@data_page
+@super_admin_only
+def incident_culprits(request, pk):
+    """Máy nào làm lưu lượng tăng, tra nhật ký tường lửa. Tải sau vì có thể mất vài giây."""
+    incident = get_object_or_404(Incident, pk=pk, kind=Kind.FLOW)
+    context = {"incident": incident, "start": incident.started_at}
+    context["end"] = culprits.window(incident)[1]
+    try:
+        context["hosts"] = culprits.hosts(incident)
+        context["has_firewall"] = bool(culprits.firewalls(incident.site_id))
+    except store.StoreDown:
+        context["problem"] = "Không hỏi được kho nhật ký. Kiểm tra container nhat-ky."
+    except store.TooWide:
+        context["problem"] = "Nhật ký quá nhiều nên tìm chưa xong, thử lại sau ít phút."
+    return render(request, "alerts/culprits.html", context)
+
+
+@super_admin_only
+@require_POST
+def incident_normal(request, pk):
+    """Lưu lượng này là việc bình thường: nhớ mức hiện tại của các cổng để không báo lại."""
+    incident = get_object_or_404(Incident, pk=pk, kind=Kind.FLOW)
+    now = timezone.now()
+    with transaction.atomic():
+        for row in incident.flows:
+            if Device.objects.filter(pk=row["device"]).exists():
+                NormalFlow.objects.create(
+                    device_id=row["device"],
+                    port=row["port"],
+                    way=row["way"],
+                    bps=row["bps"],
+                    at=now,
+                    by=request.user,
+                )
+        incident.tell(Event.ACKED, "đánh dấu là lưu lượng bình thường", at=now, user=request.user)
+    text = "Đã ghi nhận là bình thường. Lên tới mức này thì không báo nữa."
+    messages.success(request, text)
+    return redirect(incident)
 
 
 @data_page
