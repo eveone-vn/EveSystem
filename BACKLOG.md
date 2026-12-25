@@ -87,6 +87,8 @@ Anh Trung chuyển từ v0.1.6 sang ngày 25/12/2026.
 | Phát hiện lưu lượng lạ, dùng chung ô Cảnh báo, hộp tự hiện của v0.1.6 |
 | Trang chỉ xem cho màn hình lớn, chạy 24/24 |
 
+Đã xong ngày 25/12/2026, xem STATUS.md.
+
 ## v0.1.8 Sửa đổi bổ sung, nghiệm thu tổng thể
 
 | Việc | Ghi chú |
@@ -123,6 +125,19 @@ Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn t
 | Đối chiếu số liệu với trang quản trị của thiết bị | 5 tới 10 thiết bị (hãng, model, firmware), SNMP chỉ đọc, VM chuyển sang mạng Bridged |
 | Theo dõi Windows Server | Một máy Windows Server để cài thử agent |
 | Kết quả Active Backup for Business | Khoảng 15 phút thử webhook trên NAS |
+
+## Sau nghiệm thu tổng thể: thử v0.1.7 trên hệ thống thật
+
+| Việc | Anh Trung chuẩn bị |
+| --- | --- |
+| Hai màn hình giám sát ở chế độ Edge kiosk, trình duyệt Smart TV | Máy Windows nối hai màn hình, TV đời 2023 trở lên |
+| Số liệu DHCP, Active Directory, bộ cài agent mới | Một Windows Server, cài lại agent |
+| Số liệu UPS | UPS có card mạng hoặc cắm USB vào Synology |
+| Tìm máy gây lưu lượng lạ | FortiGate đã bật ghi nhật ký forward traffic |
+| Speed test so với gói cước | Đường Internet của công ty |
+| Claude Code, ChatGPT, API key | Tài khoản thật |
+| Mẫu báo cáo Word, Excel | File mẫu của công ty |
+| Đánh giá hệ thống | Thiết bị, đường nối khai đủ trên sơ đồ |
 
 ## Bảo trì, theo dõi định kỳ
 

@@ -2,9 +2,9 @@
 
 Cập nhật: 25/12/2026
 
-- Phiên bản mới nhất trên `main`: v0.1.6 ngày 25/12/2026, [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6). VM đang chạy v0.1.7 đủ ba đợt (0c8efdc).
-- Phiên bản trước: [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.7 đợt 1, đợt 2 (UPS, DHCP, Active Directory, tóm tắt sự cố, mẫu báo cáo) đã xong, đang chạy trên VM từ 20:56 ngày 25/12/2026. Đợt 3 (đánh giá hệ thống, đề xuất thiết kế) đã xong, đang chạy trên VM từ tối 25/12/2026. Chờ anh Trung nghiệm thu. v0.1.6 đã nghiệm thu ngày 25/12/2026.
+- Phiên bản mới nhất trên `main`: v0.1.7 ngày 25/12/2026, [tag v0.1.7](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.7). VM đang chạy v0.1.7 đủ ba đợt (0c8efdc).
+- Phiên bản trước: [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6), [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.7 xong đủ ba đợt, gộp vào `main` ngày 25/12/2026 theo yêu cầu của anh Trung, đang chạy trên VM. Góp ý sau đó ghi vào v0.1.8. Tiếp theo là v0.1.8.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -35,7 +35,7 @@ Cập nhật: 25/12/2026
 
 ## Đang chờ anh Trung
 
-- v0.1.7: [Kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) đã duyệt 25/12/2026. Đợt 2 còn cần file mẫu báo cáo của công ty, model UPS.
+- v0.1.7: [Kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) đã duyệt 25/12/2026. Mẫu Word, Excel, số liệu UPS còn cần file mẫu báo cáo của công ty, model UPS.
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
 - v0.1.3: dùng thử khi tiện, đăng nhập ChatGPT để chấm model thật.
@@ -140,7 +140,7 @@ Cập nhật: 25/12/2026
 
 ## v0.1.7 Màn hình giám sát, chức năng bổ sung
 
-- Anh Trung duyệt cả ba đợt của [kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) ngày 25/12/2026. Gộp vào `main` khi cả ba đợt đạt.
+- Anh Trung duyệt cả ba đợt của [kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) ngày 25/12/2026. Cả ba đợt đạt, gộp vào `main` cùng ngày.
 - Đợt 1 (F701 tới F718, F720) đã code xong trên nhánh `claude/project-thread-dqkdf2`, đang chạy trên VM. F719 (tài khoản nhân viên, phân quyền) chuyển sang v0.1.8.
 - QA đợt 1: màn hình giả lập mở liền 24 giờ không lỗi, bộ nhớ không tăng. Với 100 thiết bị SNMP giả lập, 4 cửa sổ màn hình trong 5 phút, 232 lượt tải không lỗi, 95% dưới 218 ms, cả hệ thống dùng khoảng 29% một nhân CPU, 2,1 GB RAM.
 - Nâng cấp từ v0.1.6, quay về v0.1.6, nâng cấp lại: đủ dữ liệu, không trang nào lỗi.
@@ -155,9 +155,8 @@ Cập nhật: 25/12/2026
 
 ## Bước tiếp theo
 
-1. v0.1.7: anh Trung dùng thử, nghiệm thu rồi gộp vào `main`.
-2. v0.1.8: sửa đổi bổ sung, nghiệm thu tổng thể.
-3. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. v0.1.8: sửa đổi bổ sung, nghiệm thu tổng thể.
+2. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 

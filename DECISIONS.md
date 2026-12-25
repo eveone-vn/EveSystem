@@ -322,3 +322,4 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: căn cứ đánh giá là TCVN 14423:2026, ISO/IEC 27001:2022, CIS Controls, hướng dẫn của NSA, Cisco. Mục TCVN đã đối chiếu với bản gốc | TCVN 14423:2026 thay TCVN 11930:2017 |
 | 25/12/2026 | v0.1.7: bảng vòng đời chỉ có dòng tra được thông báo của hãng, có link nguồn. MikroTik, Synology, Ruijie, UniFi, vài dòng FortiGate chưa có nên ghi Chưa rõ | Không ghi ngày chưa xác minh |
 | 25/12/2026 | v0.1.7: đề xuất chỉ nêu thông số tối thiểu kèm công thức, không ghi model, giá | Giá, model thay đổi, người mua điền theo báo giá |
+| 25/12/2026 | Gộp v0.1.7 đủ ba đợt vào `main` | Anh Trung nói "gộp đi" sau khi cả ba đợt chạy trên VM |
