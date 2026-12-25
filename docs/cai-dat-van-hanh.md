@@ -249,7 +249,7 @@ scripts/khoi-phuc.sh <mã bản backup>
 1. Cài Docker, lấy mã nguồn EveSystem đúng phiên bản đang dùng hoặc mới hơn.
 2. Chạy `scripts/tao-env.sh <IP của VM mới>`.
 3. Sửa `.env`: `RESTIC_PASSWORD` là mật khẩu đã cất riêng, `EVE_BACKUP_DIR` là thư mục chứa kho backup. Có cất `DJANGO_SECRET_KEY` của máy cũ thì điền vào luôn.
-4. Chạy `scripts/khoa-kho.sh nap`, nhập khoá mở kho mật khẩu đã cất. Không còn khoá thì bỏ qua bước này, sau đó nhập lại mật khẩu từng thiết bị.
+4. Chạy `scripts/khoa-kho.sh nap`, nhập khoá mở kho mật khẩu đã cất. Không còn khoá thì chạy `scripts/khoa-kho.sh tao` thay cho bước này, sau đó nhập lại mật khẩu từng thiết bị.
 5. Chạy `scripts/khoi-phuc.sh`. Không chạy lệnh `khoi-tao` vì kho đã có.
 6. Đăng nhập bằng tài khoản, mật khẩu cũ:
    - `DJANGO_SECRET_KEY` giống máy cũ: ứng dụng xác thực, mã dự phòng cũ dùng tiếp.
@@ -347,6 +347,22 @@ Muốn có số liệu Active Directory, DHCP của Windows: trên từng Domain
 
 Phần **Đánh giá** không cần khai báo, không có container mới. Lên bản này rồi quay về bản trước thì phiếu nhu cầu, điểm đã chấm vẫn nằm trong cơ sở dữ liệu, bản trước chỉ không hiện. Việc, phiếu thay đổi đã tạo vẫn dùng bình thường.
 
+### Từ v0.1.7 lên v0.1.8
+
+Làm như trên, chèn thêm lệnh sau vào trước `docker compose up`:
+
+```bash
+scripts/khoa-kho.sh tao
+```
+
+- Lệnh thêm vào `.env` mật khẩu cơ sở dữ liệu riêng của từng container, khoá riêng của từng loại dữ liệu đã mã hoá. Mọi khoá, mật khẩu đang có giữ nguyên, dữ liệu cũ không phải mã hoá lại. Quên lệnh này thì `docker compose` báo thiếu khoá, không thay đổi gì.
+- Các phiên cấp quyền chạy lệnh đang mở sẽ đóng lại, cần chạy tiếp thì cấp quyền lại.
+- Quay về v0.1.7: gỡ phần quyền mới bằng lệnh dưới đây **trước** `git checkout`, sau đó làm như phần Rollback.
+
+```bash
+docker compose run --rm khoi-tao python manage.py tai_khoan_db --go
+```
+
 ### Quay về v0.1.0 từ v0.1.1
 
 v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:
@@ -398,7 +414,7 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 
 - Mật khẩu SNMP nằm trong kho OpenBao. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
 - Agent trên Windows Server dùng cổng TCP 9182, trên Linux dùng TCP 9100, hai bên kiểm tra chứng chỉ của nhau. Chứng chỉ gốc nằm trong cơ sở dữ liệu, khoá riêng lưu dạng mã hoá, có trong backup.
-- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, mật khẩu Greenbone, tải, cài lại bộ cài agent trên từng máy chủ.
+- Đổi `DJANGO_SECRET_KEY` thì chạy `scripts/khoa-kho.sh tao` rồi `docker compose up -d`, sau đó phải nhập lại khoá của các kênh gửi, mật khẩu Greenbone, tải, cài lại bộ cài agent trên từng máy chủ.
 - Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1` hoặc `cai-dat.sh`.
 - Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
 - Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.

@@ -88,6 +88,21 @@ class AppDevice(TOTPDevice):
         key = seal(os.urandom(20), user.pk)
         return cls.objects.create(user=user, confirmed=confirmed, name="Ứng dụng xác thực", key=key)
 
+    # Phần thư viện đổi sau mỗi lần nhập mã.
+    MOVING = (
+        "last_t",
+        "drift",
+        "last_used_at",
+        "throttling_failure_count",
+        "throttling_failure_timestamp",
+    )
+
+    def save(self, *args, update_fields=None, **kwargs):
+        """Nhập mã thì chỉ ghi phần đếm. Tài khoản cơ sở dữ liệu của cong không sửa được khoá."""
+        if update_fields is None and not self._state.adding:
+            update_fields = self.MOVING
+        super().save(*args, update_fields=update_fields, **kwargs)
+
     @property
     def bin_key(self):
         return unseal(self.key, self.user_id)

@@ -1,7 +1,8 @@
 """Gọi cổng AI. Chỉ web, tro-ly dùng file này.
 
 Cổng AI cất mã đăng nhập, API key ở dạng đã mã hoá nhưng không giữ khoá mở. Khoá sinh từ
-DJANGO_SECRET_KEY, gửi kèm từng yêu cầu, nên lấy được ổ đĩa của cổng cũng không đọc được gì.
+DJANGO_SECRET_KEY, tro-ly nhận sẵn khoá đã sinh. Khoá gửi kèm từng yêu cầu, nên lấy được ổ đĩa của
+cổng cũng không đọc được gì.
 """
 
 import json
@@ -11,6 +12,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.utils.crypto import salted_hmac
 
+from accounts.seal import NoKey
 from gateway.net import AiError
 from gateway.ollama import QUIET
 from gateway.server import KEY_HEADER
@@ -19,8 +21,16 @@ MOST_LINE = 1_000_000
 NO_GATEWAY = "Cổng AI không trả lời. Xem: docker compose ps cong-ai"
 
 
-def _key():
+def derived():
     return salted_hmac("eve.ai-vault", "v1", algorithm="sha256").hexdigest()
+
+
+def _key():
+    if settings.AI_KEY:
+        return settings.AI_KEY
+    if settings.EVE_ROLE == settings.BACKGROUND:
+        raise NoKey("cong-ai")
+    return derived()
 
 
 def _open(name, data, timeout):

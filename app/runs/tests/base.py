@@ -3,13 +3,13 @@ from base64 import b64encode
 from datetime import timedelta
 from unittest import mock
 
-from django.db import connection
 from django.utils import timezone
 
 from changes.models import Change
 from configs.models import ConfigCopy, ConfigRun
 from connect.models import DeviceAccount, HostKey
 from connect.tests.test_accounts import ConnectTestCase
+from core.tests.containers import as_role, inside
 from playbooks.models import Playbook
 from playbooks.rules import Level
 from playbooks.tests.test_content import block_ip, step
@@ -139,19 +139,7 @@ class RunTestCase(ConnectTestCase):
 
     def as_role(self, name):
         """Chạy đoạn bên trong bằng tài khoản cơ sở dữ liệu khác."""
-        return _Role(name)
-
-    def add_roles(self):
-        with connection.cursor() as cursor:
-            for name in (roles.RUNNER, "eve_app"):
-                cursor.execute("SELECT FROM pg_roles WHERE rolname = %s", [name])
-                if cursor.fetchone() is None:
-                    cursor.execute(f"CREATE ROLE {name}")
-            cursor.execute("GRANT USAGE ON SCHEMA public TO eve_app")
-            cursor.execute("GRANT ALL ON ALL TABLES IN SCHEMA public TO eve_app")
-            cursor.execute("GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO eve_app")
-            for statement in roles.grants():
-                cursor.execute(statement)
+        return as_role(name)
 
     def save(self, content, level=Level.CHANGE):
         playbook = Playbook()
@@ -192,8 +180,7 @@ class RunTestCase(ConnectTestCase):
 
     def tick(self, run=None):
         """Một nhịp của bộ chạy lệnh, đúng quyền cơ sở dữ liệu của nó."""
-        self.add_roles()
-        with self.as_role(roles.RUNNER):
+        with inside(roles.RUNNER):
             self.runner.tick()
         if run:
             run.refresh_from_db()
@@ -202,25 +189,6 @@ class RunTestCase(ConnectTestCase):
 
     def states(self, run):
         return [target.state for target in run.targets.all()]
-
-
-class _Role:
-    current = None
-
-    def __init__(self, name):
-        self.name = name
-
-    def _set(self, name):
-        _Role.current = name
-        with connection.cursor() as cursor:
-            cursor.execute(f"SET ROLE {name}" if name else "RESET ROLE")
-
-    def __enter__(self):
-        self.before = _Role.current
-        self._set(self.name)
-
-    def __exit__(self, *_):
-        self._set(self.before)
 
 
 __all__ = ["ADD", "LOOK", "REMOVE", "VALUES", "Run", "RunTestCase", "Target", "two_steps"]

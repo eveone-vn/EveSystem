@@ -137,7 +137,22 @@ if sql eve_run "$DB_RUN_PASSWORD" "SELECT 1 FROM otp_static_statictoken" 2> /dev
 if sql eve_run "$DB_RUN_PASSWORD" "UPDATE playbooks_playbook SET name = ''" 2> /dev/null; then fail "eve_run sửa được kịch bản"; fi
 if sql eve_app "$DB_APP_PASSWORD" "UPDATE directory_controller SET mark = ''" 2> /dev/null; then fail "eve_app sửa được cách vào Domain Controller"; fi
 if sql eve_app "$DB_APP_PASSWORD" "UPDATE runs_run SET state = 'done'" 2> /dev/null; then fail "eve_app sửa được kết quả chạy lệnh"; fi
-ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán không sửa được"
+for role in RUN CONG DOC THEO_DOI CHEP NEN CANH_BAO GUI_TIN TRO_LY; do
+  name="eve_${role,,}" secret="DB_${role}_PASSWORD"
+  sql "$name" "${!secret}" "SELECT count(*) FROM alerts_message WHERE false" > /dev/null 2>&1 || sql "$name" "${!secret}" "SELECT count(*) FROM rescue_place" > /dev/null 2>&1 \
+    || sql "$name" "${!secret}" "SELECT count(*) FROM runs_run" > /dev/null || fail "$name không đăng nhập được"
+  for change in "UPDATE public.accounts_user SET is_superuser = true" "INSERT INTO public.django_session VALUES ('la', '', now())" \
+    "UPDATE otp_totp_totpdevice SET key = ''" "SELECT 1 FROM otp_static_statictoken" "CREATE TABLE thu(x int)"; do
+    if sql "$name" "${!secret}" "$change" 2> /dev/null; then fail "$name làm được: $change"; fi
+  done
+  [[ "$name" == eve_cong ]] && continue
+  if sql "$name" "${!secret}" "SELECT session_key FROM public.django_session" 2> /dev/null; then fail "$name đọc được mã phiên đăng nhập"; fi
+  if sql "$name" "${!secret}" "SELECT password FROM public.accounts_user" 2> /dev/null; then fail "$name đọc được mật khẩu băm"; fi
+done
+for service in doc-cau-hinh theo-doi chay-lenh chep-nas chep-drive worker canh-bao gui-tin tro-ly; do
+  if dc exec -T "$service" sh -c 'tr "\0" "\n" < /proc/1/environ; env' | grep -qE "^(DJANGO_SECRET_KEY|DB_(APP|OWNER|SUPERUSER)_PASSWORD)="; then fail "$service giữ khoá ký phiên đăng nhập"; fi
+done
+ok "tài khoản cơ sở dữ liệu đúng quyền, container nền không có khoá ký phiên, nhật ký kiểm toán không sửa được"
 
 # Thiết bị SNMP, agent Windows, agent Linux giả lập. Khai báo sớm để có số liệu lúc đối chiếu ở cuối.
 fake() { # $1: tên, phần còn lại: lệnh
@@ -216,10 +231,14 @@ device_secret() { dc exec -T cong python manage.py shell -v 0 -c "from connect.m
 [[ "$(page -o /dev/null -w '%{http_code} %{redirect_url}' https://eve.internal/cong/snmp/00000000-0000-0000-0000-000000000000/xem)" == "302 https://eve.internal/dang-nhap"* ]] || fail "cổng kết nối phải đòi đăng nhập"
 # Trang ở máy chủ khác mở WebSocket thì bị từ chối, kể cả khi trình duyệt đã đăng nhập.
 [[ "$(page --http1.1 -o /dev/null -w '%{http_code}' -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: '"$(openssl rand -base64 16)" -H 'Origin: https://xau.example' https://eve.internal/cong/phien/00000000-0000-0000-0000-000000000000/noi)" == 403 ]] || fail "WebSocket nhận trang ở máy chủ khác"
-in_gateway() { dc exec -T cong python manage.py shell -v 0 -c "from accounts.models import User; from connect import recording; from connect.models import DeviceAccount, Session; $1"; }
-in_gateway "
+in_gateway() { dc exec -T cong python manage.py shell -v 0 -c "from connect import recording; from connect.models import Session; $1"; }
+# Trang web lập phiên, cong chỉ ghi vào phiên có sẵn.
+shell "
+from accounts.models import User; from connect.models import DeviceAccount, Session
 account = DeviceAccount.objects.get()
-session = Session.objects.create(device=account.device, account=account, username='eve', user=User.objects.get(), reason='dinh-ky', has_recording=True)
+Session.objects.create(device=account.device, account=account, username='eve', user=User.objects.get(), reason='dinh-ky', has_recording=True)"
+in_gateway "
+session = Session.objects.get()
 writer = recording.Writer(session, 80, 24); writer.write(b'noi-dung-phien-thu'); writer.close()"
 recorded() { in_gateway "print(*(data.decode() for kind, _, data in recording.read(Session.objects.get()) if kind == b'o'))"; }
 [[ "$(recorded)" == noi-dung-phien-thu ]] || fail "đọc lại bản ghi phiên"

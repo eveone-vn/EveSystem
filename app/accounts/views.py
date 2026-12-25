@@ -38,7 +38,7 @@ from .lock import LOCKED, fail, is_locked
 from .middleware import SIGNED_IN_AT
 from .models import Avatar, Passkey
 from .proof import ProofForm, prove
-from .signals import passkey_added
+from .signals import passkey_added, password_changed
 
 PENDING = "cho_mfa"
 PENDING_SECONDS = 10 * 60
@@ -150,7 +150,7 @@ def setup_view(request):
             form.add_error("code", problem)
         elif verified := mfa.check(user, device, form.cleaned_data["code"]):
             verified.confirmed = True
-            verified.save()
+            verified.save(update_fields=["confirmed"])
             codes = mfa.new_backup_codes(user)
             next_url = _finish(request, user, verified)
             record(AuditEvent.Action.MFA, "Bật MFA, tạo 8 mã dự phòng")
@@ -190,6 +190,7 @@ def password_view(request):
             user.save()
             # Giữ phiên này, mọi phiên khác bị đăng xuất vì mật khẩu đã đổi.
             update_session_auth_hash(request, user)
+            password_changed.send(sender=type(user), user=user)
             messages.success(request, "Đã đổi mật khẩu. Các máy khác phải đăng nhập lại.")
             return redirect("cai-dat")
     return render(request, "accounts/password.html", {"form": form})

@@ -38,8 +38,9 @@ class Grant(models.Model):
     level = models.CharField("mức", max_length=10, choices=Level.choices)
     starts_at = models.DateTimeField("từ", default=timezone.now)
     expires_at = models.DateTimeField("tới")
-    # Đăng xuất là mất quyền nên phải biết quyền này thuộc phiên đăng nhập nào.
-    login = models.CharField(max_length=40)
+    # Đăng xuất là mất quyền nên phải biết quyền này thuộc phiên đăng nhập nào. Chỉ giữ mã băm
+    # của mã phiên, đọc được bảng này cũng không vào được phiên của ai.
+    login = models.CharField(max_length=64)
     signature = models.CharField(max_length=64)
     # Mã vào kho chỉ mở được mật khẩu quản trị của các thiết bị trên. Trang web không giải mã được.
     token = models.TextField(blank=True)

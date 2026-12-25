@@ -13,6 +13,7 @@ from configs import runner as reading
 from configs.models import ConfigCopy, ConfigRun, RestoreFile
 from configs.restore import Facts
 from connect.models import DeviceAccount
+from core.tests.containers import inside
 from journal import write as journal
 from rollback import device, runner
 from rollback.models import Rollback
@@ -169,15 +170,13 @@ class RollbackTestCase(RunTestCase):
 
     def approve(self, url):
         """Bấm Duyệt bằng tài khoản cơ sở dữ liệu của web. Trả về (trang trả lời, lần vừa tạo)."""
-        self.add_roles()
         with self.as_role("eve_app"):
             answer = self.client.post(url, {"code": self.code()})
         return answer, Rollback.objects.first()
 
     def work(self, row):
         """Một nhịp của bộ chạy lệnh, đúng quyền cơ sở dữ liệu của nó."""
-        self.add_roles()
-        with self.as_role("eve_run"):
+        with inside("eve_run"):
             self.backs.tick()
         row.refresh_from_db()
         return row.state

@@ -29,7 +29,6 @@ class PageTestCase(RunTestCase):
     def setUp(self):
         super().setUp()
         # Trang web chạy bằng eve_app, không phải tài khoản sở hữu bảng.
-        self.add_roles()
         send = self.client.post
         self.client.post = lambda *args, **kwargs: self.as_app(send, *args, **kwargs)
         self.url = f"/cong/chay/{self.version.playbook_id}"

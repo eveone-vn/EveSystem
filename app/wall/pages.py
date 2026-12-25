@@ -194,7 +194,7 @@ def viewer_mfa(request, pk):
                 if old:
                     old.delete()
                 verified.confirmed = True
-                verified.save()
+                verified.save(update_fields=["confirmed"])
                 viewer.needs_code = True
                 viewer.save()
             what = "Cài lại" if old else "Cài"

@@ -19,6 +19,7 @@ from alerts.models import Message
 from audit.models import AuditEvent
 from connect import gateway, live, recording, ssh, tickets
 from connect.models import ConnectSettings, DeviceAccount, HostKey, Session
+from core.tests.containers import gate_thread
 from eve.asgi import application
 from vault import filekey
 from work.models import Task
@@ -42,7 +43,7 @@ class SessionTestCase(ConnectTestCase):
         self.enterContext(override_settings(RECORDING_ROOT=root.name))
         filekey.forget()
         # Bài thử chạy trong một giao dịch, đóng kết nối là mất hết dữ liệu.
-        self.enterContext(mock.patch.object(live, "close_old_connections"))
+        self.enterContext(mock.patch.object(live, "close_old_connections", gate_thread()))
         self.vault.data[filekey.KEY_PATH] = b64encode(b"k" * 32).decode()
         self.new = f"/thiet-bi/{self.fw.pk}/ssh"
 

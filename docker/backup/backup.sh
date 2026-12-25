@@ -41,9 +41,10 @@ vault_copy() {
   printf 'X-Vault-Token: %s\n' "$token" | curl -sf --max-time 120 -H @- "$VAULT/sys/storage/raft/snapshot"
 }
 
+# Schema nen, nen_chay chỉ chứa view che cột, khoi-tao dựng lại sau mỗi lần khôi phục nên không cần chép.
 store() { # $1: nhãn của cơ sở dữ liệu, $2: nhãn của ảnh, kho mật khẩu
   restic backup --host evesystem --tag "$1" --stdin-from-command --stdin-filename evesystem.dump \
-    -- pg_dump --format=custom --no-password \
+    -- pg_dump --format=custom --no-password --exclude-schema='nen*' \
     && restic backup --host evesystem --tag "$2" /anh \
     && restic backup --host evesystem --tag "$2" /tep \
     && restic backup --host evesystem --tag "$2" --stdin-from-command --stdin-filename "${VAULT_COPY#/}" \
@@ -170,7 +171,7 @@ choose() {
 restore_data() {
   restic dump "$1" "$DUMP" > /tmp/evesystem.dump
   pg_restore --list /tmp/evesystem.dump > /dev/null
-  { echo 'SET client_min_messages = warning; BEGIN; DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+  { echo 'SET client_min_messages = warning; BEGIN; DROP SCHEMA IF EXISTS nen, nen_chay CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
     pg_restore --file - /tmp/evesystem.dump && echo 'COMMIT;'
   } | psql --no-password --quiet --output /dev/null -v ON_ERROR_STOP=1
 }
