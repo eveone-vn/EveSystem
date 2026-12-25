@@ -580,6 +580,14 @@ Dùng khi tivi, mini PC đặt cố định, không có quản trị viên ngồ
 - Màn hình đang giảm sáng thì tự sáng lại khi có cảnh báo mới.
 - **Người đang trực** lấy từ phần Bàn giao ca.
 
+### Khi chạy 24/24
+
+- **Số liệu cũ:** quá 20 giây không có số liệu mới thì hiện dải vàng, kèm giờ của số liệu cuối. Có lại thì dải tự ẩn.
+- **Dịch hình:** mỗi 2 phút cả khung nhích vài điểm ảnh để không in vết lên tivi.
+- **Giảm sáng:** mặc định 22:00 tới 06:00, đổi giờ hoặc tắt ở **Sắp xếp khối**.
+- **Không tự tắt màn hình:** trang giữ cho màn hình luôn sáng. Máy phát vẫn nên đặt **Sleep** là **Never** trong Windows.
+- **Cập nhật EveSystem:** lên bản mới thì màn hình tự tải lại, không phải đăng nhập lại.
+
 ## Internet, speed test (từ v0.1.7)
 
 Menu **Giám sát**, **Internet**.

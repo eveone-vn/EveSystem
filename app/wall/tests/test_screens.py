@@ -8,6 +8,7 @@ from django.test import SimpleTestCase
 from django.utils import timezone
 
 from monitor.prometheus import PrometheusDown
+from shifts.models import Handover
 from wall import feed
 from wall.hide import hide_addresses
 from wall.layout import KINDS, PRESETS, BadLayout, clean
@@ -167,6 +168,22 @@ class FeedTests(WallTestCase):
         self.assertTrue(found["stale"])
         self.assertEqual(found["blocks"]["duong"], before["blocks"]["duong"])
         self.assertTrue(found["read"])
+
+    def test_dims_at_night_and_names_who_is_on_duty(self):
+        self.assertEqual(self.read()["duty"], "")
+        now = timezone.localtime()
+        hours = {
+            "dim_from": (now - timedelta(hours=1)).time(),
+            "dim_to": (now + timedelta(hours=1)).time(),
+        }
+        Screen.objects.filter(number=1).update(**hours)
+        self.user.first_name = "Trung"
+        self.user.save()
+        Handover.objects.create(receiver=self.user, began_at=now, received_at=now)
+        found = self.read()
+        self.assertEqual((found["dim"], found["duty"]), (True, "Trung"))
+        Screen.objects.filter(number=1).update(is_dim=False)
+        self.assertFalse(self.read()["dim"])
 
     def test_one_broken_block_does_not_empty_the_screen(self):
         with (
