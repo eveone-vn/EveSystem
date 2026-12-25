@@ -1,0 +1,13 @@
+{% extends "assess/base.html" %}{% load eve tro_ly %}
+{% block tools %}{% ask_ai "diagram" site.pk "assess" %}{% endblock %}
+{% block assess %}
+{% for group, rows in groups %}<details class="card assess-group"{% if forloop.first %} open{% endif %}>
+  <summary>{% icon group.icon %}<h2>{{ group.name }}</h2><progress max="100" value="{{ group.percent }}" aria-label="{{ group.name }}, đạt {{ group.percent }}%"></progress><span class="nowrap">{{ group.good }}/{{ group.total }} đạt</span></summary>
+  <ul class="assess-rows">{% for row, item in rows %}<li>
+    <div>{% include "parts/state.html" with state=row.sign %}</div>
+    <div><strong>{{ row.criterion.title }}</strong>{% if row.is_must %} <span class="chip">Bắt buộc</span>{% endif %}<p>{{ row.found.text }}</p></div>
+    <p class="muted">Lấy từ: {{ row.criterion.source }}.<br>Căn cứ: {{ row.criterion.basis }}.</p>
+    <div class="buttons">{% if item %}<a class="btn" href="{% url 'danh-gia-thiet-bi' %}?dia-diem={{ site.pk }}#muc-{{ item.key }}" aria-label="Xem cách sửa: {{ row.criterion.title }}">Xem cách sửa</a>{% endif %}{% if row.found.help %}<a class="btn" href="{{ row.found.help.1 }}">{{ row.found.help.0 }}</a>{% endif %}{% if row.can_say %}<a class="btn" href="{% url 'danh-gia-khai' site.pk row.key %}" aria-label="{% if row.statement %}Khai lại{% else %}Tự khai{% endif %}: {{ row.criterion.title }}">{% if row.statement %}Khai lại{% else %}Tự khai{% endif %}</a>{% endif %}</div>
+  </li>{% endfor %}</ul>
+</details>{% endfor %}
+{% endblock %}

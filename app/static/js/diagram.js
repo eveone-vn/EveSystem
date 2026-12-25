@@ -9,7 +9,7 @@
   const rack = document.getElementById("so-do-rack");
   const source = document.getElementById("so-do-du-lieu");
   const graph = source ? JSON.parse(source.textContent) : null;
-  const isTree = /^(mang|may-chu)-/.test(form.elements["so-do"].value);
+  const isTree = /^(mang|may-chu|de-xuat)-/.test(form.elements["so-do"].value);
   const said = document.getElementById("so-do-bao");
   const say = (text) => (said.textContent = text);
   const FONT = 'Inter, "Segoe UI", system-ui, Roboto, Arial, sans-serif';

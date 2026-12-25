@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.utils.text import Truncator
 
+from assess.study import Study
 from brain import index, words
 from brain.models import Entry, Kind, Page, closed_to_ai
 from brain.sources import BY_KIND
@@ -191,8 +192,7 @@ def brief(pk, user):
     )
 
 
-def diagram(site_id):
-    """Nút, đường nối trên sơ đồ mạng của một địa điểm. Không gửi IP nào."""
+def _site_for_ai(site_id):
     site = Site.objects.filter(pk=site_id).first()
     if site is None:
         raise NotAllowed("Không còn địa điểm này")
@@ -200,6 +200,12 @@ def diagram(site_id):
         raise NotAllowed(
             "Sơ đồ này đang đánh dấu Không gửi cho AI. Bỏ dấu trong Second Brain trước"
         )
+    return site
+
+
+def diagram(site_id):
+    """Nút, đường nối trên sơ đồ mạng của một địa điểm. Không gửi IP nào."""
+    site = _site_for_ai(site_id)
     net = graphs.network(site)
     if len(net.devices) < advice.FEWEST:
         raise NotAllowed(f"Cần ít nhất {advice.FEWEST} thiết bị trên sơ đồ thì mới có gì để gợi ý")
@@ -212,6 +218,44 @@ def diagram(site_id):
         f"Gợi ý bố trí sơ đồ {site.name}",
         question,
         data,
+        origin_kind=Kind.DIAGRAM,
+        origin_id=str(site_id),
+        sources=[_link(Kind.DIAGRAM, site_id, f"Sơ đồ mạng {site.name}")],
+    )
+
+
+def assessment(site_id):
+    """Kết quả chấm, phương án đang chọn của một địa điểm. Điểm đã tính xong, AI chỉ viết lại."""
+    site = _site_for_ai(site_id)
+    study = Study(site)
+    # Mã trong bảng dấu là chữ, đọc ra trước rồi mới so được với mã thiết bị.
+    closed = list(closed_to_ai(Kind.DEVICE).values_list("object_id", flat=True))
+    blocked = Device.objects.filter(pk__in=closed)
+    blocked = [name.casefold() for name in blocked.values_list("name", flat=True)]
+
+    def safe(text):
+        return "(không gửi)" if any(name in text.casefold() for name in blocked) else text
+
+    now, after = study.now, study.after
+    lines = [
+        f"Địa điểm: {site.name}",
+        f"Điểm hiện tại: {now.points} trên 100, xếp loại {now.grade}",
+        f"Điểm khi làm xong phương án {study.choice.get_tier_display()}: {after.points}",
+        f"Mục bắt buộc chưa đạt hoặc chưa rõ: {len(now.must_left)}",
+    ]
+    for group in now.groups:
+        lines.append(f"\nNhóm {group.name}, đạt {group.good} trên {group.total}:")
+        lines += [
+            f"- {row.criterion.title}: {row.label}. {safe(row.found.text)}" for row in group.results
+        ]
+    for stage in study.stages:
+        lines.append(f"\n{stage.name}, xong chặng này được {stage.points} điểm:")
+        lines += [f"- {safe(item.title)}. {safe(item.why)}" for item in stage.items]
+    return _new(
+        Job.ASSESS,
+        f"Tóm tắt đánh giá hệ thống {site.name}",
+        "Viết giúp anh bản tóm tắt đánh giá hệ thống để trình quản lý.",
+        "\n".join(lines),
         origin_kind=Kind.DIAGRAM,
         origin_id=str(site_id),
         sources=[_link(Kind.DIAGRAM, site_id, f"Sơ đồ mạng {site.name}")],

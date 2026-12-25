@@ -49,6 +49,7 @@ class Job(models.TextChoices):
     TEST = "test", "Thử AI"
     PICK = "pick", "Chọn model việc nền"
     BRIEF = "brief", "Viết tóm tắt sự cố"
+    ASSESS = "assess", "Tóm tắt đánh giá hệ thống"
 
 
 class State(models.TextChoices):

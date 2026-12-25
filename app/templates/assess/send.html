@@ -1,0 +1,1 @@
+method="post" action="{% url 'danh-gia-chon' site.pk %}"{% if not graph %} hx-post="{% url 'danh-gia-chon' site.pk %}" hx-target="#noi-dung" hx-select="#noi-dung" hx-swap="outerHTML show:none"{% endif %}

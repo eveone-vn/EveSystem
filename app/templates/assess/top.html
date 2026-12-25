@@ -1,0 +1,19 @@
+{% load eve %}{% with now=study.now after=study.after need=study.facts.need %}<div class="assess-top">
+  <section class="card assess-score">
+    <div class="assess-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-back" cx="60" cy="60" r="51"/>{% if after.points %}<circle class="ring-after" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="{{ after.points }} 100"/>{% endif %}{% if now.points %}<circle class="ring-now" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="{{ now.points }} 100"/>{% endif %}</svg><p><strong>{{ now.points|default_if_none:"?" }}</strong><span class="muted">trên 100</span></p></div>
+    <div class="stack">
+      <h2>{{ now.grade }}{% if after.points is not None %}. Làm theo đề xuất: <span class="assess-after">{{ after.points }} điểm</span>{% if after.unknown %} trên phần đã rõ{% endif %}{% endif %}</h2>
+      {% if now.must_left %}<p>{{ now.must_left|length }} mục bắt buộc chưa đạt hoặc chưa rõ{% if after.must_left %}, làm xong còn {{ after.must_left|length }}{% else %}, làm xong thì đạt hết{% endif %}.</p>{% else %}<p>Mọi mục bắt buộc đã đạt.</p>{% endif %}
+      <div class="chips-left"><span class="chip chip-sign chip-ok">{% icon "ok" %}{{ now.good }} đạt</span><span class="chip chip-sign chip-danger">{% icon "bad" %}{{ now.bad }} chưa đạt</span><span class="chip chip-sign chip-warning">{% icon "warn" %}{{ now.unknown }} chưa rõ</span></div>
+      <p class="muted">Chấm trên {{ now.coverage }}% tiêu chí có đủ dữ liệu{% if now.unknown %}, bổ sung phần chưa rõ thì điểm còn đổi{% endif %}.{% if last %} Lưu điểm gần nhất {{ last.at|date:"H:i d/m/Y" }}.{% endif %}</p>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Chọn phương án</h2>
+    <form class="assess-plans" {% include "assess/send.html" %}>{% csrf_token %}<input type="hidden" name="ve" value="{{ page_name }}">
+      {% for plan in study.plans %}<button type="submit" name="phuong-an" value="{{ plan.tier }}" id="phuong-an-{{ plan.tier }}" aria-pressed="{{ plan.is_current|yesno:'true,false' }}"><strong>{{ plan.name }}</strong><span class="assess-points">{{ plan.card.points|default_if_none:"?" }} điểm</span><span class="muted">Mua {{ plan.bought }}, cấu hình {{ plan.config }} việc</span></button>{% endfor %}
+    </form>
+    {% if study.changes %}<p class="muted">Anh đã đổi {{ study.changes }} hạng mục so với phương án. Bấm lại phương án để bỏ các thay đổi.</p>{% endif %}
+    <p class="assess-need">{% if has_need %}<strong>Nhu cầu:</strong> {{ need.people|default_if_none:"chưa ghi số" }} người, tăng {{ need.growth }}%, {% if need.internet %}Internet {{ need.internet }} Mbps{% else %}chưa ghi tốc độ Internet{% endif %}, chịu ngừng {{ need.get_pause_display|lower }}, mục tiêu {{ need.get_rank_display|lower }}. <a href="{% url 'danh-gia-nhu-cau' site.pk %}">Sửa phiếu nhu cầu</a>{% else %}<strong>Chưa có phiếu nhu cầu.</strong> Số liệu đang lấy từ danh mục thiết bị, vài hạng mục chưa tính được cỡ. <a href="{% url 'danh-gia-nhu-cau' site.pk %}">Điền phiếu nhu cầu</a>{% endif %}</p>
+  </section>
+</div>{% endwith %}

@@ -21,6 +21,7 @@ def ask_ai(context, kind, pk, *jobs):
     labels = {Job.EXPLAIN: "Nhờ AI giải thích", Job.FINDING: "Nhờ AI giải thích"}
     labels |= {Job.SUGGEST: "Gợi ý kịch bản", Job.LAYOUT: "AI gợi ý bố trí"}
     labels |= {Job.PACE: "Nhờ AI đề xuất", Job.BRIEF: "Nhờ AI viết"}
+    labels |= {Job.ASSESS: "Nhờ AI tóm tắt"}
     is_on = context["request"].user.is_superuser and AiSettings.load().is_on
     return {
         "buttons": [(job, labels[job]) for job in jobs] if is_on else [],

@@ -1,0 +1,11 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Phiếu nhu cầu{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ back }}">Đánh giá hệ thống</a>{% endblock %}
+{% block heading %}Phiếu nhu cầu, {{ site.name }}{% endblock %}
+{% block content %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  <p class="muted">Cỡ thiết bị đề xuất tính từ các số này.{% if is_new %} Số có sẵn là lấy từ danh mục, anh kiểm tra lại.{% endif %} Số nào chưa biết thì để trống, tiêu chí dùng số đó ghi là Chưa rõ.</p>
+  <div class="grid">{% include "parts/form.html" %}</div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu, chấm lại</button><a class="btn" href="{{ back }}">Huỷ</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Vòng đời thiết bị{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'danh-gia' %}">Đánh giá hệ thống</a>{% endblock %}
+{% block heading %}Vòng đời thiết bị{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'danh-gia-vong-doi-them' %}">{% icon "plus" %}Thêm dòng</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="muted">Ngày hãng ngừng hỗ trợ từng dòng thiết bị. Mỗi dòng có link nguồn để kiểm tra lại. Model chưa có trong bảng thì tiêu chí ghi là Chưa rõ.</p>
+  {% if rows %}<table class="table">
+    <thead><tr><th scope="col">Hãng</th><th scope="col">Model</th><th scope="col">Hết hỗ trợ</th><th scope="col">Nguồn</th><th scope="col">Ghi chú</th></tr></thead>
+    <tbody>{% for row, is_over in rows %}<tr><td data-label="Hãng">{{ row.vendor }}</td><td class="first"><a href="{% url 'danh-gia-vong-doi-sua' row.pk %}"><strong>{{ row.model }}</strong></a></td><td class="nowrap" data-label="Hết hỗ trợ">{{ row.ends_on|date:"d/m/Y" }}{% if is_over %} <span class="chip chip-warning">Đã hết</span>{% endif %}</td><td data-label="Nguồn"><a href="{{ row.source }}" target="_blank" rel="noopener noreferrer" aria-label="Mở nguồn của {{ row }}">Mở nguồn</a></td><td data-label="Ghi chú">{{ row.note }}</td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p>Bảng đang trống.</p>{% endif %}
+</section>
+{% endblock %}

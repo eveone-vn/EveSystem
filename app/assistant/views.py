@@ -56,7 +56,7 @@ ABOUT = {
 FROM = {
     Kind.INCIDENT: (Job.EXPLAIN, Job.SUGGEST, Job.BRIEF),
     Kind.FINDING: (Job.FINDING,),
-    Kind.DIAGRAM: (Job.LAYOUT,),
+    Kind.DIAGRAM: (Job.LAYOUT, Job.ASSESS),
     Kind.DEVICE: (Job.PACE,),
 }
 
@@ -140,6 +140,8 @@ def ask_from(request, job, kind, pk):
     back = redirect(BY_KIND[kind].url, pk)
     if job == Job.LAYOUT:
         back = redirect(reverse("so-do", query={"dia-diem": pk}))
+    elif job == Job.ASSESS:
+        back = redirect(reverse("danh-gia", query={"dia-diem": pk}))
     elif job == Job.BRIEF:
         back = redirect("su-co-tom-tat", pk)
     elif job == Job.PACE:
@@ -151,6 +153,8 @@ def ask_from(request, job, kind, pk):
     try:
         if job == Job.LAYOUT:
             return _stored(gather.diagram(pk), request)
+        if job == Job.ASSESS:
+            return _stored(gather.assessment(int(pk)), request)
         if job == Job.PACE:
             return _stored(gather.pace(int(pk)), request)
         if job == Job.BRIEF:

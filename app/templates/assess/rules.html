@@ -1,0 +1,16 @@
+{% extends "app.html" %}{% load eve static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/danh-gia.css' %}">{% endblock %}
+{% block heading_title %}Bộ tiêu chí{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'danh-gia' %}">Đánh giá hệ thống</a>{% endblock %}
+{% block heading %}Bộ tiêu chí{% endblock %}
+{% block content %}
+<form class="stack" method="post" novalidate>{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <section class="card"><h2>Tỉ trọng từng nhóm</h2><p class="muted">Nhóm có số lớn hơn thì ảnh hưởng tới điểm nhiều hơn. Ghi 0 là không tính nhóm đó vào điểm.</p><div class="assess-numbers">{% for field in form.group_fields %}{% include "parts/field.html" %}{% endfor %}</div></section>
+  <section class="card"><h2>Hệ số trong công thức</h2><div class="assess-numbers">{% for field in form.factor_fields %}{% include "parts/field.html" %}{% endfor %}</div></section>
+  <section class="card"><h2>Tiêu chí đang dùng</h2><p class="muted">Bỏ dấu tích thì tiêu chí đó không chấm, không đề xuất. Cấp độ mục tiêu chọn ở Phiếu nhu cầu của từng địa điểm.</p>
+  {% for name, rows in form.criterion_fields %}<fieldset class="assess-set"><legend>{{ name }}</legend>{% for field, row in rows %}<label class="assess-tick">{{ field }}<span>{{ row.title }}<span class="muted block">{{ row.basis }}{% if row.rank > 1 %}. Áp dụng từ cấp độ {{ row.rank }}{% endif %}{% if row.must_from %}. Bắt buộc{% if row.must_from > 1 %} từ cấp độ {{ row.must_from }}{% endif %}{% endif %}</span></span></label>{% endfor %}</fieldset>{% endfor %}</section>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% url 'danh-gia' %}">Huỷ</a></div>
+</form>
+{% if is_changed %}<form method="post">{% csrf_token %}<button class="btn" type="submit" name="mac-dinh" value="1">{% icon "undo" %}Về mặc định</button></form>{% endif %}
+{% endblock %}

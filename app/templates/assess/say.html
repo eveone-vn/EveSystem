@@ -1,0 +1,16 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Tự khai kết quả{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ back }}">Đánh giá hệ thống</a>{% endblock %}
+{% block heading %}{{ criterion.title }}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}
+  <p><strong>{{ criterion.ask }}</strong></p>
+  <p class="muted">Có hiệu lực {{ criterion.valid.days }} ngày, sau đó tiêu chí về lại Chưa rõ. EveSystem tự thấy khác thì lấy theo điều EveSystem thấy.</p>
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <fieldset class="choices"><legend>{{ form.is_good.label }}</legend><div class="choice-grid">{% for radio in form.is_good %}<label class="choice">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>{% for error in form.is_good.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}</fieldset>
+  {% include "parts/field.html" with field=form.text %}
+  {% include "parts/field.html" with field=form.on %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu, chấm lại</button><a class="btn" href="{{ back }}">Huỷ</a></div>
+</form>
+{% if row.pk %}<form class="narrow" method="post">{% csrf_token %}<button class="btn btn-risk" type="submit" name="bo" value="1">Bỏ lời khai này</button></form>{% endif %}
+{% endblock %}

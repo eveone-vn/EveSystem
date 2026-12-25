@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "wall",
     "internet",
     "robot",
+    "assess",
 ]
 
 MIDDLEWARE = [

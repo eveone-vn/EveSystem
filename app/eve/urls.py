@@ -3,6 +3,7 @@ from django.urls import path
 from accounts import views as accounts
 from accounts.roles import super_admin_only
 from alerts import views as alerts
+from assess import views as assess
 from assistant import connect as connect_ai
 from assistant import views as assistant
 from audit import views as audit
@@ -133,6 +134,25 @@ urlpatterns = [
     path("so-do/may-chu", diagram.server_page, name="so-do-may-chu"),
     path("so-do/vung", diagram.zone_page, name="so-do-vung"),
     path("so-do/tu-rack", diagram.rack_page, name="so-do-rack"),
+    path("so-do/danh-gia", assess.results, name="danh-gia"),
+    path("so-do/danh-gia/so-do", assess.picture, name="danh-gia-so-do"),
+    path("so-do/danh-gia/thiet-bi", assess.item_list, name="danh-gia-thiet-bi"),
+    path("so-do/danh-gia/lo-trinh", assess.roadmap, name="danh-gia-lo-trinh"),
+    path("so-do/danh-gia/nhu-cau/<int:pk>", assess.need_edit, name="danh-gia-nhu-cau"),
+    path("so-do/danh-gia/khai/<int:pk>/<slug:key>", assess.say, name="danh-gia-khai"),
+    path("so-do/danh-gia/chon/<int:pk>", assess.choose, name="danh-gia-chon"),
+    path("so-do/danh-gia/cham/<int:pk>", assess.rescore, name="danh-gia-cham"),
+    path("so-do/danh-gia/tao-viec/<int:pk>", assess.make_work, name="danh-gia-tao-viec"),
+    path("so-do/danh-gia/tai/<int:pk>/<slug:kind>", assess.download, name="danh-gia-tai"),
+    path("so-do/danh-gia/bo-tieu-chi", assess.rules, name="danh-gia-tieu-chi"),
+    path("so-do/danh-gia/vong-doi", assess.life_list, name="danh-gia-vong-doi"),
+    path("so-do/danh-gia/vong-doi/them", assess.life_edit, name="danh-gia-vong-doi-them"),
+    path("so-do/danh-gia/vong-doi/<int:pk>", assess.life_edit, name="danh-gia-vong-doi-sua"),
+    path(
+        "so-do/danh-gia/vong-doi/<int:pk>/xoa",
+        assess.life_delete,
+        name="danh-gia-vong-doi-xoa",
+    ),
     path("so-do/bo-cuc", diagram.spots_save, name="so-do-bo-cuc"),
     path("so-do/xuat.pdf", diagram.export_pdf, name="so-do-pdf"),
     path("so-do/duong-noi/them", diagram.link_edit, name="duong-noi-them"),
@@ -533,6 +553,7 @@ SUPER_ADMIN = (
     "hoi-ai",
     "nhat-ky",
     "second-brain",
+    "so-do/danh-gia",
     "tro-chuyen",
 )
 for route in urlpatterns:

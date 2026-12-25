@@ -106,6 +106,14 @@ Giữ lại điều người trực đã ghi trong Bản đang có. Văn phong b
 BRIEF_SHAPE = """{"dien_bien": "...", "anh_huong": "...", "nguyen_nhan": "...", "xu_ly": "...", "phong_ngua": "..."}
 Trong mỗi phần, xuống dòng bằng \\n."""  # noqa: E501
 
+ASSESS = """
+Việc cần làm: viết bản tóm tắt kết quả đánh giá hệ thống để người quản trị trình quản lý không rành kỹ thuật. Điểm, tiêu chí, phương án đã được EveSystem tính theo quy tắc cố định, không được chấm lại, không được đổi con số nào. Trình bày theo thứ tự:
+1. Hệ thống đang ở mức nào, một hai câu.
+2. Ba tới năm rủi ro đáng lo nhất, nói bằng ảnh hưởng tới công việc hằng ngày.
+3. Phương án đang chọn giải quyết được gì, còn lại gì.
+4. Nên làm gì trước trong 30 ngày đầu.
+Tiêu chí ghi Chưa rõ nghĩa là chưa có dữ liệu, không được viết thành đã đạt hay chưa đạt. Không nêu model, không nêu giá. Văn phong báo cáo, không quá 350 từ."""  # noqa: E501
+
 TEST = """
 Việc cần làm: đây là câu thử kết nối, trả lời đúng một câu ngắn."""
 
@@ -114,6 +122,7 @@ _RULES = {
     Job.EXPLAIN: EXPLAIN + PLAIN,
     Job.FINDING: FINDING + PLAIN,
     Job.SUMMARIZE: SUMMARIZE + PLAIN,
+    Job.ASSESS: ASSESS + PLAIN,
     Job.TEST: TEST + PLAIN,
     Job.TRANSLATE: TRANSLATE + ONLY_JSON + TRANSLATE_SHAPE,
     Job.SUGGEST: SUGGEST + ONLY_JSON + SUGGEST_SHAPE,
