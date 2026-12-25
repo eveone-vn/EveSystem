@@ -81,7 +81,7 @@
   </form>
   <section class="card" id="gui">
     <h2>Gửi báo cáo qua email</h2>
-    {% if not can_mail %}<p>Khai báo hộp thư Gmail ở <a href="{% url 'kenh-gui' %}">Kênh gửi</a> trước, sau đó gửi được từ đây.</p>
+    {% if not can_mail %}<p>{% if request.user.is_superuser %}Khai báo hộp thư Gmail ở <a href="{% url 'kenh-gui' %}">Kênh gửi</a> trước, sau đó gửi được từ đây.{% else %}Chưa có hộp thư gửi. Nhờ Super Admin khai báo ở Kênh gửi.{% endif %}</p>
     {% elif asking %}<p>Gửi 1 email kèm {{ file }}.pdf, {{ file }}.xlsx tới <strong>{{ sending.cleaned_data.to }}</strong>?</p>
     <p>Tiêu đề: {{ sending.cleaned_data.subject }}</p>
     {% if report.is_running %}<div class="note note-warning">{% icon "warning" %}<span>Tháng này chưa hết nên số liệu còn thay đổi.</span></div>{% endif %}

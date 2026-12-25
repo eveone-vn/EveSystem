@@ -50,6 +50,6 @@ def spot(incident, user):
         return _at(page, "part", *names), "Mở phần cứng đang lỗi"
     if kind == Kind.UNREAD and user.is_superuser:
         return reverse("giam-sat", args=[device.pk]), "Mở khai báo giám sát"
-    if kind == Kind.REBOOT:
+    if kind == Kind.REBOOT and user.is_superuser:
         return around(device.pk, incident.started_at), "Mở nhật ký quanh lúc đó"
     return page, "Mở thiết bị"

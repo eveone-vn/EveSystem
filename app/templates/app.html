@@ -10,7 +10,7 @@
     {% clock %}
     {% emergency_stop %}
     <button class="btn btn-icon" type="button" popovertarget="bang-giao-dien" title="Đổi giao diện">{% icon "palette" %}<span class="hidden-text">Đổi giao diện</span></button>
-    {% if with_ai and chat_url not in request.path %}<a class="btn ask-top" href="{{ chat_url }}?tu={{ request.path|urlencode }}">{% icon "ai" %}<span>Hỏi trợ lý</span></a>{% endif %}
+    {% if with_ai and request.user.is_superuser and chat_url not in request.path %}<a class="btn ask-top" href="{{ chat_url }}?tu={{ request.path|urlencode }}">{% icon "ai" %}<span>Hỏi trợ lý</span></a>{% endif %}
     {% if request.path != quick_url %}<a class="btn btn-primary desktop" href="{{ quick_url }}">{% icon "plus" %}Ghi nhanh việc</a>{% endif %}
   </header>
   {% include "parts/looks.html" %}
