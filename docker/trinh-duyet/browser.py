@@ -1,7 +1,7 @@
 """Giữ các trình duyệt đang mở. Chỉ container cong gọi vào, chương trình này không gọi đi đâu.
 
 Mỗi đường nối bắt đầu bằng một dòng JSON {"do": ...}:
-    open {url, spki, width, height, copy}   mở một trình duyệt. Đường này đóng thì trình duyệt tắt theo
+    open {url, spki, width, height, copy}   mở trình duyệt. Đường này đóng thì trình duyệt tắt theo
     screen {id}                       từ đây là dữ liệu màn hình (RFB)
     tunnel {id, number}               từ đây là dữ liệu của một kết nối tới thiết bị
 Trả lời trên đường open, mỗi dòng một JSON:
