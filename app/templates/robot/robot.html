@@ -1,0 +1,7 @@
+{% load eve static %}{# Robot ở góc phải mọi trang. Nội dung hộp thoại chỉ đọc khi bấm mở. #}{% if is_shown %}<link rel="stylesheet" href="{% static 'css/robot.css' %}">
+<div class="robot" id="robot" data-url="{{ url }}">{% csrf_token %}
+  <svg class="rb-beam" aria-hidden="true" focusable="false" hidden><defs><linearGradient id="rb-g-beam" gradientUnits="userSpaceOnUse"><stop stop-color="var(--rb-glow)" stop-opacity=".55"/><stop offset="1" stop-color="var(--rb-glow)" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#rb-g-beam)"/><polygon fill="url(#rb-g-beam)"/></svg>
+  <section class="rb-box" id="robot-hop" role="dialog" aria-label="Trợ lý Eve" hidden></section>
+  <button class="rb-open" type="button" aria-expanded="false" aria-controls="robot-hop" aria-label="Mở Trợ lý Eve">{% include "robot/figure.html" %}<b class="rb-count" data-count title="Sự cố đang mở"{% if not count %} hidden{% endif %}><span>{{ count }}</span></b></button>
+</div>
+<script src="{% static 'js/robot.js' %}" defer></script>{% endif %}

@@ -1,0 +1,4 @@
+{% extends "robot/row.html" %}{% load eve so_lieu %}
+{% block answer %}{% if rows %}<p>{% if text %}Thiết bị khớp với "{{ text }}":{% else %}Thiết bị vừa mở gần đây:{% endif %}</p>{% include "robot/lines.html" with items=rows %}
+{% elif text %}<p>Không có thiết bị nào khớp với "{{ text }}".</p>{% endif %}
+<form class="rb-task" data-rb-form><input type="hidden" name="nut" value="ket-noi"><label for="rb-may">Tìm thiết bị theo tên, IP</label><div><input id="rb-may" name="them" maxlength="100" required autocomplete="off"><button class="btn" type="submit">{% icon "search" %}Tìm</button></div></form>{% endblock %}

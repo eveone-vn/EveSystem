@@ -1,0 +1,4 @@
+{% extends "robot/row.html" %}{% load eve so_lieu %}
+{% block answer %}{% if not total %}<p>Chưa có job backup nào báo kết quả.</p>{% else %}<p>{{ good }} trên {{ total }} job backup đạt.{% if bad %} Cần xem lại:{% endif %}</p>
+{% if rows %}<div class="rb-lines">{% for job in rows %}<a class="rb-line is-{% if job.last_state == 'failed' %}danger{% else %}warning{% endif %}" href="{% url 'backup-job' job.pk %}">{% icon "backupsrv" %}<span><strong>{{ job.name }}</strong><small>{{ job.get_last_state_display|default:"Chưa có kết quả" }}, {{ job.last_at|date:"H:i d/m" }}{% if job.late %}, quá giờ chưa chạy{% endif %}</small></span>{% icon "right" %}</a>{% endfor %}</div>{% endif %}{% endif %}
+<div class="buttons"><a class="btn" href="{% url 'backup' %}">Mở trang Backup</a></div>{% endblock %}

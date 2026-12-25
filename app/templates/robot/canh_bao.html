@@ -1,0 +1,5 @@
+{% extends "robot/row.html" %}{% load eve so_lieu %}
+{% block answer %}{% if rows %}<p>{{ total }} cảnh báo đang mở{% if waiting %}, {{ waiting }} chưa ai nhận{% endif %}. Bấm để mở đúng chỗ lỗi.</p>
+{% include "robot/lines.html" with items=rows %}
+<div class="buttons"><button class="btn" type="button" data-alerts>Hướng xử lý</button>{% if more > 0 %}<a class="btn" href="{% url 'su-co' %}">Còn {{ more }} cảnh báo nữa</a>{% endif %}</div>
+{% else %}<p>Không có sự cố nào đang mở.</p>{% endif %}{% endblock %}

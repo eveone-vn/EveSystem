@@ -1,0 +1,6 @@
+{% extends "robot/row.html" %}{% load eve so_lieu %}
+{% block said %}<p class="rb-me">Thêm việc: {{ task.title }}</p>{% endblock %}
+{% block answer %}{% if task.cancel_reason %}<p>Đã hoàn tác, việc này không còn trong danh sách phải làm.</p>
+{% else %}<p>Đã thêm việc, hạn {{ task.due_on|date:"d/m/Y" }}:</p>
+<div class="rb-lines"><a class="rb-line" href="{{ task.get_absolute_url }}">{% icon "work" %}<span><strong>{{ task.title }}</strong><small>{{ task.get_kind_display }}{% if task.device %}, {{ task.device.name }}{% endif %}</small></span>{% icon "right" %}</a></div>
+{% if not task.is_closed %}<div class="buttons"><button class="btn" type="button" data-rb-do="{% url 'robot-viec' task.pk %}" value="bo">{% icon "undo" %}Hoàn tác</button><button class="btn" type="button" data-rb-do="{% url 'robot-viec' task.pk %}" value="mai">Dời sang mai</button></div>{% endif %}{% endif %}{% endblock %}

@@ -81,7 +81,14 @@ GROUPS = [
 ]
 # Cài đặt là cột riêng ở bên trái các trang Cài đặt: (tên nhóm, [(tên địa chỉ, hình, chữ)])
 SETTINGS = [
-    ("", [("gioi-thieu", "info", "Giới thiệu"), ("giao-dien", "palette", "Hiển thị")]),
+    (
+        "",
+        [
+            ("gioi-thieu", "info", "Giới thiệu"),
+            ("giao-dien", "palette", "Hiển thị"),
+            ("robot-cai-dat", "chat", "Trợ lý Eve"),
+        ],
+    ),
     (
         "Cảnh báo",
         [

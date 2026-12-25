@@ -799,6 +799,27 @@ Từ v0.1.7, trang có ba cột: danh sách bên trái, cuộc đang mở ở gi
 - Cuộc 12 tháng không dùng thì tự rời danh sách. Ghim thì giữ lại.
 - Mỗi câu trợ lý dùng tối đa 8 lượt. Dùng API key thì tính tiền chung trong trần tháng. Tắt AI thì chỉ Trò chuyện, Hỏi AI dừng.
 
+### Robot Trợ lý Eve (từ v0.1.7)
+
+Robot ở góc phải dưới có trên mọi trang, trừ trang Trò chuyện. Số màu vàng là số cảnh báo đang mở. Có cảnh báo chưa ai nhận thì mắt robot mở to, ăng-ten phát sóng. Bấm vào robot để mở hộp thoại, nhấn Esc để đóng.
+
+| Nút | Làm gì |
+| --- | --- |
+| Cảnh báo | Các sự cố đang mở, bấm vào thì mở đúng chỗ lỗi |
+| Báo cáo hôm nay | Sự cố, backup, việc của hôm nay, tuần này, tháng này |
+| Backup | Job cần xem lại |
+| Internet | Băng thông, thời gian trả lời, VPN của từng thiết bị cửa ngõ |
+| Thêm việc | Ghi việc hạn hôm nay. Đang mở trang thiết bị thì việc gắn luôn với thiết bị đó. Có nút **Hoàn tác**, **Dời sang mai** |
+| Kết nối nhanh | Thiết bị vừa mở gần đây, tìm theo tên, IP |
+| Sắp hết hạn | Mục hết hạn trong 60 ngày tới |
+| Liên hệ | Email, Fanpage, Zalo của nơi hỗ trợ |
+
+- **Không cần AI, không cần Internet:** các nút trên, câu gõ quen thuộc như "báo cáo tuần này", "ssh fw-truso", "Thêm việc: thay quạt nguồn".
+- **Câu khác** chuyển cho trợ lý AI, che tên, IP, mật khẩu như ở trang Trò chuyện. Robot biết đang mở trang nào nên hỏi "thiết bị này" là được. Câu nào cần xem hoặc đồng ý trước thì có nút mở trang Trò chuyện để trả lời.
+- **Sang trang khác** nội dung vẫn còn tới khi đăng xuất. Nút dấu cộng ở đầu hộp thoại để bắt đầu cuộc mới, các câu đã hỏi AI vẫn còn trong Trò chuyện.
+- **Tuỳ chọn:** Cài đặt, mục **Trợ lý Eve**. Mỗi tài khoản tự chọn nút, thứ tự, ẩn hoặc hiện robot. Nơi liên hệ dùng chung, chỉ Super Admin sửa.
+- **Màn hình giám sát:** robot chỉ hiện khi có người động chuột hoặc có cảnh báo chưa ai nhận, bấm vào thì mở danh sách cảnh báo, không trò chuyện được.
+
 ## Chạy lệnh: thư viện kịch bản (từ v0.1.3)
 
 ### Kịch bản có sẵn
@@ -1075,6 +1096,7 @@ Trang **Cài đặt** có danh mục ở bên trái, tài khoản không dùng �
 | --- | --- |
 | Giới thiệu | Phiên bản, ngày phát hành, bản quyền, giấy phép |
 | Hiển thị | Chế độ màu (Sáng, Tối, Hệ thống theo Windows, Theo giờ Việt Nam), 6 bảng màu, cỡ chữ, độ dày của bảng, áp dụng cho mọi máy hay chỉ máy này |
+| Trợ lý Eve | Ẩn, hiện robot, chọn nút nhanh, nơi liên hệ |
 | Ngưỡng cảnh báo, Kênh gửi, Bảo trì | Khi nào báo, báo tới đâu, giờ nào không báo |
 | Mật khẩu SNMP, Kết nối thiết bị | Bộ mật khẩu đọc số liệu, cách hỏi lại MFA khi mở phiên |
 | Sao lưu | Trạng thái backup của EveSystem, nút **Backup ngay**, lệnh khôi phục |

@@ -252,7 +252,7 @@ class Desk:
         return tile
 
     @cached_property
-    def _jobs(self):
+    def jobs(self):
         rows = BackupJob.objects.watched().select_related("source__device")
         if self.site:
             rows = rows.filter(source__device__site=self.site)
@@ -264,7 +264,7 @@ class Desk:
 
     def _backup(self):
         tile = Tile("backup", "Backup", "backupsrv", reverse("backup"), "0", "job")
-        jobs = self._jobs
+        jobs = self.jobs
         if not jobs:
             tile.text = "Chưa có job nào báo kết quả"
             return tile
@@ -417,7 +417,7 @@ class Desk:
 
     def week(self):
         """Backup 7 ngày: job trên NAS, thêm một hàng cho cấu hình thiết bị mạng."""
-        jobs = self._jobs[: ROWS + 1]
+        jobs = self.jobs[: ROWS + 1]
         nights(jobs, self.today)
         return {"days": days(self.today), "jobs": jobs, "configs": self._config_nights()}
 

@@ -44,7 +44,10 @@ PERIODS = [
 
 
 def period_range(period, today):
-    """Ngày đầu, ngày cuối của tháng, quý, năm có chứa today."""
+    """Ngày đầu, ngày cuối của ngày, tuần, tháng, quý, năm có chứa today."""
+    if period in ("ngay", "tuan"):
+        start = today - timedelta(days=today.weekday() if period == "tuan" else 0)
+        return start, start + timedelta(days=6 if period == "tuan" else 0)
     first_month, months = {
         "thang": (today.month, 1),
         "quy": ((today.month - 1) // 3 * 3 + 1, 3),

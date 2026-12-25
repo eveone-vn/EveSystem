@@ -1,0 +1,14 @@
+{% load eve static %}<header class="rb-head"><img src="{% static 'eve.svg' %}" alt="" width="28" height="29"><div><strong>Trợ lý Eve</strong><small data-rb-here></small></div>
+  {% if rows %}<button type="button" data-rb-new title="Cuộc mới" aria-label="Bắt đầu cuộc mới">{% icon "plus" %}</button>{% endif %}<button class="desktop" type="button" data-rb-wide title="Mở rộng" aria-label="Mở rộng hộp thoại" aria-pressed="false">{% icon "wide" %}</button><button type="button" data-rb-close title="Đóng" aria-label="Đóng">{% icon "close" %}</button></header>
+<div class="rb-talk" role="log" aria-live="polite" aria-label="Nội dung trao đổi" tabindex="0">
+  <article class="rb-row"><div class="rb-eve">
+    {% if alerts.total %}<p>Đang có <strong>{{ alerts.total }} cảnh báo</strong>{% if alerts.critical %}, {{ alerts.critical }} Khẩn cấp{% endif %}{% if alerts.waiting %}, {{ alerts.waiting }} chưa ai nhận{% endif %}. Nên xử lý trước:</p>
+    {% include "robot/lines.html" with items=alerts.rows|slice:":1" %}<p><strong>Làm trước:</strong> {{ alerts.first }}</p>
+    {% else %}<p>Không có sự cố nào đang mở.</p>{% endif %}
+    {% if due %}<p><a href="{% url 'hom-nay' %}">{{ due }} việc tới hạn</a> của {{ request.user.shown_name }}.</p>{% endif %}
+  </div></article>
+  {{ rows }}
+</div>
+<div class="rb-quick" role="group" aria-label="Chức năng thường dùng">{% for button in buttons %}<button type="button" data-rb-say="{{ button.key }}">{% icon button.icon %}<span>{{ button.title }}</span></button>{% endfor %}</div>
+<form class="rb-form"><textarea name="text" rows="1" maxlength="4000" autocomplete="off" aria-label="Hỏi hoặc giao việc cho Eve" placeholder="{% if has_ai %}Hỏi hoặc giao việc cho Eve{% else %}Gõ tên việc, ví dụ: ssh fw-truso{% endif %}"></textarea><button class="btn btn-primary" type="submit">{% icon "send" %}Gửi</button></form>
+<p class="rb-foot">{% if has_ai %}Tên, IP, mật khẩu được che trước khi gửi AI. AI có thể sai.{% else %}Trợ lý AI đang tắt, các nút vẫn dùng được.{% endif %}</p>

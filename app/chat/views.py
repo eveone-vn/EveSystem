@@ -1,21 +1,19 @@
 from django.contrib import messages
-from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import Resolver404, resolve, reverse
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from assistant import gather
 from assistant.models import EFFORTS, AiSettings
 from brain.models import Kind
-from brain.sources import SOURCES
 from core.params import id_param
 from monitor.pages import data_page
 from work import photos
 from work.models import Task
 
-from . import actions, commands, files, listing, picks, reading, tools
+from . import actions, commands, files, listing, opened, picks, reading, tools
 from .forms import CoverForm, PhotoForm, TalkForm
 from .models import Chat, Folder, Hint, Step, Turn
 
@@ -23,13 +21,6 @@ SHOWN_TURNS = 20
 DRAFT = "tro-chuyen-nhap"
 TASK_DRAFT = "viec-nhap"
 HINTING = (Turn.State.WAITING, Turn.State.RUNNING, Turn.State.DONE)
-# Trang nào đang mở thì hỏi được thẳng về thứ đó. Thêm trang riêng của thiết bị, địa điểm.
-OPENED = {source.url: source.kind for source in SOURCES} | {
-    "thiet-bi-chi-tiet": Kind.DEVICE,
-    "thiet-bi-sua": Kind.DEVICE,
-    "sb-trang-sua": Kind.PAGE,
-    "dia-diem-sua": Kind.SITE,
-}
 LESSON = (
     "Rút giúp anh bài học từ việc đang mở để lần sau làm nhanh hơn: nguyên nhân, cách đã xử lý, "
     "dấu hiệu nhận biết sớm. Chỉ dựa vào nội dung của việc này, ngắn gọn."
@@ -44,22 +35,12 @@ def _chat(request, pk):
 def _about(request):
     """Trang đang được hỏi, theo ve=device:12 hoặc tu=/thiet-bi/12. Không nhận ra thì bỏ qua."""
     kind, _, pk = (request.POST.get("ve") or request.GET.get("ve", "")).partition(":")
-    if not kind and (path := request.GET.get("tu", "")[:300]):
-        try:
-            found = resolve(path)
-        except Resolver404:
-            return None
-        kind, pk = OPENED.get(found.url_name, ""), str(found.kwargs.get("pk", ""))
-    if kind not in Kind.values or not reading.ENTRY_KEY.fullmatch(f"{kind}:{pk}"):
-        return None
+    if not kind:
+        kind, pk = opened.at(request.GET.get("tu", ""))
     try:
-        _, title, _ = gather.source(kind, pk, request.user)
+        return opened.titled(kind, pk, request.user)
     except gather.NotAllowed as problem:
         messages.warning(request, str(problem))
-        return None
-    except (ValueError, ObjectDoesNotExist):
-        return None
-    return {"kind": kind, "pk": pk, "title": title, "key": f"{kind}:{pk}"}
 
 
 def _sent(turn):

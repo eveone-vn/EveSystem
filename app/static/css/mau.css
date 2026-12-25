@@ -15,6 +15,10 @@
   /* Logo hãng AI trên nền trắng, theo màu của hãng. Gemini, OpenRouter vốn màu tím nên đổi sang xanh. */
   --logo-tile: #ffffff; --logo-edge: #cbdaea; --logo-claude: #d97757; --logo-anthropic: #191919; --logo-deepseek: #2f6fd6;
   --logo-gemini: #1a73e0; --logo-openrouter: #48607f; --logo-openai: #272b36; --logo-groq: #c4500a; --logo-muse: #0866ff; --logo-other: #475569;
+  /* Robot Trợ lý Eve: trắng, xanh dương, xanh lơ ở mọi bảng màu. */
+  --rb-white: #ffffff; --rb-shell-2: #f1f6fd; --rb-shell-3: #cfdff3; --rb-blue-1: #3f95ff; --rb-blue-2: #0a55d8; --rb-deep: #0a3f94; --rb-edge: #b7cbe6;
+  --rb-glass-1: #16407f; --rb-glass-2: #0a2350; --rb-glow: #5ff0ff; --rb-glow-2: #8fe9ff; --rb-pad: #4aa8ff; --rb-wave: #35c8f5; --rb-gem: #18b8ff;
+  --rb-badge: #ffb81f; --rb-ink: #10264d; --rb-mail: #2a8bf2; --rb-mail-2: #38b6ff; --rb-fanpage: #0a84ff; --rb-zalo-1: #0052cc; --rb-zalo-2: #0068ff;
   /* Vỏ dây: đồng xanh dương, quang aqua. */
   --wire-copper: #2f6fd6; --wire-fiber: #0095a0;
 }

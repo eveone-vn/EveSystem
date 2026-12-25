@@ -1,0 +1,4 @@
+{% extends "robot/row.html" %}{% load eve so_lieu %}
+{% block answer %}{% for row in rows %}<p><strong><a href="{{ row.device.get_absolute_url }}">{{ row.device.name }}</a></strong>, {{ row.device.site }}: {% if row.is_up %}đang kết nối{% elif row.is_up is None %}chưa có số liệu{% else %}mất kết nối{% endif %}</p>
+{% include "robot/numbers.html" with numbers=row.numbers %}{% empty %}<p>Chưa chọn thiết bị cửa ngõ nên chưa biết đường Internet nào. Đánh dấu ở phần khai báo giám sát của tường lửa hoặc router.</p>{% endfor %}
+<div class="buttons"><a class="btn" href="{% url 'so-do-dia-diem' %}">Mở sơ đồ các địa điểm</a></div>{% endblock %}

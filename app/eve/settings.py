@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "hardening",
     "shifts",
     "wall",
+    "robot",
 ]
 
 MIDDLEWARE = [

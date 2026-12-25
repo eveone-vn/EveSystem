@@ -1,0 +1,1 @@
+{% load eve %}<div class="rb-lines">{% for item in items %}<a class="rb-line{% if item.level %} is-{{ item.level }}{% endif %}" href="{{ item.url }}">{% icon item.icon %}<span><strong>{{ item.title }}</strong>{% if item.note %}<small>{{ item.note }}</small>{% endif %}</span>{% icon "right" %}</a>{% endfor %}</div>

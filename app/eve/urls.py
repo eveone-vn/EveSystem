@@ -33,6 +33,7 @@ from plans import views as plans
 from playbooks import views as playbooks
 from reports import views as reports
 from rescue import views as rescue
+from robot import views as robot
 from rollback import pages as rollback_pages
 from rollback import views as rollback
 from runs import pages as run_pages
@@ -459,6 +460,12 @@ urlpatterns = [
     path("cai-dat/nhat-ky", audit.event_list, name="kiem-toan"),
     path("cai-dat/nhat-ky.xlsx", audit.export_view, name="xuat-nhat-ky"),
     path("cai-dat/backup", core.backup_now, name="backup-ngay"),
+    path("robot", robot.panel, name="robot"),
+    path("robot/noi", robot.say, name="robot-noi"),
+    path("robot/cau/<int:pk>", robot.turn_view, name="robot-cau"),
+    path("robot/viec/<int:pk>", robot.task_change, name="robot-viec"),
+    path("robot/moi", robot.clear, name="robot-moi"),
+    path("cai-dat/tro-ly-eve", robot.settings_view, name="robot-cai-dat"),
     path("man-hinh/vao", wall.wall_login, name="man-hinh-vao"),
     path("man-hinh/thoat", wall.wall_logout, name="man-hinh-thoat"),
     path("man-hinh/so-lieu", wall.wall_feed, name="man-hinh-so"),

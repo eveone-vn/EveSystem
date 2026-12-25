@@ -1,0 +1,22 @@
+{% extends "settings.html" %}{% load eve %}
+{% block heading_title %}Trợ lý Eve{% endblock %}
+{% block section %}Trợ lý Eve{% endblock %}
+{% block body_part %}
+<form method="post">{% csrf_token %}
+<div class="card set-rows">
+  <div class="set-row"><div class="set-label"><strong>Hiện robot ở góc màn hình</strong></div>
+    <div class="set-control"><fieldset class="segment"><legend class="sr-only">Hiện robot</legend><div><button type="submit" name="robot" value="bat" aria-pressed="{{ is_on|yesno:'true,false' }}">Hiện</button><button type="submit" name="robot" value="tat" aria-pressed="{{ is_on|yesno:'false,true' }}">Ẩn</button></div></fieldset></div></div>
+</div>
+<h3 class="set-part">Nút nhanh</h3>
+<ul class="card rb-set">
+  {% for button in chosen %}<li><button class="rb-tick" type="submit" name="tat" value="{{ button.key }}" role="checkbox" aria-checked="true" aria-label="{{ button.title }}">{% icon "check" %}</button>{% icon button.icon %}<span>{{ button.title }}</span>{% if not forloop.first %}<button class="btn btn-icon" type="submit" name="len" value="{{ button.key }}" aria-label="Đưa {{ button.title }} lên">{% icon "up" %}</button>{% endif %}{% if not forloop.last %}<button class="btn btn-icon" type="submit" name="xuong" value="{{ button.key }}" aria-label="Đưa {{ button.title }} xuống">{% icon "down" %}</button>{% else %}<i class="btn-icon"></i>{% endif %}</li>
+  {% endfor %}{% for button in rest %}<li class="is-off"><button class="rb-tick" type="submit" name="bat" value="{{ button.key }}" role="checkbox" aria-checked="false" aria-label="{{ button.title }}">{% icon "check" %}</button>{% icon button.icon %}<span>{{ button.title }}</span></li>{% endfor %}
+</ul>
+</form>
+{% if form %}<h3 class="set-part">Nơi liên hệ, dùng chung cho mọi tài khoản</h3>
+<form class="card stack" method="post">{% csrf_token %}
+  <div class="grid">{% for field in form %}{% include "parts/field.html" %}{% endfor %}</div>
+  <p class="muted">Ô nào để trống thì robot không hiện mục đó.</p>
+  <div class="buttons"><button class="btn btn-primary" type="submit" name="lien-he" value="1">{% icon "check" %}Lưu nơi liên hệ</button></div>
+</form>{% endif %}
+{% endblock %}

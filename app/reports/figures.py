@@ -46,9 +46,11 @@ class Report:
     month: date
     site: Site | None = None
     today: date = field(default_factory=timezone.localdate)
+    # Báo cáo ngày, tuần của Trợ lý Eve tính bằng cùng công thức với báo cáo tháng.
+    period: str = "thang"
 
     def __post_init__(self):
-        self.start, self.end = period_range("thang", self.month)
+        self.start, self.end = period_range(self.period, self.month)
 
     @property
     def title(self):

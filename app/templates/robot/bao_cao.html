@@ -1,0 +1,7 @@
+{% extends "robot/row.html" %}{% load eve so_lieu %}
+{% block said %}<p class="rb-me">Báo cáo {{ title|lower }}</p>{% endblock %}
+{% block answer %}<p>{{ title }}, tính tới {{ now|date:"H:i d/m" }}.</p>
+{% include "robot/numbers.html" %}
+{% if outage %}<p>Thiết bị chính mất kết nối tổng cộng {{ outage|khoang }}.</p>{% endif %}
+{% if notes %}<p><strong>Cần lưu ý:</strong> {{ notes|join:", " }}.</p>{% endif %}
+<div class="buttons">{% for key, name in others %}<button class="btn" type="button" data-rb-say="bao-cao" data-rb-more="{{ key }}">{{ name }}</button>{% endfor %}{% if month_url %}<a class="btn" href="{{ month_url }}">Mở báo cáo tháng</a>{% endif %}</div>{% endblock %}

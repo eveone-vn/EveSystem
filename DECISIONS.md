@@ -299,3 +299,6 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: tắt MFA của tài khoản chỉ xem thì phải giới hạn IP trước, người tắt nhập mã MFA của mình | Anh Trung muốn bật, tắt được, đã đồng ý kèm điều kiện này |
 | 25/12/2026 | v0.1.7: nút sửa nhanh chỉ mở chức năng đã có, không tự chạy lệnh. Mở chỗ lỗi chưa tính là đã nhận | Việc đụng tới thiết bị vẫn qua bước xem trước, xác minh, backup |
 | 25/12/2026 | v0.1.7: thêm cảnh báo VPN bị ngắt, mức Cảnh báo, sau 2 phút, chỉ với đường hầm từng kết nối trong 7 ngày | Cần có để mở đúng đường hầm đang lỗi. Đường đã bỏ thì không báo |
+| 25/12/2026 | v0.1.7: robot Trợ lý Eve thiết kế riêng, màu trắng, xanh dương, không dùng màu đỏ. Bấm vào ra hộp thoại | Anh Trung yêu cầu |
+| 25/12/2026 | v0.1.7: nút nhanh của robot chạy không cần AI. Câu hỏi khác đi qua đúng phần Trò chuyện, việc cần đồng ý thì trả lời ở trang Trò chuyện | Một đường duy nhất để che thông tin, xin duyệt, ghi nhật ký |
+| 25/12/2026 | v0.1.7: hộp thoại của robot chỉ giữ mã từng dòng trong phiên đăng nhập, số liệu đọc lại mỗi lần mở | Không hiện số cũ, đăng xuất là hết |

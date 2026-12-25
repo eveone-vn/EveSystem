@@ -37,6 +37,7 @@ PAGES = [
     ("so-do-vung", "zone", "Sơ đồ vùng mạng", "vlan policy"),
     ("cai-dat", "settings", "Cài đặt", "tai khoan mat khau mfa doi ten anh"),
     ("giao-dien", "palette", "Hiển thị", "doi giao dien mau sang toi theme co chu"),
+    ("robot-cai-dat", "chat", "Trợ lý Eve", "robot nut nhanh lien he"),
     ("sao-luu", "backupsrv", "Sao lưu EveSystem", "backup khoi phuc"),
     ("kiem-toan", "history", "Nhật ký kiểm toán", "audit ai lam gi"),
     ("gioi-thieu", "info", "Giới thiệu", "phien ban ban quyen ma nguon mo"),
@@ -63,7 +64,7 @@ def _item(icon, title, note, url, level=""):
     return {"icon": icon, "title": title, "note": note, "url": url, "level": level}
 
 
-def _doings(device, user):
+def doings(device, user):
     """Thao tác mở được với một thiết bị: {mã: dòng}."""
     found = {}
     if device.is_active and device.mgmt_ip:
@@ -100,7 +101,7 @@ def _doings(device, user):
     return {code: row for code, row in found.items() if can_open(user, row["url"])}
 
 
-def _verb(text):
+def verb(text):
     """(thao tác, phần còn lại). Không mở đầu bằng thao tác nào thì là ("", text)."""
     parts = words(text)
     for phrase, code in VERBS:
@@ -138,7 +139,7 @@ def _devices(text, code):
     return list(found.order_by(first, "-is_active", "name")[:SHOWN])
 
 
-def _incident(row):
+def incident_item(row):
     return _item(
         "incident",
         row.title,
@@ -154,16 +155,16 @@ def find(text, user):
     if not text:
         groups = [
             ("Thao tác", _commands("", user)[:SHOWN]),
-            ("Sự cố đang mở", [_incident(row) for row in incidents[:3]]),
+            ("Sự cố đang mở", [incident_item(row) for row in incidents[:3]]),
         ]
         return [group for group in groups if group[1]]
-    code, rest = _verb(text)
+    code, rest = verb(text)
     devices = _devices(rest, code)
     if code:
-        doings = [_doings(device, user).get(code) for device in devices]
-        chosen = [row for row in doings if row]
+        rows = [doings(device, user).get(code) for device in devices]
+        chosen = [row for row in rows if row]
     else:
-        chosen = list(_doings(devices[0], user).values()) if len(devices) == 1 else []
+        chosen = list(doings(devices[0], user).values()) if len(devices) == 1 else []
     trouble = {row.device_id: row for row in incidents if row.device_id}
     device_rows = []
     for device in devices:

@@ -279,6 +279,8 @@
     if (!answer?.ok) return;
     const body = await answer.json();
     waiting = body.waiting;
+    // Robot đổi nét mặt theo số cảnh báo chưa ai nhận.
+    document.dispatchEvent(new CustomEvent("eve:waiting", { detail: waiting.length }));
     for (const count of document.querySelectorAll("[data-count]")) {
       count.hidden = !body.open;
       count.classList.toggle("count-danger", body.critical > 0);

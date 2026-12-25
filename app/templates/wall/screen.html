@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="{% static 'css/mau.css' %}">
 <link rel="stylesheet" href="{% static 'css/eve.css' %}">
 <link rel="stylesheet" href="{% static 'css/man-hinh.css' %}">
+<link rel="stylesheet" href="{% static 'css/robot.css' %}">
 <script src="{% static 'js/am-bao.js' %}" defer></script>
+<script src="{% static 'js/robot.js' %}" defer></script>
 <script src="{% static 'js/man-hinh.js' %}" defer></script>
 </head>
 <body class="wall-page" data-number="{{ number }}" data-key="{{ key }}" data-feed="{% url 'man-hinh-so' %}" data-login="{% url 'man-hinh-vao' %}" data-logout="{% url 'man-hinh-thoat' %}">
@@ -23,6 +25,7 @@
   <button class="btn" type="button" data-wall="logout">{% icon "logout" %}<span>Thoát</span></button>
 </nav>
 <button class="btn wall-sound" type="button" data-wall="sound" data-nen="sang" data-mau="eve-blue" hidden>{% icon "sound" %}<span>Bật âm báo</span></button>
+<div class="robot" id="robot" hidden><button class="rb-open" type="button" data-wall-list aria-label="Mở danh sách cảnh báo">{% include "robot/figure.html" %}<b class="rb-count" hidden><span></span></b></button></div>
 <noscript><p>Màn hình này cần JavaScript.</p></noscript>
 </body>
 </html>
