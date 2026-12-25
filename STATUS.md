@@ -133,6 +133,7 @@ Cập nhật: 25/12/2026
 - Quyền xem: mở mọi đường dẫn bằng Super Admin (325 trang) cùng tài khoản thường (217 trang), tìm được 1 lỗi Low, đã sửa.
 - Bảo mật theo OWASP Top 10 cho phần mới: quyền xem, CSRF, chèn mã script qua tên thiết bị, địa điểm, sự cố, việc, thời hạn phiên. Không tìm được lỗi. Không thêm thư viện, không nới Content-Security-Policy.
 - Tốc độ so với v0.1.5 trên cùng dữ liệu: tổng thời gian dựng 184 trang tăng khoảng 9%, mỗi trang vẫn dưới khoảng 60 ms.
+- 1.381 bài kiểm thử tự động đạt, OWASP ZAP quét 585 địa chỉ không có mục trượt. Xem [Báo cáo kiểm thử EveSystem v0.1.6](https://claude.ai/artifact/5Eo4pSjavjFV8Yc1UXLMGa).
 - Chạy thử cả hệ thống: 39 trên 39 bước đạt. Nâng cấp từ v0.1.5 rồi quay về giữ đủ dữ liệu.
 - Nghiệm thu tổng thể chuyển sang v0.1.8 theo yêu cầu của anh Trung.
 
