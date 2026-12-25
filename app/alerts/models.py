@@ -33,6 +33,9 @@ class Kind(models.TextChoices):
     UNREAD = "unread", "Không đọc được số liệu"
     NO_DATA = "no-data", "Không thu được số liệu"
     BACKUP = "backup", "Backup"
+    UPS = "ups", "Bộ lưu điện"
+    DHCP = "dhcp", "DHCP gần đầy"
+    AD = "ad", "Active Directory"
 
 
 # Không xét từ số liệu của thiết bị.
@@ -339,6 +342,18 @@ class AlertSettings(models.Model):
     flow_floor = models.PositiveIntegerField(
         "lưu lượng lạ, mức sàn (Mbps)", default=20, db_default=20, validators=between(1, 10_000)
     )
+    ups_load = models.PositiveIntegerField(
+        "tải của UPS, mức Cảnh báo", default=80, db_default=80, validators=between(1, 150)
+    )
+    dhcp_warning = models.PositiveIntegerField(
+        "DHCP, mức Cảnh báo", default=85, db_default=85, validators=between(1, 99)
+    )
+    dhcp_critical = models.PositiveIntegerField(
+        "DHCP, mức Khẩn cấp", default=95, db_default=95, validators=between(2, 100)
+    )
+    ad_locked = models.PositiveIntegerField(
+        "số tài khoản AD bị khoá", default=5, db_default=5, validators=between(1, 1000)
+    )
 
     class Meta:
         verbose_name = "ngưỡng cảnh báo"
@@ -382,6 +397,7 @@ class DeviceThreshold(models.Model):
         CPU = "cpu", "CPU"
         RAM = "ram", "RAM"
         DISK = "disk", "Ổ đĩa, datastore, volume"
+        DHCP = "dhcp", "DHCP"
 
     device = models.ForeignKey(
         Device, verbose_name="thiết bị", on_delete=models.CASCADE, related_name="thresholds"
@@ -420,6 +436,6 @@ class DeviceThreshold(models.Model):
             return "Không báo"
         if self.metric == self.Metric.LOST:
             return f"Không trả lời {self.seconds} giây"
-        if self.metric == self.Metric.DISK:
+        if self.metric in (self.Metric.DISK, self.Metric.DHCP):
             return f"Cảnh báo từ {self.warning}%, Khẩn cấp từ {self.critical}%"
         return f"Cảnh báo khi trên {self.warning}%"

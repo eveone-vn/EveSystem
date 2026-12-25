@@ -94,12 +94,13 @@ modules:
       - {name: hrStorageUsed, oid: 1.3.6.1.2.1.25.2.3.1.6, type: gauge, help: Đã dùng (đơn vị), indexes: *o-dia, lookups: *ten-o-dia}
 
   mikrotik: &mikrotik
-    get: [1.3.6.1.4.1.14988.1.1.4.4.0, 1.3.6.1.4.1.14988.1.1.3.10.0, 1.3.6.1.4.1.14988.1.1.3.11.0]
+    get: [1.3.6.1.4.1.14988.1.1.4.4.0, 1.3.6.1.4.1.14988.1.1.3.10.0, 1.3.6.1.4.1.14988.1.1.3.11.0, 1.3.6.1.4.1.14988.1.1.6.1.0]
     walk: [1.3.6.1.4.1.14988.1.1.3.100]
     metrics:
       - {name: mtxrLicVersion, oid: 1.3.6.1.4.1.14988.1.1.4.4, type: DisplayString, help: Bản RouterOS}
       - {name: mtxrHlTemperature, oid: 1.3.6.1.4.1.14988.1.1.3.10, type: gauge, help: Nhiệt độ bo mạch (1/10 độ C)}
       - {name: mtxrHlProcessorTemperature, oid: 1.3.6.1.4.1.14988.1.1.3.11, type: gauge, help: Nhiệt độ CPU (1/10 độ C)}
+      - {name: mtxrDHCPLeaseCount, oid: 1.3.6.1.4.1.14988.1.1.6.1, type: gauge, help: Số địa chỉ DHCP đang cấp}
       - name: mtxrGaugeValue
         oid: 1.3.6.1.4.1.14988.1.1.3.100.1.3
         type: gauge
@@ -126,6 +127,7 @@ modules:
       - 1.3.6.1.4.1.12356.101.12.2.2.1.20
       - 1.3.6.1.4.1.12356.101.13.2.1.1.11
       - 1.3.6.1.4.1.12356.101.13.2.1.1.12
+      - 1.3.6.1.4.1.12356.101.23.2.1.1.2
     metrics:
       - {name: fgSysVersion, oid: 1.3.6.1.4.1.12356.101.4.1.1, type: DisplayString, help: Bản FortiOS}
       - {name: fgSysCpuUsage, oid: 1.3.6.1.4.1.12356.101.4.1.3, type: gauge, help: CPU (%)}
@@ -159,6 +161,8 @@ modules:
         indexes: [{labelname: fgHaStatsIndex, type: gauge}]
         lookups:
           - {labels: [fgHaStatsIndex], labelname: fgHaStatsHostname, oid: 1.3.6.1.4.1.12356.101.13.2.1.1.11, type: DisplayString}
+      # MIB ghi một chỉ số là VDOM, máy thật thêm số thứ tự của DHCP server. Thiếu thì exporter điền 0.
+      - {name: fgDhcpLeaseUsage, oid: 1.3.6.1.4.1.12356.101.23.2.1.1.2, type: gauge, help: Phần trăm địa chỉ đã cấp, indexes: [{labelname: fgVdEntIndex, type: gauge}, {labelname: fgDhcpServerId, type: gauge}]}
 
   esxi: &esxi
     get: [1.3.6.1.4.1.6876.1.2.0, 1.3.6.1.4.1.6876.1.4.0]
@@ -361,6 +365,71 @@ modules:
       - {name: batteryComponentStatus, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.15.1.6, type: gauge, help: 3 tốt 4 cần để ý 5 nguy cấp 6 hỏng, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.130.15.1.21, type: DisplayString}]}
       - {name: virtualDiskState, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.140.1.1.4, type: gauge, help: 2 tốt 3 hỏng 4 suy giảm, indexes: [{labelname: partIndex, type: gauge}], lookups: [{labels: [partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.5.1.20.140.1.1.36, type: DisplayString}]}
 
+  # Bộ lưu điện theo UPS-MIB (RFC 1628): Eaton, CyberPower, Vertiv, Santak và phần lớn card mạng khác.
+  ups: &ups
+    get:
+      - 1.3.6.1.2.1.33.1.1.2.0
+      - 1.3.6.1.2.1.33.1.2.1.0
+      - 1.3.6.1.2.1.33.1.2.3.0
+      - 1.3.6.1.2.1.33.1.2.4.0
+      - 1.3.6.1.2.1.33.1.2.7.0
+      - 1.3.6.1.2.1.33.1.4.1.0
+    walk:
+      - 1.3.6.1.2.1.33.1.3.3.1.3
+      - 1.3.6.1.2.1.33.1.4.4.1.4
+      - 1.3.6.1.2.1.33.1.4.4.1.5
+      - 1.3.6.1.2.1.33.1.6.2.1.2
+    metrics:
+      - {name: upsIdentModel, oid: 1.3.6.1.2.1.33.1.1.2, type: DisplayString, help: Model UPS}
+      - {name: upsBatteryStatus, oid: 1.3.6.1.2.1.33.1.2.1, type: gauge, help: 1 không rõ 2 bình thường 3 sắp hết 4 cạn}
+      - {name: upsEstimatedMinutesRemaining, oid: 1.3.6.1.2.1.33.1.2.3, type: gauge, help: Còn chạy được bao nhiêu phút}
+      - {name: upsEstimatedChargeRemaining, oid: 1.3.6.1.2.1.33.1.2.4, type: gauge, help: Pin còn (%)}
+      - {name: upsBatteryTemperature, oid: 1.3.6.1.2.1.33.1.2.7, type: gauge, help: Nhiệt độ pin}
+      - {name: upsOutputSource, oid: 1.3.6.1.2.1.33.1.4.1, type: gauge, help: 3 điện lưới 5 pin}
+      - {name: upsInputVoltage, oid: 1.3.6.1.2.1.33.1.3.3.1.3, type: gauge, help: Điện áp vào (V), indexes: [{labelname: upsInputLineIndex, type: gauge}]}
+      - {name: upsOutputPower, oid: 1.3.6.1.2.1.33.1.4.4.1.4, type: gauge, help: Công suất ra (W), indexes: [{labelname: upsOutputLineIndex, type: gauge}]}
+      - {name: upsOutputPercentLoad, oid: 1.3.6.1.2.1.33.1.4.4.1.5, type: gauge, help: Tải (%), indexes: [{labelname: upsOutputLineIndex, type: gauge}]}
+      # Nhãn là mã của lỗi, ví dụ 1.3.6.1.2.1.33.1.6.3.1 là pin cần thay.
+      - {name: upsAlarmDescr, oid: 1.3.6.1.2.1.33.1.6.2.1.2, type: DisplayString, help: Các lỗi UPS đang báo, indexes: [{labelname: upsAlarmId, type: gauge}]}
+
+  # APC có bộ số liệu riêng, đủ hơn UPS-MIB (chỉ báo thay pin, lỗi pin).
+  apc: &apc
+    get:
+      - 1.3.6.1.4.1.318.1.1.1.1.1.1.0
+      - 1.3.6.1.4.1.318.1.1.1.2.1.1.0
+      - 1.3.6.1.4.1.318.1.1.1.2.2.1.0
+      - 1.3.6.1.4.1.318.1.1.1.2.2.2.0
+      - 1.3.6.1.4.1.318.1.1.1.2.2.3.0
+      - 1.3.6.1.4.1.318.1.1.1.2.2.4.0
+      - 1.3.6.1.4.1.318.1.1.1.3.2.1.0
+      - 1.3.6.1.4.1.318.1.1.1.4.1.1.0
+      - 1.3.6.1.4.1.318.1.1.1.4.2.3.0
+    metrics:
+      - {name: upsBasicIdentModel, oid: 1.3.6.1.4.1.318.1.1.1.1.1.1, type: DisplayString, help: Model UPS}
+      - {name: upsBasicBatteryStatus, oid: 1.3.6.1.4.1.318.1.1.1.2.1.1, type: gauge, help: 2 bình thường 3 sắp hết 4 pin lỗi 5 không có pin}
+      - {name: upsAdvBatteryCapacity, oid: 1.3.6.1.4.1.318.1.1.1.2.2.1, type: gauge, help: Pin còn (%)}
+      - {name: upsAdvBatteryTemperature, oid: 1.3.6.1.4.1.318.1.1.1.2.2.2, type: gauge, help: Nhiệt độ pin 255 là không đo}
+      - {name: upsAdvBatteryRunTimeRemaining, oid: 1.3.6.1.4.1.318.1.1.1.2.2.3, type: gauge, help: Còn chạy được bao lâu (1/100 giây)}
+      - {name: upsAdvBatteryReplaceIndicator, oid: 1.3.6.1.4.1.318.1.1.1.2.2.4, type: gauge, help: 2 là cần thay pin}
+      - {name: upsAdvInputLineVoltage, oid: 1.3.6.1.4.1.318.1.1.1.3.2.1, type: gauge, help: Điện áp vào (V)}
+      - {name: upsBasicOutputStatus, oid: 1.3.6.1.4.1.318.1.1.1.4.1.1, type: gauge, help: 2 điện lưới 3 đang chạy bằng pin}
+      - {name: upsAdvOutputLoad, oid: 1.3.6.1.4.1.318.1.1.1.4.2.3, type: gauge, help: Tải (%)}
+
+  # UPS cắm USB vào NAS Synology. Không cắm thì NAS không trả lời các dòng này.
+  synology_ups: &synology_ups
+    get:
+      - 1.3.6.1.4.1.6574.4.1.1.0
+      - 1.3.6.1.4.1.6574.4.2.1.0
+      - 1.3.6.1.4.1.6574.4.2.12.1.0
+      - 1.3.6.1.4.1.6574.4.3.1.1.0
+      - 1.3.6.1.4.1.6574.4.3.6.1.0
+    metrics:
+      - {name: upsDeviceModel, oid: 1.3.6.1.4.1.6574.4.1.1, type: DisplayString, help: Model UPS}
+      - {name: upsInfoStatus, oid: 1.3.6.1.4.1.6574.4.2.1, type: DisplayString, help: OL điện lưới OB pin LB sắp hết RB cần thay pin OVER quá tải}
+      - {name: upsInfoLoadValue, oid: 1.3.6.1.4.1.6574.4.2.12.1, type: Float, help: Tải (%)}
+      - {name: upsBatteryChargeValue, oid: 1.3.6.1.4.1.6574.4.3.1.1, type: Float, help: Pin còn (%)}
+      - {name: upsBatteryRuntimeValue, oid: 1.3.6.1.4.1.6574.4.3.6.1, type: gauge, help: Còn chạy được bao nhiêu giây}
+
   # LLDP: cổng nào đang cắm với thiết bị nào. Mỗi ngày hỏi một lần, Prometheus không dùng.
   lldp:
     walk:
@@ -416,3 +485,6 @@ modules:
   kien_nhan_aruba: {<<: *aruba, timeout: 8s, retries: 5, max_repetitions: 10}
   kien_nhan_idrac: {<<: *idrac, timeout: 8s, retries: 5, max_repetitions: 10}
   kien_nhan_idrac_disks: {<<: *idrac_disks, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_ups: {<<: *ups, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_apc: {<<: *apc, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_synology_ups: {<<: *synology_ups, timeout: 8s, retries: 5, max_repetitions: 10}

@@ -146,7 +146,7 @@ fake() { # $1: tên, phần còn lại: lệnh
     -v "$PWD/scripts/gia-lap:/gia-lap:ro" -v "$WORK/agent:/agent" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" "$@" > /dev/null
   addresses+=" $name=$(docker inspect "$PROJECT-gia-$name" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
 }
-addresses="" fakes=(mikrotik fortigate esxi synology windows cisco cisco-sb ruijie unifi aruba-ap aruba-s aruba-cx idrac)
+addresses="" fakes=(mikrotik fortigate esxi synology windows cisco cisco-sb ruijie unifi aruba-ap aruba-s aruba-cx idrac ups)
 mkdir "$WORK/agent"
 for name in "${fakes[@]}"; do fake "$name" python /gia-lap/snmp.py "/gia-lap/$name.txt"; done
 for system in windows linux; do
@@ -455,7 +455,7 @@ ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiế
 compared="$(dc exec -T canh-bao python manage.py shell -v 0 -c "$(cat scripts/gia-lap/doi-chieu.py)")"
 [[ "$compared" == KHOP ]] || fail "số liệu thiết bị giả lập:
 $compared"
-ok "đọc đúng số liệu 14 dòng thiết bị giả lập (SNMP, agent Windows, Linux có chứng chỉ)"
+ok "đọc đúng số liệu 15 dòng thiết bị giả lập (SNMP, agent Windows, Linux có chứng chỉ)"
 
 # Thiết bị thử không có SNMP. Câu trả lời đúng là hết giờ chờ, không phải thiếu bộ mật khẩu.
 try_snmp() { shell "
@@ -464,7 +464,7 @@ from monitor import trial
 from monitor.models import SnmpAccount
 print(*(line.title for line in trial.run(Device.objects.get(name='FW-THU'), 'other', SnmpAccount.objects.get(name='SNMP-THU')).lines), sep=', ')"; }
 [[ "$(try_snmp)" == "Kết nối, SNMP không trả lời" ]] || fail "snmp_exporter nhận mật khẩu SNMP: $(try_snmp)"
-[[ "$(ask 'count(up{job="snmp"})')" == 14 ]] || fail "Prometheus hỏi thiết bị SNMP"
+[[ "$(ask 'count(up{job="snmp"})')" == 15 ]] || fail "Prometheus hỏi thiết bị SNMP"
 [[ "$(dc exec -T canh-bao stat -c %a /srv/mat-khau-snmp/bo-mat-khau.yml)" == 600 ]] || fail "quyền của file mật khẩu SNMP"
 snmp_config="$(shell "from urllib.request import urlopen; print(urlopen('http://snmp_exporter:9116/config').read().decode())")"
 [[ "$snmp_config" == *"username: eve"* ]] || fail "đọc cấu hình snmp_exporter"
@@ -582,7 +582,7 @@ done
 ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
 
-docker run --rm --network none --entrypoint promtool -v "$PWD/docker/prometheus/thu:/thu:ro" "$(docker inspect "$(dc ps -q prometheus)" --format '{{.Image}}')" test rules /thu/luu-luong.yml > /dev/null || fail "tính mức thường của lưu lượng"
+docker run --rm --network none --entrypoint promtool -v "$PWD/docker/prometheus/thu:/thu:ro" "$(docker inspect "$(dc ps -q prometheus)" --format '{{.Image}}')" test rules /thu/luu-luong.yml /thu/ups-dhcp.yml > /dev/null || fail "tính mức thường của lưu lượng, số liệu UPS, DHCP"
 ok "lưu lượng lạ: gấp 3 lần thì báo, gấp 2 lần, tăng ngắn, việc hằng tuần, cổng đang học thì không"
 
 # Container đo tốc độ: chỉ canh-bao gọi vào được, không có gì để lộ. Không đo thật khi chạy thử.

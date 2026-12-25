@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from alerts.engine import Engine
 from inventory.models import Device, Site
+from monitor.infra import Infra
 from monitor.models import Monitor
 from monitor.prometheus import PrometheusDown
 
@@ -23,6 +24,8 @@ class World:
         self.forecasts = {}
         # {mã thiết bị: {tên đường VPN: đang nối}}, đường ngắt đủ lâu nằm trong cut.
         self.vpns, self.cut = {}, set()
+        # UPS, DHCP, Active Directory. on_battery, ups_load tính theo infra, coi như đã đủ lâu.
+        self.infra = Infra()
         self.load = {"cpu": {}, "ram": {}}
         # Thiết bị còn kết nối mà không đọc được số liệu.
         self.unread = set()
@@ -82,6 +85,9 @@ class FakeSnapshot:
         self.world = world
         self.disks, self.parts = world.disks, world.parts
         self.vpns, self.cut = world.vpns, world.cut
+        self.infra = world.infra
+        self.on_battery = {key for key, ups in world.infra.ups.items() if ups.on_battery}
+        self.ups_load = {key: ups.load for key, ups in world.infra.ups.items() if ups.load}
         self.lowest = self.highest = world.load
         self.unread = world.unread
         self.read = {key: float(key not in world.unread | world.down) for key in world.probes}

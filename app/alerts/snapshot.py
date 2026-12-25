@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 
+from monitor import infra
 from monitor.prometheus import query
 
 PING = 'probe_success{job="ket-noi"}'
@@ -18,6 +19,9 @@ UNREAD_AFTER = 600
 JUST_BOOTED = 3600
 # Đường VPN ngắt lâu hơn mức này thì mới báo, đổi khoá định kỳ cũng làm ngắt vài giây.
 VPN_DOWN = "2m"
+# UPS tự thử pin vài giây, chập điện thoáng qua thì chưa báo.
+UPS_BATTERY = "eve:ups:on_battery"
+UPS_LOAD_WINDOW = "5m"
 # Nhiều thiết bị đếm thời gian chạy bằng số 32 bit, quay về 0 sau 497 ngày dù không tắt.
 COUNTER_LIMIT = 490 * 86400
 
@@ -70,6 +74,14 @@ class Snapshot:
             self.parts[row.device_id][name] = int(row.value)
         self.vpns = _by_item("eve:vpn:up", "name")
         self.cut = _cut()
+        self.infra = infra.read()
+        # Chạy bằng pin ở cả hai lần đọc gần nhất.
+        self.on_battery = set(
+            _by_device(
+                f"min_over_time({UPS_BATTERY}[2m]) == 1 and count_over_time({UPS_BATTERY}[2m]) >= 2"
+            )
+        )
+        self.ups_load = _by_device(f"min_over_time(eve:ups:load_percent[{UPS_LOAD_WINDOW}])")
         self.booted = _booted()
         self.unread = _unread()
         self.read = _by_device(f"max by (device) (max_over_time({DATA}[2m]))")

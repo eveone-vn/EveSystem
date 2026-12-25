@@ -251,6 +251,24 @@ class AgentCertificate(models.Model):
         return self.device.name
 
 
+class DhcpPool(models.Model):
+    """DHCP server trên router, tường lửa, đọc từ bản cấu hình mới nhất (configs/runner.py).
+
+    MikroTik không cho biết dải rộng bao nhiêu, FortiGate chỉ cho số thứ tự, nên phải lấy ở đây.
+    """
+
+    device = models.OneToOneField(
+        Device, on_delete=models.CASCADE, primary_key=True, related_name="dhcp_pool"
+    )
+    # Tổng số địa chỉ cấp được. Trống là không cần, ví dụ FortiGate đã trả sẵn phần trăm.
+    size = models.PositiveBigIntegerField(null=True, blank=True)
+    # {số thứ tự hoặc tên: tên hiện trên trang}
+    names = models.JSONField(default=dict, blank=True)
+
+    def __str__(self):
+        return f"DHCP của {self.device}"
+
+
 @audited(ignore=("widgets", "position"))
 class Dashboard(models.Model):
     """Một trang biểu đồ của một tài khoản. Nội dung widgets do dashboards.py quản lý."""

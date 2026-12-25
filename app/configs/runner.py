@@ -17,6 +17,7 @@ from connect.ssh import HostKeyChanged, SshProblem
 from hardening.check import check
 from ipam import arp
 from journal import write as journal
+from monitor import dhcp
 from vault.client import SecretLost, VaultProblem
 from vault.signals import host_key_changed
 
@@ -170,6 +171,7 @@ def _share(copy, text):
     if not copy.is_text:
         ConfigText.objects.filter(device=copy.device).delete()
         return
+    dhcp.learn(copy.device, copy.platform, text)
     if ConfigText.objects.filter(device=copy.device, copy=copy).exists():
         return
     # Cắt ở cuối dòng: cắt giữa một bí mật thì nửa đầu có thể không còn nhận ra được.

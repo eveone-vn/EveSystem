@@ -926,7 +926,7 @@ a:hover > .path-node > circle { stroke-width: 4; }
 .limit input[aria-invalid=true] { border-color: var(--danger); }
 .limit-form:not(:has([value=lost]:checked)) .only-lost,
 .limit-form:has([value=lost]:checked) .only-percent,
-.limit-form:not(:has([value=disk]:checked)) .only-disk,
+.limit-form:not(:has([value=disk]:checked, [value=dhcp]:checked)) .only-disk,
 .limit-form:has([name=is_muted]:checked) .when-loud { display: none; }
 .limit-pair { display: grid; gap: 8px; }
 

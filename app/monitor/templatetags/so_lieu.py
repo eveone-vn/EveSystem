@@ -48,6 +48,11 @@ def khoang(seconds):
 
 
 @register.filter
+def phut(minutes):
+    return khoang(minutes * 60)
+
+
+@register.filter
 def so(value, digits=1):
     return _number(value, digits)
 

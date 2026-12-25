@@ -38,6 +38,19 @@ def windows():
         'windows_net_packets_outbound_errors_total{nic="Ethernet0"} 0',
         f"windows_system_boot_time_timestamp {STARTED - 86400 * 12}",
         'windows_os_info{product="Windows Server 2022 Standard",version="10.0.20348"} 1',
+        # Domain Controller, DHCP Server: một scope gần đầy, một scope đang tắt.
+        'windows_dhcp_scope_info{scope="10.20.0.0",scope_name="Van phong"} 1',
+        'windows_dhcp_scope_addresses_in_use{scope="10.20.0.0"} 180',
+        'windows_dhcp_scope_addresses_free{scope="10.20.0.0"} 20',
+        'windows_dhcp_scope_state{scope="10.20.0.0",state="Enabled"} 1',
+        'windows_dhcp_scope_info{scope="10.21.0.0",scope_name="Cu"} 1',
+        'windows_dhcp_scope_addresses_in_use{scope="10.21.0.0"} 200',
+        'windows_dhcp_scope_addresses_free{scope="10.21.0.0"} 0',
+        'windows_dhcp_scope_state{scope="10.21.0.0",state="Disabled"} 1',
+        'eve_ad_locked_accounts{domain="gia-lap.lan"} 6',
+        f"eve_ad_checked_timestamp_seconds {int(time.time())}",
+        'eve_ad_replication_failures{partner="DC02"} 4',
+        f'eve_ad_replication_last_success_timestamp_seconds{{partner="DC02"}} {int(STARTED) - 7200}',
     ]
     for name, mode, state in (
         ("Netlogon", "auto", "running"),

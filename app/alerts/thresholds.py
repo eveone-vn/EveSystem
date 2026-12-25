@@ -61,9 +61,17 @@ class Thresholds:
             return NEVER if own.is_muted else own.warning
         return getattr(self.default, metric)
 
-    def disk(self, device_id):
+    def _pair(self, metric, device_id, usual):
         """(ngưỡng Cảnh báo, ngưỡng Khẩn cấp)."""
-        own = self.own.get((device_id, Metric.DISK))
+        own = self.own.get((device_id, metric))
         if own:
             return (NEVER, NEVER) if own.is_muted else (own.warning, own.critical)
-        return self.default.disk_warning, self.default.disk_critical
+        return usual
+
+    def disk(self, device_id):
+        usual = self.default.disk_warning, self.default.disk_critical
+        return self._pair(Metric.DISK, device_id, usual)
+
+    def dhcp(self, device_id):
+        usual = self.default.dhcp_warning, self.default.dhcp_critical
+        return self._pair(Metric.DHCP, device_id, usual)

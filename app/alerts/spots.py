@@ -8,6 +8,7 @@ from urllib.parse import quote, urlencode
 from django.urls import reverse
 
 from backups.models import BackupJob
+from directory.models import Controller
 from inventory.models import Device
 from logs.views import around
 
@@ -52,6 +53,16 @@ def spot(incident, user):
         return at(page, "part", *names), "Mở phần cứng đang lỗi"
     if kind == Kind.VPN:
         return at(page, "vpn", incident.item), "Mở đúng đường VPN"
+    if kind == Kind.UPS:
+        return at(page, "ups"), "Mở bộ lưu điện"
+    if kind == Kind.DHCP:
+        return at(page, "dhcp", incident.item), "Mở đúng dải DHCP"
+    if kind == Kind.AD:
+        # Tên các tài khoản bị khoá chỉ xem được ở trang Active Directory.
+        if incident.item.startswith("locked:") and user.is_superuser:
+            if Controller.objects.filter(device=device).exists():
+                return reverse("ad", args=[device.pk]), "Xem tài khoản bị khoá"
+        return at(page, "ad"), "Mở Active Directory"
     if kind == Kind.UNREAD and user.is_superuser:
         return reverse("giam-sat", args=[device.pk]), "Mở khai báo giám sát"
     if kind == Kind.REBOOT and user.is_superuser:

@@ -123,6 +123,32 @@ class FeedTests(WallTestCase):
         self.assertNotIn("style=", text)
         self.assertNotIn("<script", text)
 
+    def test_power_leases_and_directory(self):
+        def row(metric, value, **labels):
+            return {"__name__": f"eve:{metric}", "device": self.switch.pk} | labels, value
+
+        now = timezone.now().timestamp()
+        self.prometheus.rows["eve:(ups|dhcp|ad)"] = [
+            row("ups:on_battery", 1),
+            row("ups:minutes_left", 25),
+            row("dhcp:used", 90, scope="10.1.0.0"),
+            row("dhcp:size", 100, scope="10.1.0.0"),
+            row("dhcp:percent", 90, scope="10.1.0.0"),
+            row("dhcp:info", 1, scope="10.1.0.0", name="Kho 10.1.0.0/24"),
+            row("ad:locked", 6, domain="cty.lan"),
+            row("ad:checked", now),
+            row("ad:replication_failures", 4, partner="DC02"),
+            row("ad:replication_last", now - 7200, partner="DC02"),
+        ]
+        self.show_everything()
+        blocks = self.read()["blocks"]
+        self.assertIn("Đang chạy bằng pin", blocks["ups"])
+        self.assertIn("25 phút", blocks["ups"])
+        self.assertIn("90%", blocks["dhcp"])
+        self.assertNotIn("10.1.0.", blocks["dhcp"])
+        self.assertIn("<strong>6</strong>", blocks["ad"])
+        self.assertIn("SW-KHO không đồng bộ được", blocks["ad"])
+
     def test_names_cannot_inject_code(self):
         self.lost.title = "<img src=x onerror=alert(1)>"
         self.lost.save()

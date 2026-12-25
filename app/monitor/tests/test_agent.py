@@ -282,9 +282,11 @@ class ProfileFileTests(SnmpTestCase):
         modules = re.split(r"^  (\w+):(?: &\w+)?$", path.read_text(), flags=re.MULTILINE)
         body = dict(zip(modules[1::2], modules[2::2], strict=True))
         for profile, sign in profiles.SIGN.items():
-            self.assertIn(sign.module, profiles.fast(profile))
+            needed = sign.module.split(",")
+            self.assertLessEqual(set(needed), set(profiles.fast(profile)))
+            text = "".join(body[name] for name in needed).replace("\n", ",")
             for name in sign.metrics:
-                self.assertIn(f"name: {name},", body[sign.module].replace("\n", ","), profile)
+                self.assertIn(f"name: {name},", text, profile)
 
     def test_targets_are_valid_json(self):
         self.assertEqual(json.loads(json.dumps(targets.build()))[targets.AGENT], [])

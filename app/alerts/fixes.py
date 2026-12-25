@@ -12,6 +12,7 @@ from django.urls import reverse
 from accounts.roles import can_open
 from backups.models import BackupJob
 from connect.models import DeviceAccount
+from directory.models import Controller
 from logs.views import around
 from playbooks.models import Playbook
 
@@ -88,6 +89,11 @@ def fixes(incident, user):
         if kind == Kind.FLOW:
             row.port()
             row.logs()
+        if kind == Kind.AD:
+            if Controller.objects.filter(device=device).exists():
+                row.add("Mở Active Directory", "shield", "ad", device.pk)
+            else:
+                row.add("Kết nối Active Directory", "shield", "ad-danh-sach")
         if kind == Kind.VPN:
             row.connect("Mở trang quản trị, nối lại VPN")
             row.add("Sơ đồ giữa các địa điểm", "topology", "so-do-dia-diem")
@@ -95,7 +101,7 @@ def fixes(incident, user):
             row.connect()
         if kind in (Kind.CPU, Kind.RAM, Kind.VPN, Kind.UNREAD):
             row.config()
-        if kind in (Kind.LOST, Kind.SITE, Kind.REBOOT, Kind.PART, Kind.STORAGE, Kind.VPN):
+        if kind in (Kind.LOST, Kind.SITE, Kind.REBOOT, Kind.PART, Kind.STORAGE, Kind.VPN, Kind.UPS):
             row.logs()
     return [
         Fix(fix.label, fix.icon, carry(fix.url, incident))

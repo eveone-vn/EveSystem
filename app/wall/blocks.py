@@ -4,13 +4,15 @@ from types import SimpleNamespace
 
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.functional import cached_property
 
 from alerts import flows
+from alerts.thresholds import Thresholds
 from expiry.items import due_soon
 from internet import quality
 from internet.models import NetSettings, latest
 from internet.views import speed_stat
-from monitor import status
+from monitor import infra, status
 from monitor.charts import busiest_port, scale_of
 from monitor.desk import Desk
 from monitor.prometheus import query, query_range, quote
@@ -34,6 +36,14 @@ class Source:
         # Quản trị viên đã chọn khối nào được hiện, nên ở đây đọc đủ mọi phần.
         self.desk = Desk(SimpleNamespace(is_superuser=True), site)
         self._tiles = None
+
+    @cached_property
+    def infra(self):
+        return infra.read()
+
+    @cached_property
+    def thresholds(self):
+        return Thresholds()
 
     def tile(self, key):
         if self._tiles is None:
@@ -160,6 +170,57 @@ def hardware(source, width, room):
     return found | {"rows": found["rows"][: _fit(left - LINE * bool(found["fine"]), LINE)]}
 
 
+def _by_device(source, found):
+    """[(thiết bị, số liệu)] của các thiết bị đang xem, theo tên."""
+    devices = source.desk.devices
+    rows = [(devices[key], row) for key, row in found.items() if key in devices]
+    return sorted(rows, key=lambda pair: pair[0].name)
+
+
+def power(source, width, room):
+    rows = _by_device(source, source.infra.ups)
+    rows.sort(key=lambda pair: (not pair[1].on_battery, pair[1].battery or 100))
+    return {"rows": rows[: _fit(room, LINE)]}
+
+
+def leases(source, width, room):
+    rows = [
+        {"device": device, "scope": scope}
+        for device, scopes in _by_device(source, source.infra.scopes)
+        for scope in status.graded(scopes, source.thresholds)
+    ]
+    rows.sort(key=lambda row: -row["scope"].percent)
+    return {"rows": rows[: _fit(room, SHORT_LINE)]}
+
+
+def directories(source, width, room):
+    """Chỉ có số lượng. Tên tài khoản không bao giờ xuống màn hình này."""
+    rows = _by_device(source, source.infra.ad)
+    fresh = [row for _, row in rows if not row.is_stale()]
+    late = [
+        {"name": device.name, "partner": partner, "level": partner.level()}
+        for device, row in rows
+        if not row.is_stale()
+        for partner in row.partners
+        if partner.level()
+    ]
+    stale = [device.name for device, row in rows if row.is_stale()]
+    # Khoá tài khoản được chép sang mọi DC của domain, nên lấy số lớn nhất của từng domain.
+    domains = {}
+    for row in fresh:
+        domains[row.domain] = max(domains.get(row.domain, 0), row.locked)
+    count = _fit(room - LINE, LINE)
+    return {
+        "is_empty": not rows,
+        "has_count": bool(fresh),
+        "locked": sum(domains.values()),
+        "limit": source.thresholds.default.ad_locked,
+        "stale": stale[:count],
+        "late": late[: max(0, count - len(stale))],
+        "total": len(rows),
+    }
+
+
 def findings(source, width, room):
     rows = source.desk._findings.select_related("device").by_level()
     count = _fit(room, LINE)
@@ -194,6 +255,9 @@ BUILDERS = {
     "dung-luong": disks,
     "backup-7-ngay": week,
     "phan-cung": hardware,
+    "ups": power,
+    "dhcp": leases,
+    "ad": directories,
     "can-va": findings,
     "het-han": expiries,
     "thay-doi": changes,

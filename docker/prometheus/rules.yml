@@ -152,6 +152,8 @@ groups:
           or max by (device, name) (arubaWiredTempSensorTemperature / 1000 > 0)
           or max by (device, name) (temperatureProbeReading / 10)
           or max by (device, name) (label_replace(last_over_time(diskTemperature[12m]) > 0, "name", "$1", "diskID", "(.*)"))
+          or max by (device, name) (label_replace(upsAdvBatteryTemperature > 0 < 255, "name", "Pin UPS", "", ""))
+          or max by (device, name) (label_replace(upsBatteryTemperature > 0, "name", "Pin UPS", "", ""))
 
       # Tình trạng phần cứng: 0 bình thường, 1 cần để ý, 2 hỏng. Nhãn part là loại bộ phận.
       - record: eve:hardware:state
@@ -181,6 +183,15 @@ groups:
         labels: {part: battery}
         expr: |
           max by (device, name) ((last_over_time(batteryComponentStatus[12m]) == bool 4) + 2 * (last_over_time(batteryComponentStatus[12m]) >= bool 5))
+      # UPS theo UPS-MIB chỉ báo pin hỏng bằng một dòng lỗi có mã kết thúc là .33.1.6.3.1.
+      - record: eve:hardware:state
+        labels: {part: ups-battery}
+        expr: |
+          max by (device) (clamp_max((upsAdvBatteryReplaceIndicator == bool 2) + 2 * (upsBasicBatteryStatus == bool 4), 2))
+          or max by (device) (upsAlarmDescr{upsAlarmDescr=~".*[.]33[.]1[.]6[.]3[.]1"})
+          or max by (device) (upsBatteryStatus * 0)
+          or max by (device) (upsInfoStatus{upsInfoStatus=~".*\\bRB\\b.*"})
+          or max by (device) (upsInfoStatus * 0)
       - record: eve:hardware:state
         labels: {part: memory}
         expr: |
@@ -273,6 +284,66 @@ groups:
       # Số máy đang kết nối Wi-Fi.
       - record: eve:clients:count
         expr: sum by (device) (unifiVapNumStations) or sum by (device) (aiRadioClientNum)
+
+      # Bộ lưu điện: APC ưu tiên bộ số liệu riêng của hãng, sau đó UPS-MIB, sau đó UPS cắm USB vào Synology.
+      - record: eve:ups:on_battery
+        expr: |
+          max by (device) (upsBasicOutputStatus == bool 3)
+          or max by (device) (upsOutputSource == bool 5)
+          or max by (device) (upsInfoStatus{upsInfoStatus=~".*\\bOB\\b.*"})
+          or max by (device) (upsInfoStatus * 0)
+      - record: eve:ups:battery_percent
+        expr: |
+          max by (device) (upsAdvBatteryCapacity)
+          or max by (device) (upsEstimatedChargeRemaining)
+          or max by (device) (upsBatteryChargeValue)
+      - record: eve:ups:minutes_left
+        expr: |
+          max by (device) (upsAdvBatteryRunTimeRemaining < 4294967295) / 6000
+          or max by (device) (upsEstimatedMinutesRemaining)
+          or max by (device) (upsBatteryRuntimeValue) / 60
+      - record: eve:ups:load_percent
+        expr: |
+          max by (device) (upsAdvOutputLoad)
+          or max by (device) (upsOutputPercentLoad)
+          or max by (device) (upsInfoLoadValue)
+      - record: eve:ups:input_volts
+        expr: |
+          max by (device) (upsAdvInputLineVoltage)
+          or max by (device) (upsInputVoltage)
+      - record: eve:ups:info
+        expr: |
+          max by (device, model) (label_replace(upsBasicIdentModel, "model", "$1", "upsBasicIdentModel", "(.*)"))
+          or on (device) max by (device, model) (label_replace(upsIdentModel, "model", "$1", "upsIdentModel", "(.*)"))
+          or on (device) max by (device, model) (label_replace(upsDeviceModel, "model", "$1", "upsDeviceModel", "(.*)"))
+
+      # DHCP. Windows Server cho biết từng scope, FortiGate chỉ cho phần trăm, MikroTik chỉ cho số địa chỉ đang cấp.
+      - record: eve:dhcp:used
+        expr: |
+          max by (device, scope) (windows_dhcp_scope_addresses_in_use unless on (device, scope) windows_dhcp_scope_state{state=~"(?i)disabled.*"} == 1)
+      - record: eve:dhcp:size
+        expr: |
+          eve:dhcp:used + max by (device, scope) (windows_dhcp_scope_addresses_free)
+      - record: eve:dhcp:percent
+        expr: |
+          100 * eve:dhcp:used / (eve:dhcp:size > 0)
+          or max by (device, scope) (label_join(fgDhcpLeaseUsage, "scope", ".", "fgVdEntIndex", "fgDhcpServerId"))
+      - record: eve:dhcp:info
+        expr: |
+          max by (device, scope, name) (label_replace(windows_dhcp_scope_info, "name", "$1", "scope_name", "(.*)"))
+      - record: eve:dhcp:leases
+        expr: max by (device) (mtxrDHCPLeaseCount)
+
+      # Active Directory: tác vụ của EveSystem trên từng Domain Controller ghi ra, mỗi 5 phút một lần.
+      # Chỉ có số lượng, không có tên tài khoản. partner là máy chủ đồng bộ cùng.
+      - record: eve:ad:locked
+        expr: max by (device, domain) (eve_ad_locked_accounts)
+      - record: eve:ad:checked
+        expr: max by (device) (eve_ad_checked_timestamp_seconds)
+      - record: eve:ad:replication_failures
+        expr: max by (device, partner) (eve_ad_replication_failures)
+      - record: eve:ad:replication_last
+        expr: max by (device, partner) (eve_ad_replication_last_success_timestamp_seconds)
 
       # Dịch vụ đặt tự chạy nhưng đang dừng. Bỏ các dịch vụ Windows tự dừng khi xong việc.
       - record: eve:service:stopped

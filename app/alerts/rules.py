@@ -4,11 +4,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import timedelta
 
-from monitor import pace
+from monitor import infra, pace
 from monitor.charts import readable
 from monitor.models import Monitor
 from monitor.status import PARTS
-from monitor.templatetags.so_lieu import bps
+from monitor.templatetags.so_lieu import bps, khoang
+from wall.hide import hide_addresses
 
 from . import flows
 from .models import OWN_RULES, Incident, Kind, Level
@@ -21,10 +22,12 @@ STORAGE_PARTS = {"disk", "disk-health", "raid"}
 # Giảm xuống dưới ngưỡng thêm chừng này mới tính là hết, để không báo đi báo lại quanh ngưỡng.
 DISK_MARGIN = 2
 # Dự báo đầy trong chừng này ngày thì báo, xa hơn FULL_CALM mới tính là hết.
+UPS_MARGIN = 5
 FULL_SOON = 14
 FULL_CALM = 21
 BROKEN = 2
 VPN_SINCE = timedelta(minutes=2)
+UPS_SINCE = timedelta(minutes=1)
 # Ngưỡng mất kết nối dài nhất đặt được, cộng thêm một ít.
 LONGEST = timedelta(hours=1, minutes=5)
 
@@ -79,6 +82,7 @@ class Review:
         self._connections()
         self._numbers()
         self._flows()
+        self._ad()
 
     def _add(self, **fields):
         finding = Finding(**fields)
@@ -182,6 +186,10 @@ class Review:
             for name in sorted(self.data.vpns.get(key, {})):
                 if (key, name) in self.data.cut:
                     self._vpn(monitor.device, name)
+            if ups := self.data.infra.ups.get(key):
+                self._ups(monitor.device, ups)
+            for scope in self.data.infra.scopes.get(key, []):
+                self._dhcp(monitor.device, scope)
             if key in self.data.booted:
                 self._reboot(monitor.device, self.data.booted[key])
             # Thiết bị tắt báo mất kết nối, ví dụ máy trạm, thì cũng không báo việc này.
@@ -248,6 +256,122 @@ class Review:
             item=name[:255],
             since=VPN_SINCE,
         )
+
+    def _ups(self, device, ups):
+        def old(item):
+            return self.open.get((Kind.UPS, device.pk, device.site_id, item))
+
+        name = device.name if device.kind == device.Kind.UPS else f"UPS của {device.name}"
+        power = old("power")
+        if device.pk in self.data.on_battery or (power and ups.on_battery):
+            left = ""
+            if ups.minutes is not None:
+                left = f", còn khoảng {khoang(ups.minutes * 60)}"
+            self._add(
+                kind=Kind.UPS,
+                level=Level.CRITICAL,
+                # Giữ số phút lúc phát hiện, để sau này xem lại vẫn đúng.
+                title=power.title if power else f"Mất điện lưới, {name} đang chạy bằng pin{left}",
+                device=device,
+                site=device.site,
+                item="power",
+                since=UPS_SINCE,
+            )
+        limit = self.thresholds.default.ups_load
+        load = old("load")
+        now = ups.load if load else self.data.ups_load.get(device.pk)
+        if now is not None and now > limit - (UPS_MARGIN if load else 0):
+            self._add(
+                kind=Kind.UPS,
+                level=Level.WARNING,
+                title=f"{name} tải trên {limit}%",
+                device=device,
+                site=device.site,
+                item="load",
+                since=timedelta(minutes=0 if load else 5),
+            )
+
+    def _dhcp(self, device, scope):
+        warning, critical = self.thresholds.dhcp(device.pk)
+        old = self.open.get((Kind.DHCP, device.pk, device.site_id, scope.key[:255]))
+        if old:
+            warning -= DISK_MARGIN
+            if old.is_critical:
+                critical -= DISK_MARGIN
+        if scope.percent < warning:
+            return
+        # Tên dải có thể chứa địa chỉ mạng, tin này đi ra Zalo, Telegram.
+        name = hide_addresses(scope.name)
+        guess = ", ước tính" if scope.is_guess else ""
+        self._add(
+            kind=Kind.DHCP,
+            level=Level.CRITICAL if scope.percent >= critical else Level.WARNING,
+            title=f"{device.name}, {name} đã cấp {scope.shown}% địa chỉ{guess}",
+            device=device,
+            site=device.site,
+            item=scope.key[:255],
+        )
+
+    # Active Directory
+
+    def _ad(self):
+        rows = {
+            key: found for key, found in sorted(self.data.infra.ad.items()) if key in self.monitors
+        }
+        for key, found in rows.items():
+            device = self.monitors[key].device
+            if found.is_stale(self.now):
+                self._add(
+                    kind=Kind.AD,
+                    level=Level.WARNING,
+                    title=f"{device.name} ngừng kiểm tra Active Directory",
+                    device=device,
+                    site=device.site,
+                    item="check",
+                    since=infra.STALE,
+                )
+                # Số cũ, không kết luận gì từ đó.
+                continue
+            for partner in found.partners:
+                self._sync(device, partner)
+        self._locked({key: found for key, found in rows.items() if not found.is_stale(self.now)})
+
+    def _sync(self, device, partner):
+        level = partner.level(self.now)
+        if not level:
+            return
+        self._add(
+            kind=Kind.AD,
+            level=Level.CRITICAL if level == "danger" else Level.WARNING,
+            title=f"{device.name} không đồng bộ được Active Directory từ {partner.name}",
+            device=device,
+            site=device.site,
+            item=f"sync:{partner.name}"[:255],
+            since=self.now - partner.last if partner.last else timedelta(0),
+        )
+
+    def _locked(self, rows):
+        """Khoá tài khoản được chép sang mọi DC, nên mỗi domain chỉ báo một lần, từ một DC."""
+        limit = self.thresholds.default.ad_locked
+        domains = defaultdict(list)
+        for key, found in rows.items():
+            domains[found.domain].append((key, found))
+        for domain, found in domains.items():
+            item = f"locked:{domain}"[:255]
+            old = {key for kind, key, _, name in self.open if (kind, name) == (Kind.AD, item)}
+            # Đang mở sự cố ở DC nào thì theo tiếp DC đó.
+            key, most = max(found, key=lambda pair: (pair[0] in old, pair[1].locked))
+            if most.locked < limit:
+                continue
+            device = self.monitors[key].device
+            self._add(
+                kind=Kind.AD,
+                level=Level.WARNING,
+                title=f"{device.name}, {most.locked} tài khoản Active Directory đang bị khoá",
+                device=device,
+                site=device.site,
+                item=item,
+            )
 
     def _reboot(self, device, seconds):
         since = timedelta(seconds=seconds)
@@ -363,7 +487,13 @@ class Review:
         if incident.kind == Kind.FLOW:
             is_read = any(row.device_id == key for row in self.flows)
             return is_read or not self.thresholds.default.has_flow
-        if incident.kind == Kind.UNREAD:
+        if incident.kind == Kind.AD:
+            # Tác vụ trên DC ngừng thì các sự cố khác chưa biết đã hết chưa.
+            found = self.data.infra.ad.get(key)
+            if found and found.is_stale(self.now):
+                return False
+        if incident.kind in (Kind.UNREAD, Kind.UPS, Kind.DHCP, Kind.AD):
+            # UPS đã rút dây, dải DHCP đã xoá thì cũng coi là hết.
             return self.data.read.get(key, 0) > 0
         if incident.kind == Kind.REBOOT:
             return self.now - incident.started_at >= timedelta(seconds=JUST_BOOTED)

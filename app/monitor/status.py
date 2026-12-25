@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from alerts.thresholds import Thresholds
 
-from . import forecast
+from . import forecast, infra
 from .charts import natural, readable
 from .models import Monitor
 from .prometheus import query, query_range
@@ -27,6 +27,7 @@ PARTS = {
     "sensor": "Cảm biến",
     "ha": "Đồng bộ HA",
     "battery": "Pin của card RAID",
+    "ups-battery": "Pin của UPS",
     "memory": "Thanh RAM",
     "ap": "Access Point",
 }
@@ -93,6 +94,9 @@ class Now:
     disks: list = field(default_factory=list)
     hardware: list = field(default_factory=list)
     vpns: list = field(default_factory=list)
+    ups: object = None
+    scopes: list = field(default_factory=list)
+    ad: object = None
     services: list = field(default_factory=list)
     ports: list = field(default_factory=list)
 
@@ -112,7 +116,8 @@ class Now:
 def of_device(device_id):
     chosen = f'device="{int(device_id)}"'
     values = defaultdict(list)
-    for row in query(f'{{__name__=~"eve:.+", {chosen}}}'):
+    rows = query(f'{{__name__=~"eve:.+", {chosen}}}')
+    for row in rows:
         values[row.labels["__name__"]].append(row)
 
     def single(name):
@@ -135,7 +140,8 @@ def of_device(device_id):
         now.availability = row.value
     used = {row.labels["disk"]: row.value for row in values["eve:disk:used_bytes"]}
     size = {row.labels["disk"]: row.value for row in values["eve:disk:size_bytes"]}
-    limits = Thresholds().disk(device_id)
+    thresholds = Thresholds()
+    limits = thresholds.disk(device_id)
     guesses = {}
     if values["eve:disk:percent"]:
         guesses = forecast.of_devices([device_id]).get(device_id, {})
@@ -167,10 +173,22 @@ def of_device(device_id):
         {"name": row.labels["name"], "is_up": row.value > 0} for row in values["eve:vpn:up"]
     ]
     now.vpns.sort(key=lambda item: (item["is_up"], natural(item["name"])))
+    found = infra.sort_out(rows)
+    now.ups, now.ad = found.ups.get(int(device_id)), found.ad.get(int(device_id))
+    now.scopes = graded(found.scopes.get(int(device_id), []), thresholds)
     now.services = sorted(row.labels["name"] for row in values["eve:service:stopped"])
     found = _ports([row for metric in PORT_FIELDS for row in values[metric]], chosen)
     now.ports = found.get(int(device_id), [])
     return now
+
+
+def graded(scopes, thresholds):
+    """Ghi mức vào từng dải DHCP theo ngưỡng đang đặt."""
+    for scope in scopes:
+        warning, critical = thresholds.dhcp(scope.device_id)
+        is_warning = scope.percent >= warning
+        scope.level = "danger" if scope.percent >= critical else "warning" if is_warning else ""
+    return scopes
 
 
 PORT_FIELDS = {
