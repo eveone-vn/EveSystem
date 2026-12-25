@@ -1,5 +1,7 @@
 """Các mục trên menu. Menu máy tính, trang Thêm trên điện thoại cùng lấy ở đây."""
 
+from functools import cache
+
 from django.urls import reverse
 
 from accounts.roles import can_open
@@ -80,15 +82,21 @@ OPEN_AT_FIRST = "giam-sat.cong-viec.ha-tang"
 
 def inside(path, name):
     """Trang đang mở là trang này hoặc nằm bên trong nó."""
-    url = reverse(name)
+    url = _address(name)
     return path == url or (url != "/" and path.startswith(f"{url}/"))
+
+
+@cache
+def _address(name):
+    """Menu có ở mọi trang, tìm địa chỉ một lần là đủ."""
+    return reverse(name)
 
 
 def _best(path):
     """Địa chỉ dài nhất khớp với trang đang mở: Tủ rack nằm trong /so-do nhưng là mục riêng."""
     names = [name for *_, items in GROUPS for item in items for name in (item[0], *item[3])]
     return max(
-        (name for name in names if inside(path, name)), key=lambda n: len(reverse(n)), default=""
+        (name for name in names if inside(path, name)), key=lambda n: len(_address(n)), default=""
     )
 
 
@@ -103,13 +111,13 @@ def groups(path, user, opened=OPEN_AT_FIRST):
         links = [
             {
                 "name": name,
-                "url": reverse(name),
+                "url": _address(name),
                 "icon": image,
                 "label": label,
                 "current": best in (name, *others),
             }
             for name, image, label, others in items
-            if can_open(user, reverse(name))
+            if can_open(user, _address(name))
         ]
         if not links:
             continue

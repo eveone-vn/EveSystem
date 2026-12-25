@@ -1,6 +1,6 @@
 """Việc chỉ Super Admin được làm."""
 
-from functools import wraps
+from functools import lru_cache, wraps
 
 from django.core.exceptions import PermissionDenied
 from django.urls import resolve
@@ -17,8 +17,13 @@ def super_admin_only(view):
     return inner
 
 
+@lru_cache(maxsize=1024)
+def _is_super_admin_only(path):
+    return getattr(resolve(path).func, "super_admin_only", False)
+
+
 def can_open(user, url):
     """Có mở được trang này không, để khỏi đưa ra link bấm vào chỉ thấy báo thiếu quyền."""
     if user.is_superuser:
         return True
-    return not getattr(resolve(url.partition("?")[0]).func, "super_admin_only", False)
+    return not _is_super_admin_only(url.partition("?")[0])

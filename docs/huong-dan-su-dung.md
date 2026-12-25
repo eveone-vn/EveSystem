@@ -175,7 +175,7 @@ Dùng khi muốn sửa bằng Web GUI của FortiGate, MikroTik, switch, Synolog
 
 ## Backup thiết bị
 
-Menu **Hạ tầng**, mục **Backup thiết bị**. EveSystem tự lấy cấu hình trước, sau mỗi lần sửa, anh không phải nhớ.
+Menu **Thay đổi, backup**, mục **Backup thiết bị**. EveSystem tự lấy cấu hình trước, sau mỗi lần sửa, anh không phải nhớ.
 
 | Khi nào | EveSystem làm gì |
 | --- | --- |
@@ -220,7 +220,7 @@ EveSystem không cho mở phiên, báo rõ lý do. Có hai cách:
 
 ### Nhật ký thay đổi
 
-Menu **Hạ tầng**, mục **Nhật ký thay đổi**. Mỗi lần cấu hình khác bản trước là một dòng: lúc nào, ai sửa, sửa bằng gì, từ địa chỉ nào, sửa những dòng nào.
+Menu **Thay đổi, backup**, mục **Nhật ký thay đổi**. Mỗi lần cấu hình khác bản trước là một dòng: lúc nào, ai sửa, sửa bằng gì, từ địa chỉ nào, sửa những dòng nào.
 
 - Mở từ EveSystem, chạy kịch bản, theo phiếu thì lý do có sẵn.
 - Sửa thẳng trên thiết bị thì EveSystem nhắn hỏi lý do qua kênh cảnh báo. Bấm vào tin, ghi một câu rồi **Lưu lý do**.
@@ -293,7 +293,7 @@ Dùng cho việc có thể làm gián đoạn: đổi policy, nâng firmware, đ
 
 ## Sơ đồ
 
-Mục **Sơ đồ** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy chủ**, **Vùng an ninh**, **Tủ rack**. Màu, chữ tình trạng trên từng ô lấy từ phần giám sát.
+Menu **Hạ tầng**, mục **Sơ đồ mạng** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy chủ**, **Vùng an ninh**, **Tủ rack**. Trang Tủ rack có mục riêng trên menu. Màu, chữ tình trạng trên từng ô lấy từ phần giám sát.
 
 ### Khai đường nối
 
@@ -475,22 +475,29 @@ Dùng cho Ubuntu, Debian, Rocky, Proxmox, các bản Linux có systemd.
 
 ## Trang Tổng quan
 
-Mở mục Tổng quan trên menu, điện thoại thì nằm ở thanh dưới. Có sẵn một trang gồm băng thông Internet, địa điểm, ổ đĩa gần đầy, CPU cao nhất, mục sắp hết hạn. Số liệu tự làm mới mỗi phút.
+Đây là trang mở ra sau khi đăng nhập, dành cho người trực. Số liệu tự làm mới mỗi phút, có cảnh báo mới thì đổi ngay trong khoảng 15 giây.
+
+- **Hàng ô trên cùng:** Cảnh báo, Mạng nội bộ, Internet, VPN, Máy chủ, Lưu trữ, Backup, Bảo mật. Ô Cảnh báo luôn ở góc trên bên trái, bấm vào thì mở bảng cảnh báo. Bấm các ô khác thì mở trang tương ứng.
+- **Thao tác nhanh:** kết nối thiết bị, chạy lệnh, lập phiếu, tra IP, đặt bảo trì. Cạnh đó là tên người đang trực.
+- **Cần xử lý:** sự cố đang mở, nặng nhất ở trên. Bấm **Nhận** để nhận xử lý ngay tại chỗ, **Xử lý** để xem hướng xử lý.
+- **Đường kết nối:** Internet, tường lửa, core switch, từng nhánh, VPN. Đoạn nào hỏng thì đổi màu, có dấu riêng để không phải phân biệt bằng màu.
+- **Tuổi của số liệu** nằm cạnh tên trang. Quá 3 phút chưa có số mới thì chuyển vàng, quá 10 phút thì chuyển đỏ, trang bỏ hết màu xanh để không ai hiểu nhầm là đang tốt.
+- Chọn **địa điểm** ở góc trên để chỉ xem một chi nhánh.
+
+Có sẵn hai trang: **Bàn điều hành** đủ mọi mảng, **Theo sơ đồ** đặt sơ đồ đường kết nối ở giữa. Bấm dấu cộng để thêm trang từ mẫu: Quản trị mạng, Quản trị máy chủ, Trực helpdesk, Bảo mật. Mỗi tài khoản có bố cục riêng, tối đa 10 trang.
 
 Sửa bố cục chỉ làm trên máy tính:
 
 1. Bấm "Sửa bố cục".
-2. Kéo tên biểu đồ để di chuyển, kéo góc dưới bên phải để đổi kích thước. Không kéo được thì dùng các nút trên từng biểu đồ.
-3. Bấm nút có hình con mắt gạch chéo để ẩn. Biểu đồ đã ẩn nằm trong khung "Đang ẩn", hiện lại hoặc bỏ hẳn từ đó.
+2. Kéo tên khối để di chuyển, kéo góc dưới bên phải để đổi kích thước. Không kéo được thì dùng các nút trên từng khối.
+3. Bấm nút có hình con mắt gạch chéo để ẩn. Khối đã ẩn nằm trong khung "Đang ẩn", hiện lại hoặc bỏ hẳn từ đó.
 4. Bấm "Lưu bố cục". Chưa bấm thì bố cục cũ vẫn giữ nguyên.
-
-"Thêm biểu đồ" cho chọn biểu đồ của từng thiết bị. "Thêm trang" tạo trang riêng, ví dụ một trang cho máy chủ. Mỗi tài khoản có bố cục riêng, tối đa 10 trang.
 
 Trang này tự làm mới nhưng không giữ phiên đăng nhập: sau 30 phút không thao tác vẫn tự đăng xuất.
 
 ## Sự cố, cảnh báo
 
-EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự cố, hiện ở trang Hôm nay, trang Tổng quan, mục Sự cố trên menu.
+EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự cố, hiện ở trang Tổng quan, trang Hôm nay, mục Sự cố trên menu.
 
 | Mức | Khi nào |
 | --- | --- |
@@ -507,16 +514,46 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 - **Tài khoản EveSystem bị khoá:** mỗi lần khoá có một tin, tối đa 5 tin mỗi giờ.
 - **Lịch sử:** lọc theo địa điểm, mức, thời gian, bấm "Xuất Excel" để tải về.
 
+### Bảng cảnh báo, hộp cảnh báo tự hiện (từ v0.1.6)
+
+- **Bảng cảnh báo** mở bằng ô Cảnh báo ở trang Tổng quan. Bên trái là các cảnh báo đang mở, bên phải là chi tiết: đang thấy gì, ảnh hưởng tới đâu, lỗi nằm ở một thiết bị hay cả khu, cấu hình nào vừa đổi trong 3 giờ trước đó, ba bước nên làm.
+- **Mở chỗ lỗi:** bấm tên cảnh báo hoặc nút có hình tâm ngắm thì mở đúng trang, đúng dòng đang lỗi, ví dụ đúng ổ đĩa, đúng thiết bị trên sơ đồ.
+- **Hộp cảnh báo tự hiện** giữa màn hình khi đang ở trang khác, chậm nhất khoảng 15 giây sau khi có cảnh báo. Đang gõ chữ, đang trong phiên SSH, Remote Desktop thì hộp vẫn hiện nhưng không giành bàn phím. Chưa ai nhận thì hiện lại sau 5 phút. Có người nhận hoặc sự cố đã hết thì hộp tự đóng ở mọi máy.
+- **Chỉ hiện mức Khẩn cấp:** đánh dấu ở cuối bảng cảnh báo, áp dụng cho tài khoản của anh.
+- **Âm báo:** đánh dấu ở cuối bảng cảnh báo, áp dụng cho riêng máy đang dùng, chỉ kêu với mức Khẩn cấp. Trình duyệt chỉ cho kêu sau khi đã bấm vào trang ít nhất một lần.
+- Đang ở tab khác thì tên tab nhấp nháy. Cho phép thông báo thì Windows cũng hiện tin.
+- Thiết bị đang trong giờ bảo trì không làm hộp tự hiện.
+
 **Giờ bảo trì:** đặt ở Cài đặt, mục Bảo trì, hoặc nút "Đặt giờ bảo trì" ở trang thiết bị. Trong giờ này sự cố vẫn được ghi, không gửi tin, không tạo việc. Hết giờ mà chưa hoạt động lại thì gửi tin ngay. Xong sớm thì bấm Kết thúc. Tắt máy chủ ảo hoá thì chọn cả địa điểm vì máy ảo cũng mất kết nối theo.
 
 Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
 
+## Cổng switch (từ v0.1.6)
+
+Menu **Hạ tầng**, mục **Cổng switch**. Mặt trước của từng switch vẽ theo số cổng đọc được: cổng nào đang nối, đang tắt, có lỗi, dùng nhiều băng thông. Bấm một cổng để tới dòng của cổng đó trong bảng: tốc độ, lưu lượng, thiết bị nối ở đầu kia nếu đã khai trong sơ đồ. Mặt trước vẽ theo số liệu đọc được, không phải hình chụp của từng model.
+
+Trang này chỉ xem, không bật tắt cổng.
+
+## Bàn giao ca (từ v0.1.6)
+
+Menu **Công việc**, mục **Bàn giao ca**.
+
+1. Người đang trực bấm **Giao ca**, chọn người nhận, ghi lời dặn. Không ghi mật khẩu vào đây.
+2. EveSystem tự gom việc trong ca: sự cố đang mở, việc còn dở, backup cần xem lại, phiếu thay đổi đang mở, cấu hình đã đổi, sự cố đã hết.
+3. Người nhận thấy dòng nhắc ở trang Tổng quan, Hôm nay. Bấm **Xem rồi nhận ca**, đọc xong bấm **Nhận ca**.
+
+- Nhận rồi thì phiếu không sửa, không xoá được. Chưa nhận thì người giao sửa hoặc thu hồi được.
+- Ca trước quên giao thì bấm **Tự nhận ca**, phiếu ghi rõ là không có người giao.
+- Mỗi lúc chỉ có một phiếu chờ nhận.
+- Phiếu thay đổi, cấu hình trong phiếu chỉ Super Admin xem được.
+
 ## Nhật ký thiết bị (từ v0.1.3)
 
-Menu **Hạ tầng**, mục **Nhật ký thiết bị**. Nhật ký của tường lửa, router, switch, máy chủ về một chỗ, tìm được cả khi thiết bị đã khởi động lại hoặc mất kết nối. Cách bật trên từng thiết bị nằm ở [Cài đặt, vận hành](cai-dat-van-hanh.md#nhật-ký-tập-trung).
+Menu **Giám sát**, mục **Nhật ký thiết bị**. Nhật ký của tường lửa, router, switch, máy chủ về một chỗ, tìm được cả khi thiết bị đã khởi động lại hoặc mất kết nối. Cách bật trên từng thiết bị nằm ở [Cài đặt, vận hành](cai-dat-van-hanh.md#nhật-ký-tập-trung).
 
 - **Tìm:** gõ các từ cần có, không phân biệt hoa thường, gõ nửa đầu của từ cũng ra. Dòng phải có đủ mọi từ. Cụm từ đặt trong ngoặc kép. Dấu trừ để bỏ bớt, ví dụ `login failure -winbox`.
 - **Lọc** theo thiết bị, mức, thời gian. Chọn **Tự chọn** để nhập giờ bắt đầu, giờ kết thúc.
+- **Biểu đồ** phía trên danh sách cho biết lúc nào nhiều dòng, phần cảnh báo, lỗi có màu riêng. Bấm một cột để xem riêng khoảng giờ đó. Khoảng quá dài thì không có biểu đồ.
 - Mỗi trang 200 dòng, mới nhất ở trên. Bấm **Xem dòng cũ hơn** để đi tiếp.
 - Mật khẩu xuất hiện trong nhật ký được ẩn khi hiện lên trang.
 - **Nhờ AI giải thích** lấy 40 dòng mới nhất đang hiện, đưa qua bước xem bản đã che như mọi câu hỏi AI khác.
@@ -913,18 +950,55 @@ Vào **Bảo mật**, bấm **Active Directory**. EveSystem đọc từ DC: tài
 
 ## Menu
 
-- Trên máy tính, menu bên trái chia nhóm **Vận hành**, **Hạ tầng**. Góc dưới có **Cài đặt**, **Đăng xuất**, tài khoản đang dùng, mã phiên bản.
-- Nút cạnh mã phiên bản thu gọn menu còn hình để có thêm chỗ cho nội dung, bấm lần nữa để mở lại. Rê chuột vào hình thì hiện tên mục. Lựa chọn được nhớ trên trình duyệt đang dùng.
+Từ v0.1.6 menu chia theo việc, bấm tên nhóm để mở, đóng. Nhóm đang mở được nhớ trên trình duyệt đang dùng.
+
+| Nhóm | Mục |
+| --- | --- |
+| Giám sát | Tổng quan, Sự cố, Nhật ký thiết bị |
+| Công việc | Hôm nay, Bàn giao ca, Công việc, Kế hoạch, Quy trình, Báo cáo, Ngày hết hạn |
+| Hạ tầng | Thiết bị, Cổng switch, Sơ đồ mạng, Tủ rack, IP, VLAN, Phiên kết nối, Kho vật tư |
+| Thay đổi, backup | Phiếu thay đổi, Nhật ký thay đổi, Backup thiết bị, Backup máy chủ |
+| An toàn | Bảo mật, Chạy lệnh |
+| Trợ lý | Trò chuyện, Second Brain |
+
+Mục nào tài khoản không được dùng thì không hiện. **Cài đặt** nằm ở góc dưới, cạnh tài khoản đang dùng, nút đăng xuất, nút thu nhỏ menu. Thu nhỏ rồi thì bấm hình của nhóm để hiện các mục, nhấn Ctrl + B để thu nhỏ hoặc mở rộng.
+
+### Mục nào đã đổi chỗ so với v0.1.5
+
+| Trước đây | Từ v0.1.6 |
+| --- | --- |
+| Hôm nay là trang mở đầu | Tổng quan là trang mở đầu, Hôm nay nằm ở nhóm Công việc |
+| Nhóm Vận hành: Tổng quan, Sự cố | Nhóm Giám sát |
+| Nhóm Vận hành: Hôm nay, Công việc, Kế hoạch, Quy trình, Báo cáo | Nhóm Công việc |
+| Hạ tầng, Ngày hết hạn | Nhóm Công việc |
+| Hạ tầng, Nhật ký thiết bị | Nhóm Giám sát |
+| Hạ tầng, Sơ đồ | Hạ tầng, tách thành Sơ đồ mạng, Tủ rack |
+| Hạ tầng: Phiếu thay đổi, Nhật ký thay đổi, Backup thiết bị, Backup máy chủ | Nhóm Thay đổi, backup |
+| Hạ tầng: Bảo mật, Chạy lệnh | Nhóm An toàn |
+| Hạ tầng: Trò chuyện, Second Brain | Nhóm Trợ lý |
+
+Địa chỉ của các trang cũ vẫn dùng được, dấu trang đã lưu không phải sửa.
+
+### Tìm nhanh
+
+Bấm Ctrl + K ở trang nào cũng được, hoặc bấm ô tìm ở trên cùng. Gõ không dấu cũng ra.
+
+- Gõ tên thiết bị, IP, tên việc để mở ngay.
+- Gõ tên trang hoặc thao tác, ví dụ `backup`, `them thiet bi`, `bao tri`.
+- Gõ thao tác kèm tên thiết bị, ví dụ `ssh fw-truso`, `cong sw-core`, `so do sw-tang2`, `ghi viec nas`.
+- Phím mũi tên để chọn, Enter để mở, Esc để đóng. Enter khi chưa chọn dòng nào thì mở trang kết quả đầy đủ.
 
 ## Cài đặt
 
 - **Ảnh đại diện**: bấm vào tài khoản ở góc dưới menu, điện thoại thì vào **Thêm**. Chọn ảnh, xem trước rồi bấm **Lưu ảnh**. Ảnh được cắt vuông ở giữa, xoá vị trí GPS. Bấm **Xoá ảnh** thì hiện lại chữ cái đầu của tên.
 - **Backup**: trạng thái lần backup gần nhất, nút **Backup ngay**, lệnh khôi phục.
 - **Bảo mật đăng nhập**: đổi mật khẩu, tạo lại mã dự phòng.
-- **Giao diện**: chọn nền sáng, tối, cỡ chữ lớn. Lựa chọn chỉ áp dụng cho trình duyệt đang dùng.
+- **Giao diện** (từ v0.1.6): 6 bảng màu Eve Blue, Fiber Aqua, Forest Mint, Graphite Amber, Carbon Copper, Titan Steel. Nền sáng, tối hoặc tự đổi theo giờ Việt Nam, mặc định tối từ 18:00 tới 06:00. Chọn thêm cỡ chữ, độ dày của bảng. Lựa chọn áp dụng cho mọi máy của tài khoản, đánh dấu chỉ máy này thì máy khác không đổi. Đổi nhanh bằng nút hình bảng màu ở góc trên.
 - **Nhật ký kiểm toán**: ai làm gì, lúc nào, từ địa chỉ nào. Lọc theo hành động, tải Excel. Nhật ký không sửa, không xoá được.
 
 ## Phím, thao tác nhanh
 
 - Mọi màn hình dùng được bằng bàn phím: phím Tab để chuyển ô, phím Enter để bấm nút.
-- Trên điện thoại, thanh dưới có **Hôm nay**, **Tổng quan**, **Ghi việc**, **Sự cố**. Các trang khác nằm trong **Thêm**.
+- **Ctrl + K** tìm nhanh, **Ctrl + B** thu nhỏ menu.
+- Xoá, thu hồi, ngắt kết nối đều hỏi lại một lần. Nút **Giữ lại** được chọn sẵn nên lỡ bấm Enter không mất gì.
+- Trên điện thoại, thanh dưới có **Tổng quan**, **Sự cố**, **Ghi việc**, **Hôm nay**. Các trang khác nằm trong **Thêm**.

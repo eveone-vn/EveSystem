@@ -1,3 +1,5 @@
+from functools import cache
+
 from django import template
 from django.urls import reverse
 from django.utils import timezone
@@ -14,6 +16,7 @@ register = template.Library()
 
 
 @register.simple_tag
+@cache
 def icon(name):
     """Hình nhỏ đi kèm chữ, trình đọc màn hình bỏ qua."""
     fill, lines = ICONS[name]

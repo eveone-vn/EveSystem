@@ -25,6 +25,7 @@ PAIRS = [
     *((ink, f"{ink}-soft", READ) for ink in ("ok", "warn", "danger", "info")),
     ("text", "primary-soft", 7),
     ("link", "primary-soft", READ),
+    ("warn", "primary-soft", READ),
     ("on-primary", "primary", READ),
     ("on-danger", "danger-fill", READ),
     ("on-warn", "warn-fill", READ),

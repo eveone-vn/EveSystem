@@ -100,7 +100,7 @@
 /* Titan Steel: vỏ máy chủ, khung tủ thép */
 [data-mau=titan-steel] {
   --bg: #eff1f3; --surface: #ffffff; --surface-2: #e4e8ec; --border: #c9d0d7; --control: #727e8b; --grid: #dde2e7;
-  --text: #17212b; --muted: #4c5966; --link: #2f4a63; --primary: #2f4a63; --primary-soft: #dbe4ec; --on-primary: #ffffff;
+  --text: #17212b; --muted: #4c5966; --link: #2f4a63; --primary: #2f4a63; --primary-soft: #e0e8ef; --on-primary: #ffffff;
   --nav: #d9dfe5; --nav-2: #ffffff; --nav-text: #2a3947; --nav-on: #14212d;
   --chart-1: #3a74bd; --chart-2: #d9720c; --chart-3: #12a383;
 }
