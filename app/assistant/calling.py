@@ -1,6 +1,7 @@
-"""Một lượt gọi AI: chọn model, xét trần tiền, nghe câu trả lời.
+"""Một lượt gọi AI: chọn thẻ, xét trần tiền, nghe câu trả lời, hết lượt thì sang thẻ sau.
 
-Dùng chung cho hỏi một lần, trò chuyện.
+Thứ tự thử lấy theo EveBrain (server/eve/providers/routing.py, failover.py, MIT). Dùng chung cho
+hỏi một lần, trò chuyện, việc nền.
 """
 
 import time
@@ -11,15 +12,32 @@ from decimal import Decimal
 from django.utils import timezone
 
 from delivery import outbox
+from gateway.catalog import PLAN
 from gateway.net import AiError
 
 from . import client, prices
-from .models import BUSY, AiSettings, AiUse, Way
+from .models import BUSY, AiCard, AiKey, AiSettings, AiUse, Job
 
 SAVE_EVERY = 0.7
 LONGEST = timedelta(minutes=8)
 STOPPED = "Đã dừng theo yêu cầu"
 OFF = "AI đang tắt nên không gửi gì đi"
+NOTHING = "Chưa có Model nào dùng được. Vào Trợ lý, Kết nối Model AI để kết nối"
+
+# Trả lời người dùng: thẻ đầu cộng nhiều nhất ba lần đổi. Việc nền: nhiều nhất sáu bước.
+MOST_CHAT, MOST_BACKGROUND = 4, 6
+# Loại lỗi thì được sang thẻ sau. Lỗi khác báo ngay để người dùng biết.
+CHAT_SWITCHES = ("limit", "auth")
+BACKGROUND_SWITCHES = ("limit", "auth", "down", "model")
+# Key bị lỗi nghỉ bao nhiêu giây. Hãng nói rõ giờ dùng lại được thì theo hãng.
+RESTS = {"limit": 5 * 60, "down": 30 * 60, "auth": 6 * 3600, "model": 6 * 3600}
+WHY = {
+    "limit": "hết lượt",
+    "auth": "bị từ chối đăng nhập",
+    "down": "không trả lời",
+    "model": "không có model đang chọn",
+    "money": "đã tới trần tiền của tháng",
+}
 
 
 class Stopped(Exception):
@@ -34,6 +52,22 @@ class Heard:
     calls: list = field(default_factory=list)
     tokens_in: int = 0
     tokens_out: int = 0
+
+
+@dataclass(frozen=True)
+class Step:
+    """Một lần thử: thẻ nào, key nào, model gì, nghĩ kỹ tới đâu."""
+
+    card: AiCard
+    key: AiKey
+    model: str
+    effort: str
+
+
+@dataclass(frozen=True)
+class Route:
+    steps: list
+    switches: tuple
 
 
 def halt(kind=None, **where):
@@ -54,46 +88,142 @@ def halt(kind=None, **where):
     return stopped
 
 
-def _choose(setup):
-    """Model sẽ dùng. Chưa biết gói ChatGPT, máy chạy Ollama có model nào thì hỏi trước."""
-    if not setup.model and setup.way == Way.OLLAMA:
-        names = client.call("models", way=setup.way, address=setup.ollama_url)["models"]
-        setup.ollama_listed = names
-        AiSettings.objects.filter(pk=setup.pk).update(ollama_listed=names)
-    elif not setup.model:
-        setup.listed = client.call("models")["models"]
-        AiSettings.objects.filter(pk=setup.pk).update(listed=setup.listed)
-    if not setup.model:
-        raise AiError("model", f"{setup.get_way_display()} không có model nào dùng được")
-    return setup.model
+# Thứ tự thử
 
 
-def prepare(setup, use, letters):
-    """Ghi cách gửi, model vào use. Trả về mức tốn nhất của lượt sắp gọi, vượt trần thì từ chối.
+def _expand(choices, most):
+    """Mỗi key một bước. Key đang nghỉ xếp cuối, key nào hết nghỉ sớm thì thử trước."""
+    awake, resting = [], []
+    for card, model, level in choices:
+        model = model or card.used_model
+        for key in card.keys.all():
+            if not key.is_on:
+                continue
+            until, _ = key.rest_of(model)
+            row = Step(card, key, model, level)
+            if until:
+                resting.append((until, len(resting), row))
+            else:
+                awake.append(row)
+    return (awake + [row for *_, row in sorted(resting, key=lambda r: r[:2])])[:most]
 
-    Bên gọi cộng mức này vào use.cost rồi lưu trước khi hỏi, để không câu nào vượt trần
-    kể cả khi hỏng giữa chừng.
+
+def for_chat(way="", model="", level=""):
+    """Thẻ chọn riêng cho cuộc này trước, rồi tới thứ tự dùng.
+
+    Cuộc đã chọn thẻ chạy trong mạng nội bộ thì không bao giờ tự chuyển ra ngoài.
     """
-    if not setup.is_on:
-        raise AiError("stopped", OFF)
-    use.way, use.model = setup.way, _choose(setup)
-    if not setup.is_paid:
-        return Decimal(0)
-    if use.model not in prices.PRICES:
-        raise AiError("model", "Model này chưa có trong bảng giá nên không tính được chi phí")
-    most = prices.most(use.model, letters)
-    if setup.spent() + most > setup.monthly_usd:
-        raise AiError(
-            "limit", f"Đã tới trần {setup.monthly_usd:.0f} USD của tháng này nên không gọi AI"
+    order = AiCard.connected()
+    first = next((card for card in order if card.way == way), None)
+    if first:
+        order = [first] if first.is_local else [first, *(c for c in order if c != first)]
+    choices = [
+        (
+            card,
+            model if card == first else "",
+            (level if at == 0 else "") or card.effort,
         )
+        for at, card in enumerate(order)
+    ]
+    return Route(_expand(choices, MOST_CHAT), CHAT_SWITCHES)
+
+
+def for_background(setup, tier):
+    """Model việc nền, các model nặng hơn cùng hãng, rồi tới MAIN, các thẻ dự phòng."""
+    order, choices = AiCard.connected(), []
+    fixed = next((card for card in order if card.way == setup.bg_way), None)
+    if fixed and not setup.bg_auto:
+        choices.append((fixed, setup.bg_model, setup.bg_effort))
+    elif order:
+        picks = setup.picks.get(order[0].way) or {}
+        ladder, model = picks.get("ladder") or [], picks.get(tier) or ""
+        above = ladder[ladder.index(model) + 1 :] if model in ladder else []
+        choices += [(order[0], name, setup.bg_effort) for name in (model, *above)]
+    choices += [(card, "", card.effort) for card in order]
+    seen, unique = set(), []
+    for card, model, level in choices:
+        # Hạn mức của gói tính theo tài khoản, đổi model cũng không thêm lượt.
+        name = "" if card.kind.kind == PLAN else model or card.used_model
+        if (card.pk, name) not in seen:
+            seen.add((card.pk, name))
+            unique.append((card, model, level))
+    return Route(_expand(unique, MOST_BACKGROUND), BACKGROUND_SWITCHES)
+
+
+def only(way, level):
+    """Chỉ thẻ này, không chuyển sang hãng khác."""
+    choices = [(card, "", level) for card in AiCard.connected() if card.way == way]
+    return Route(_expand(choices, MOST_CHAT), CHAT_SWITCHES)
+
+
+# Việc ngắn, có khuôn thì dùng model nhẹ. Việc cần suy luận thì dùng model vừa.
+LIGHT = (Job.TRANSLATE, Job.SUMMARIZE)
+
+
+def for_ask(setup, ask):
+    if ask.job in (Job.QUESTION, Job.TEST):
+        return for_chat()
+    if ask.job == Job.PICK:
+        return only(ask.origin_id, "off")
+    return for_background(setup, "light" if ask.job in LIGHT else "mid")
+
+
+def places(route):
+    """Nội dung có thể đi tới những đâu, để người gửi biết trước khi bấm Gửi."""
+    seen = {}
+    for step in route.steps:
+        seen.setdefault(step.card.pk, step)
+    return list(seen.values())
+
+
+# Hỏi
+
+
+def list_models(card, key):
+    """Đọc danh sách model của hãng rồi nhớ vào thẻ."""
+    where = {"address": card.address} if card.address else {}
+    card.listed = client.call("models", way=card.way, slot=key.slot, **where)["models"]
+    card.listed_at = timezone.now()
+    AiCard.objects.filter(pk=card.pk).update(listed=card.listed, listed_at=card.listed_at)
+    return card.listed
+
+
+def _rest(key, model, problem):
+    seconds = RESTS.get(problem.kind)
+    if not seconds:
+        return
+    until = problem.until or int(time.time()) + seconds
+    key.refresh_from_db(fields=["rests"])
+    now = time.time()
+    rests = {name: rest for name, rest in key.rests.items() if rest[0] > now}
+    AiKey.objects.filter(pk=key.pk).update(rests=rests | {model: [until, problem.kind]})
+
+
+def _wake(key, model):
+    if model in key.rests:
+        rests = {name: rest for name, rest in key.rests.items() if name != model}
+        AiKey.objects.filter(pk=key.pk).update(rests=rests)
+
+
+def _reserve(setup, use, step, model, letters, paid):
+    """Ghi trước mức tốn nhất để không câu nào vượt trần, kể cả khi hỏng giữa chừng."""
+    most = prices.most(step.card, model, letters, step.effort)
+    if most and setup.spent() + most > setup.monthly_usd:
+        raise AiError(
+            "money", f"Đã tới trần {setup.monthly_usd:.0f} USD của tháng này nên không gọi AI"
+        )
+    use.way, use.model, use.effort, use.cost = step.card.way, model, step.effort, paid + most
+    use.save(update_fields=["way", "model", "effort", "cost", "detour"])
     return most
 
 
-def listen(setup, use, heard, keep, **question):
+def _listen(step, model, heard, keep, question):
     """Hỏi rồi ghi dần vào heard. keep() lưu phần đã có, trả về False khi anh đã bấm Dừng."""
-    if use.way == Way.OLLAMA:
-        question["address"] = setup.ollama_url
-    pieces = client.ask(way=use.way, model=use.model, **question)
+    if step.card.address:
+        question = question | {"address": step.card.address}
+    if step.effort:
+        question = question | {"effort": step.effort}
+    pieces = client.ask(way=step.card.way, slot=step.key.slot, model=model, **question)
     saved = began = time.monotonic()
     try:
         for piece in pieces:
@@ -113,16 +243,62 @@ def listen(setup, use, heard, keep, **question):
         pieces.close()
 
 
-def price(use, heard, most, problem=None):
+def _price(step, model, heard, most, problem):
     """Tiền của lượt vừa gọi. Hỏng giữa chừng thì hãng không báo số token, giữ mức tốn nhất."""
-    if not use.is_paid:
+    if not most:
         return Decimal(0)
     if heard.tokens_in or heard.tokens_out:
-        return prices.cost(use.model, heard.tokens_in, heard.tokens_out)
+        return prices.cost(step.card, model, heard.tokens_in, heard.tokens_out)
     # Hãng từ chối ngay thì không tính tiền.
     if isinstance(problem, AiError) and not heard.text:
         return most if problem.kind in ("down", "stopped") else Decimal(0)
     return most
+
+
+def _try(setup, use, step, heard, keep, letters, question):
+    """Một bước. Tiền cộng vào use.cost dù xong hay hỏng."""
+    model = step.model
+    if not model:
+        list_models(step.card, step.key)
+        model = step.card.used_model
+    if not model:
+        raise AiError("model", f"{step.card.label} không có model nào dùng được")
+    paid, problem = use.cost, None
+    most = _reserve(setup, use, step, model, letters, paid)
+    try:
+        _listen(step, model, heard, keep, question)
+    except Exception as error:
+        problem = error
+        raise
+    finally:
+        use.cost = paid + _price(step, model, heard, most, problem)
+    _wake(step.key, model)
+
+
+def talk(setup, use, heard, keep, route, letters, **question):
+    """Hỏi theo thứ tự trong route. Chỉ sang thẻ sau khi câu trả lời chưa có chữ nào."""
+    if not setup.is_on:
+        raise AiError("stopped", OFF)
+    if not route.steps:
+        raise AiError("auth", NOTHING)
+    use.detour, first = "", None
+    for step in route.steps:
+        if first:
+            failed, problem = first
+            # Hết lượt ở key này thì thử key khác của cùng thẻ, không cần nói với người dùng.
+            if step.card != failed.card:
+                why = WHY.get(problem.kind, "bị lỗi")
+                use.detour = f"Đang dùng {step.card.label} vì {failed.card.label} {why}"
+        try:
+            return _try(setup, use, step, heard, keep, letters, question)
+        except AiError as problem:
+            _rest(step.key, step.model or step.card.used_model, problem)
+            may_switch = problem.kind in (*route.switches, "money")
+            if heard.text or heard.calls or not may_switch:
+                raise
+            first = first or (step, problem)
+    # Mọi thẻ đều hỏng: nói về thẻ được ưu tiên, đó là chỗ cần sửa.
+    raise first[1]
 
 
 def warn(setup, now):
@@ -131,11 +307,11 @@ def warn(setup, now):
     spent = setup.spent()
     if setup.warned_month == month or not setup.is_near_limit(spent):
         return
-    AiSettings.objects.filter(pk=setup.pk).update(warned_month=month)
+    AiSettings.objects.update_or_create(pk=1, defaults={"warned_month": month})
     outbox.queue(
         "Trợ lý AI gần hết hạn mức tiền",
         f"Đã dùng {spent:.2f} trên {setup.monthly_usd:.0f} USD của tháng này. "
-        "Tới trần thì EveSystem ngừng gọi AI, các chức năng khác vẫn chạy.",
+        "Tới trần thì EveSystem ngừng gọi các thẻ tính tiền, các chức năng khác vẫn chạy.",
     )
 
 

@@ -6,7 +6,7 @@ from unittest import mock
 
 from django.utils import timezone
 
-from assistant.models import AiSettings, Ask, Way
+from assistant.models import AiCard, AiSettings, Ask
 from audit.models import AuditEvent
 from brain.models import Document, NotForAi, Page
 from chat import actions, reading, runner, tools
@@ -333,9 +333,10 @@ class RunningTests(ChatTestCase):
         self.assertIn("AI đang tắt", turn.error)
 
     def test_money_adds_up_and_is_capped(self):
-        self.pay(openai_model="gpt-6.3-astra")
+        AiCard.objects.all().delete()
+        self.pay(model="gpt-6.3-astra")
         turn = self.ask("Hỏi", [("liet_ke", {"loai": "backup"})], "Xong.")
-        self.assertEqual((turn.tokens_in, turn.tokens_out, turn.way), (200, 40, Way.OPENAI))
+        self.assertEqual((turn.tokens_in, turn.tokens_out, turn.way), (200, 40, "openai"))
         self.assertEqual(AiSettings.spent(), turn.cost)
         Ask.objects.create(
             job="test", title="x", question="x", masked_question="x", rules="x",

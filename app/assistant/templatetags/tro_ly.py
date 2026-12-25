@@ -2,10 +2,13 @@ import re
 
 from django import template
 from django.template.defaultfilters import floatformat
-from django.utils.html import format_html_join
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
+from assistant.logos import LETTERS, PATHS
+from assistant.logos import PICTURES as LOGOS
 from assistant.models import AiSettings, Job
+from core.templatetags.eve import icon
 from masking.mask import LABEL
 
 register = template.Library()
@@ -29,6 +32,21 @@ def ask_ai(context, kind, pk, *jobs):
 @register.simple_tag
 def ai_is_on():
     return AiSettings.load().is_on
+
+
+@register.simple_tag
+def logo(way):
+    """Hình của hãng, đi cạnh tên nên trình đọc màn hình bỏ qua."""
+    shape = LOGOS.get(way)
+    if shape:
+        inside = format_html('<svg viewBox="0 0 24 24"><path d="{}"/></svg>', PATHS[shape])
+    elif way in LETTERS:
+        inside = LETTERS[way]
+    else:
+        inside = icon("link")
+    return format_html(
+        '<span class="logo logo-{}" aria-hidden="true">{}</span>', shape or way, inside
+    )
 
 
 @register.filter

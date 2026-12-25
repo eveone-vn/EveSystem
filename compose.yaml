@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 22 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# EveSystem chạy bằng 22 container, thêm claude-code khi bật COMPOSE_PROFILES=claude-code. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
 # nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
@@ -449,15 +449,38 @@ services:
     command: ["python", "fence.py", "python", "-m", "gateway.server"]
     environment:
       FENCE_PORTS: "443"
-      # Chỉ dùng Ollama mới cần, dạng 10.10.0.50:11434.
-      FENCE_ALLOW: ${EVE_OLLAMA:-}
+      # duong-claude là tên của chính cong-ai trong mạng hoi-claude, nhờ vậy claude-code tắt thì cong-ai vẫn chạy.
+      # Hai dòng sau chỉ cần khi dùng Ollama, cổng AI trong mạng nội bộ, dạng 10.10.0.50:11434.
+      FENCE_ALLOW: duong-claude:8093 ${EVE_OLLAMA:-} ${EVE_CONG_AI:-}
     tmpfs: [/tmp]
     mem_limit: 256m
     volumes:
       - ket-noi-ai:/ket-noi
-    networks: [ai, ra-ai]
+    networks:
+      ai:
+      ra-ai:
+      hoi-claude: {aliases: [duong-claude]}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  # Chương trình Claude Code của Anthropic, dùng gói Claude của chính người vận hành. Tắt sẵn, xem docs/cai-dat-van-hanh.md.
+  # Chỉ cong-ai gọi vào được. Không giữ mã đăng nhập, không tới được máy nào trong mạng nội bộ.
+  claude-code:
+    <<: [*hang-rao, *chung]
+    profiles: [claude-code]
+    build: {context: app, dockerfile: ../docker/claude-code/Dockerfile}
+    image: evesystem-claude-code:${EVE_TAG:-dev}
+    environment:
+      FENCE_PORTS: "443"
+    tmpfs: [/tmp]
+    mem_limit: 1500m
+    networks: [hoi-claude, ra-claude]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8093/healthz', timeout=4)"]
       interval: 30s
       timeout: 5s
       start_period: 30s
@@ -586,6 +609,9 @@ networks:
   # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
   ai: {internal: true}
   ra-ai: {}
+  # Chỉ có cong-ai cùng claude-code.
+  hoi-claude: {internal: true}
+  ra-claude: {}
   # Chỉ có cong cùng trinh-duyet.
   trinh-duyet: {internal: true}
   # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.

@@ -39,7 +39,7 @@
       <li class="sign-warn">{% icon "camera" %}<span>Mọi ảnh chụp màn hình</span></li>
       <li class="sign-ok">{% icon "check" %}<span>Số liệu, trạng thái không có chữ tự do thì tự gửi sau khi che</span></li>
     </ul>
-    <p class="muted">Gửi qua {{ setup.get_way_display }}.{% if not is_reply %} Không muốn AI đọc trang này nữa thì mở trang, bấm Không gửi trang này cho AI.{% endif %}</p>
+    <p class="muted">{% if setup.main %}Gửi qua {{ setup.main.label }}.{% endif %}{% if not is_reply %} Không muốn AI đọc trang này nữa thì mở trang, bấm Không gửi trang này cho AI.{% endif %}</p>
   </section>
 </div>
 </div>

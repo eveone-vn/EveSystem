@@ -2,7 +2,7 @@
 {% block heading_title %}{% if chat %}{{ chat.title }}{% else %}Trò chuyện{% endif %}{% endblock %}
 {% block crumb %}{% if chat %}<a class="crumb" href="{% url 'tro-chuyen' %}">Trò chuyện</a>{% endif %}{% endblock %}
 {% block heading %}{% if chat %}{{ chat.title }}{% else %}Trò chuyện{% endif %}{% endblock %}
-{% block actions %}<div class="buttons">{% if chat %}<a class="btn btn-primary" href="{% url 'tro-chuyen' %}">{% icon "plus" %}Cuộc mới</a>{% endif %}<a class="btn" href="{% url 'hoi-ai-ket-noi' %}">{% icon "settings" %}Kết nối AI</a></div>{% endblock %}
+{% block actions %}<div class="buttons">{% if chat %}<a class="btn btn-primary" href="{% url 'tro-chuyen' %}">{% icon "plus" %}Cuộc mới</a>{% endif %}<a class="btn" href="{% url 'hoi-ai-ket-noi' %}">{% icon "model" %}Kết nối Model AI</a></div>{% endblock %}
 {% block content %}
 {% if not setup.is_on %}<div class="note">{% icon "pause" %}<span>AI đang tắt, không có gì được gửi đi. Các cuộc cũ vẫn xem được. <a href="{% url 'hoi-ai-ket-noi' %}">Bật lại</a></span></div>
 {% elif is_near %}<div class="note note-warning">{% icon "warning" %}<span>Đã dùng {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD của tháng này. Tới trần thì ngừng gọi AI.</span></div>{% endif %}
@@ -50,7 +50,7 @@
       <li class="sign-warn">{% icon "warning" %}<span>Lệnh chỉ xem: tự chạy khi quyền đang mở. Lệnh thay đổi: chỉ điền sẵn, anh duyệt</span></li>
       <li class="sign-bad">{% icon "close" %}<span>Không thấy mật khẩu, không tự duyệt, không đổi quyền, không tắt nhật ký</span></li>
     </ul>
-    <p class="muted">Gửi qua {{ setup.get_way_display }}{% if setup.is_paid %}, tháng này {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD{% endif %}.</p>
+    <p class="muted">{% if not setup.main %}Chưa kết nối Model nào.{% else %}Gửi qua {{ setup.main.label }}{% if setup.main.is_paid %}, tháng này {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD{% endif %}.{% endif %}</p>
   </section>
 </div>
 </div>

@@ -16,7 +16,7 @@ MOST_BYTES = 2_000_000
 QUIET = 120
 # Trần chữ ra của một lượt tính tiền, gồm cả phần model tự suy nghĩ.
 MOST_TOKENS = 8000
-MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}")
+MODEL = re.compile(r"[A-Za-z0-9~][A-Za-z0-9._:/@+-]{0,99}")
 
 
 class AiError(Exception):

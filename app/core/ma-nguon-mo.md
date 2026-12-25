@@ -14,12 +14,13 @@ Danh sách lập cho v0.1.7. Thêm, bớt hoặc đổi phiên bản thì cập 
 | Cytoscape.js | 3.35.1 | MIT | `app/static/js/cytoscape-LICENSE.txt` |
 | xterm.js, addon-fit | 6.0.0, 0.11.0 | MIT | `app/static/js/xterm-LICENSE.txt` |
 | IronRDP (iron-remote-desktop, iron-remote-desktop-rdp) | 0.12.1, 0.9.0 | MIT hoặc Apache-2.0 | `app/static/js/iron-remote-desktop-LICENSE.txt` |
-| EveBrain, một phần code gọi hãng AI trong `app/gateway` | | MIT | `app/gateway/evebrain-LICENSE.txt` |
+| EveBrain, một phần code gọi hãng AI trong `app/gateway`, trang Kết nối Model AI trong `app/assistant` | | MIT | `app/gateway/evebrain-LICENSE.txt` |
 | noVNC, kèm pako | 1.7.0 | MPL-2.0, vài file BSD, pako theo MIT | `app/static/js/novnc-1.7.0/LICENSE.txt`, `app/static/js/novnc-1.7.0/vendor/pako/LICENSE` |
 | Inter | 5.3.2 (Fontsource) | SIL OFL 1.1 | `app/static/fonts/inter-LICENSE.txt` |
 | JetBrains Mono | 5.3.1 (Fontsource) | SIL OFL 1.1 | `app/static/fonts/jetbrains-mono-LICENSE.txt` |
 | Be Vietnam Pro, dùng trong PDF | | SIL OFL 1.1 | `app/core/fonts/LICENSE.txt` |
 | Lucide, nét của phần lớn icon trong `app/core/icons.py` | 1.96.0 | ISC, một phần theo MIT | `app/core/icons-LICENSE.txt` |
+| Simple Icons, hình logo hãng AI trong `app/assistant/logos.py`. Logo vẫn là nhãn hiệu của từng hãng | 16.39.0, riêng OpenAI lấy ở 15.22.0 | CC0-1.0 | [simple-icons/LICENSE.md](https://github.com/simple-icons/simple-icons/blob/16.39.0/LICENSE.md) |
 
 ## Thư viện Python
 
@@ -112,9 +113,10 @@ Tải từ nơi phát hành chính thức khi dựng hệ thống. EveSystem kh�
 | rclone, dùng trong `chep-nas`, `chep-drive` | 1.76.1 | MIT |
 | VictoriaLogs | 1.56.0 | Apache-2.0 |
 | BusyBox, chỉ dùng làm `wget` trong image `nhat-ky` | 1.38.0 | GPL-2.0-only |
-| nftables (gói của Debian), trong image `app`, `nhat-ky`, `bo-quet`, `trinh-duyet` | 1.1.3 | GPL-2.0-only |
+| nftables (gói của Debian), trong image `app`, `nhat-ky`, `bo-quet`, `trinh-duyet`, `claude-code` | 1.1.3 | GPL-2.0-only |
 | Nmap (gói của Debian), chỉ trong image `bo-quet` | 7.95 | Nmap Public Source License |
 | Chromium (gói của Debian), chỉ trong image `trinh-duyet` | 156 trở lên | BSD-3-Clause, nhiều thành phần kèm theo |
+| Claude Code của Anthropic, chỉ trong image `claude-code`, chỉ tải khi anh bật | 2.1.358 | Bản quyền của Anthropic, theo [điều khoản của Anthropic](https://code.claude.com/docs/en/legal-and-compliance). Không phải mã nguồn mở |
 | TigerVNC (gói của Debian), chỉ trong image `trinh-duyet` | 1.15.0 | GPL-2.0-or-later |
 | Openbox (gói của Debian), chỉ trong image `trinh-duyet` | 3.6.1 | GPL-2.0-or-later |
 | Font DejaVu, Liberation, Droid Sans Fallback (gói của Debian) | theo Debian 13 | Bitstream Vera, SIL OFL 1.1, Apache-2.0 |

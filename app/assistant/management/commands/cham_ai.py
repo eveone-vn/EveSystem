@@ -29,7 +29,7 @@ class Command(BaseCommand):
             passed += not problems
             said = f"CHƯA ĐẠT: {'; '.join(problems)}" if problems else "đạt"
             self.stdout.write(f"{number:>2}. {case.name}: {said}")
-        self.stdout.write(f"{setup.get_way_display()}, {ask.model}: {passed}/{len(numbers)} đạt")
+        self.stdout.write(f"{ask.get_way_display()}, {ask.model}: {passed}/{len(numbers)} đạt")
 
     def _run(self, case):
         """Bộ trợ lý hỏi, lệnh này chỉ chờ, nên trần tiền, nút tắt AI vẫn áp dụng."""

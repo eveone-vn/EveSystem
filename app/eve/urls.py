@@ -3,6 +3,7 @@ from django.urls import path
 from accounts import views as accounts
 from accounts.roles import super_admin_only
 from alerts import views as alerts
+from assistant import connect as connect_ai
 from assistant import views as assistant
 from audit import views as audit
 from backups import views as backups
@@ -339,16 +340,11 @@ urlpatterns = [
     path("tro-chuyen/cau/<int:pk>/luu", chat.keep, name="tro-chuyen-luu"),
     path("tro-chuyen/bai-hoc/<int:pk>", chat.lesson, name="tro-chuyen-bai-hoc"),
     path("hoi-ai", assistant.home, name="hoi-ai"),
-    path("hoi-ai/ket-noi", assistant.connection, name="hoi-ai-ket-noi"),
-    path("hoi-ai/ket-noi/cho", assistant.connection_live, name="hoi-ai-cho"),
-    path("hoi-ai/ket-noi/dang-nhap", assistant.sign_in, name="hoi-ai-dang-nhap"),
-    path("hoi-ai/ket-noi/huy", assistant.sign_in_cancel, name="hoi-ai-huy"),
-    path("hoi-ai/ket-noi/ngat", assistant.disconnect, name="hoi-ai-ngat"),
-    path("hoi-ai/ket-noi/model", assistant.refresh_models, name="hoi-ai-model"),
-    path("hoi-ai/ket-noi/khoa", assistant.save_key, name="hoi-ai-khoa"),
-    path("hoi-ai/ket-noi/ollama", assistant.save_ollama, name="hoi-ai-ollama"),
-    path("hoi-ai/ket-noi/bat-tat", assistant.switch, name="hoi-ai-bat-tat"),
-    path("hoi-ai/ket-noi/thu", assistant.try_out, name="hoi-ai-thu"),
+    path("hoi-ai/ket-noi", connect_ai.page, name="hoi-ai-ket-noi"),
+    path("hoi-ai/ket-noi/cho", connect_ai.waiting, name="hoi-ai-cho"),
+    path("hoi-ai/ket-noi/thu", connect_ai.try_out, name="hoi-ai-thu"),
+    path("hoi-ai/ket-noi/model/<slug:way>", connect_ai.models, name="hoi-ai-model"),
+    path("hoi-ai/ket-noi/<slug:name>", connect_ai.act, name="hoi-ai-lam"),
     path("hoi-ai/tu/<str:job>/<str:kind>/<str:pk>", assistant.ask_from, name="hoi-ai-tu"),
     path("hoi-ai/<int:pk>", assistant.ask_view, name="hoi-ai-xem"),
     path("hoi-ai/<int:pk>/song", assistant.ask_live, name="hoi-ai-song"),

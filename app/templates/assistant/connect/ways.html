@@ -1,0 +1,10 @@
+{% load eve %}{% if kind.kind == "plan" %}
+  {% if kind.id == "chatgpt" and not is_more %}<p class="models-tos">Cách đăng nhập này CHƯA CHÍNH THỨC. OpenAI có thể đổi, chặn bất cứ lúc nào, có thể khoá tài khoản dùng sai điều khoản.</p>{% endif %}
+  {% if kind.id == "claude_code" and not claude_box %}<p class="models-tos">{% include "assistant/connect/no_box.html" %}</p>
+  {% elif kind.id == "claude_code" %}
+  <fieldset class="models-ways"><legend class="models-sub">Cách kết nối</legend>
+    <label><input type="radio" name="cach-{{ kind.id }}" data-only="vao-{{ kind.id }}"{% if trouble.act != "them-key" %} checked{% endif %}>Đăng nhập tài khoản</label><label><input type="radio" name="cach-{{ kind.id }}" data-only="token-{{ kind.id }}"{% if trouble.act == "them-key" %} checked{% endif %}>Nhập token key</label></fieldset>
+  <div data-choices><div id="vao-{{ kind.id }}"{% if trouble.act == "them-key" %} hidden{% endif %}>{% include "assistant/connect/sign_in.html" %}</div><div id="token-{{ kind.id }}"{% if trouble.act != "them-key" %} hidden{% endif %}>{% include "assistant/connect/secret.html" with act="them-key" changes="" %}</div></div>
+  {% else %}{% include "assistant/connect/sign_in.html" %}{% endif %}
+{% elif kind.has_address %}{% include "assistant/connect/address.html" %}
+{% else %}{% include "assistant/connect/secret.html" with act="them-key" changes="" %}{% endif %}

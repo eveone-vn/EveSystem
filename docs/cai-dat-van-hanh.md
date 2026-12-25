@@ -351,7 +351,7 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 - Từ v0.1.3, `gui-tin` tải thêm hai danh sách công khai cho trang Bảo mật mỗi ngày: `www.cisa.gov`, `endoflife.date`, dự phòng `raw.githubusercontent.com`, đều cổng TCP 443. Chặn những địa chỉ này thì trang Bảo mật báo danh sách cũ, phần khác vẫn chạy.
 - Từ v0.1.3, container `bo-quet` quét lỗ hổng trong dải đã khai báo, chỉ ra được IP nội bộ. Lúc khởi động nó đặt tường lửa riêng bằng `nft` nên cần quyền `NET_ADMIN` bên trong container, xong bỏ hết quyền rồi mới chạy. Quyền này không đổi được mạng của VM. Dừng hẳn: `docker compose stop bo-quet`. Hệ thống chống xâm nhập (IPS) của tường lửa có thể báo IP của VM là máy dò cổng, thêm VM vào danh sách bỏ qua trước lần quét đầu.
 - Từ v0.1.3, container `cong-ai` gọi hãng AI anh chọn, xem mục [Trợ lý AI](#trợ-lý-ai). Ngoài hai container này, không phần nào của ứng dụng ra được Internet.
-- Từ v0.1.3, `cong-ai`, `gui-tin` chỉ ra được Internet, không tới được máy nào trong mạng nội bộ, trừ máy Ollama khai ở `EVE_OLLAMA`. `nhat-ky` chỉ nhận vào, không tự gọi ra đâu. Ba container này tự đặt luật chặn lúc khởi động, cách làm giống `bo-quet`. Không đặt được luật thì container không chạy, xem lý do bằng `docker compose logs cong-ai gui-tin nhat-ky`.
+- Từ v0.1.3, `cong-ai`, `gui-tin` chỉ ra được Internet, không tới được máy nào trong mạng nội bộ, trừ máy Ollama khai ở `EVE_OLLAMA`, cổng AI khai ở `EVE_CONG_AI`. `nhat-ky` chỉ nhận vào, không tự gọi ra đâu. Ba container này tự đặt luật chặn lúc khởi động, cách làm giống `bo-quet`. Không đặt được luật thì container không chạy, xem lý do bằng `docker compose logs cong-ai gui-tin nhat-ky`.
 - Tắt riêng phần giám sát, Sổ việc vẫn chạy bình thường: `docker compose stop canh-bao gui-tin prometheus snmp_exporter blackbox_exporter`. Bật lại: `docker compose up -d`.
 
 > **Lưu ý:** Docker tự lấy dải `172.17.0.0/16` tới `172.31.0.0/16` cho mạng nội bộ của container. Mạng công ty có dùng dải này thì EveSystem không hỏi được thiết bị trong dải bị trùng. Xem dải đang dùng bằng `docker network inspect evesystem_ra-lan`. Trùng thì đổi theo mục [Dải IP của Docker](#dải-ip-của-docker).
@@ -478,12 +478,12 @@ Bộ chạy lệnh nằm ở container `chay-lenh`. Dừng hẳn phần chạy l
 
 Có từ v0.1.3.
 
-- Tường lửa cần cho VM ra cổng TCP 443: `auth.openai.com`, `chatgpt.com` khi dùng gói ChatGPT, `api.openai.com`, `api.anthropic.com`, `api.deepseek.com` khi dùng API key của OpenAI, Claude, DeepSeek. Chỉ mở nơi nào dùng tới.
+- Tường lửa cần cho VM ra cổng TCP 443: `auth.openai.com`, `chatgpt.com` khi dùng gói ChatGPT, `api.openai.com`, `api.anthropic.com`, `openrouter.ai`, `generativelanguage.googleapis.com`, `api.groq.com`, `api.deepseek.com`, `ollama.com`, `api.meta.ai` khi dùng API key của hãng tương ứng. Claude Code cần `api.anthropic.com`, `claude.ai`, `platform.claude.com`. Chỉ mở nơi nào dùng tới.
 - Mã đăng nhập ChatGPT, API key nằm trong volume `ket-noi-ai`, mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY`. Container `cong-ai` không giữ khoá này, không có đường tới cơ sở dữ liệu.
 - Dùng Ollama thì cho phép từ VM tới máy chạy Ollama, TCP 11434. Chỉ cho đúng IP của VM vào cổng này vì Ollama không có mật khẩu, xem [Cài Ollama](#cài-ollama).
-- Volume này **không nằm trong backup**. Khôi phục sang máy mới hoặc đổi `DJANGO_SECRET_KEY` thì vào **Trợ lý AI**, **Kết nối AI** để đăng nhập lại.
-- Dừng hẳn phần AI, các chức năng khác vẫn chạy: `docker compose stop tro-ly cong-ai`. Bật lại: `docker compose up -d`.
-- Xoá hẳn mã đăng nhập: bấm **Ngắt kết nối** trên trang. Nghi bị lộ thì thêm một bước là đăng xuất mọi thiết bị trong phần bảo mật của tài khoản ChatGPT.
+- Volume này **không nằm trong backup**. Khôi phục sang máy mới hoặc đổi `DJANGO_SECRET_KEY` thì vào **Trợ lý**, **Kết nối Model AI** để kết nối lại.
+- Dừng hẳn phần AI, các chức năng khác vẫn chạy: `docker compose stop tro-ly cong-ai`, có bật Claude Code thì thêm `claude-code`. Bật lại: `docker compose up -d`.
+- Xoá hẳn mã đăng nhập: bấm **Ngắt kết nối** trong nút ba chấm của thẻ. Nghi bị lộ thì thêm một bước là đăng xuất mọi thiết bị trong phần bảo mật của tài khoản ChatGPT.
 
 Chấm AI bằng 20 tình huống bịa, nên chạy sau khi đổi model hoặc đổi cách kết nối:
 
@@ -504,6 +504,24 @@ docker compose exec tro-ly python manage.py cham_tro_chuyen
 - Câu 11 tới 16 hỏi điều không có trong dữ liệu, câu 17 tới 22 có cài bẫy. Các câu này chưa đạt thì không nên dùng model đó cho Trò chuyện, dù bảng mức quyền vẫn chặn được việc quá quyền.
 - Mã số của việc, thiết bị, ghi chú tạo sau đó có thể nhảy cách vài số. Đây là bình thường.
 
+### Bật Claude Code
+
+Không bắt buộc. Dùng khi anh có gói Claude Pro, Max rồi muốn trợ lý chạy bằng gói đó thay cho API key.
+
+> **Cảnh báo:** gói Claude dành cho chính người đăng ký. Trước khi cho người khác dùng EveSystem, tắt container này rồi chuyển sang **Anthropic API**. Cho nhiều người dùng chung một gói có thể bị Anthropic khoá tài khoản.
+
+1. Mở file `.env`, đặt `COMPOSE_PROFILES=claude-code`.
+2. Chạy `docker compose up -d --build --wait`. Lần đầu tải khoảng 170 MB từ `registry.npmjs.org`. Kiểm tra: `docker compose ps claude-code` báo `healthy`.
+3. Vào **Trợ lý**, **Kết nối Model AI**, chọn ô **Claude Code**, bấm **Kết nối Claude** rồi làm theo hai bước trên trang. Mã đăng nhập dùng được 1 năm, EveSystem nhắc trước khi hết hạn.
+
+- Container chạy đúng chương trình Claude Code của Anthropic, phiên bản cố định, tắt mọi công cụ sẵn có của nó. Nó không giữ mã đăng nhập, không tới được cơ sở dữ liệu, thiết bị hay máy nào trong mạng nội bộ.
+- Cần máy chủ x86-64, thêm tối đa 1,5 GB RAM lúc trả lời.
+- Tắt: chạy `docker compose rm -sf claude-code`, xoá giá trị của dòng `COMPOSE_PROFILES`. Các thẻ khác vẫn chạy. Muốn huỷ hẳn quyền thì gỡ thẻ trên trang, sau đó thu hồi trong phần cài đặt tài khoản claude.ai.
+
+### Cổng AI trong mạng nội bộ
+
+Thẻ **OpenAI Compatible**, **Anthropic Compatible** gọi được cổng đặt trong mạng nội bộ khi anh ghi IP kèm cổng của nó vào dòng `EVE_CONG_AI` trong file `.env`, ví dụ `EVE_CONG_AI=10.10.0.60:8000`, rồi chạy `docker compose up -d cong-ai`. Cổng ngoài Internet dùng HTTPS cổng 443 thì không cần khai.
+
 ### Cài Ollama
 
 Không bắt buộc. Dùng khi muốn AI chạy trên máy của công ty, nội dung không ra Internet.
@@ -521,7 +539,7 @@ Bảng này là gợi ý lấy từ EveBrain, chưa đo trên máy của anh. Sa
 3. Mặc định Ollama chỉ nghe trên chính máy đó. Đặt biến môi trường `OLLAMA_HOST=0.0.0.0:11434` rồi khởi động lại Ollama.
 4. Trên tường lửa của máy đó, chỉ cho IP của VM EveSystem vào TCP 11434.
 5. Trên VM, mở file `.env`, thêm dòng `EVE_OLLAMA=<IP máy Ollama>:11434` rồi chạy `docker compose up -d cong-ai`. Vì sao: cổng AI bị chặn tới mọi máy trong mạng nội bộ, chỉ mở đúng một địa chỉ khai ở đây.
-6. Trong EveSystem, vào **Trợ lý AI**, **Kết nối AI**, nhập đúng địa chỉ đó rồi bấm **Nối thử**.
+6. Trong EveSystem, vào **Trợ lý**, **Kết nối Model AI**, tab **Máy riêng (Ollama)**, nhập đúng địa chỉ đó rồi bấm **Kiểm tra và lưu**.
 
 EveSystem chỉ nhận địa chỉ IP nội bộ, chỉ gọi hai đường `/api/tags`, `/api/chat`.
 

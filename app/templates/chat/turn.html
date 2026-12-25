@@ -15,6 +15,7 @@
   </div>{% endif %}
   {% if turn.way %}<details class="more"><summary>Đã gửi gì cho AI</summary>
     <pre class="command scroll-tall" tabindex="0" aria-label="Câu hỏi đã che">{{ turn.masked|marked }}</pre>
+    {% if turn.detour %}<p class="muted">{{ turn.detour }}.</p>{% endif %}
     <p class="muted">{{ turn.get_way_display }}, {{ turn.model }}, {{ turn.rounds }} lượt hỏi, {{ turn.tokens_in }} token vào, {{ turn.tokens_out }} token ra{% if turn.is_paid %}, {{ turn.cost|usd }} USD{% endif %}. Các trang đã đọc cũng gửi bản đã che. AI viết, có thể sai.</p>
   </details>{% endif %}{% endif %}
 </div></div>

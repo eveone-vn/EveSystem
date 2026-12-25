@@ -143,4 +143,7 @@ Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn t
 - Theo dõi backup của Veeam.
 - Gửi email bằng Microsoft 365, mail server.
 - Theo dõi Microsoft 365, Entra ID.
+- Đăng nhập EveSystem bằng Entra ID.
+- Trợ lý AI: nối repository GitHub, chọn thư mục làm việc, tạo ảnh, ba phần có trong EveBrain mà v0.1.7 chưa làm.
+- Hiển thị: đổi ngôn ngữ, định dạng ngày giờ, múi giờ.
 - Grafana, chỉ cài khi cần phân tích số liệu sâu.

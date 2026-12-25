@@ -109,7 +109,7 @@ class CommandTests(AssistantTestCase):
             call_command("cham_ai", chi=[1, 2], stdout=out)
         self.assertIn(" 1. IPsec sai proposal: CHƯA ĐẠT: thiếu ý", out.getvalue())
         self.assertIn(" 2. Cổng chập chờn: đạt", out.getvalue())
-        self.assertIn("Gói ChatGPT, gpt-goi: 1/2 đạt", out.getvalue())
+        self.assertIn("ChatGPT, gpt-goi: 1/2 đạt", out.getvalue())
         self.assertEqual(Ask.objects.filter(job=Job.TEST).count(), 2)
 
     def test_command_respects_the_switch(self):

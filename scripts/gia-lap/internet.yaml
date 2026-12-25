@@ -18,7 +18,7 @@ services:
       OPENAI_API_URL: http://internet-gia:8080
       CLAUDE_API_URL: http://internet-gia:8080
       DEEPSEEK_API_URL: http://internet-gia:8080
-      FENCE_ALLOW: internet-gia:8080 ${EVE_OLLAMA:-}
+      FENCE_ALLOW: internet-gia:8080 duong-claude:8093 ${EVE_OLLAMA:-}
     depends_on:
       internet-gia: {condition: service_started}
   internet-gia:

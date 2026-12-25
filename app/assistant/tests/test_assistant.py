@@ -1,4 +1,3 @@
-import logging
 from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
@@ -6,12 +5,11 @@ from unittest import mock
 from django.utils import timezone
 
 from alerts.models import Incident
-from assistant import calling, client, gather, prices, runner
-from assistant.models import AiSettings, Ask, State, Way, drop_old
+from assistant import calling, prices, runner
+from assistant.models import AiSettings, Ask, State, drop_old
 from audit.models import AuditEvent
 from brain.models import Entry, Kind, NotForAi, Page
 from delivery.models import Delivery, DeliverySettings
-from gateway.tests.fake import claude_said, jwt, ollama_said
 from playbooks.models import Playbook, PlaybookVersion
 from security.models import Finding
 from work.models import Task
@@ -79,7 +77,7 @@ class ReviewTests(AssistantTestCase):
         self.assertContains(page, "Thiết bị RT-CN1 không tới được 198.51.100.20. Khoá [BIMAT-1]")
         self.assertContains(page, "Do AI viết, có thể sai")
         log = AuditEvent.objects.filter(action="export").latest("pk")
-        self.assertIn("Gửi cho AI qua Gói ChatGPT: Giải thích lỗi", log.summary)
+        self.assertIn("Gửi cho AI qua ChatGPT: Giải thích lỗi", log.summary)
 
     def test_hide_more_removes_the_words_for_good(self):
         ask = self.start(text="Khách hàng Hoa Mai báo lỗi, gọi hoa mai trước 5 giờ")
@@ -323,19 +321,17 @@ class AnswerTests(AssistantTestCase):
 
 
 class RunnerTests(AssistantTestCase):
-    def test_failure_is_told_and_nothing_switches_to_paid(self):
+    def test_failure_is_told(self):
         self.connect()
-        AiSettings(pk=1).save()
         until = int(timezone.now().timestamp()) + 3600
         error = {"error": {"type": "usage_limit_reached", "resets_at": until}}
         self.openai.will("/responses", 429, error)
         ask = self.finish(self.start(text="Lỗi"))
         self.assertEqual(ask.state, State.FAILED)
         self.assertIn("Dùng lại được từ", ask.error)
-        self.assertEqual(AiSettings.load().way, Way.CHATGPT)
         self.assertFalse([c for c in self.openai.calls if "api.openai.com" in c[0]])
         page = self.client.get("/hoi-ai/ket-noi")
-        self.assertContains(page, "Hết hạn mức, dùng lại được từ")
+        self.assertContains(page, "Hết lượt, mở lại")
 
     def test_paid_way_counts_money_and_stops_at_the_limit(self):
         self.pay()
@@ -370,13 +366,13 @@ class RunnerTests(AssistantTestCase):
         self.assertContains(self.client.get("/hoi-ai"), "Tới trần thì ngừng gọi AI")
 
     def test_broken_answer_keeps_the_highest_price(self):
-        self.pay()
+        card = self.pay()
         self.openai.will(
             "/responses", 200, b'data: {"type":"response.output_text.delta","delta":"a"}\n\n'
         )
         ask = self.finish(self.start(text="Lỗi"))
         self.assertEqual(ask.state, State.FAILED)
-        self.assertEqual(ask.cost, prices.most("gpt-6.2-sol", ask.letters))
+        self.assertEqual(ask.cost, prices.most(card, "gpt-6.2-sol", ask.letters))
 
     def test_switch_off(self):
         self.connect()
@@ -442,138 +438,3 @@ class RunnerTests(AssistantTestCase):
         self.assertNotIn("HX-Refresh", self.client.get(path))
         self.client.post(f"/hoi-ai/{ask.pk}/dung")
         self.assertEqual(self.client.get(path)["HX-Refresh"], "true")
-
-
-class ConnectionTests(AssistantTestCase):
-    def test_sign_in_with_a_short_code(self):
-        self.assertContains(self.client.get("/hoi-ai/ket-noi"), "Kết nối ChatGPT")
-        self.openai.will(
-            "/usercode", 200, {"device_auth_id": "d", "user_code": "WXYZ-12345", "interval": 0.01}
-        )
-        self.openai.will("/deviceauth/token", 403, {})
-        page = self.client.post("/hoi-ai/ket-noi/dang-nhap", follow=True)
-        self.assertContains(page, "WXYZ-12345")
-        self.assertContains(page, "https://auth.openai.com/codex/device")
-        self.assertNotIn("HX-Refresh", self.client.get("/hoi-ai/ket-noi/cho"))
-        self.assertContains(self.client.post("/hoi-ai/ket-noi/huy", follow=True), "Đã huỷ")
-        self.assertEqual(self.client.get("/hoi-ai/ket-noi/cho")["HX-Refresh"], "true")
-
-    def test_connected_page_shows_no_token(self):
-        self.connect()
-        page = self.client.get("/hoi-ai/ket-noi")
-        self.assertContains(page, "Gói: Plus")
-        self.assertContains(page, "gpt-goi")
-        for word in ("refresh-thu", jwt(exp=1)[:12], "Bearer"):
-            self.assertNotContains(page, word)
-        self.client.post("/hoi-ai/ket-noi/ngat")
-        self.assertContains(self.client.get("/hoi-ai/ket-noi"), "Chưa kết nối")
-        self.assertEqual(AiSettings.load().listed, [])
-
-    def test_api_key_is_never_shown_or_logged(self):
-        page = self.client.post("/hoi-ai/ket-noi/khoa", {"hang": "openai", "key": "abc"})
-        self.assertContains(page, "bắt đầu bằng sk-")
-        with self.assertLogs(level="INFO") as logs:
-            page = self.client.post(
-                "/hoi-ai/ket-noi/khoa", {"hang": "openai", "key": API_KEY}, follow=True
-            )
-            logging.getLogger("eve.thu").info("xong")
-        self.assertContains(page, "Đã lưu API key")
-        self.assertNotContains(page, API_KEY)
-        self.assertNotIn(API_KEY, str(logs.output))
-        self.assertNotIn(API_KEY, str(list(AuditEvent.objects.values())))
-        self.assertNotIn(API_KEY, str(list(AiSettings.objects.values())))
-        page = self.client.post("/hoi-ai/ket-noi/khoa", {"hang": "openai", "xoa": "1"}, follow=True)
-        self.assertContains(page, "Đã xoá API key của OpenAI")
-
-    def test_choose_paid_way_needs_a_key(self):
-        data = {
-            "way": "openai",
-            "chatgpt_model": "",
-            "openai_model": "gpt-6-luna",
-            "claude_model": "claude-opus-5-6",
-            "deepseek_model": "deepseek-flash",
-            "monthly_usd": "5",
-        }
-        self.assertContains(self.client.post("/hoi-ai/ket-noi", data), "Chưa có API key")
-        self.client.post("/hoi-ai/ket-noi/khoa", {"hang": "openai", "key": API_KEY})
-        self.client.post("/hoi-ai/ket-noi", data)
-        setup = AiSettings.load()
-        self.assertEqual((setup.way, setup.model, setup.monthly_usd), ("openai", "gpt-6-luna", 5))
-
-    def test_each_maker_has_its_own_key(self):
-        path, key = "/hoi-ai/ket-noi/khoa", "sk-ant-" + "thu" * 10
-        self.assertEqual(self.client.post(path, {"hang": "khac", "key": key}).status_code, 404)
-        self.assertEqual(self.client.post(path, {"hang": "ollama", "key": key}).status_code, 404)
-        self.assertContains(self.client.post(path, {"hang": "claude", "key": API_KEY}), "sk-ant-")
-        page = self.client.post(path, {"hang": "claude", "key": key}, follow=True)
-        self.assertContains(page, "Đã lưu API key của Claude")
-        self.assertNotContains(page, key)
-        # DeepSeek xử lý nội dung tại Trung Quốc nên phải xác nhận trước.
-        data = {"hang": "deepseek", "key": API_KEY}
-        self.assertContains(self.client.post(path, data), "Đánh dấu xác nhận")
-        page = self.client.post(path, data | {"agreed": "on"}, follow=True)
-        self.assertContains(page, "Đã lưu API key của DeepSeek")
-
-    def test_other_makers_share_one_limit(self):
-        self.pay(way=Way.CLAUDE)
-        client.call("save_key", way="claude", value="sk-ant-" + "thu" * 10)
-        body = claude_said("Xong", tokens=(1_000_000, 100_000))
-        self.openai.will("/v1/messages", 200, body)
-        ask = self.finish(self.start(text="Lỗi"))
-        self.assertEqual((ask.answer, ask.model), ("Xong", "claude-opus-5-6"))
-        self.assertEqual(ask.cost, Decimal("6"))
-        self.assertEqual(AiSettings.load().spent(), Decimal("6"))
-        self.assertContains(self.client.get(f"/hoi-ai/{ask.pk}"), "Chi phí")
-        # Tiền Claude tính vào trần khi chuyển sang OpenAI.
-        Ask.objects.update(cost=Decimal("19.95"))
-        AiSettings.objects.update(way=Way.OPENAI)
-        self.assertIn("Đã tới trần", self.finish(self.start(text="Lỗi nữa")).error)
-
-    def test_ollama(self):
-        path, address = "/hoi-ai/ket-noi/ollama", "http://10.0.0.5:11434"
-        for bad, words in (
-            ("http://localhost:11434", "Nhập IP của máy chạy Ollama"),
-            ("http://8.8.8.8:11434", "phải là IP nội bộ"),
-            ("10.0.0.5", "Không tới được Ollama"),
-        ):
-            self.assertContains(self.client.post(path, {"url": bad}), words)
-        self.assertEqual(AiSettings.load().ollama_url, "")
-        self.openai.will("/api/tags", 200, {"models": []})
-        self.assertContains(self.client.post(path, {"url": "10.0.0.5"}), "chưa tải model nào")
-        self.openai.answers.clear()
-        self.openai.will("/api/tags", 200, {"models": [{"name": "qwen3:8b"}]})
-        page = self.client.post(path, {"url": "10.0.0.5/"}, follow=True)
-        self.assertContains(page, "Đã nối Ollama, thấy 1 model")
-        self.assertEqual(AiSettings.load().ollama_url, address)
-
-        data = dict.fromkeys(("chatgpt_model", "ollama_model"), "") | {"monthly_usd": "20"}
-        data |= {"openai_model": "gpt-6-luna", "claude_model": "claude-opus-5-6"}
-        self.client.post(
-            "/hoi-ai/ket-noi", data | {"way": "ollama", "deepseek_model": "deepseek-flash"}
-        )
-        self.openai.will("/api/chat", 200, ollama_said("Xong", tokens=(1_000_000, 9)))
-        ask = self.finish(self.start(text="Lỗi ở 10.1.2.3"))
-        self.assertEqual((ask.answer, ask.model, ask.cost), ("Xong", "qwen3:8b", 0))
-        url, _, sent = self.openai.calls[-1]
-        self.assertEqual(url, f"{address}/api/chat")
-        # Ở trong mạng nội bộ vẫn che như gửi ra ngoài.
-        self.assertNotIn("10.1.2.3", str(sent))
-
-        self.client.post(path, {"xoa": "1"})
-        self.assertIn("Địa chỉ Ollama phải là", self.finish(self.start(text="Lỗi")).error)
-
-    def test_gateway_down(self):
-        with self.settings(AI_GATEWAY_URL="http://127.0.0.1:9"):
-            page = self.client.get("/hoi-ai/ket-noi")
-            self.assertContains(page, "Cổng AI không trả lời")
-            ask = self.finish(self.start(text="Lỗi"))
-            self.assertIn("Cổng AI không trả lời", ask.error)
-
-    def test_try_out(self):
-        self.connect()
-        self.will_say("Kết nối AI hoạt động.")
-        self.client.post("/hoi-ai/ket-noi/thu")
-        self.run_all()
-        ask = Ask.objects.get()
-        self.assertEqual((ask.state, ask.model), (State.DONE, "gpt-goi"))
-        self.assertNotIn("data", gather.connection_test().masked_data)

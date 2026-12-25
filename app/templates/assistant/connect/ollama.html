@@ -1,0 +1,16 @@
+{% load eve %}<section class="models-box" aria-labelledby="ollama-rieng"><h2 id="ollama-rieng">Ollama trên máy riêng</h2>
+  <p class="muted">Chạy model trong mạng nội bộ, dữ liệu không ra Internet.</p>
+  {% if ollama %}{% with card=ollama.card kind=ollama.kind %}
+  <p class="models-where"><span class="models-dot" data-on aria-hidden="true"></span>{{ card.address }}<span class="models-kind">đã kết nối</span></p>
+  <div class="models-buttons"><button class="btn" type="button" data-show="dia-chi-rieng">Sửa địa chỉ</button><form method="post" action="{% url 'hoi-ai-lam' 'ngat' %}?tab=rieng">{% csrf_token %}<input type="hidden" name="the" value="ollama"><button class="btn btn-risk" type="submit" data-ask="Gỡ địa chỉ Ollama?" data-ask-text="Thẻ Ollama rời khỏi Thứ tự dùng." data-ask-yes="Gỡ địa chỉ">Gỡ địa chỉ</button></form></div>
+  <div id="dia-chi-rieng" data-panel{% if trouble.act != "dia-chi" %} hidden{% endif %}>{% include "assistant/connect/address.html" %}</div>
+  <div class="models-line models-between"><p class="models-sub">Model đã cài trên máy Ollama</p><form method="post" action="{% url 'hoi-ai-lam' 'kiem-tra' %}?tab=rieng">{% csrf_token %}<input type="hidden" name="the" value="ollama"><button class="models-icon" type="submit" title="Đọc lại danh sách">{% icon "reload" %}<span class="hidden-text">Đọc lại danh sách</span></button></form></div>
+  <form method="post" action="{% url 'hoi-ai-lam' 'model' %}?tab=rieng">{% csrf_token %}<input type="hidden" name="the" value="ollama"><ul class="models-installed">{% for name in card.model_names %}<li{% if name == card.used_model %} aria-current="true"{% endif %}><span class="models-tick">{% if name == card.used_model %}{% icon "check" %}{% endif %}</span><span>{{ name }}</span>{% if name == card.used_model %}<span class="models-kind">đang dùng</span>{% else %}<button class="btn" type="submit" name="model" value="{{ name }}">Dùng model này</button>{% endif %}</li>{% endfor %}</ul></form>
+  <p class="models-small muted">Ollama đã kết nối nằm trong Thứ tự dùng ở tab Nhà cung cấp. Cuộc trò chuyện đã chọn Ollama không tự chuyển ra ngoài Internet.</p>{% endwith %}
+  {% else %}<details class="models-guide"><summary>Hướng dẫn cài Ollama</summary><ol>
+    <li>Trên máy chạy model (đăng nhập SSH vào máy thật), cài Ollama bằng lệnh:<pre>curl -fsSL https://ollama.com/install.sh | sh</pre></li>
+    <li>Cho Ollama nghe trên mạng nội bộ, thay IP bằng IP của máy đó:<pre>sudo mkdir -p /etc/systemd/system/ollama.service.d &amp;&amp; printf '[Service]\nEnvironment="OLLAMA_HOST=10.0.0.5:11434"\n' | sudo tee /etc/systemd/system/ollama.service.d/override.conf &amp;&amp; sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart ollama</pre></li>
+    <li>Trên tường lửa của máy đó, chỉ cho IP của EveSystem vào cổng 11434.</li>
+    <li>Ghi IP kèm cổng vào dòng EVE_OLLAMA trong file .env của EveSystem rồi chạy lại docker compose up -d.</li>
+    <li>Tải model, ví dụ ollama pull qwen3:4b-instruct. Máy không có GPU nên chọn bản instruct: trả lời thẳng, không nghĩ dài.</li></ol></details>
+  {% include "assistant/connect/address.html" with kind=local_kind card=None %}{% endif %}</section>

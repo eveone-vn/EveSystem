@@ -598,12 +598,14 @@ if (secret) {
 
 // Nút chạy lâu: đổi chữ trong lúc chờ kết quả.
 document.addEventListener("htmx:beforeRequest", (event) => {
-  const { elt } = event.detail;
-  if (!elt.dataset.busy) return;
+  // Form gửi qua htmx thì nút vừa bấm mới là chỗ ghi chữ.
+  const { elt: sender, requestConfig } = event.detail;
+  const elt = sender.dataset.busy ? sender : requestConfig.triggeringEvent?.submitter;
+  if (!elt?.dataset.busy) return;
   const label = elt.querySelector("span");
   const before = label.textContent;
   label.textContent = elt.dataset.busy;
-  elt.addEventListener("htmx:afterRequest", () => (label.textContent = before), { once: true });
+  sender.addEventListener("htmx:afterRequest", () => (label.textContent = before), { once: true });
 });
 
 // Đổi sang loại thiết bị không có agent thì chuyển sang SNMPv3, không để lựa chọn bị ẩn.

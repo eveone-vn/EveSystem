@@ -11,8 +11,8 @@ from django.utils import timezone
 
 from gateway.net import AiError
 
-from . import answers, calling, prompts
-from .models import AiSettings, Ask, State
+from . import answers, calling, cards, picks, prompts
+from .models import AiSettings, Ask, Job, State
 
 log = logging.getLogger("eve.tro-ly")
 TICK = timedelta(seconds=1)
@@ -58,9 +58,9 @@ def _check(ask, now):
         raise AiError("stopped", "Chờ quá lâu nên chưa gửi. Bấm Hỏi lại nếu vẫn cần")
 
 
-def _hear(setup, ask, most):
+def _hear(setup, ask):
     """Hỏi AI. Hỏng giữa chừng thì phần đã nghe, số tiền vẫn được ghi lại."""
-    heard, problem = calling.Heard(), None
+    heard = calling.Heard()
 
     def keep():
         # Chỉ ghi khi câu này vẫn đang chạy: anh bấm Dừng thì không ghi nữa.
@@ -68,14 +68,11 @@ def _hear(setup, ask, most):
 
     turn = {"role": "user", "text": prompts.message(ask.masked_question, ask.masked_data)}
     try:
-        calling.listen(setup, ask, heard, keep, rules=ask.rules, turns=[turn])
-    except Exception as error:
-        problem = error
-        raise
+        route = calling.for_ask(setup, ask)
+        calling.talk(setup, ask, heard, keep, route, ask.letters, rules=ask.rules, turns=[turn])
     finally:
         ask.answer = heard.text
         ask.tokens_in, ask.tokens_out = heard.tokens_in, heard.tokens_out
-        ask.cost = calling.price(ask, heard, most, problem)
 
 
 def _answer(ask, now):
@@ -83,9 +80,7 @@ def _answer(ask, now):
     state, error = State.DONE, ""
     try:
         _check(ask, now)
-        ask.cost = most = calling.prepare(setup, ask, ask.letters)
-        ask.save(update_fields=["way", "model", "cost"])
-        _hear(setup, ask, most)
+        _hear(setup, ask)
         ask.result = answers.read(ask)
     except calling.Stopped:
         state, error = State.FAILED, calling.STOPPED
@@ -97,12 +92,17 @@ def _answer(ask, now):
         log.exception("Không đọc được câu trả lời %s", ask.pk)
         state, error = State.FAILED, BAD
     _finish(ask, state, error)
+    if ask.job == Job.PICK:
+        ask.state = state
+        picks.take(ask)
     log.info("Câu hỏi %s: %s", ask.pk, state)
     calling.warn(setup, now)
 
 
 def tick():
     now = timezone.now()
+    cards.remind()
+    picks.refresh()
     while ask := _take(now):
         _answer(ask, now)
         now = timezone.now()

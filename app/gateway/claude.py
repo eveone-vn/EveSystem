@@ -1,19 +1,19 @@
-"""Hỏi Claude bằng API key của Anthropic, tính tiền theo lượng dùng.
+"""Hỏi Claude bằng API key của Anthropic, hoặc hỏi một cổng tương thích theo cùng khuôn.
 
-Không có cách dùng gói Claude Pro, Max: Anthropic không cho phần mềm khác đăng nhập bằng gói đó.
+Gói Claude Pro, Max không đi đường này: chỉ Claude Code được dùng gói đó, xem claude_box.py.
 Cách ghép lượt hỏi, công cụ, ảnh lấy theo EveBrain (server/eve/providers/anthropic_api.py, MIT).
 """
 
 import json
 import os
 
-from . import errors
+from . import effort, errors
+from .catalog import BY_ID
 from .hearing import Meter, count
-from .net import MOST_TOKENS, QUIET, AiError, call, events
+from .net import QUIET, AiError, call, events, read_json
 
-URL = os.environ.get("CLAUDE_API_URL", "https://api.anthropic.com") + "/v1/messages"
+URL = os.environ.get("CLAUDE_API_URL", "https://api.anthropic.com")
 VERSION = "2026-10-21"
-WHO = "Claude"
 
 
 def _input(arguments):
@@ -40,16 +40,19 @@ def _message(turn):
 
 
 def body_of(question):
+    level = question.get("effort")
     body = {
         "model": question["model"],
         # Gồm cả phần model tự suy nghĩ.
-        "max_tokens": MOST_TOKENS,
+        "max_tokens": question.get("most") or effort.most_tokens(level),
         "system": question["rules"],
         "messages": [
             {"role": role, "content": content} for role, content in map(_message, question["turns"])
         ],
         "stream": True,
     }
+    if wanted := effort.claude(question["model"], level):
+        body["output_config"] = {"effort": wanted}
     if question["tools"]:
         body["tools"] = [
             {
@@ -73,19 +76,34 @@ def _dict(value, name):
     return inner if isinstance(inner, dict) else {}
 
 
-def ask(key, question):
+def _begin(way, key, path, address, body=None):
+    """Cổng tương thích có nơi đòi key ở đầu này, có nơi ở đầu kia, nên gửi cả hai."""
+    who = BY_ID[way].label
     if not key:
-        raise AiError("auth", "Chưa nhập API key của Claude")
-    headers = {
-        "x-api-key": key,
-        "anthropic-version": VERSION,
-        "Accept": "text/event-stream",
-    }
-    answer = call(URL, headers, body_of(question), timeout=QUIET)
+        raise AiError("auth", f"Chưa nhập API key của {who}")
+    headers = {"x-api-key": key, "anthropic-version": VERSION}
+    if address:
+        headers["Authorization"] = f"Bearer {key}"
+    if body is not None:
+        headers["Accept"] = "text/event-stream"
+    root = address.removesuffix("/v1") if address else URL
+    answer = call(f"{root}/v1/{path}", headers, body, timeout=QUIET if body else 30)
     if answer.status == 401:
-        raise AiError("auth", "Claude không nhận API key này, nhập lại")
+        raise AiError("auth", f"{who} không nhận API key này, nhập lại")
     if answer.status != 200:
-        raise errors.of(answer, WHO)
+        raise errors.of(answer, who)
+    return answer
+
+
+def models(way, key, address=None):
+    rows = read_json(_begin(way, key, "models?limit=200", address)).get("data")
+    rows = [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+    return [(row["id"], None) for row in rows if isinstance(row.get("id"), str)]
+
+
+def ask(way, key, question, address=None):
+    who = BY_ID[way].label
+    answer = _begin(way, key, "messages", address, body_of(question))
     meter, wanted, stop = Meter(), {}, None
     tokens_in = tokens_out = 0
     done = False
@@ -108,12 +126,12 @@ def ask(key, question):
                 stop = _dict(event, "delta").get("stop_reason") or stop
                 tokens_out = count(_dict(event, "usage").get("output_tokens")) or tokens_out
             elif kind == "error":
-                raise errors.told(event, WHO)
+                raise errors.told(event, who)
             elif kind == "message_stop":
                 done = True
                 break
     if stop == "refusal":
-        raise AiError("refused", "Claude từ chối trả lời nội dung này")
+        raise AiError("refused", f"{who} từ chối trả lời nội dung này")
     if stop == "max_tokens" and wanted:
         # Tham số bị cắt giữa chừng vẫn có thể đọc được thành một giá trị sai.
         raise AiError("refused", "Câu trả lời dài quá mức cho phép nên bị cắt giữa chừng")

@@ -30,6 +30,8 @@ fail() { echo "KHÔNG ĐẠT  $1" >&2; exit 1; }
 sql() { dc exec -T -e PGPASSWORD="$2" postgres psql -h 127.0.0.1 -U "$1" -d evesystem -v ON_ERROR_STOP=1 -qtAc "$3"; }
 page() { curl -sk --noproxy '*' --max-time 10 --resolve "eve.internal:443:$IP" --resolve "eve.internal:80:$IP" "$@"; }
 
+# Bật cả container Claude Code vì trên VM có thể bật. Không có tài khoản thật nên chỉ thử tới bước lấy link.
+export COMPOSE_PROFILES=claude-code
 new_env() { # $1: thư mục kho backup, $2: mật khẩu của kho
   {
     echo "EVE_HOST=eve.internal"; echo "EVE_BIND_IP=$IP"; echo "EVE_BACKUP_DIR=$1"
@@ -488,8 +490,12 @@ ok "đọc ngày hết hạn chứng chỉ, tìm không dấu"
 
 # Trợ lý AI đi hết đường thật, chỉ có hãng AI là máy giả lập.
 dc exec -T internet-gia touch /tmp/da-nhap-ma
-shell "from assistant.client import call; call('connect')"
-ai_state() { shell "from assistant.client import call; print(call('state')['chatgpt']['state'])"; }
+shell "from assistant.client import call; call('connect', way='chatgpt', slot='main', how='code')"
+ai_state() { shell "
+from assistant.cards import adopt
+from assistant.client import call
+from assistant.models import AiCard
+adopt(call('state')); print('on' if AiCard.objects.filter(way='chatgpt').exists() else call('state')['signing'])"; }
 for _ in $(seq 15); do [[ "$(ai_state)" == on ]] && break; sleep 1; done
 [[ "$(ai_state)" == on ]] || fail "đăng nhập ChatGPT bằng mã ngắn: $(ai_state)"
 shell "
@@ -507,28 +513,28 @@ ai_ip="$(docker inspect "$(dc ps -q internet-gia)" --format '{{range .NetworkSet
 for way in claude deepseek ollama; do
   shell "
 from django.utils import timezone
-from assistant import gather
-from assistant.client import call
+from assistant import cards, gather
 from assistant.models import AiSettings
-way, address = '$way', 'http://$ai_ip:8080'
-if way == 'ollama': assert call('models', way=way, address=address)['models'] == ['qwen3:8b']
-else: call('save_key', way=way, value={'claude': 'sk-ant-', 'deepseek': 'sk-'}[way] + 'thu' * 10)
-setup = AiSettings.load(); setup.way, setup.ollama_url = way, address; setup.save()
+way = '$way'
+if way == 'ollama': assert cards.connect_address(way, 'http://$ai_ip:8080').used_model == 'qwen3:8b'
+else: cards.add_key(way, {'claude': 'sk-ant-', 'deepseek': 'sk-'}[way] + 'thu' * 10, agreed=True)
+setup = AiSettings.load(); setup.bg_auto, setup.bg_way = False, way; setup.save()
 ask = gather.pasted('explain', 'FW-THU 10.20.30.40 loi')
 ask.state, ask.sent_at = 'waiting', timezone.now(); ask.save()"
   for _ in $(seq 20); do [[ "$(ai_answer)" == @(done|failed)* ]] && break; sleep 1; done
   [[ "$(ai_answer)" == "done Đây là câu trả lời giả"* ]] || fail "hỏi $way: $(ai_answer)"
 done
 asked="$(outside | grep '"ai"')"
-[[ "$(wc -l <<< "$asked")" == 4 ]] || fail "số câu tới AI"
+# Không đếm câu thử lúc lưu key, câu nhờ AI chọn model.
+for path in /responses /v1/messages /chat/completions /api/chat; do
+  [[ "$(grep -F 'THIETBI-1' <<< "$asked" | grep -cF "$path\"")" == 1 ]] || fail "số câu tới AI: $path"
+done
 if grep -E "FW-THU|10\.20\.30|Hoa-Sen" <<< "$asked" > /dev/null; then fail "nội dung tới Claude, DeepSeek, Ollama chưa che"; fi
 # Trò chuyện: AI xin một việc nhỏ, một việc quá quyền. EveSystem làm việc nhỏ, từ chối việc kia.
 dc exec -T internet-gia sh -c 'cat > /tmp/cong-cu' <<< '[[["tao_viec", {"noi_dung": "Goi nha mang", "loai": "sua_chua", "han": "2030-01-02", "thiet_bi": "[THIETBI-1]"}], ["chay_lenh", {"lenh": "reboot"}]]]'
 shell "
 from django.contrib.auth import get_user_model
-from assistant.models import AiSettings
 from chat import actions
-setup = AiSettings.load(); setup.way = 'chatgpt'; setup.save()
 actions.ask(get_user_model().objects.first(), 'FW-THU 10.20.30.40 mat mang, tao viec giup anh')"
 chat_turn() { shell "from chat.models import Turn; turn = Turn.objects.latest('pk'); print(turn.state, *[step.state for step in turn.steps.all()], turn.answer or turn.error)"; }
 for _ in $(seq 20); do [[ "$(chat_turn)" == @(done|failed|held)* ]] && break; sleep 1; done
@@ -550,6 +556,13 @@ program_rights() { dc exec -T "$1" sh -c 'grep -h "^CapEff" $(grep -lE "^PPid:.1
 dc exec -T -d internet-gia python -m http.server 9999 --directory /gia-lap
 for _ in {1..10}; do reach internet-gia internet-gia 9999 && break; sleep 1; done
 reach internet-gia internet-gia 9999 || fail "chưa mở được cổng thử hàng rào mạng"
+# Bật chương trình thật của Anthropic, lấy tới link đăng nhập.
+[[ "$(shell "from assistant.client import call; print(call('connect', timeout=60, way='claude_code', slot='main')['signing']['link']); call('cancel')")" == https://claude.ai/oauth/authorize* ]] || fail "link đăng nhập Claude Code"
+if reach web "$(docker inspect "$(dc ps -q claude-code)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_hoi-claude\").IPAddress}}")" 8093; then fail "web tới được claude-code"; fi
+if reach claude-code duong-claude 8090; then fail "claude-code tới được cong-ai"; fi
+[[ "$(program_rights claude-code)" == CapEff:0000000000000000 ]] || fail "claude-code còn quyền đổi luật mạng"
+[[ -z "$(dc exec -T claude-code env | grep -E 'SECRET|PASSWORD|TOKEN' || true)" ]] || fail "claude-code có mật khẩu trong biến môi trường"
+ok "Claude Code: chạy trong container riêng, chỉ cong-ai gọi vào được, không tới được mạng nội bộ"
 for name in cong-ai gui-tin; do
   reach "$name" internet-gia 8080 || fail "hàng rào chặn nhầm $name"
   if reach "$name" internet-gia 9999; then fail "$name tới được mạng nội bộ"; fi

@@ -14,8 +14,9 @@ from playbooks import content as contents
 from playbooks.inputs import InputType
 from playbooks.rules import tidy
 
+from . import picks
 from .gather import usable_playbooks
-from .models import Job
+from .models import AiCard, Job
 
 MOST_POINTS = 8
 # Con số, phiên bản, mã lỗi, mã CVE: từ nào có chữ số.
@@ -173,11 +174,17 @@ def _layout(ask, value, reveal):
     return {"note": note, "items": items, "dropped": dropped}
 
 
+def _pick(ask, value, reveal):
+    card = AiCard.objects.filter(way=ask.origin_id).first()
+    return picks.read(value, card.model_names if card else [])
+
+
 _READERS = {
     Job.TRANSLATE: _translate,
     Job.SUGGEST: _suggest,
     Job.DRAFT: _draft,
     Job.LAYOUT: _layout,
+    Job.PICK: _pick,
 }
 
 

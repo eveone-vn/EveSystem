@@ -66,8 +66,12 @@ def _do_steps(room):
     return not room.turn.steps.filter(state__in=Step.WAITS).exists()
 
 
+def _route(turn):
+    return calling.for_chat()
+
+
 def _hear(setup, turn):
-    """Một vòng hỏi AI. Tiền cộng dồn, giữ mức tốn nhất cho tới khi biết số thật."""
+    """Một vòng hỏi AI. Tiền cộng dồn qua các vòng."""
     turn.rounds += 1
     is_last = turn.rounds == MOST_ROUNDS
     question = {
@@ -75,27 +79,20 @@ def _hear(setup, turn):
         "tools": tools.offered(turn.is_planning),
         "turns": prompts.turns(turn, is_last),
     }
-    paid = turn.cost
-    most = calling.prepare(setup, turn, prompts.letters(question))
-    turn.cost = paid + most
     turn.answer = ""
-    turn.save(update_fields=["way", "model", "cost", "rounds", "answer"])
-    heard, problem = calling.Heard(), None
+    turn.save(update_fields=["rounds", "answer"])
+    heard = calling.Heard()
 
     def keep():
         rows = Turn.objects.filter(pk=turn.pk, state=State.RUNNING)
         return rows.update(answer=heard.text)
 
     try:
-        calling.listen(setup, turn, heard, keep, **question)
-    except Exception as error:
-        problem = error
-        raise
+        calling.talk(setup, turn, heard, keep, _route(turn), prompts.letters(question), **question)
     finally:
         turn.answer = heard.text
         turn.tokens_in += heard.tokens_in
         turn.tokens_out += heard.tokens_out
-        turn.cost = paid + calling.price(turn, heard, most, problem)
     return heard
 
 
