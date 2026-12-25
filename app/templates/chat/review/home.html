@@ -1,0 +1,22 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Kiểm tra trò chuyện{% endblock %}
+{% block heading %}Kiểm tra trò chuyện{% endblock %}
+{% block content %}
+{% include "chat/review/tabs.html" with tab="tai-khoan" %}
+<div class="columns columns-wide">
+<section class="card">
+  {% if not person %}{% trong "chat" "Chọn một tài khoản để xem" %}<p>Trang này chỉ xem, không sửa được. Mỗi lần mở đều ghi vào Nhật ký kiểm toán.</p>{% endtrong %}
+  {% else %}<div class="card-head"><h2>Trò chuyện của {{ person.shown_name }}</h2></div>
+  <form class="filters" method="get"><input type="hidden" name="tai-khoan" value="{{ person.pk }}"><div class="field"><label for="tim">Tìm trong nội dung</label><input id="tim" type="search" name="tim" value="{{ text }}" maxlength="200"></div><button class="btn" type="submit">{% icon "search" %}Tìm</button></form>
+  {% if page.object_list %}<ul class="side-list">{% for chat in page %}<li><a href="{% url 'kiem-tra-xem' chat.pk %}"><span class="grow">{{ chat.title }}<span class="muted block">{{ chat.updated_at|date:"H:i d/m/Y" }}{% if chat.archived_at %}, đã lưu trữ{% endif %}</span></span>{% icon "right" %}</a></li>{% endfor %}</ul>
+  {% include "parts/pager.html" with unit="cuộc" %}
+  {% else %}<p>{% if text %}Không có cuộc nào khớp “{{ text }}”.{% else %}Tài khoản này không có cuộc nào trong danh sách.{% endif %}</p>{% endif %}{% endif %}
+</section>
+<section class="card">
+  <h2>Tài khoản</h2>
+  {% if people %}<ul class="side-list">{% for row in people %}<li><a href="?tai-khoan={{ row.user.pk }}"{% if row.user == person %} aria-current="page"{% endif %}><span class="grow">{{ row.user.shown_name }}<span class="muted block">{{ row.count }} cuộc, gần nhất {{ row.last|date:"H:i d/m/Y" }}</span></span></a></li>{% endfor %}</ul>
+  {% else %}<p>Chưa có tài khoản nhân viên nào dùng trò chuyện.</p>{% endif %}
+  <p class="muted">Không gồm trò chuyện của Super Admin khác.</p>
+</section>
+</div>
+{% endblock %}

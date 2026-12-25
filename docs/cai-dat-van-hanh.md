@@ -85,7 +85,7 @@ Hai mã khác nhau thì không cài: có máy khác đang giả làm EveSystem.
 
 ## Dải IP của Docker
 
-Từ v0.1.4, EveSystem có 14 mạng Docker. Docker mặc định lấy mỗi mạng một dải lớn trong `172.17.0.0/12`, `192.168.0.0/16`, chỉ đủ khoảng 30 mạng. Hai hậu quả có thể gặp:
+Từ v0.1.7, EveSystem có 16 mạng Docker. Hai mạng của Claude Code dùng dải nhỏ cố định `198.18.0.0/27`, dải này dành cho thử nghiệm nên mạng công ty không dùng. Lỡ trùng thì đổi `EVE_SUBNET` trong `.env`, ví dụ `EVE_SUBNET=198.18.9`. 14 mạng còn lại Docker mặc định lấy mỗi mạng một dải lớn trong `172.17.0.0/12`, `192.168.0.0/16`, chỉ đủ khoảng 30 mạng. Hai hậu quả có thể gặp:
 
 - Công ty có dải trùng, ví dụ `172.20.x.x`, thì EveSystem không tới được thiết bị trong dải đó.
 - Khôi phục thử lên thêm hệ thống thứ hai trên cùng máy có thể báo `all predefined address pools have been fully subnetted`.
@@ -133,6 +133,15 @@ scripts/khoa-kho.sh kiem-tra
 > **Cảnh báo:** đừng sửa tay `BAO_SEAL_KEY`. Đổi khoá là không mở được kho đang có.
 
 Quyền trong kho: trang web chỉ ghi, không đọc được. `canh-bao` chỉ đọc mật khẩu SNMP. `cong` đọc để kết nối thiết bị, để Super Admin xem lại. `doc-cau-hinh` chỉ đọc tài khoản loại Backup, loại Đọc cấu hình, không thấy tài khoản quản trị. `chep-nas` chỉ đọc mật khẩu Synology, `chep-drive` chỉ đọc mã kết nối Google. `backup` chỉ lấy bản chụp đã mã hoá. Người có quyền root trên VM vẫn mở được kho, vì vậy giữ tài khoản root, tài khoản trong nhóm `docker` như giữ khoá.
+
+## Mã hoá, thùng rác của Trò chuyện
+
+Từ v0.1.7, tên cuộc, câu hỏi, câu trả lời, ảnh, file gửi kèm được mã hoá (AES-256-GCM) trước khi ghi vào cơ sở dữ liệu. Khoá sinh từ `BAO_SEAL_KEY`, chỉ ba container `web`, `tro-ly`, `khoi-tao` có. Người lấy được file cơ sở dữ liệu hoặc bản backup mà không có khoá thì không đọc được. Người có quyền root trên VM vẫn đọc được vì `.env` nằm ở đó.
+
+- **Mất `BAO_SEAL_KEY` là mất luôn nội dung trò chuyện**, không có cách mở lại.
+- Cuộc đã xoá nằm trong thùng rác 90 ngày rồi xoá hẳn. Trang **Trợ lý**, **Kiểm tra trò chuyện**, **Thùng rác** chỉ Super Admin mở được, bấm **Khôi phục** thì cuộc đó trở lại danh sách của người dùng.
+- Trang **Kiểm tra trò chuyện** cho Super Admin xem trò chuyện của các tài khoản không phải Super Admin, chỉ xem, không sửa được. Lần mở nào cũng ghi vào **Nhật ký kiểm toán**, nhật ký chỉ ghi mã số, không ghi nội dung.
+- Theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, nhân viên phải được biết việc này trước khi dùng.
 
 ## Lệnh hay dùng
 
@@ -306,6 +315,24 @@ scripts/khoa-kho.sh tao
 - **Từ bản này, thiết bị chưa backup được thì không mở được phiên**, trừ khi mở khẩn cấp kèm lý do. Khai tài khoản Backup ngay sau khi cập nhật để không bị chặn lúc cần. Tài khoản Đọc cấu hình có sẵn vẫn dùng để backup được, chỉ thiếu file khôi phục nguyên thiết bị.
 - Đặt mật khẩu cứu hộ, bật chép ra Synology hoặc Google Drive theo mục [Chép ra Synology, Google Drive](#chép-ra-synology-google-drive).
 - Quay về v0.1.3: chạy `docker compose rm -sf theo-doi chep-nas chep-drive trinh-duyet` trước khi `git checkout`, sau đó làm như phần Rollback. Các bản backup thiết bị lấy sau lúc cập nhật không còn, tải những bản cần giữ trước khi quay về.
+
+### Từ v0.1.6 lên v0.1.7
+
+Làm như trên, chèn thêm lệnh sau vào trước `docker compose up`:
+
+```bash
+scripts/khoa-kho.sh tao
+```
+
+- Lệnh thêm khoá của phần Trò chuyện vào `.env`, khoá mở kho giữ nguyên. Quên lệnh này thì `docker compose` báo thiếu khoá, không thay đổi gì.
+- Các cuộc trò chuyện cũ được mã hoá ngay trong lúc cập nhật.
+- Quay về v0.1.6: bản đó không đọc được nội dung đã mã hoá, nên chạy lệnh dưới đây **trước** `git checkout`, sau đó làm như phần Rollback. Ghi chú riêng thì ở v0.1.6 mọi Super Admin đều thấy.
+
+```bash
+docker compose exec web python manage.py mo_ma_tro_chuyen
+```
+
+Đổi ý không quay về nữa thì mã hoá lại bằng `docker compose exec web python manage.py mo_ma_tro_chuyen --khoa`.
 
 ### Quay về v0.1.0 từ v0.1.1
 

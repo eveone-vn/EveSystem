@@ -34,6 +34,8 @@ page() { curl -sk --noproxy '*' --max-time 10 --resolve "eve.internal:443:$IP" -
 export COMPOSE_PROFILES=claude-code
 new_env() { # $1: thư mục kho backup, $2: mật khẩu của kho
   {
+    # Hai hệ thống chạy cùng lúc trên máy thử thì mỗi bên một dải.
+    [[ "$PROJECT" != *-moi ]] || echo "EVE_SUBNET=198.18.1"
     echo "EVE_HOST=eve.internal"; echo "EVE_BIND_IP=$IP"; echo "EVE_BACKUP_DIR=$1"
     echo "EVE_UID=${OWNER%:*}"; echo "EVE_GID=${OWNER#*:}"; echo "RESTIC_PASSWORD=$2"
     for name in DJANGO_SECRET_KEY DB_SUPERUSER_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD DB_BACKUP_PASSWORD; do
@@ -541,6 +543,13 @@ for _ in $(seq 20); do [[ "$(chat_turn)" == @(done|failed|held)* ]] && break; sl
 [[ "$(chat_turn)" == "done done refused Đây là câu trả lời giả"* ]] || fail "trò chuyện: $(chat_turn)"
 [[ "$(shell "from work.models import Task; print(Task.objects.latest('pk'), Task.objects.latest('pk').device)")" == "Goi nha mang FW-THU" ]] || fail "việc do trợ lý tạo"
 if outside | grep '"ai"' | grep -E "FW-THU|10\.20\.30" > /dev/null; then fail "trò chuyện gửi tên chưa che"; fi
+# Chữ trong cơ sở dữ liệu phải là bản đã mã hoá, chỉ ba container có khoá.
+chat_dump="$(dc exec -T -e PGPASSWORD="$DB_OWNER_PASSWORD" postgres pg_dump -h 127.0.0.1 -U eve_owner -d evesystem --data-only -t 'chat_*')"
+grep -F "COPY public.chat_turn" <<< "$chat_dump" > /dev/null || fail "không đọc được bảng trò chuyện"
+if grep -E "mat mang|Đây là câu trả lời giả" <<< "$chat_dump" > /dev/null; then fail "trò chuyện nằm dạng chữ thường trong cơ sở dữ liệu"; fi
+key_holders="$(for id in $(dc ps -aq); do docker inspect "$id" --format '{{index .Config.Labels "com.docker.compose.service"}} {{range .Config.Env}}{{println .}}{{end}}' | awk 'NR == 1 {name = $1; sub(/^[^ ]* /, "")} /^CHAT_SECRET=./ {print name}'; done | sort | tr '\n' ' ')"
+[[ "$key_holders" == "khoi-tao tro-ly web " ]] || fail "container có khoá trò chuyện: $key_holders"
+ok "trò chuyện được mã hoá trong cơ sở dữ liệu, chỉ web, tro-ly có khoá"
 ai_disk="$(dc exec -T -u 10001 cong-ai sh -c 'cat /ket-noi/*')"
 [[ -n "$ai_disk" ]] || fail "mã đăng nhập chưa được cất"
 if grep -aE "MA-LAM-MOI-THU|Hoa-Sen|thuthuthu" <<< "$ai_disk$(dc logs web tro-ly cong-ai 2>&1)" > /dev/null; then fail "lộ mã đăng nhập ChatGPT, API key"; fi

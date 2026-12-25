@@ -78,7 +78,7 @@ def halt(kind=None, **where):
     """
     now, stopped = timezone.now(), 0
     for use in [kind] if kind else AiUse.__subclasses__():
-        rows = use.objects.filter(state__in=BUSY, **where)
+        rows = use._base_manager.filter(state__in=BUSY, **where)
         stopped += rows.update(state="failed", error=STOPPED, done_at=now)
     if stopped:
         try:

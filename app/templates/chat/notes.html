@@ -1,0 +1,2 @@
+{% load eve %}{% if entries %}<ul class="tc-notes">{% for entry in entries %}<li><button type="button" data-tc-note="{{ entry.kind }}:{{ entry.object_id }}">{% icon "file" %}<span class="grow">{{ entry.title }}<small>{{ entry.get_kind_display }}</small></span></button></li>{% endfor %}</ul>
+{% else %}<p class="muted">{% if text %}Không có trang nào khớp “{{ text }}”.{% else %}Chưa có ghi chú, tài liệu nào.{% endif %}</p>{% endif %}

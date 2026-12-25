@@ -1,0 +1,11 @@
+{% load eve tro_ly %}<div class="card-head"><h2>{% if file %}{{ file.name }}{% else %}Không đính kèm được{% endif %}</h2><button class="tc-icon" type="button" data-tc-close>{% icon "close" %}<span class="hidden-text">Đóng</span></button></div>
+{% if problem %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ problem }}</span></div>
+{% else %}
+{% if masked.blocked %}<div class="note note-error" role="alert">{% icon "warning" %}<span>File còn chỗ giống mật khẩu nên không đính kèm được. Xoá chỗ đó trong file rồi chọn lại.</span></div>
+{% else %}<div class="note">{% icon "shield" %}<span>Đây là bản sẽ gửi cho AI, đã che {{ masked.hidden }} chỗ. File gốc không được lưu, chỉ giữ phần chữ.</span></div>{% endif %}
+{% if file.is_cut %}<p class="muted">File dài, chỉ lấy {{ most }} chữ đầu.</p>{% endif %}
+<pre class="command scroll-tall" tabindex="0" aria-label="Bản đã che">{{ masked.text|marked }}</pre>
+<form class="buttons" method="post">{% csrf_token %}
+  {% if not masked.blocked %}<button class="btn btn-primary" type="submit" hx-post="{% url 'tro-chuyen-tep-dung' file.pk %}" hx-target="#tc-chips" hx-swap="beforeend">{% icon "clip" %}Đính kèm</button>{% endif %}
+  <button class="btn" type="submit" hx-post="{% url 'tro-chuyen-tep-bo' file.pk %}" hx-swap="none">Không đính kèm</button>
+</form>{% endif %}

@@ -75,6 +75,7 @@ GROUPS = [
             ("tro-chuyen", "chat", "Trò chuyện", ("hoi-ai",)),
             ("second-brain", "brain", "Second Brain", ()),
             ("hoi-ai-ket-noi", "model", "Kết nối Model AI", ()),
+            ("kiem-tra-tro-chuyen", "eye", "Kiểm tra trò chuyện", ("tro-chuyen-thung-rac",)),
         ],
     ),
 ]

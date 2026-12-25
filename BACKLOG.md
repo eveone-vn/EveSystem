@@ -145,5 +145,6 @@ Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn t
 - Theo dõi Microsoft 365, Entra ID.
 - Đăng nhập EveSystem bằng Entra ID.
 - Trợ lý AI: nối repository GitHub, chọn thư mục làm việc, tạo ảnh, ba phần có trong EveBrain mà v0.1.7 chưa làm.
+- Trò chuyện: nói vào micro. Trình duyệt gửi tiếng nói ra máy chủ của Google hoặc Microsoft nên cần cách nhận dạng ngay trong EveSystem.
 - Hiển thị: đổi ngôn ngữ, định dạng ngày giờ, múi giờ.
 - Grafana, chỉ cài khi cần phân tích số liệu sâu.

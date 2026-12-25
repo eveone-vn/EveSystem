@@ -71,25 +71,32 @@ def extract(kind, data):
     return result
 
 
-def prepare(upload):
-    """Kiểm tra, đọc chữ. Trả về (dữ liệu file, Document chưa lưu)."""
+def read(upload, also=()):
+    """(dữ liệu file, loại, các phần đã ẩn mật khẩu, có bị cắt không). also: đuôi đọc như .txt."""
     if upload.size > MAX_BYTES:
         raise DocumentProblem(f"File lớn hơn {MAX_MB} MB")
     data = upload.read()
-    kind = _kind(upload.name, data)
+    name = upload.name
+    if Path(name).suffix.lower() in also:
+        name += ".txt"
+    kind = _kind(name, data)
     result = extract(kind, data)
-    parts, hidden = [], 0
-    for part in result["parts"]:
-        text = redact(nfc(part["text"]))
-        hidden += text.count(HIDDEN)
-        parts.append({"label": nfc(part["label"]), "text": text})
+    parts = [
+        {"label": nfc(part["label"]), "text": redact(nfc(part["text"]))} for part in result["parts"]
+    ]
+    return data, kind, parts, result["cut"]
+
+
+def prepare(upload):
+    """Kiểm tra, đọc chữ. Trả về (dữ liệu file, Document chưa lưu)."""
+    data, kind, parts, is_cut = read(upload)
     document = Document(
         name=nfc(upload.name)[-200:],
         size=len(data),
         digest=hashlib.sha256(data).hexdigest(),
         parts=parts,
-        hidden=hidden,
-        is_cut=result["cut"],
+        hidden=sum(part["text"].count(HIDDEN) for part in parts),
+        is_cut=is_cut,
     )
     document.file = f"tai-lieu/{timezone.localdate():%Y/%m}/{document.pk}.{kind}"
     return data, document

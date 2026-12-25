@@ -1,0 +1,39 @@
+{% load eve %}<aside class="tc-list" id="tc-list" aria-label="Danh sách trò chuyện" hx-include="[data-tc-spot]" hx-target="#tc-list" hx-swap="outerHTML">
+  <input type="hidden" name="dang-mo" value="{{ chat.pk|default_if_none:'' }}" data-tc-spot>
+  <input type="hidden" name="thu-muc" value="{{ place }}" data-tc-spot>
+  <input type="hidden" name="luu-tru" value="{{ archived|yesno:'1,' }}" data-tc-spot>
+  <a class="tc-new" href="{% url 'tro-chuyen' %}{% if place and place != 'khong' %}?thu-muc={{ place }}{% endif %}" aria-keyshortcuts="Alt+N">{% icon "plus" %}<span>Cuộc trò chuyện mới</span><kbd class="desktop" aria-hidden="true">Alt N</kbd></a>
+  <div class="tc-scope">
+    <details class="drop"><summary>{% icon "folder" %}<span class="tc-cut">{% if place == "khong" %}Chưa xếp thư mục{% else %}{{ place_name|default:"Tất cả cuộc trò chuyện" }}{% endif %}</span>{% icon "down" %}</summary>
+      <div class="drop-list drop-long">
+        <button type="button" hx-get="{% url 'tro-chuyen-ds' %}" hx-vals='{"thu-muc": "", "luu-tru": "", "tim": ""}'{% if not place %} aria-current="true"{% endif %}>{% icon "chat" %}<span class="grow">Tất cả cuộc trò chuyện</span><small>{{ folders.all }}</small></button>
+        <button type="button" hx-get="{% url 'tro-chuyen-ds' %}" hx-vals='{"thu-muc": "khong", "luu-tru": "", "tim": ""}'{% if place == "khong" %} aria-current="true"{% endif %}>{% icon "chat" %}<span class="grow">Chưa xếp thư mục</span><small>{{ folders.none }}</small></button>
+        {% for folder in folders.folders %}<button type="button" hx-get="{% url 'tro-chuyen-ds' %}" hx-vals='{"thu-muc": "{{ folder.pk }}", "luu-tru": "", "tim": ""}'{% if place == folder.pk|stringformat:"d" %} aria-current="true"{% endif %}>{% icon "folder" %}<span class="grow">{{ folder.name }}</span><small>{{ folder.count }}</small></button>{% endfor %}
+      </div>
+    </details>
+    <details class="drop"><summary class="tc-icon" title="Tạo thư mục">{% icon "folder-plus" %}<span class="hidden-text">Tạo thư mục</span></summary>
+      <form class="drop-list tc-form" method="post" action="{% url 'tro-chuyen-thu-muc' %}" hx-post="{% url 'tro-chuyen-thu-muc' %}">{% csrf_token %}<label>Tên thư mục<input name="name" maxlength="100" required autocomplete="off"></label><button class="btn btn-primary" type="submit">Tạo thư mục</button></form>
+    </details>
+    {% if place_name %}<details class="drop"><summary class="tc-icon" title="Sửa thư mục">{% icon "dots" %}<span class="hidden-text">Sửa thư mục {{ place_name }}</span></summary>
+      <div class="drop-list tc-form">
+        <form method="post" hx-post="{% url 'tro-chuyen-thu-muc-doi' place 'doi-ten' %}">{% csrf_token %}<label>Tên thư mục<input name="name" maxlength="100" required value="{{ place_name }}" autocomplete="off"></label><button class="btn" type="submit">Đổi tên</button></form>
+        <form method="post" hx-post="{% url 'tro-chuyen-thu-muc-doi' place 'xoa' %}">{% csrf_token %}<p>Các cuộc bên trong vẫn còn, chỉ ra khỏi thư mục.</p><button class="btn btn-risk" type="submit">Bỏ thư mục</button></form>
+      </div>
+    </details>{% endif %}
+  </div>
+  <label class="tc-search">{% icon "search" %}<input id="tc-tim" type="search" name="tim" value="{{ text }}" maxlength="100" autocomplete="off" placeholder="Tìm trong trò chuyện" aria-label="Tìm trong trò chuyện" data-tc-spot hx-get="{% url 'tro-chuyen-ds' %}" hx-trigger="input changed delay:300ms, search" hx-target="#tc-rows" hx-select="#tc-rows"></label>
+  <div class="tc-rows" id="tc-rows">
+    {% if problem %}<p class="field-error" role="alert">{{ problem }}</p>{% endif %}
+    {% if said %}<p class="tc-said" role="status">{{ said }}</p>{% endif %}
+    {% if archived %}<div class="tc-old">{% icon "archive" %}<span>Các cuộc đã lưu trữ</span><button type="button" hx-get="{% url 'tro-chuyen-ds' %}" hx-vals='{"luu-tru": ""}'>Quay lại</button></div>{% endif %}
+    {% for name, items in groups %}<section><h2>{{ name }}</h2><ul>{% for item in items %}
+      <li{% if item.pk == chat.pk %} class="is-on"{% endif %}><a href="{{ item.url|default:item.get_absolute_url }}{% if not item.url %}#cuoi{% endif %}"{% if item.pk == chat.pk %} aria-current="page"{% endif %}>
+        <span class="tc-name">{% if item.is_unread %}<i class="tc-dot"></i><span class="hidden-text">Chưa đọc: </span>{% endif %}{% if item.is_pinned %}{% icon "pin" %}{% endif %}<span class="tc-cut">{{ item.title }}</span></span>
+        {% if item.snippet %}<small class="tc-hit">{% for part, is_hit in item.snippet %}{% if is_hit %}<mark>{{ part }}</mark>{% else %}{{ part }}{% endif %}{% endfor %}</small>{% endif %}
+        <small>{{ item.updated_at|date:"H:i d/m/Y" }}{% if item.archived_at and not archived %}, đã lưu trữ{% endif %}</small></a>
+        {% include "chat/row_more.html" %}</li>{% endfor %}
+    </ul></section>
+    {% empty %}<p class="muted tc-none">{% if text %}Không có cuộc nào khớp “{{ text }}”.{% elif archived %}Chưa lưu trữ cuộc nào.{% elif place %}Chưa có cuộc nào ở đây.{% else %}Chưa có cuộc trò chuyện nào.{% endif %}</p>{% endfor %}
+  </div>
+  {% if archived_count and not archived %}<button class="tc-archive" type="button" hx-get="{% url 'tro-chuyen-ds' %}" hx-vals='{"luu-tru": "1", "tim": "", "thu-muc": ""}'>{% icon "archive" %}<span>Đã lưu trữ</span><small>{{ archived_count }}</small></button>{% endif %}
+</aside>

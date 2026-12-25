@@ -1,7 +1,5 @@
 """Một lượt đang được xử lý: ai hỏi, bảng nhãn của cuộc, nơi lấy dữ liệu."""
 
-from django.db.models import Q
-
 from assistant import gather
 from masking.mask import Masker
 
@@ -14,7 +12,7 @@ class Room:
     def __init__(self, turn, desk=None):
         self.turn, self.chat = turn, turn.chat
         self.user = turn.chat.user
-        self.desk = desk or Desk()
+        self.desk = desk or Desk(self.user)
         self.masker = Masker(known=gather.known_names(), labels=self.chat.labels)
         # Điều thẻ hỏi đã hiện, để lúc đồng ý so lại với hiện tại.
         self.shown = {}
@@ -32,9 +30,8 @@ class Room:
     @property
     def letters_read(self):
         """Số chữ trang đã đọc cho câu này, có trần để không gửi cả kho đi."""
-        done = self.turn.steps.filter(~Q(pages=[]) | Q(result__has_key="run"))
-        done = done.filter(state=Step.State.DONE)
-        return sum(len(text) for text in done.values_list("output", flat=True))
+        done = self.turn.steps.filter(state=Step.State.DONE)
+        return sum(len(step.output) for step in done if step.pages or "run" in step.result)
 
     def save(self):
         """Lưu nhãn mới, dấu đã đọc nguồn ngoài."""

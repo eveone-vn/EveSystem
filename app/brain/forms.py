@@ -69,7 +69,8 @@ class PageForm(NfcMixin, forms.ModelForm):
         if set("[]|") & set(title):
             raise forms.ValidationError("Tiêu đề không dùng các dấu [ ] |")
         refuse_secrets(title)
-        if Page.objects.alive().filter(title__iexact=title).exclude(pk=self.instance.pk).exists():
+        others = Page.every.alive().filter(owner=self.instance.owner_id, title__iexact=title)
+        if others.exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Đã có trang tên này")
         return title
 

@@ -1,10 +1,38 @@
-{% load eve %}<form class="card composer" method="post" novalidate>{% csrf_token %}
-  {% if about %}<input type="hidden" name="ve" value="{{ about.key }}"><div class="note">{% icon "brain" %}<span>Hỏi về trang: <strong>{{ about.title }}</strong>. <a href="{% url 'tro-chuyen' %}">Hỏi chung</a></span></div>{% endif %}
-  {% include "parts/field.html" with field=form.text %}
-  <div class="composer-row">
-    <label class="check">{{ form.planning }}<span>{{ form.planning.label }}</span></label>
-    <a class="btn" href="{% url 'tro-chuyen-anh' %}{% if chat %}?cuoc={{ chat.pk }}{% endif %}">{% icon "camera" %}Gửi ảnh</a>
-    <button class="btn btn-primary" type="submit">{% icon "send" %}Gửi</button>
+{% load eve %}<div class="tc-foot">
+<form class="tc-box composer" id="tc-form" method="post" novalidate>{% csrf_token %}
+  <input type="hidden" name="ve" value="{{ about.key }}">
+  <input type="hidden" name="thu-muc" value="{% if folder and not chat %}{{ folder.pk }}{% endif %}">
+  <ul class="tc-slash" id="tc-lenh" role="listbox" aria-label="Lệnh nhanh" hidden></ul>
+  <div class="tc-chips" id="tc-chips">
+    <span class="tc-chip" data-tc-about{% if not about %} hidden{% endif %}>{% icon "brain" %}<span>{{ about.title }}</span><button type="button" data-tc-about-drop>{% icon "close" %}<span class="hidden-text">Bỏ trang này</span></button></span>
+    <span class="tc-chip" data-tc-plan hidden>{% icon "sop" %}<span>Chỉ lập kế hoạch</span><button type="button" data-tc-plan-drop>{% icon "close" %}<span class="hidden-text">Bỏ Chỉ lập kế hoạch</span></button></span>
+    {% for file in attached %}{% include "chat/file_chip.html" %}{% endfor %}
   </div>
-  <p class="muted">Tên, IP, mật khẩu trong câu hỏi được che trước khi gửi. Ctrl + Enter để gửi nhanh.</p>
+  <label class="hidden-text" for="id_text">{{ form.text.label }}</label>
+  {{ form.text }}
+  {% for error in form.text.errors %}<p class="field-error" id="id_text_error" role="alert">{% icon "warning" %}{{ error }}</p>{% endfor %}
+  {% if hint %}{% include "chat/hint.html" %}{% endif %}
+  <div class="tc-row">
+    <details class="drop tc-up" data-tc-plus><summary class="tc-icon" title="Thêm vào câu hỏi">{% icon "plus" %}<span class="hidden-text">Thêm vào câu hỏi</span></summary>
+      <div class="drop-list">
+        <button type="button" data-tc-do="file">{% icon "clip" %}<span class="grow">Đính kèm file<small>PDF, Word, Excel, TXT, CSV, cấu hình</small></span><kbd class="desktop">Ctrl U</kbd></button>
+        <a href="{% url 'tro-chuyen-anh' %}{% if chat %}?cuoc={{ chat.pk }}{% endif %}">{% icon "photo" %}<span class="grow">Gửi ảnh<small>Bôi kín chỗ nhạy cảm rồi mới gửi</small></span></a>
+        <button type="button" data-tc-do="note">{% icon "brain" %}<span class="grow">Chọn ghi chú trong Second Brain</span></button>
+        <button type="button" data-tc-do="slash">{% icon "slash" %}<span class="grow">Lệnh nhanh</span><kbd class="desktop">/</kbd></button>
+        <a href="{% url 'hoi-ai-ket-noi' %}">{% icon "model" %}<span class="grow">Kết nối Model AI</span></a>
+        <label class="tc-switch">{% icon "hint" %}<span class="grow">Gợi ý câu tiếp theo<small>Model nhẹ đoán, bấm Tab để dùng</small></span><input type="checkbox" role="switch" name="goi-y" value="1"></label>
+        <label class="tc-switch">{% icon "sop" %}<span class="grow">{{ form.planning.label }}</span><input type="checkbox" role="switch" name="planning"{% if form.planning.value %} checked{% endif %}></label>
+      </div>
+    </details>
+    <span class="grow"></span>
+    {% if is_open %}<button class="tc-send" type="submit" formaction="{% url 'tro-chuyen-dung' chat.pk %}" title="Dừng câu này">{% icon "halt" %}<span class="hidden-text">Dừng câu này</span></button>
+    {% else %}<button class="tc-send" type="submit" title="Gửi (Enter)">{% icon "ask" %}<span class="hidden-text">Gửi</span></button>{% endif %}
+  </div>
+  <div class="tc-under">
+    <p class="muted">Tên, IP, mật khẩu được che trước khi gửi. AI có thể sai.</p>
+    {% include "chat/models.html" %}
+    {% if ring %}<span class="tc-ring" data-level="{{ ring.level }}" title="Đã dùng {{ ring.used }} trên {{ ring.window }} token ngữ cảnh"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" pathLength="100"/><circle cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="{{ ring.share }} 100"/></svg><span>{{ ring.share }}%</span><span class="hidden-text">ngữ cảnh đã dùng</span></span>{% endif %}
+  </div>
 </form>
+<form id="tc-tep-gui" hidden hx-post="{% url 'tro-chuyen-tep' %}{% if chat %}?cuoc={{ chat.pk }}{% endif %}" hx-encoding="multipart/form-data" hx-trigger="change" hx-target="#tc-tep">{% csrf_token %}<input type="file" name="file" accept="{{ accept }}" aria-label="Chọn file để đính kèm"></form>
+</div>

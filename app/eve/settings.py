@@ -172,6 +172,8 @@ BLACKBOX_URL = "http://blackbox_exporter:9115"
 VAULT_URL = os.environ.get("VAULT_URL", "http://openbao:8200")
 VAULT_ROLE = os.environ.get("VAULT_ROLE", "")
 VAULT_SECRET = os.environ.get("VAULT_SECRET", "")
+# Khoá mã hoá nội dung trò chuyện, chỉ web, tro-ly, khoi-tao có.
+CHAT_SECRET = os.environ.get("CHAT_SECRET", "")
 # "cong": chỉ phục vụ /cong/, đọc được kho. "web": mọi trang còn lại. Để trống khi kiểm thử.
 EVE_ROLE = os.environ.get("EVE_ROLE", "")
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")

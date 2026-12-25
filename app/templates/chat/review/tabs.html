@@ -1,0 +1,1 @@
+<div><nav class="segments" aria-label="Phần của trang Kiểm tra trò chuyện"><a href="{% url 'kiem-tra-tro-chuyen' %}"{% if tab == "tai-khoan" %} aria-current="page"{% endif %}>Theo tài khoản</a><a href="{% url 'tro-chuyen-thung-rac' %}"{% if tab == "thung-rac" %} aria-current="page"{% endif %}>Thùng rác{% if trash_count %} ({{ trash_count }}){% endif %}</a></nav></div>

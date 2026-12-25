@@ -1049,24 +1049,10 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
 .big-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .big-code strong { padding: 8px 20px; border: 1px solid var(--control); border-radius: var(--r-s); background: var(--surface-2); font: 600 30px/44px var(--mono); letter-spacing: 3px; user-select: all; }
 /* Trò chuyện */
-.talk { gap: 24px; }
-.talk-me { align-self: flex-end; max-width: 85%; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 16px; border-radius: var(--r); background: var(--primary-soft); }
-.talk-me img { display: block; max-width: 100%; max-height: 240px; border: 1px solid var(--border); border-radius: var(--r-s); }
-.talk-ai { display: flex; gap: 12px; align-items: flex-start; }
-.talk-ai > .icon { margin-top: 1px; color: var(--link); }
-.talk-ai .stack { gap: 14px; }
 .talk-sources { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.talk .note { flex-wrap: wrap; align-items: center; }
-.talk .note > .grow, .talk .note > span:only-of-type { flex: 1 1 200px; }
-.talk h3, .ask-box h3 { margin: 0; }
+.ask-box h3 { margin: 0; }
 .ask-box { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 2px solid var(--warn); border-radius: var(--r); }
 .talk-facts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.composer { gap: 12px; }
-.composer textarea { min-height: 84px; }
-.composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.composer-row .check { flex: 1 1 260px; }
-.composer-row .btn-primary { min-width: 96px; }
-#cuoi { scroll-margin-top: 24px; margin-bottom: -24px; }
 .cover-canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--control); border-radius: var(--r-s); cursor: crosshair; touch-action: none; }
 [aria-pressed=true] { border-color: var(--link); background: var(--primary-soft); color: var(--link); }
 
@@ -1121,9 +1107,6 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
   .stop-all .btn { width: 100%; }
   .ask-top { width: 44px; padding: 0; justify-content: center; }
   .ask-top span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .talk-me { max-width: 100%; }
-  .composer { padding: 16px; }
-  .composer-row .btn { flex: 1 1 120px; }
   .find { max-width: none; }
   .history li { grid-template-columns: minmax(0, 1fr); }
   .segments { display: flex; width: 100%; }

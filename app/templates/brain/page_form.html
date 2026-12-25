@@ -14,6 +14,7 @@
     {% include "parts/field.html" with field=form.site %}
   </div>
   {% if page %}{% include "parts/field.html" with field=form.summary %}{% endif %}
+  {% if not page %}<label class="check"><input type="checkbox" name="rieng"{% if form.instance.owner_id %} checked{% endif %}><span>Chỉ mình tôi thấy trang này</span></label>{% endif %}
   <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu trang</button><button class="btn" type="submit" name="xem-truoc" value="1">Xem trước</button><a class="btn btn-link" href="{% if page %}{{ page.get_absolute_url }}{% else %}{% url 'second-brain' %}{% endif %}">Huỷ</a></div>
 </form>
 {% endblock %}

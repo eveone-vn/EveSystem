@@ -9,6 +9,8 @@ from audit import views as audit
 from backups import views as backups
 from brain import views as brain
 from changes import views as changes
+from chat import manage as chat_manage
+from chat import review as chat_review
 from chat import views as chat
 from configs import pages as config_pages
 from configs import views as configs
@@ -279,6 +281,7 @@ urlpatterns = [
     path("second-brain/trang/<int:pk>", brain.page_view, name="sb-trang"),
     path("second-brain/trang/<int:pk>/sua", brain.page_edit, name="sb-trang-sua"),
     path("second-brain/trang/<int:pk>/ghim", brain.page_pin, name="sb-ghim"),
+    path("second-brain/trang/<int:pk>/chia-se", brain.page_share, name="sb-chia-se"),
     path("second-brain/trang/<int:pk>/ban/<int:number>", brain.version_view, name="sb-ban"),
     path(
         "second-brain/trang/<int:pk>/ban/<int:number>/khoi-phuc",
@@ -332,12 +335,37 @@ urlpatterns = [
     path("tro-chuyen/<int:pk>", chat.home, name="tro-chuyen-xem"),
     path("tro-chuyen/<int:pk>/song", chat.live, name="tro-chuyen-song"),
     path("tro-chuyen/<int:pk>/dung", chat.stop, name="tro-chuyen-dung"),
-    path("tro-chuyen/<int:pk>/ghim", chat.pin, name="tro-chuyen-ghim"),
+    path("tro-chuyen/<int:pk>/xuat", chat_manage.export, name="tro-chuyen-xuat"),
+    path("tro-chuyen/<int:pk>/menu", chat_manage.row_menu, name="tro-chuyen-menu"),
+    path("tro-chuyen/<int:pk>/viec/<slug:choice>", chat_manage.change, name="tro-chuyen-doi"),
+    path("tro-chuyen/danh-sach", chat_manage.panel, name="tro-chuyen-ds"),
+    path("tro-chuyen/thu-muc", chat_manage.folder_add, name="tro-chuyen-thu-muc"),
+    path(
+        "tro-chuyen/thu-muc/<int:pk>/<slug:choice>",
+        chat_manage.folder_change,
+        name="tro-chuyen-thu-muc-doi",
+    ),
+    path("tro-chuyen/tep", chat_manage.file_add, name="tro-chuyen-tep"),
+    path("tro-chuyen/tep/<int:pk>/dung", chat_manage.file_use, name="tro-chuyen-tep-dung"),
+    path("tro-chuyen/tep/<int:pk>/bo", chat_manage.file_drop, name="tro-chuyen-tep-bo"),
+    path("tro-chuyen/ghi-chu", chat_manage.notes, name="tro-chuyen-ghi-chu"),
+    path("tro-chuyen/kiem-tra", chat_review.home, name="kiem-tra-tro-chuyen"),
+    path("tro-chuyen/kiem-tra/<int:pk>", chat_review.chat_view, name="kiem-tra-xem"),
+    path("tro-chuyen/kiem-tra/anh/<int:pk>", chat_review.photo_view, name="kiem-tra-anh"),
+    path("tro-chuyen/thung-rac", chat_review.trash, name="tro-chuyen-thung-rac"),
+    path(
+        "tro-chuyen/thung-rac/<int:pk>/khoi-phuc",
+        chat_review.bring_back,
+        name="tro-chuyen-khoi-phuc",
+    ),
     path("tro-chuyen/buoc/<int:pk>/song", chat.run_live, name="tro-chuyen-dang-chay"),
     path("tro-chuyen/buoc/<int:pk>/xem", chat.look, name="tro-chuyen-xem-trang"),
     path("tro-chuyen/buoc/<int:pk>/<slug:choice>", chat.answer, name="tro-chuyen-buoc"),
     path("tro-chuyen/cau/<int:pk>/anh", chat.photo_view, name="tro-chuyen-anh-xem"),
     path("tro-chuyen/cau/<int:pk>/luu", chat.keep, name="tro-chuyen-luu"),
+    path("tro-chuyen/cau/<int:pk>/sua", chat.ask_again, name="tro-chuyen-sua"),
+    path("tro-chuyen/cau/<int:pk>/tao-viec", chat.to_task, name="tro-chuyen-tao-viec"),
+    path("tro-chuyen/cau/<int:pk>/goi-y", chat.hint, name="tro-chuyen-goi-y"),
     path("tro-chuyen/bai-hoc/<int:pk>", chat.lesson, name="tro-chuyen-bai-hoc"),
     path("hoi-ai", assistant.home, name="hoi-ai"),
     path("hoi-ai/ket-noi", connect_ai.page, name="hoi-ai-ket-noi"),

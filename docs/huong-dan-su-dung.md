@@ -699,9 +699,36 @@ Câu trả lời của AI có thể sai. Đối chiếu lệnh, menu với tài 
 
 Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm link trang đã đọc. Không thấy thì trợ lý nói là không có. Mở bằng mục **Trò chuyện** trong menu, hoặc nút **Hỏi trợ lý** ở đầu mọi trang. Mở từ trang nào thì hỏi được ngay về trang đó.
 
-1. Gõ câu hỏi hoặc việc cần làm, bấm **Gửi** (hoặc Ctrl + Enter). Tên, IP, mật khẩu trong câu được che trước khi gửi.
+Từ v0.1.7, trang có ba cột: danh sách bên trái, cuộc đang mở ở giữa, thông tin bên phải. Kéo vạch giữa hai cột để đổi bề rộng, bấm nút ở hai đầu dòng tên để ẩn, hiện. Mỗi tài khoản chỉ thấy các cuộc trong danh sách của mình.
+
+1. Gõ câu hỏi hoặc việc cần làm, nhấn Enter để gửi, Shift + Enter để xuống dòng. Tên, IP, mật khẩu trong câu được che trước khi gửi.
 2. Trợ lý cần đọc trang nào lần đầu thì hiện thẻ **Xem bản đã che**. Đọc lại, còn chỗ cần giấu thì **Che thêm**, xong bấm **Cho gửi bản đã che**. Trang không đổi thì lần sau không hỏi lại. Bấm **Không gửi trang này** thì trợ lý trả lời bằng phần còn lại.
 3. Mở **Đã gửi gì cho AI** dưới câu trả lời để xem đúng chữ đã gửi.
+
+### Chọn model, thêm file, lệnh nhanh
+
+- **Chọn model**: bấm tên model dưới ô nhập. **Theo thứ tự Models** là dùng thẻ MAIN, hết lượt thì chuyển thẻ kế tiếp. Chọn một model cụ thể thì cuộc này chỉ dùng model đó, model mất kết nối thì báo lỗi chứ không tự gửi sang hãng khác. Kéo **Mức suy nghĩ** ở cuối khung chọn, mức cao trả lời kỹ hơn, chậm hơn.
+- **Vòng phần trăm** cạnh tên model là phần ngữ cảnh đã dùng. Gần đầy thì nên mở cuộc mới.
+- Nút **+** trong ô nhập có các mục sau:
+
+| Mục | Dùng để |
+| --- | --- |
+| Đính kèm file (Ctrl + U) | Gửi PDF, Word, Excel, TXT, MD, CSV, LOG, file cấu hình. EveSystem chỉ lấy phần chữ, hiện bản đã che, anh bấm **Đính kèm** thì mới đi theo câu hỏi. Tối đa 5 file mỗi câu, mỗi file 20.000 chữ |
+| Gửi ảnh | Bôi kín rồi gửi ảnh chụp màn hình |
+| Chọn ghi chú trong Second Brain | Hỏi thẳng về một trang |
+| Lệnh nhanh | Gõ `/` ở đầu ô nhập: `/plan`, `/moi`, `/model`, `/ghi-chu`, `/file`, `/anh`, `/xuat`, `/dung` |
+| Gợi ý câu tiếp theo | Model nhẹ đoán một câu, hiện mờ trong ô trống, nhấn Tab để dùng. Tắt sẵn, mỗi gợi ý là một lần gọi AI |
+| Chỉ lập kế hoạch, không làm gì | Trợ lý chỉ đọc rồi viết các bước |
+
+- Đang trả lời thì nút gửi thành nút **Dừng câu này**.
+- **Sửa, hỏi lại** dưới câu đã hỏi: gửi lại câu đã sửa, câu trả lời cũ cùng các câu sau được thay.
+
+### Tìm lại, sắp xếp các cuộc
+
+- Ô **Tìm trong trò chuyện** tìm cả tên lẫn nội dung, gõ không dấu cũng ra. Trang **Second Brain** cũng tìm được, có nhóm **Cuộc trò chuyện** riêng.
+- Nút ba chấm ở từng dòng: ghim, chuyển vào thư mục, đổi tên, xuất file `.md`, đánh dấu chưa đọc, lưu trữ, xoá.
+- **Lưu trữ** cất cuộc đó ra khỏi danh sách, mở lại ở mục **Đã lưu trữ** cuối danh sách. **Xoá** thì cuộc đó rời danh sách, không mở lại được.
+- Nhấn Alt + N để mở cuộc mới. Đang chọn thư mục nào thì cuộc mới nằm trong thư mục đó.
 
 ### Trợ lý được làm gì
 
@@ -725,10 +752,11 @@ Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm l
 
 - **Chỉ lập kế hoạch, không làm gì**: trợ lý chỉ đọc rồi viết các bước, rủi ro, cách quay lại.
 - **Gửi ảnh**: chọn ảnh hoặc dán bằng Ctrl + V, kéo để **Bôi kín**, dùng **Cắt ảnh** nếu cần. EveSystem không tự che được chữ trong ảnh nên lần nào cũng phải tự xem lại, đánh dấu xác nhận. Ảnh gốc không rời máy anh, vị trí GPS bị bỏ.
-- **Lưu thành ghi chú**: mở sẵn trang viết ghi chú với câu trả lời, sửa xong mới lưu.
+- **Lưu thành ghi chú**: mở sẵn trang viết ghi chú với câu trả lời, sửa xong mới lưu. Ghi chú này, ghi chú do trợ lý tạo là **trang riêng** của tài khoản đó. Muốn cả nhóm thấy thì mở trang, bấm **Chia sẻ cho mọi người**.
+- **Tạo việc**: mở trang Ghi nhanh việc với nội dung điền sẵn, xem lại rồi mới lưu.
 - **Rút bài học**: hiện ở trang việc đã chốt, nhờ trợ lý viết ghi chú nguyên nhân, cách xử lý.
 - Trang đánh dấu **Không gửi trang này cho AI** thì trợ lý không đọc. Khi có trang như vậy khớp câu hỏi, chỉ mình anh thấy tên trang.
-- Cuộc trò chuyện tự xoá sau 12 tháng không dùng. Bấm **Ghim cuộc này** để giữ.
+- Cuộc 12 tháng không dùng thì tự rời danh sách. Ghim thì giữ lại.
 - Mỗi câu trợ lý dùng tối đa 8 lượt. Dùng API key thì tính tiền chung trong trần tháng. Tắt AI thì chỉ Trò chuyện, Hỏi AI dừng.
 
 ## Chạy lệnh: thư viện kịch bản (từ v0.1.3)
@@ -963,7 +991,7 @@ Từ v0.1.6 menu chia theo việc, bấm tên nhóm để mở, đóng. Nhóm đ
 | Hạ tầng | Thiết bị, Cổng switch, Sơ đồ mạng, Tủ rack, IP, VLAN, Phiên kết nối, Kho vật tư |
 | Thay đổi, backup | Phiếu thay đổi, Nhật ký thay đổi, Backup thiết bị, Backup máy chủ |
 | An toàn | Bảo mật, Chạy lệnh |
-| Trợ lý | Trò chuyện, Second Brain |
+| Trợ lý | Trò chuyện, Second Brain, Kết nối Model AI, Kiểm tra trò chuyện |
 
 Mục nào tài khoản không được dùng thì không hiện. **Cài đặt** nằm ở cuối danh sách. Góc trái dưới cùng có mã phiên bản, thông tin bản quyền, nút thu nhỏ menu. Thu nhỏ rồi thì bấm hình của nhóm để hiện các mục, nhấn Ctrl + B để thu nhỏ hoặc mở rộng.
 

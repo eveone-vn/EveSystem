@@ -193,12 +193,13 @@ class DoingTests(ChatTestCase):
         day = {"ten": "Tên miền công ty", "loai": "ten_mien", "ngay": "2027-05-01"}
         turn = self.ask("Ghi lại giúp anh", [note, ("nhac_han", day)], "Xong.")
         self.assertEqual(Expiry.objects.get().expires_on, date(2027, 5, 1))
-        page = Page.objects.get(title="Số tổng đài")
-        self.assertEqual((page.author, page.number), (self.user, 1))
+        page = Page.every.get(title="Số tổng đài")
+        # Ghi chú trợ lý viết trong trò chuyện là của riêng người hỏi.
+        self.assertEqual((page.author, page.owner, page.number), (self.user, self.user, 1))
         for step in turn.steps.all():
             actions.undo(self.user, step.pk)
         self.assertFalse(Expiry.objects.exists())
-        self.assertFalse(Page.objects.alive().filter(pk=page.pk).exists())
+        self.assertFalse(Page.every.alive().filter(pk=page.pk).exists())
 
     def test_note_with_secret_is_refused(self):
         note = {"tieu_de": "WiFi", "noi_dung": f"Mật khẩu: {SECRET}"}

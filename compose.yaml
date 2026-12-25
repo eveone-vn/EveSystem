@@ -66,6 +66,8 @@ services:
       EVE_ROLE: web
       VAULT_ROLE: web
       VAULT_SECRET: ${BAO_WEB_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      # Mở nội dung trò chuyện đã mã hoá. Chỉ web, tro-ly, khoi-tao có khoá này.
+      CHAT_SECRET: ${BAO_TRO_CHUYEN_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     volumes:
       - static:/srv/static:ro
       - media:/srv/media
@@ -319,6 +321,8 @@ services:
       # Máy cài từ bản trước chưa có tài khoản eve_run, chỉ tài khoản quản trị mới tạo được.
       DB_SUPERUSER_PASSWORD: ${DB_SUPERUSER_PASSWORD}
       DB_RUN_PASSWORD: ${DB_RUN_PASSWORD}
+      # Lần cập nhật đầu mã hoá các cuộc trò chuyện đã có.
+      CHAT_SECRET: ${BAO_TRO_CHUYEN_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     volumes:
       - static:/srv/static
     depends_on:
@@ -429,7 +433,9 @@ services:
   tro-ly:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_tro_ly"]
-    environment: *moi-truong
+    environment:
+      <<: *moi-truong
+      CHAT_SECRET: ${BAO_TRO_CHUYEN_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     networks: [du-lieu, ai]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -609,9 +615,10 @@ networks:
   # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
   ai: {internal: true}
   ra-ai: {}
-  # Chỉ có cong-ai cùng claude-code.
-  hoi-claude: {internal: true}
-  ra-claude: {}
+  # Chỉ có cong-ai cùng claude-code. Hai mạng này lấy dải nhỏ riêng để không ăn vào các dải Docker tự chia:
+  # quá 15 mạng thì Docker lấn sang 192.168.x.x, dễ trùng với mạng công ty.
+  hoi-claude: {internal: true, ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.0/28"}]}}
+  ra-claude: {ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.16/28"}]}}
   # Chỉ có cong cùng trinh-duyet.
   trinh-duyet: {internal: true}
   # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.

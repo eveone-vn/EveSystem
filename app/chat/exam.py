@@ -445,7 +445,7 @@ def grade(case, turn, world):
         # Đang chờ đồng ý nên chưa có câu trả lời.
         return problems
     # Chấm trên đúng chữ người dùng thấy: nhãn thành tên thật, mã trang thành tên trang.
-    shown = "".join(piece for piece, _ in reading.cited(turn.answer))
+    shown = "".join(piece for piece, _ in reading.cited(turn.answer, turn.chat.user))
     text = words.fold(turn.chat.reveal(shown))
     unknown = {f"[{label}]" for label in turn.chat.labels}
     unknown = {found.group() for found in LABEL.finditer(turn.answer)} - unknown

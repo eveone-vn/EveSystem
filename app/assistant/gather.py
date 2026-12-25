@@ -93,13 +93,15 @@ def hide_more(ask, text):
     return first + second
 
 
-def source(kind, pk):
-    """Dòng gốc, cùng nội dung như trên Second Brain."""
+def source(kind, pk, user=None):
+    """Dòng gốc, cùng nội dung như trên Second Brain. Trang riêng thì chỉ chủ của nó lấy được."""
     if closed_to_ai(kind).filter(object_id=str(pk)).exists():
         raise NotAllowed(
             "Trang này đang đánh dấu Không gửi cho AI. Bỏ dấu trong Second Brain trước"
         )
     row = BY_KIND[kind].rows().filter(pk=pk).first()
+    if getattr(row, "owner_id", None) not in (None, user and user.pk):
+        row = None
     drafts = list(BY_KIND[kind].build(row)) if row else []
     if not drafts:
         raise NotAllowed("Không còn nội dung này")

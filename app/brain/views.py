@@ -14,6 +14,8 @@ from accounts.proof import ProofForm, prove
 from alerts.models import Incident
 from audit.log import record
 from audit.models import AuditEvent
+from chat import listing
+from chat.models import Chat
 from core.params import choice_param, id_param, query_without_page, text_param
 from inventory.models import Device, Site
 from masking.secrets import redact
@@ -27,8 +29,14 @@ from .models import FOLLOWS, KEEP_DELETED, Document, Entry, Kind, NotForAi, Page
 from .sources import GROUPS, device_facts, site_facts
 
 PER_PAGE = 20
+# Nhóm trò chuyện trên trang chính, tìm riêng vì nội dung đã mã hoá.
+CHATS, MOST_CHATS = "tro-chuyen", 3
 RELATED = 8
 SHORT = ("kind", "object_id", "title")
+
+
+def _pages(request):
+    return Page.every.seen_by(request.user).alive()
 
 
 def _hidden_from_ai(kind, pk):
@@ -39,38 +47,73 @@ def _hidden_from_ai(kind, pk):
 @require_safe
 def home(request):
     text = text_param(request, "tim")
-    group = choice_param(request, "loai", [slug for slug, _, _ in GROUPS])
+    group = choice_param(request, "loai", [CHATS, *(slug for slug, _, _ in GROUPS)])
+    if group == CHATS:
+        return _chats(request, text)
     kinds = next((kinds for slug, _, kinds in GROUPS if slug == group), None)
     if not text and not kinds:
         # Chưa gõ gì thì hiện thứ vừa ghi, không hiện kế hoạch, ngày hết hạn của tương lai.
         kinds = (Kind.PAGE, Kind.DOCUMENT, Kind.TASK)
-    entries, terms = index.search(text, kinds)
+    entries, terms = index.search(text, kinds, user=request.user)
     page = Paginator(entries, PER_PAGE).get_page(request.GET.get("trang"))
-    pinned = Page.objects.alive().filter(is_pinned=True)
-    top = {str(p.pk) for p in pinned}
+    top = {
+        str(pk)
+        for pk in Page.every.seen_by(request.user)
+        .alive()
+        .filter(is_pinned=True)
+        .values_list("pk", flat=True)
+    }
     bodies = index.bodies(page)
     for entry in page:
         entry.url = index.url_of(entry)
         entry.snippet = words.snippet(words.tidy(bodies[entry.pk]), terms)
         entry.is_pinned = entry.kind == Kind.PAGE and entry.object_id in top
-    groups = index.counts()
-    context = {
+    context = _sides(request.user) | {
         "text": text,
         "group": group,
         "page": page,
         "query": query_without_page(request),
+        "found_most": len(entries) == index.MOST,
+    }
+    if text and not group:
+        # Trò chuyện đã mã hoá, không nằm trong chỉ mục nên tìm riêng.
+        context["chats"] = listing.find(request.user, text, most=MOST_CHATS)[0]
+    return render(request, "brain/home.html", context)
+
+
+def _sides(user):
+    """Cột phải: loại trang kèm số lượng, trang đã ghim."""
+    groups = index.counts(user)
+    return {
         "groups": groups,
         "total": sum(count for _, _, count in groups),
-        "pinned": pinned,
-        "found_most": len(entries) == index.MOST,
+        "chat_count": Chat.objects.filter(user=user).count(),
+        "pinned": Page.every.seen_by(user).alive().filter(is_pinned=True),
+    }
+
+
+def _chats(request, text):
+    """Lịch sử trò chuyện của chính người đang xem."""
+    rows = Chat.objects.filter(user=request.user).defer("labels").order_by("-updated_at")
+    chats = listing.find(request.user, text)[0] if text else rows
+    context = _sides(request.user) | {
+        "text": text,
+        "group": CHATS,
+        "page": Paginator(chats, PER_PAGE).get_page(request.GET.get("trang")),
+        "query": query_without_page(request),
     }
     return render(request, "brain/home.html", context)
 
 
-def _notes(**where):
-    notes = Page.objects.alive().filter(**where).order_by("-is_pinned", "-updated_at")[:RELATED]
+def _notes(user, **where):
+    notes = (
+        Page.every.seen_by(user)
+        .alive()
+        .filter(**where)
+        .order_by("-is_pinned", "-updated_at")[:RELATED]
+    )
     for note in notes:
-        note.html = render_markdown(note.body, resolve(note.body))
+        note.html = render_markdown(note.body, resolve(note.body, user))
     return notes
 
 
@@ -78,12 +121,12 @@ def _notes(**where):
 @require_safe
 def device_view(request, pk):
     device = get_object_or_404(Device.objects.select_related("site"), pk=pk)
-    linking = pages_linking([device.name]).exclude(device=device)[:RELATED]
+    linking = pages_linking([device.name], request.user).exclude(device=device)[:RELATED]
     context = {
         "kind": Kind.DEVICE,
         "thing": device,
         "facts": device_facts(device),
-        "notes": _notes(device=device),
+        "notes": _notes(request.user, device=device),
         "note_query": f"thiet-bi={device.pk}",
         "tasks": _tasks(device=device),
         "incidents": _incidents(device=device),
@@ -115,11 +158,11 @@ def site_view(request, pk):
         "kind": Kind.SITE,
         "thing": site,
         "facts": site_facts(site),
-        "notes": _notes(site=site),
+        "notes": _notes(request.user, site=site),
         "note_query": f"dia-diem={site.pk}",
         "tasks": _tasks(site=site),
         "incidents": _incidents(site=site),
-        "linking": pages_linking([site.name]).exclude(site=site)[:RELATED],
+        "linking": pages_linking([site.name], request.user).exclude(site=site)[:RELATED],
         "devices": site.devices.filter(is_active=True),
         "auto": _auto(Kind.DIAGRAM, Kind.SUBNET, site_id=site.pk),
         "plans": site.plans.filter(is_active=True)[:RELATED],
@@ -161,7 +204,7 @@ def auto_view(request, kind, pk):
         "source_url": source,
         "source_name": AUTO[kind],
         "is_config": kind == Kind.CONFIG,
-        "linking": pages_linking([first.title])[:RELATED],
+        "linking": pages_linking([first.title], request.user)[:RELATED],
         "not_for_ai": _hidden_from_ai(kind, pk),
         "closed_by": above and _hidden_from_ai(above, pk) and Kind(above).label,
     }
@@ -185,12 +228,12 @@ def _incidents(**where):
 @never_cache
 @require_safe
 def page_view(request, pk):
-    page = get_object_or_404(Page.objects.alive().select_related("author", "device", "site"), pk=pk)
+    page = get_object_or_404(_pages(request).select_related("author", "device", "site"), pk=pk)
     context = {
         "page": page,
-        "html": render_markdown(page.body, resolve(page.body)),
+        "html": render_markdown(page.body, resolve(page.body, request.user)),
         "versions": page.versions.select_related("author").defer("body")[:20],
-        "linking": pages_linking(titles_of(page), skip=page.pk)[:RELATED],
+        "linking": pages_linking(titles_of(page), request.user, skip=page.pk)[:RELATED],
         "not_for_ai": _hidden_from_ai(Kind.PAGE, pk),
         "kind": Kind.PAGE,
     }
@@ -200,17 +243,20 @@ def page_view(request, pk):
 @never_cache
 @require_safe
 def version_view(request, pk, number):
-    page = get_object_or_404(Page.objects.alive(), pk=pk)
+    page = get_object_or_404(_pages(request), pk=pk)
     version = get_object_or_404(page.versions.select_related("author"), number=number)
-    html = render_markdown(version.body, resolve(version.body))
+    html = render_markdown(version.body, resolve(version.body, request.user))
     return render(request, "brain/version.html", {"page": page, "version": version, "html": html})
 
 
 def _new_page(request):
     page = Page(title=text_param(request, "ten", 150))
+    if request.method == "POST":
+        page.owner = request.user if "rieng" in request.POST else None
+        return page
     if "nhap" in request.GET and (draft := request.session.get("tro-chuyen-nhap")):
         # Câu trả lời của trợ lý, anh vừa bấm Lưu thành ghi chú.
-        page.title, page.body = draft["title"], draft["body"]
+        page.title, page.body, page.owner = draft["title"], draft["body"], request.user
     if (pk := id_param(request, "thiet-bi")) and (device := Device.objects.filter(pk=pk).first()):
         page.device, page.title = device, page.title or f"Ghi chú {device.name}"
     elif (pk := id_param(request, "dia-diem")) and (site := Site.objects.filter(pk=pk).first()):
@@ -223,14 +269,14 @@ def _new_page(request):
 def page_edit(request, pk=None):
     preview = None
     with transaction.atomic():
-        rows = Page.objects.alive().select_for_update()
+        rows = _pages(request).select_for_update()
         page = get_object_or_404(rows, pk=pk) if pk else _new_page(request)
         current, name = page.number, page.title if pk else ""
         form = PageForm(request.POST or None, instance=page, initial={"base": current})
         if request.method == "POST" and form.is_valid():
             if "xem-truoc" in request.POST:
                 body = form.cleaned_data["body"]
-                preview = render_markdown(body, resolve(body))
+                preview = render_markdown(body, resolve(body, request.user))
             elif pk and form.cleaned_data["base"] != current:
                 # Trang vừa được sửa ở tab hoặc máy khác. Giữ chữ đang gõ, để người dùng quyết.
                 form.data = form.data.copy()
@@ -266,7 +312,7 @@ def _save(request, form):
 @require_POST
 def version_restore(request, pk, number):
     with transaction.atomic():
-        page = get_object_or_404(Page.objects.alive().select_for_update(), pk=pk)
+        page = get_object_or_404(_pages(request).select_for_update(), pk=pk)
         version = get_object_or_404(page.versions, number=number)
         # Chỉ lấy lại nội dung. Tên giữ như hiện tại để không trùng với trang khác.
         page.body = version.body
@@ -278,10 +324,25 @@ def version_restore(request, pk, number):
 @require_POST
 def page_pin(request, pk):
     with transaction.atomic():
-        page = get_object_or_404(Page.objects.alive().select_for_update(), pk=pk)
+        page = get_object_or_404(_pages(request).select_for_update(), pk=pk)
         page.is_pinned = request.POST.get("ghim") == "1"
         page.save()
     messages.success(request, "Đã ghim trang" if page.is_pinned else "Đã bỏ ghim")
+    return redirect(page)
+
+
+@require_POST
+def page_share(request, pk):
+    """Trang riêng thành trang chung. Không có chiều ngược lại vì người khác có thể đã đọc."""
+    try:
+        with transaction.atomic():
+            page = get_object_or_404(_pages(request).select_for_update(), pk=pk, owner=request.user)
+            page.owner = None
+            page.save()
+    except IntegrityError:
+        messages.error(request, "Đã có trang chung tên này. Đổi tên trang rồi chia sẻ lại")
+        return redirect("sb-trang", pk)
+    messages.success(request, f"Mọi người đã thấy được trang {page.title}")
     return redirect(page)
 
 
@@ -290,7 +351,7 @@ def not_for_ai(request, kind, pk):
     """Đánh dấu hoặc bỏ đánh dấu không gửi cho AI."""
     if kind not in (Kind.DEVICE, Kind.SITE, Kind.PAGE, Kind.DOCUMENT, *AUTO):
         raise Http404
-    entry = get_object_or_404(Entry, kind=kind, object_id=pk, part=0)
+    entry = get_object_or_404(index.open_to(request.user), kind=kind, object_id=pk, part=0)
     if request.POST.get("chan") == "1":
         _, changed = NotForAi.objects.get_or_create(kind=kind, object_id=pk)
         text = "không gửi cho AI"
@@ -298,7 +359,8 @@ def not_for_ai(request, kind, pk):
         changed = NotForAi.objects.filter(kind=kind, object_id=pk).delete()[0]
         text = "được gửi cho AI sau khi anh xem bản đã che"
     if changed:
-        record(AuditEvent.Action.UPDATE, f"Trang Second Brain {entry.title}: {text}")
+        name = f"riêng số {pk}" if entry.owner_id else entry.title
+        record(AuditEvent.Action.UPDATE, f"Trang Second Brain {name}: {text}")
     messages.success(request, f"{entry.title}: {text}")
     return redirect(index.url_of(entry))
 
@@ -335,7 +397,7 @@ def document_view(request, pk):
     context = {
         "document": document,
         "parts": parts,
-        "linking": pages_linking([document.name])[:RELATED],
+        "linking": pages_linking([document.name], request.user)[:RELATED],
         "not_for_ai": _hidden_from_ai(Kind.DOCUMENT, pk),
         "kind": Kind.DOCUMENT,
     }
@@ -362,7 +424,11 @@ def document_file(request, pk):
 TRASHABLE = {Kind.PAGE: Page, Kind.DOCUMENT: Document}
 
 
-def _locked_row(kind, pk, rows):
+def _kept(model, user):
+    return Page.every.seen_by(user) if model is Page else model.objects
+
+
+def _locked_row(user, kind, pk, rows):
     """Trang hoặc tài liệu theo loại ghi trên địa chỉ. rows: tên hàm lọc, alive hoặc trash."""
     model = TRASHABLE.get(kind)
     if model is None:
@@ -371,7 +437,7 @@ def _locked_row(kind, pk, rows):
         pk = model._meta.pk.to_python(pk)
     except ValidationError:
         raise Http404 from None
-    return get_object_or_404(getattr(model.objects, rows)().select_for_update(), pk=pk)
+    return get_object_or_404(getattr(_kept(model, user), rows)().select_for_update(), pk=pk)
 
 
 @never_cache
@@ -380,7 +446,7 @@ def trash(request):
     rows = [
         (kind, row, row.deleted_at + KEEP_DELETED)
         for kind, model in TRASHABLE.items()
-        for row in model.objects.trash()
+        for row in _kept(model, request.user).trash()
     ]
     rows.sort(key=lambda item: item[2], reverse=True)
     return render(request, "brain/trash.html", {"rows": rows})
@@ -389,7 +455,7 @@ def trash(request):
 @require_POST
 def remove(request, kind, pk):
     with transaction.atomic():
-        row = _locked_row(kind, pk, "alive")
+        row = _locked_row(request.user, kind, pk, "alive")
         row.deleted_at = timezone.now()
         row.save()
     messages.success(request, f"Đã xoá {row}. Lấy lại được trong 30 ngày, ở mục Đã xoá.")
@@ -400,7 +466,7 @@ def remove(request, kind, pk):
 def bring_back(request, kind, pk):
     try:
         with transaction.atomic():
-            row = _locked_row(kind, pk, "trash")
+            row = _locked_row(request.user, kind, pk, "trash")
             row.deleted_at = None
             row.save()
     except IntegrityError:

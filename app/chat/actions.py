@@ -1,5 +1,6 @@
 """Những gì người dùng bấm: gửi câu hỏi, cho đọc trang, đồng ý, hoàn tác, dừng."""
 
+import json
 import re
 
 from django.db import transaction
@@ -32,8 +33,15 @@ def is_open(chat):
     return chat.turns.filter(state__in=[State.WAITING, State.RUNNING, State.HELD]).exists()
 
 
-def ask(user, text, chat=None, is_planning=False, image=None, about=None):
-    """Che rồi xếp hàng một câu. about: (loại, mã) của trang đang mở. Trả về câu vừa tạo."""
+def ask(
+    user, text, chat=None, is_planning=False, image=None, about=None,
+    pick=None, folder=None, files=(), wants_hint=False, instead=None,
+):  # fmt: skip
+    """Che rồi xếp hàng một câu. Trả về câu vừa tạo.
+
+    about: (loại, mã) của trang đang mở. pick: (thẻ, model, mức suy nghĩ) chọn cho cuộc này.
+    files: file đã xem bản che. instead: câu cũ bị thay, câu đó cùng các câu sau vào thùng rác.
+    """
     with transaction.atomic():
         if chat:
             chat = Chat.objects.select_for_update().get(pk=chat.pk)
@@ -44,21 +52,61 @@ def ask(user, text, chat=None, is_planning=False, image=None, about=None):
         if masked.blocked:
             raise Refused("Có chỗ giống mật khẩu hoặc khoá nên chưa gửi. Bỏ chỗ đó rồi gửi lại")
         text = masker.reveal(masked.text)
+        for file in files:
+            file.masked = _cover_file(masker, file)
         if not chat:
-            chat = Chat(user=user, title=Truncator(" ".join(text.split())).chars(80))
+            title = Truncator(" ".join(text.split())).chars(80)
+            chat = Chat(user=user, title=title, folder=folder)
         chat.labels, chat.updated_at = masker.labels, timezone.now()
-        chat.read_outside |= bool(image) or _is_pasted(text)
+        chat.read_outside |= bool(image or files) or _is_pasted(text)
+        # Hỏi tiếp trong cuộc đã lưu trữ thì cuộc đó trở lại danh sách.
+        chat.archived_at, chat.is_unread = None, False
+        if pick:
+            chat.way, chat.model, chat.effort = pick
         chat.save()
+        if instead:
+            chat.turns.filter(pk__gte=instead.pk).update(deleted_at=timezone.now())
         turn = chat.turns.create(
             text=text,
             masked=masked.text,
             image=image,
             has_image=bool(image),
             is_planning=is_planning,
+            wants_hint=wants_hint,
         )
+        for file in files:
+            # Sửa câu hỏi thì câu mới giữ một bản riêng, câu cũ trong thùng rác vẫn đủ file.
+            file.pk = None if file.turn_id else file.pk
+            file.turn = turn
+            file.save()
         if about:
             turn.steps.create(name="doc_trang", arguments=_about(about))
         return turn
+
+
+def _cover_file(masker, file):
+    masked = masker.mask(gather.unfence(f"{file.name}\n{file.text}"))
+    if masked.blocked:
+        raise Refused(f"File {file.name} còn chỗ giống mật khẩu nên chưa gửi")
+    return masked.text
+
+
+def ask_again(turn, text, **more):
+    """Sửa một câu đã hỏi rồi gửi lại. Ảnh, file, trang đang hỏi của câu cũ được giữ."""
+    opened = turn.steps.filter(round=0, name="doc_trang").first()
+    about = json.loads(opened.arguments)["trang"].split(":")[:2] if opened else None
+    return ask(
+        turn.chat.user,
+        text,
+        turn.chat,
+        is_planning=turn.is_planning,
+        image=turn.image,
+        about=about,
+        files=list(turn.files.all()),
+        wants_hint=turn.wants_hint,
+        instead=turn,
+        **more,
+    )
 
 
 def _about(about):
@@ -116,7 +164,7 @@ def next_page(step):
         return None
     pages = step.result["look"]
     for number, page in enumerate(pages, start=1):
-        entry = reading.Desk().open(page["kind"], page["id"], page["part"])
+        entry = reading.Desk(step.turn.chat.user).open(page["kind"], page["id"], page["part"])
         if entry is None or reading.is_closed(entry) or reading.is_seen(entry):
             continue
         if reading.key_of(entry) not in step.turn.chat.refused:
@@ -229,3 +277,16 @@ def stop(chat):
         held = chat.turns.select_for_update().filter(state=State.HELD)
         Step.objects.filter(turn__in=held, state__in=Step.WAITS).update(state=Step.State.DECLINED)
         held.update(state=State.FAILED, error=calling.STOPPED, done_at=timezone.now())
+
+
+def throw_away(chat, user):
+    """Vào thùng rác 90 ngày. Người dùng thường chỉ thấy cuộc này không còn trong danh sách."""
+    stop(chat)
+    Chat.objects.filter(pk=chat.pk).update(deleted_at=timezone.now(), deleted_by=user)
+
+
+def bring_back(chat):
+    """Lấy lại từ thùng rác. Ghi ngày dùng là hôm nay để bộ dọn không bỏ đi lần nữa."""
+    Chat.every.filter(pk=chat.pk).update(
+        deleted_at=None, deleted_by=None, updated_at=timezone.now()
+    )

@@ -22,6 +22,7 @@ class AuditEvent(models.Model):
         BLOCKED = "blocked", "Từ chối"
         CONNECT = "connect", "Kết nối thiết bị"
         RUN = "run", "Chạy lệnh"
+        VIEW = "view", "Xem trò chuyện"
 
     at = models.DateTimeField("thời gian", default=timezone.now, db_index=True)
     actor = models.ForeignKey(

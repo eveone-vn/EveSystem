@@ -15,7 +15,7 @@ from assistant import calling
 from assistant.models import AiSettings
 from gateway.net import AiError
 
-from . import commands, prompts, tools
+from . import commands, hints, picks, prompts, tools
 from .models import Chat, Step, Turn
 from .room import Room
 
@@ -33,6 +33,7 @@ def recover():
         error="Bộ trợ lý khởi động lại khi đang trả lời. Hỏi lại câu này",
         done_at=timezone.now(),
     )
+    hints.recover()
 
 
 def _take(now):
@@ -67,7 +68,11 @@ def _do_steps(room):
 
 
 def _route(turn):
-    return calling.for_chat()
+    chat = turn.chat
+    if chat.way and not picks.is_connected(chat.way):
+        # Không lặng lẽ đổi hãng: cuộc đang chọn model trong mạng nội bộ không được đi ra ngoài.
+        raise AiError("auth", f"{chat.get_way_display()} không còn kết nối. Chọn model khác")
+    return calling.for_chat(chat.way, chat.model, chat.effort)
 
 
 def _hear(setup, turn):
@@ -93,6 +98,7 @@ def _hear(setup, turn):
         turn.answer = heard.text
         turn.tokens_in += heard.tokens_in
         turn.tokens_out += heard.tokens_out
+        turn.context = heard.tokens_in + heard.tokens_out or turn.context
     return heard
 
 
@@ -110,7 +116,7 @@ def _note_calls(turn, heard):
                 said=heard.text if number == 0 else "",
             )
         turn.answer = ""
-        turn.save(update_fields=["answer", "tokens_in", "tokens_out", "cost"])
+        turn.save(update_fields=["answer", "tokens_in", "tokens_out", "cost", "context"])
 
 
 def _work(setup, turn, now, desk):
@@ -132,13 +138,17 @@ def _work(setup, turn, now, desk):
 
 def _finish(turn, state, error):
     """Anh đã bấm Dừng thì giữ trạng thái đó, chỉ ghi số token, tiền."""
-    used = {name: getattr(turn, name) for name in ("tokens_in", "tokens_out", "cost", "rounds")}
+    counted = ("tokens_in", "tokens_out", "cost", "rounds", "context")
+    used = {name: getattr(turn, name) for name in counted}
     said = {"state": state, "error": error[:300], "answer": turn.answer}
     if state != State.HELD:
         said["done_at"] = timezone.now()
     if not Turn.objects.filter(pk=turn.pk, state=State.RUNNING).update(**used, **said):
-        Turn.objects.filter(pk=turn.pk).update(**used)
-    Chat.objects.filter(pk=turn.chat_id).update(updated_at=timezone.now())
+        Turn.every.filter(pk=turn.pk).update(**used)
+    # Trang đang mở sẽ tải lại ngay rồi bỏ dấu này.
+    Chat.objects.filter(pk=turn.chat_id).update(updated_at=timezone.now(), is_unread=True)
+    if state == State.DONE and turn.wants_hint:
+        hints.plan(turn)
 
 
 def answer(turn, now, desk=None):
@@ -164,3 +174,4 @@ def tick():
     while turn := _take(now):
         answer(turn, now)
         now = timezone.now()
+    hints.tick()

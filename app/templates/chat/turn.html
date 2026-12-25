@@ -1,21 +1,34 @@
-{% load eve tro_ly tro_chuyen %}<div class="talk-me"><span class="hidden-text">Anh hỏi:</span>
-  <p class="document-text">{{ turn.text }}</p>
+{% load eve tro_ly tro_chuyen %}<article class="tc-msg" id="cau-{{ turn.pk }}">{% avatar request.user %}<div class="tc-body">
+  <header><strong>{{ request.user.shown_name }}</strong><time>{{ turn.sent_at|date:"H:i d/m" }}</time>{% if turn.is_planning %}<span class="tc-tag">Chỉ lập kế hoạch</span>{% endif %}</header>
+  <p class="document-text" id="hoi-{{ turn.pk }}">{{ turn.text }}</p>
   {% if turn.has_image %}<a href="{% url 'tro-chuyen-anh-xem' turn.pk %}"><img src="{% url 'tro-chuyen-anh-xem' turn.pk %}" alt="Ảnh đã gửi kèm" loading="lazy"></a>{% endif %}
-  {% if turn.is_planning %}<span class="chip">Chỉ lập kế hoạch</span>{% endif %}
-</div>
-<div class="talk-ai">{% icon "ai" %}<div class="stack grow">
+  {% for file in turn.files.all %}<span class="tc-chip">{% icon "file" %}<span>{{ file.name }}</span></span>{% endfor %}
+  {% if not is_open %}<div class="tc-acts-row">
+    <button type="button" data-copy="hoi-{{ turn.pk }}">{% icon "copy" %}<span>Chép</span></button>
+    <button type="button" data-tc-edit="{{ turn.pk }}">{% icon "edit" %}<span>Sửa, hỏi lại</span></button>
+  </div>
+  <form class="tc-edit" id="sua-{{ turn.pk }}" method="post" action="{% url 'tro-chuyen-sua' turn.pk %}" hidden>{% csrf_token %}
+    <textarea name="text" rows="3" aria-label="Sửa câu hỏi">{{ turn.text }}</textarea>
+    <p class="muted">Câu trả lời này cùng các câu sau sẽ được thay bằng câu trả lời mới.</p>
+    <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "send" %}Gửi lại</button><button class="btn" type="button" data-tc-edit="{{ turn.pk }}">Thôi</button></div>
+  </form>{% endif %}
+</div></article>
+<article class="tc-msg tc-msg-ai"><span class="tc-face">{% icon "ai" %}</span><div class="tc-body">
+  <header><strong>Trợ lý Eve</strong>{% if turn.model %}<span class="tc-tag">{{ turn.model }}</span>{% endif %}</header>
   {% if turn.is_busy %}{% include "chat/live.html" %}
   {% else %}{% include "chat/steps.html" %}
-  {% if turn.answer %}<p class="document-text" id="tra-loi-{{ turn.pk }}">{% answer_text chat turn.answer %}</p>{% endif %}
+  {% if turn.answer %}<div class="document-text" id="tra-loi-{{ turn.pk }}">{% answer_text chat turn.answer %}</div>{% endif %}
   {% if turn.state == "failed" %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ turn.error }}</span></div>{% endif %}
   {% include "chat/sources.html" %}
-  {% if turn.state == "done" and turn.answer %}<div class="buttons">
-    <button class="btn" type="button" data-copy="tra-loi-{{ turn.pk }}">Sao chép</button>
-    <form method="post" action="{% url 'tro-chuyen-luu' turn.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "brain" %}Lưu thành ghi chú</button></form>
-  </div>{% endif %}
+  {% if turn.state == "done" and turn.answer %}<form class="tc-acts-row" method="post">{% csrf_token %}
+    <button type="button" data-copy="tra-loi-{{ turn.pk }}">{% icon "copy" %}<span>Chép</span></button>
+    <button type="submit" formaction="{% url 'tro-chuyen-luu' turn.pk %}">{% icon "brain" %}<span>Lưu thành ghi chú</span></button>
+    <button type="submit" formaction="{% url 'tro-chuyen-tao-viec' turn.pk %}">{% icon "to-work" %}<span>Tạo việc</span></button>
+  </form>{% endif %}
   {% if turn.way %}<details class="more"><summary>Đã gửi gì cho AI</summary>
     <pre class="command scroll-tall" tabindex="0" aria-label="Câu hỏi đã che">{{ turn.masked|marked }}</pre>
+    {% for file in turn.files.all %}<pre class="command scroll-tall" tabindex="0" aria-label="File đã che">{{ file.masked|marked }}</pre>{% endfor %}
     {% if turn.detour %}<p class="muted">{{ turn.detour }}.</p>{% endif %}
     <p class="muted">{{ turn.get_way_display }}, {{ turn.model }}, {{ turn.rounds }} lượt hỏi, {{ turn.tokens_in }} token vào, {{ turn.tokens_out }} token ra{% if turn.is_paid %}, {{ turn.cost|usd }} USD{% endif %}. Các trang đã đọc cũng gửi bản đã che. AI viết, có thể sai.</p>
   </details>{% endif %}{% endif %}
-</div></div>
+</div></article>

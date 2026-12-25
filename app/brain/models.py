@@ -34,6 +34,10 @@ class Kind(models.TextChoices):
 
 
 class Deletable(models.QuerySet):
+    def seen_by(self, user):
+        """Trang chung, thêm trang riêng của người này. Gọi từ every."""
+        return self.filter(models.Q(owner=None) | models.Q(owner=user.pk))
+
     def alive(self):
         return self.filter(deleted_at=None)
 
@@ -42,6 +46,24 @@ class Deletable(models.QuerySet):
 
     def expired(self):
         return self.filter(deleted_at__lte=timezone.now() - KEEP_DELETED)
+
+
+class Shared(models.Manager):
+    """Mặc định chỉ thấy trang chung, để không chỗ nào vô tình đưa trang riêng ra ngoài."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(owner=None)
+
+
+def _owner():
+    return models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="chỉ người này thấy",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        editable=False,
+    )
 
 
 @audited(ignore=("body", "number", "updated_at", "author"))
@@ -78,8 +100,11 @@ class Page(models.Model):
     )
     updated_at = models.DateTimeField("sửa lúc", default=timezone.now, editable=False)
     deleted_at = models.DateTimeField("xoá lúc", null=True, editable=False)
+    # Có người thì là trang riêng: ghi chú lưu từ trò chuyện, tới khi người đó chia sẻ.
+    owner = _owner()
 
-    objects = Deletable.as_manager()
+    objects = Shared.from_queryset(Deletable)()
+    every = Deletable.as_manager()
 
     class Meta:
         verbose_name = "trang Second Brain"
@@ -87,8 +112,16 @@ class Page(models.Model):
         ordering = ["title"]
         constraints = [
             models.UniqueConstraint(
-                Lower("title"), condition=models.Q(deleted_at=None), name="page_title_unique"
-            )
+                Lower("title"),
+                condition=models.Q(deleted_at=None, owner=None),
+                name="page_title_unique",
+            ),
+            models.UniqueConstraint(
+                Lower("title"),
+                "owner",
+                condition=models.Q(deleted_at=None, owner__isnull=False),
+                name="page_title_once_each",
+            ),
         ]
 
     def __str__(self):
@@ -96,6 +129,11 @@ class Page(models.Model):
 
     def get_absolute_url(self):
         return reverse("sb-trang", args=[self.pk])
+
+    @property
+    def is_private(self):
+        """Nhật ký kiểm toán không ghi tên trang riêng."""
+        return self.owner_id is not None
 
     def save_version(self, user, summary=""):
         """Lưu nội dung đang có thành bản mới. Gọi trong transaction, dòng này đã khoá."""
@@ -218,12 +256,16 @@ class Entry(models.Model):
     site = models.ForeignKey(Site, on_delete=models.CASCADE, null=True, related_name="+")
     # Thiết bị, địa điểm không ghi ngày sửa nên để trống.
     at = models.DateTimeField(null=True)
+    owner = _owner()
     vector = models.GeneratedField(
         expression=SearchVector("title_key", weight="A", config="simple")
         + SearchVector("key", weight="B", config="simple"),
         output_field=SearchVectorField(),
         db_persist=True,
     )
+
+    objects = Shared.from_queryset(Deletable)()
+    every = Deletable.as_manager()
 
     class Meta:
         verbose_name = "mục Second Brain"

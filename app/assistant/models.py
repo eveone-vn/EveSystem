@@ -123,7 +123,8 @@ class AiSettings(models.Model):
         """USD đã dùng trong tháng này, theo giờ Việt Nam. Cách không tính tiền thì ghi 0."""
         start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         asked = [
-            use.objects.filter(cost__gt=0, started_at__gte=start).aggregate(total=Sum("cost"))
+            # Câu đã vào thùng rác vẫn là tiền đã dùng.
+            use._base_manager.filter(cost__gt=0, started_at__gte=start).aggregate(total=Sum("cost"))
             for use in AiUse.__subclasses__()
         ]
         return sum((row["total"] or Decimal(0) for row in asked), Decimal(0))

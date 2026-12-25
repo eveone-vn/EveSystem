@@ -12,6 +12,8 @@ from .models import Step, Turn
 
 MOST_TURNS = 10
 MOST_HISTORY = 6000
+# File của các câu trước vẫn gửi lại để hỏi tiếp được, mới nhất trước.
+MOST_FILES = 24_000
 # Ảnh cũng tính tiền theo token. Lấy cao hơn mức lớn nhất các hãng công bố.
 IMAGE_LETTERS = 12_000
 
@@ -39,6 +41,11 @@ def fence(text):
     return f"<du-lieu>\n{text}\n</du-lieu>"
 
 
+def _with_files(text, files):
+    """masked của file gồm cả tên file, vì tên file cũng có thể là tên khách hàng."""
+    return "\n\n".join([text, *(f"File gửi kèm:\n{fence(file.masked)}" for file in files)])
+
+
 def _did(turn):
     """EveSystem tự ghi lại lượt trước đã đọc, đã làm gì. AI không phải nhớ, không nói khác được."""
     lines = []
@@ -54,18 +61,27 @@ def _did(turn):
 
 def _history(turn):
     """Các câu trước, mới nhất được giữ lại trước khi hết chỗ."""
-    before = turn.chat.turns.filter(pk__lt=turn.pk, state=Turn.State.DONE).exclude(answer="")
-    kept, room, did = [], MOST_HISTORY, []
-    for old in before.order_by("-pk").prefetch_related("steps")[:MOST_TURNS]:
+    before = turn.chat.turns.filter(pk__lt=turn.pk, state=Turn.State.DONE).defer("image")
+    kept, room, did, shelf = [], MOST_HISTORY, [], MOST_FILES
+    for old in before.order_by("-pk").prefetch_related("steps", "files")[:MOST_TURNS]:
+        # Chữ đã mã hoá nên không lọc câu trả lời trống trong cơ sở dữ liệu được.
+        if not old.answer:
+            continue
         notes = _did(old)
         size = len(old.masked) + len(old.answer) + sum(map(len, notes))
         if size > room:
             break
         room -= size
-        kept.append((old, notes))
+        files = []
+        for file in old.files.all():
+            if len(file.masked) <= shelf:
+                shelf -= len(file.masked)
+                files.append(file)
+        kept.append((old, notes, files))
     turns = []
-    for old, notes in reversed(kept):
+    for old, notes, files in reversed(kept):
         asked = old.masked + ("\n(có gửi kèm một ảnh)" if old.has_image else "")
+        asked = _with_files(asked, files)
         turns.append({"role": "user", "text": _with_notes(asked, did)})
         turns.append({"role": "assistant", "text": old.answer})
         did = notes
@@ -81,7 +97,7 @@ def _with_notes(text, did):
 def turns(turn, is_last=False):
     """Đúng những gì gửi cho AI ở vòng này."""
     said, did = _history(turn)
-    text = _with_notes(turn.masked, did)
+    text = _with_files(_with_notes(turn.masked, did), turn.files.all())
     steps = list(turn.steps.all())
     for step in steps:
         if step.round == 0:

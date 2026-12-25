@@ -165,6 +165,9 @@ def quick(request):
     initial = {"device": str(device.pk)} if device else {}
     if procedure:
         initial |= {"kind": procedure.kind, "title": procedure.name}
+    elif "nhap" in request.GET and (draft := request.session.get("viec-nhap")):
+        # Từ nút Tạo việc trong trò chuyện, việc này chưa làm.
+        initial |= {"title": draft, "done": False}
     form = QuickForm(
         request.POST or None,
         instance=Task(assignee=request.user),
