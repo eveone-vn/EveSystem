@@ -23,6 +23,7 @@ from directory import pages as directory_pages
 from directory import views as directory
 from expiry import views as expiry
 from hardening import views as hardening
+from internet import views as internet
 from inventory import views as inventory
 from ipam import views as ipam
 from journal import views as journal
@@ -64,6 +65,11 @@ urlpatterns = [
     path("tong-quan/<int:pk>/xoa", pages.overview_delete, name="tong-quan-xoa"),
     path("tong-quan/<int:pk>/them", pages.widget_new, name="tong-quan-them-o"),
     path("tong-quan/<int:pk>/o/<int:number>", pages.widget, name="tong-quan-o"),
+    path("internet", internet.page, name="internet"),
+    path("internet/luc-nay", internet.now, name="internet-luc-nay"),
+    path("internet/toc-do", internet.speed, name="internet-toc-do"),
+    path("internet/do-ngay", internet.run_now, name="internet-do-ngay"),
+    path("internet/bieu-do/<slug:key>", internet.chart, name="internet-bieu-do"),
     path("su-co", alerts.incident_list, name="su-co"),
     path("su-co/xuat.xlsx", alerts.incident_export, name="su-co-xuat"),
     path("su-co/bang", alerts.alert_panel, name="canh-bao-bang"),

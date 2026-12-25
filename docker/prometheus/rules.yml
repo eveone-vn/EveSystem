@@ -15,6 +15,20 @@ groups:
         expr: |
           max by (device) (1000 * probe_icmp_duration_seconds{phase="rtt"}) and on (device) max by (device) (probe_success{job="ket-noi"}) == 1
 
+  # Tính trên 30 lần ping gần nhất của từng nơi. Lần không trả lời ghi 0 ms nên phải bỏ ra.
+  - name: internet
+    interval: 30s
+    rules:
+      - record: eve:net:loss_percent
+        expr: |
+          100 * (1 - max by (target) (avg_over_time(probe_success{job="internet"}[5m])))
+      - record: eve:net:ms
+        expr: |
+          1000 * max by (target) (avg_over_time((probe_icmp_duration_seconds{job="internet", phase="rtt"} > 0)[5m:10s]))
+      - record: eve:net:jitter_ms
+        expr: |
+          1000 * max by (target) (stddev_over_time((probe_icmp_duration_seconds{job="internet", phase="rtt"} > 0)[5m:10s]))
+
   - name: chung
     interval: 60s
     rules:

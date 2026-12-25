@@ -80,7 +80,7 @@
 
   function draw(box, body) {
     const canvas = box.querySelector("canvas");
-    const inks = [color("1"), color("2")];
+    const inks = ["1", "2", "3"].map(color);
     const [text, muted, line, control, surface] = ["text", "muted", "border", "control", "surface"].map(color);
     const font = getComputedStyle(document.body).fontFamily;
     const size = 14;
@@ -89,7 +89,8 @@
       data: values.map((value, place) => ({ x: body.times[place], y: value })),
       borderColor: inks[index],
       backgroundColor: shade(inks[index]),
-      fill: "origin",
+      // Ba mảng màu chồng nhau thì không đọc được.
+      fill: body.lines.length < 3 ? "origin" : false,
       borderWidth: 2,
       borderJoinStyle: "round",
       borderCapStyle: "round",

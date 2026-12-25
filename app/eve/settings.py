@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "hardening",
     "shifts",
     "wall",
+    "internet",
     "robot",
 ]
 
@@ -182,6 +183,8 @@ PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
 # Cổng AI nằm trong mạng Docker nội bộ, chỉ nó gọi ra hãng AI.
 AI_GATEWAY_URL = os.environ.get("AI_GATEWAY_URL", "http://cong-ai:8090")
 LOGS_URL = os.environ.get("LOGS_URL", "http://nhat-ky:9428")
+# Container đo tốc độ Internet, chỉ canh-bao gọi được.
+SPEED_URL = os.environ.get("SPEED_URL", "http://do-toc-do:8094")
 SCANNER_URL = os.environ.get("SCANNER_URL", "http://bo-quet:8091")
 ZALO_URL = os.environ.get("ZALO_URL", "https://bot-api.zaloplatforms.com")
 TELEGRAM_URL = os.environ.get("TELEGRAM_URL", "https://api.telegram.org")

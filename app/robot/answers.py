@@ -16,10 +16,13 @@ from alerts.models import Incident
 from connect.models import Session
 from core.find import bare
 from expiry.items import due_soon
+from internet import quality
+from internet.models import latest
 from inventory.models import Device
 from monitor.charts import busiest_port, scale_of
 from monitor.desk import Desk
 from monitor.prometheus import query
+from monitor.templatetags.so_lieu import so
 from reports.figures import Report
 from work.finder import NEEDS, doings, incident_item
 from work.models import Task
@@ -73,11 +76,24 @@ def backup(user, more=""):
     return {"total": len(jobs), "good": len(jobs) - len(bad), "rows": bad[:SHOWN], "bad": len(bad)}
 
 
+def outside():
+    """Ping ra Internet, lượt speed test gần nhất."""
+    numbers, target, test = [], quality.best(quality.targets()), latest()
+    if target:
+        if target.ms is not None:
+            numbers.append((f"{target.ms:.0f} ms", "Internet trả lời"))
+        numbers.append((f"{so(target.loss)}%", "mất gói"))
+    if test:
+        at = f"{timezone.localtime(test.created_at):%H:%M %d/%m}"
+        numbers.append((f"{test.down:.0f}/{test.up:.0f} Mbps", f"speed test {at}"))
+    return {"net": numbers, "said": quality.said(target) if target else ""}
+
+
 def internet(user, more=""):
     desk = Desk(user)
     gateways = desk.gateways[:SHOWN]
     if not gateways:
-        return {"rows": []}
+        return {"rows": []} | outside()
     delays = {row.device_id: row.value for row in query("eve:latency:ms")}
     ways = {}
     for way in ("in", "out"):
@@ -102,7 +118,7 @@ def internet(user, more=""):
             numbers.append((f"{up}/{up + down}", "VPN đang nối"))
         is_up = desk.online.get(device.pk)
         found.append({"device": device, "is_up": is_up, "numbers": numbers})
-    return {"rows": found}
+    return {"rows": found} | outside()
 
 
 def add_task(user, more=""):

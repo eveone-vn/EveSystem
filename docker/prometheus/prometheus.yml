@@ -23,6 +23,18 @@ scrape_configs:
       - {source_labels: [device], target_label: instance}
       - {target_label: __address__, replacement: "blackbox_exporter:9115"}
 
+  # Vài nơi ngoài Internet, để biết đường truyền có mất gói, chập chờn không.
+  - job_name: internet
+    scrape_interval: 10s
+    scrape_timeout: 10s
+    metrics_path: /probe
+    params: {module: [ping]}
+    file_sd_configs: [{files: [/muc-tieu/internet.json]}]
+    relabel_configs:
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [target], target_label: instance}
+      - {target_label: __address__, replacement: "blackbox_exporter:9115"}
+
   # Tên module, tên bộ mật khẩu nằm trong nhãn __param_module, __param_auth của từng thiết bị.
   - job_name: snmp
     metrics_path: /snmp

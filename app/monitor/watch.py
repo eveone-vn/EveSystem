@@ -10,6 +10,7 @@ from core.models import JobRun
 from diagram import lldp
 from directory.findings import tell_new
 from expiry import ssl_dates
+from internet import runner as speed
 from scans import runner as scans
 
 from . import moving, targets
@@ -46,6 +47,7 @@ def tick(now=None):
     engine.run(now)
     ssl_dates.refresh_next(now)
     _apart("quét lỗ hổng", scans.tick, now)
+    _apart("đo tốc độ Internet", speed.tick, now)
     _apart("ghi phát hiện AD", tell_new)
     lldp.refresh_next(now)
     JobRun.objects.update_or_create(

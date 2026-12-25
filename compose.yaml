@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 22 container, thêm claude-code khi bật COMPOSE_PROFILES=claude-code. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# EveSystem chạy bằng 23 container, thêm claude-code khi bật COMPOSE_PROFILES=claude-code. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
 # nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
@@ -396,7 +396,7 @@ services:
       - muc-tieu:/srv/muc-tieu
       - mat-khau-snmp:/srv/mat-khau-snmp
       - chung-chi:/srv/chung-chi
-    networks: [du-lieu, giam-sat, kho, quet]
+    networks: [du-lieu, giam-sat, kho, quet, hoi-toc-do]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       kho-cau-hinh: {condition: service_completed_successfully}
@@ -487,6 +487,23 @@ services:
     networks: [hoi-claude, ra-claude]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8093/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  # Đo tốc độ Internet bằng LibreSpeed. Không có mật khẩu, không nối cơ sở dữ liệu, chỉ ra được cổng 443 ngoài Internet.
+  do-toc-do:
+    <<: [*hang-rao, *chung]
+    build: {context: app, dockerfile: ../docker/do-toc-do/Dockerfile}
+    image: evesystem-do-toc-do:${EVE_TAG:-dev}
+    environment:
+      FENCE_PORTS: "443"
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    networks: [hoi-toc-do, ra-toc-do]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8094/healthz', timeout=4)"]
       interval: 30s
       timeout: 5s
       start_period: 30s
@@ -619,6 +636,9 @@ networks:
   # quá 15 mạng thì Docker lấn sang 192.168.x.x, dễ trùng với mạng công ty.
   hoi-claude: {internal: true, ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.0/28"}]}}
   ra-claude: {ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.16/28"}]}}
+  # canh-bao giao lượt đo tốc độ cho do-toc-do. Cũng lấy dải nhỏ riêng.
+  hoi-toc-do: {internal: true, ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.32/28"}]}}
+  ra-toc-do: {ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.48/28"}]}}
   # Chỉ có cong cùng trinh-duyet.
   trinh-duyet: {internal: true}
   # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.

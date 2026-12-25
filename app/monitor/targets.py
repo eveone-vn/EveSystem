@@ -8,6 +8,8 @@ import json
 
 from django.conf import settings
 
+from internet.models import NetSettings
+
 from . import agent, pace, profiles
 from .models import Monitor
 
@@ -15,6 +17,7 @@ REACH = "ket-noi.json"
 SNMP = "snmp.json"
 SNMP_SLOW = "snmp-cham.json"
 AGENT = "agent.json"
+INTERNET = "internet.json"
 
 
 def _entry(monitor, **labels):
@@ -53,6 +56,10 @@ def build():
         ],
         SNMP: _snmp_entries(monitors, profiles.fast, pace.labels),
         SNMP_SLOW: _snmp_entries(monitors, profiles.slow),
+        INTERNET: [
+            {"targets": [address], "labels": {"target": address}}
+            for address in NetSettings.load().targets
+        ],
         AGENT: [_agent_entry(monitor) for monitor in monitors if monitor.uses_agent],
     }
 

@@ -580,6 +580,18 @@ done
 ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
 
+# Container đo tốc độ: chỉ canh-bao gọi vào được, không có gì để lộ. Không đo thật khi chạy thử.
+speed_ip="$(docker inspect "$(dc ps -q do-toc-do)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_hoi-toc-do\").IPAddress}}")"
+[[ "$(dc exec -T canh-bao python manage.py shell -v 0 -c "from internet import client; print(client.state()['busy'] in (True, False))" 2> /dev/null)" == True ]] || fail "canh-bao không gọi được do-toc-do"
+if reach web "$speed_ip" 8094; then fail "web tới được do-toc-do"; fi
+if reach do-toc-do "$postgres_ip" 5432; then fail "do-toc-do tới được cơ sở dữ liệu"; fi
+if reach do-toc-do "$prometheus_ip" 9090; then fail "do-toc-do ra được mạng LAN"; fi
+[[ "$(program_rights do-toc-do)" == CapEff:0000000000000000 ]] || fail "do-toc-do còn quyền đổi luật mạng"
+[[ -z "$(dc exec -T do-toc-do env | grep -E 'SECRET|PASSWORD|TOKEN' || true)" ]] || fail "do-toc-do có mật khẩu trong biến môi trường"
+dc exec -T -u 10001 do-toc-do librespeed-cli --version > /dev/null || fail "librespeed-cli không chạy"
+dc exec -T prometheus cat /muc-tieu/internet.json | grep -F 1.1.1.1 > /dev/null || fail "chưa ghi nơi ping ra Internet"
+ok "đo Internet: có nơi ping, container đo chạy riêng, không tới được cơ sở dữ liệu, mạng nội bộ"
+
 # Trình duyệt riêng: chỉ tới nơi cong cho phép, tự nó không gọi ra được đâu, đóng xong thì container chạy lại sạch.
 browser_run() { docker inspect "$(dc ps -q trinh-duyet)" --format '{{.State.StartedAt}}'; }
 [[ "$(program_rights trinh-duyet)" == CapEff:0000000000000000 ]] || fail "trinh-duyet còn quyền đổi luật mạng"

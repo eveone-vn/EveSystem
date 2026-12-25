@@ -44,6 +44,7 @@ KINDS = {
         _number(ALERTS, "Cảnh báo", "incident", most=(1, 1)),
         _number("mang", "Mạng nội bộ", "switch"),
         _number("internet", "Internet, VPN", "internet"),
+        _number("toc-do", "Speed test", "speed", 60),
         _number("may-chu", "Máy chủ", "server"),
         _number("luu-tru", "Lưu trữ", "storage", 15),
         _number("backup", "Backup", "backupsrv", 60),
@@ -53,6 +54,7 @@ KINDS = {
         Kind("bang-thong", "Băng thông Internet", "internet", NET, (5, 2), (3, 2), (8, 4), 15),
         Kind("ket-noi-24h", "Kết nối 24 giờ qua", "overview", NET, (3, 2), (3, 2), (6, 4), 60),
         Kind("tra-loi", "Thời gian trả lời", "clock", NET, (4, 2), (2, 2), (8, 3), 15),
+        Kind("chat-luong", "Chất lượng Internet", "internet", NET, (4, 2), (3, 2), (8, 3), 15),
         Kind("tai", "Tải cao nhất", "cpu", BASE, (4, 2), (3, 2), (6, 3)),
         Kind("dung-luong", "Dung lượng, dự báo", "storage", BASE, (4, 2), (3, 2), (6, 3), 60),
         Kind("backup-7-ngay", "Backup 7 ngày", "backupsrv", BASE, (4, 3), (3, 2), (6, 4), 60),
@@ -80,8 +82,8 @@ PRESETS = [
         "Điều hành",
         _read(
             "canh-bao:0,0,1,1 mang:1,0,1,1 internet:2,0,1,1 may-chu:3,0,1,1 luu-tru:4,0,1,1"
-            " backup:5,0,1,1 bao-mat:6,0,2,1 su-co:0,1,4,3 duong:4,1,4,3 bang-thong:0,4,5,2"
-            " ket-noi-24h:5,4,3,2"
+            " backup:5,0,1,1 bao-mat:6,0,1,1 toc-do:7,0,1,1 su-co:0,1,4,3"
+            " duong:4,1,4,3 bang-thong:0,4,5,2 ket-noi-24h:5,4,3,2"
         ),
     ),
     (
@@ -96,8 +98,8 @@ PRESETS = [
         "internet",
         "Internet",
         _read(
-            "canh-bao:0,0,1,1 internet:1,0,1,1 mang:2,0,2,1 duong:4,0,4,3 bang-thong:0,1,4,3"
-            " tra-loi:0,4,4,2 ket-noi-24h:4,3,4,3"
+            "canh-bao:0,0,1,1 internet:1,0,1,1 toc-do:2,0,1,1 mang:3,0,1,1 duong:4,0,4,3"
+            " bang-thong:0,1,4,3 chat-luong:0,4,4,2 ket-noi-24h:4,3,4,3"
         ),
     ),
     ("trong", "Bắt đầu từ trống", _read("canh-bao:0,0,1,1")),

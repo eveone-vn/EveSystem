@@ -1,0 +1,32 @@
+{% extends "app.html" %}{% load eve %}
+{% block head %}{% include "monitor/chart_script.html" %}{% endblock %}
+{% block heading_title %}Internet{% endblock %}
+{% block heading %}Internet{% endblock %}
+{% block content %}
+<div class="stack">
+<div class="range">
+  <nav class="segments" aria-label="Khoảng thời gian của biểu đồ">{% for item in periods %}<a href="?khoang={{ item.key }}"{% if item == period %} aria-current="true"{% endif %}>{{ item.label }}</a>{% endfor %}</nav>
+  <span class="muted" data-updated aria-live="off"></span>
+</div>
+<div data-live="{% url 'internet-luc-nay' %}"><p class="muted">Đang tải tình trạng…</p></div>
+<div class="chart-grid">{% for one in charts %}
+<section class="card chart" data-chart="{{ one.url }}">
+  <div class="card-head"><h2>{{ one.title }}</h2><span data-now></span></div>
+  {% include "monitor/chart_body.html" with title=one.title %}
+</section>{% endfor %}</div>
+{% include "internet/speed.html" %}
+{% if form %}<details class="more"{% if form.errors %} open{% endif %}><summary>Tuỳ chỉnh cách đo</summary>
+  <form class="stack" method="post" novalidate>{% csrf_token %}
+    <div class="grid">
+      {% include "parts/field.html" with field=form.places %}
+      {% include "parts/field.html" with field=form.server %}
+      {% include "parts/field.html" with field=form.first_at %}
+      {% include "parts/field.html" with field=form.second_at %}
+      {% include "parts/field.html" with field=form.plan_down %}
+      {% include "parts/field.html" with field=form.plan_up %}
+    </div>
+    <label class="check">{{ form.is_on }}<span><strong>{{ form.is_on.label }}</strong><span class="muted block">Mỗi lượt khoảng 1 phút, dùng gần hết đường truyền. Chọn giờ ít người làm việc.</span></span></label>
+    <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu</button></div>
+  </form></details>{% endif %}
+</div>
+{% endblock %}

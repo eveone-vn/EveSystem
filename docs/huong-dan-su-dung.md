@@ -580,6 +580,36 @@ Dùng khi tivi, mini PC đặt cố định, không có quản trị viên ngồ
 - Màn hình đang giảm sáng thì tự sáng lại khi có cảnh báo mới.
 - **Người đang trực** lấy từ phần Bàn giao ca.
 
+## Internet, speed test (từ v0.1.7)
+
+Menu **Giám sát**, **Internet**.
+
+### Chất lượng Internet
+
+EveSystem ping ba nơi ngoài Internet mỗi 10 giây, tính trong 5 phút gần nhất:
+
+| Số | Nghĩa | Bắt đầu nhắc |
+| --- | --- | --- |
+| Trả lời | Thời gian một gói đi rồi về | Từ 150 ms |
+| Mất gói | Phần trăm lần ping không có trả lời | Từ 1%, từ 5% là nặng |
+| Dao động | Thời gian trả lời thay đổi nhiều hay ít. Dao động lớn thì cuộc gọi, họp trực tuyến bị vấp | Từ 30 ms |
+
+- Ba ô đầu trang lấy nơi trả lời tốt nhất. Chỉ một nơi bị lỗi thì đó là lỗi của nơi đó, không phải của đường truyền.
+- Bảng **Đường Internet** đọc cổng WAN của tường lửa, router: đang nối hay ngắt, đang tải bao nhiêu. Khai đường Internet kèm đúng tên cổng ở trang **Sơ đồ mạng**, bật giám sát cho thiết bị đó.
+- Phần này chỉ để xem, chưa gửi cảnh báo.
+
+### Speed test
+
+- Mỗi ngày đo hai lượt, mặc định 06:30, 12:30. Mỗi lượt tải xuống 15 giây, tải lên 15 giây. Trong lúc đo, Internet của công ty chậm hẳn, nên chọn giờ ít người làm.
+- Super Admin bấm **Chạy ngay** để đo thêm. Hai lượt cách nhau ít nhất 10 phút.
+- Nhập tốc độ gói cước ở **Tuỳ chỉnh cách đo** thì có thêm phần trăm đạt được. Dưới 70% thì ô chuyển sang màu cảnh báo.
+- Mặc định tự chọn máy chủ trả lời nhanh nhất trong danh sách của LibreSpeed. Máy chủ ở xa thường cho kết quả thấp hơn thật. Muốn so sánh giữa các ngày thì chọn cố định một máy chủ.
+- Kết quả hiện trên màn hình giám sát ở khối **Speed test**, trong khối **Băng thông**.
+
+### Công ty có hai đường Internet
+
+Ping, speed test đi bằng đường mà máy chủ EveSystem đang dùng. Muốn đo đường thứ hai thì phải thêm policy route trên tường lửa cho máy chủ này trong lúc đo. Trạng thái, lưu lượng của cả hai đường vẫn đọc được từ tường lửa.
+
 ## Cổng switch (từ v0.1.6)
 
 Menu **Hạ tầng**, mục **Cổng switch**. Mặt trước của từng switch vẽ theo số cổng đọc được: cổng nào đang nối, đang tắt, có lỗi, dùng nhiều băng thông. Bấm một cổng để tới dòng của cổng đó trong bảng: tốc độ, lưu lượng, thiết bị nối ở đầu kia nếu đã khai trong sơ đồ. Mặt trước vẽ theo số liệu đọc được, không phải hình chụp của từng model.

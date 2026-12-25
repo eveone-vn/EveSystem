@@ -3,8 +3,12 @@
 from types import SimpleNamespace
 
 from django.template.loader import render_to_string
+from django.urls import reverse
 
 from expiry.items import due_soon
+from internet import quality
+from internet.models import NetSettings, latest
+from internet.views import speed_stat
 from monitor import status
 from monitor.charts import busiest_port, scale_of
 from monitor.desk import Desk
@@ -19,6 +23,7 @@ FRAME = 62
 SIDES = 34
 # Chiều cao một dòng của từng kiểu danh sách.
 LINE, SHORT_LINE = 64, 46
+SPEED = "toc-do"
 
 
 class Source:
@@ -44,6 +49,8 @@ def _fit(room, line):
 
 def _tile(key):
     def build(source, width, room):
+        if key == SPEED:
+            return {"tile": speed_stat(latest(), NetSettings.load(), reverse("internet"))}
         return {"tile": source.alerts() if key == ALERTS else source.tile(key)}
 
     return build
@@ -89,6 +96,7 @@ def bandwidth(source, width, room):
     return {
         "title": f"Băng thông {gateways[0].name}, {unit}",
         "names": [(name, row[max(row)] if row else None) for name, row in names],
+        "speed": latest(),
         "plot": plot.draw(lines, start, end, 60, width - SIDES, room - 34),
     }
 
@@ -111,6 +119,22 @@ def delay(source, width, room):
         "title": f"Thời gian trả lời {gateways[0].name}, ms",
         "now": now[0].value if now else None,
         "most": max(values.values(), default=None),
+        "plot": plot.draw([values], start, end, 600, width - SIDES, room - 34),
+    }
+
+
+def quality_of(source, width, room):
+    setup = NetSettings.load()
+    target = quality.best(quality.targets(setup))
+    if target is None:
+        return {"plot": None}
+    start, end = plot.window(24 * 3600, 600)
+    chosen = f"eve:net:ms{{target={quote(target.address)}}}"
+    rows = query_range(f"avg_over_time({chosen}[10m])", start, end, 600)
+    values = rows[0][1] if rows else {}
+    return {
+        "target": target,
+        "said": quality.said(target),
         "plot": plot.draw([values], start, end, 600, width - SIDES, room - 34),
     }
 
@@ -163,6 +187,7 @@ BUILDERS = {
     "bang-thong": bandwidth,
     "ket-noi-24h": day,
     "tra-loi": delay,
+    "chat-luong": quality_of,
     "tai": load,
     "dung-luong": disks,
     "backup-7-ngay": week,
@@ -172,7 +197,7 @@ BUILDERS = {
     "thay-doi": changes,
 }
 # Khối vẫn hiện được khi Prometheus dừng.
-WITHOUT_METRICS = {ALERTS, "su-co", "can-va", "het-han", "thay-doi"}
+WITHOUT_METRICS = {ALERTS, SPEED, "su-co", "can-va", "het-han", "thay-doi"}
 
 
 def render(source, key, w, h):

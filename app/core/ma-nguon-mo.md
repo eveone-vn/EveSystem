@@ -113,7 +113,8 @@ Tải từ nơi phát hành chính thức khi dựng hệ thống. EveSystem kh�
 | rclone, dùng trong `chep-nas`, `chep-drive` | 1.76.1 | MIT |
 | VictoriaLogs | 1.56.0 | Apache-2.0 |
 | BusyBox, chỉ dùng làm `wget` trong image `nhat-ky` | 1.38.0 | GPL-2.0-only |
-| nftables (gói của Debian), trong image `app`, `nhat-ky`, `bo-quet`, `trinh-duyet`, `claude-code` | 1.1.3 | GPL-2.0-only |
+| nftables (gói của Debian), trong image `app`, `nhat-ky`, `bo-quet`, `trinh-duyet`, `do-toc-do`, `claude-code` | 1.1.3 | GPL-2.0-only |
+| librespeed-cli của LibreSpeed, chỉ trong image `do-toc-do`, dùng nguyên bản | 1.0.15 | LGPL-3.0 |
 | Nmap (gói của Debian), chỉ trong image `bo-quet` | 7.95 | Nmap Public Source License |
 | Chromium (gói của Debian), chỉ trong image `trinh-duyet` | 156 trở lên | BSD-3-Clause, nhiều thành phần kèm theo |
 | Claude Code của Anthropic, chỉ trong image `claude-code`, chỉ tải khi anh bật | 2.1.358 | Bản quyền của Anthropic, theo [điều khoản của Anthropic](https://code.claude.com/docs/en/legal-and-compliance). Không phải mã nguồn mở |

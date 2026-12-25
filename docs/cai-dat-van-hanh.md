@@ -27,7 +27,7 @@ docker compose exec web python manage.py tao_tai_khoan <tên đăng nhập>
 | Lệnh | Mục đích | Kết quả đúng |
 | --- | --- | --- |
 | 1 | Tạo file `.env` với mật khẩu ngẫu nhiên | Báo đã tạo file |
-| 2 | Dựng, chạy hệ thống | `docker compose ps` có 22 container `Up` |
+| 2 | Dựng, chạy hệ thống | `docker compose ps` có 23 container `Up` |
 | 3 | Tạo kho backup, chỉ chạy một lần | Báo `created restic repository` |
 | 4 | Tạo tài khoản quản trị, mật khẩu từ 12 ký tự | Báo đã tạo tài khoản |
 
@@ -333,6 +333,13 @@ docker compose exec web python manage.py mo_ma_tro_chuyen
 ```
 
 Đổi ý không quay về nữa thì mã hoá lại bằng `docker compose exec web python manage.py mo_ma_tro_chuyen --khoa`.
+
+Bản này có thêm container `do-toc-do` để đo tốc độ Internet, tải `librespeed-cli` từ `github.com` lúc dựng. Tường lửa có chặn đường ra của VM thì cho phép:
+
+- Ping (ICMP) tới `1.1.1.1`, `8.8.8.8`, `9.9.9.9`, đổi được ở trang **Internet**.
+- Cổng 443 tới `librespeed.org` cùng các máy chủ đo của LibreSpeed. Chặn đường này thì speed test báo không đo được, các phần khác vẫn chạy.
+
+Không muốn đo tốc độ: bỏ dấu ở **Internet**, **Tuỳ chỉnh cách đo**, **Tự đo tốc độ theo hai giờ trên**.
 
 ### Quay về v0.1.0 từ v0.1.1
 

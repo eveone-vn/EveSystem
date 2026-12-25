@@ -6,6 +6,10 @@ Các hình của ngành mạng mà Lucide không có (router, switch, NAS, tủ 
 
 # khoá: (mảng nền, nét)
 ICONS = {
+    "speed": (
+        '<path d="M3.34 19a10 10 0 1 1 17.32 0Z"/>',
+        '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+    ),
     "copy": (
         '<rect x="8" y="8" width="14" height="14" rx="2"/>',
         '<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',

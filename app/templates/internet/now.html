@@ -1,0 +1,25 @@
+{% load eve so_lieu %}{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Chưa đọc được số liệu vì Prometheus không trả lời.</span></div>
+{% else %}<div class="stack">
+{% include "parts/stats.html" %}
+<div class="columns">
+<section class="card">
+  <h2>Đường Internet</h2>
+  {% if lines %}<table class="table">
+    <thead><tr><th scope="col">Đường truyền</th><th scope="col">Trạng thái cổng</th><th scope="col">Đang tải vào</th><th scope="col">Đang gửi ra</th></tr></thead>
+    <tbody>{% for row in lines %}<tr>
+      <td class="first"><strong>{{ row.line.name }}</strong><span class="muted block"><a href="{{ row.line.device.get_absolute_url }}">{{ row.line.device.name }}</a>{% if row.line.port %}, cổng {{ row.line.port }}{% endif %}{% if row.line.speed %}, {{ row.line.speed }}{% endif %}</span></td>
+      <td data-label="Trạng thái cổng">{% if row.is_up %}<span class="chip chip-ok">Đang nối</span>{% elif row.is_up is False %}<span class="chip chip-danger">Đang ngắt</span>{% else %}<span class="chip">Chưa có số liệu</span>{% endif %}</td>
+      <td data-label="Đang tải vào">{{ row.down|bps|default:"-" }}</td><td data-label="Đang gửi ra">{{ row.up|bps|default:"-" }}</td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="muted">Chưa khai đường Internet nào. Thêm ở trang Sơ đồ mạng, ghi đúng tên cổng WAN của tường lửa để có số liệu.</p><div class="buttons"><a class="btn" href="{% url 'so-do' %}">Mở Sơ đồ mạng</a></div>{% endif %}
+</section>
+<section class="card">
+  <h2>Ping ra ngoài</h2>
+  <table class="table">
+    <thead><tr><th scope="col">Nơi trả lời</th><th scope="col">Trả lời</th><th scope="col">Mất gói</th><th scope="col">Dao động</th></tr></thead>
+    <tbody>{% for row in targets %}<tr>
+      <td class="first"><strong>{{ row.name }}</strong><span class="muted block">{{ row.address }}</span></td>
+      {% if row.loss is None %}<td colspan="3" class="muted">Chưa có số liệu</td>{% else %}<td data-label="Trả lời">{% if row.ms is None %}Không trả lời{% else %}{{ row.ms|so }} ms{% endif %}</td><td data-label="Mất gói"><span class="chip chip-{{ row.level }}">{{ row.loss|so }}%</span></td><td data-label="Dao động">{% if row.jitter is not None %}{{ row.jitter|so }} ms{% else %}-{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody>
+  </table>
+</section>
+</div>
+</div>{% endif %}
