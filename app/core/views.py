@@ -19,12 +19,13 @@ from audit.alerts import login_alert
 from audit.log import record
 from audit.models import AuditEvent
 from delivery.models import DeliverySettings
+from eve import RELEASED, VERSION
 from expiry.items import due_soon, for_home
 from reports.mail import due_report
 from stock.models import Item
 from work.models import Task
 
-from . import backup, look
+from . import backup, look, notices
 from .jobs import worker_alive
 from .stats import stat
 
@@ -121,6 +122,13 @@ def more(request):
     return render(request, "more.html")
 
 
+@never_cache
+@require_safe
+def backup_page(request):
+    context = {"backup": backup.status(), "trial": backup.last_trial()}
+    return render(request, "backup.html", context)
+
+
 @require_POST
 def backup_now(request):
     try:
@@ -131,13 +139,13 @@ def backup_now(request):
     else:
         record(AuditEvent.Action.BACKUP, "Yêu cầu backup ngay")
         messages.success(request, "Đã gửi yêu cầu backup. Tải lại trang sau 1 phút để xem kết quả.")
-    return redirect("cai-dat")
+    return redirect("sao-luu")
 
 
 @never_cache
 @require_http_methods(["GET", "HEAD", "POST"])
 def look_page(request):
-    """Trang Giao diện gửi đủ các mục, bảng chọn nhanh trên đầu trang chỉ gửi mục vừa bấm."""
+    """Trang Hiển thị cùng menu tài khoản: bấm mục nào lưu ngay mục đó, không phải tải lại trang."""
     if request.method != "POST":
         return render(request, "look.html")
     own, choice = look.current(request)
@@ -148,12 +156,18 @@ def look_page(request):
     quick = "nhanh" in request.POST
     if not form.is_valid():
         if quick:
-            return HttpResponseBadRequest("Lựa chọn không đúng")
+            wrong = "dark_from" in form.errors and form.errors["dark_from"][0]
+            return HttpResponseBadRequest(
+                wrong or "Lựa chọn không đúng", content_type="text/plain; charset=utf-8"
+            )
         for problem in form.errors.values():
             messages.error(request, problem[0])
         return redirect("giao-dien")
     if quick:
         response = HttpResponse(status=204)
+        if form.cleaned_data["background"] == look.BY_HOUR:
+            hours = (form.cleaned_data[name] for name in ("light_from", "dark_from"))
+            response["X-Eve-Gio"] = "-".join(f"{hour:%H:%M}" for hour in hours)
     else:
         messages.success(
             request,
@@ -183,3 +197,13 @@ def healthz(request):
     """Docker gọi địa chỉ này. Caddy chặn từ bên ngoài."""
     ok = database_ok()
     return JsonResponse({"ok": ok}, status=200 if ok else 503)
+
+
+@require_safe
+def about(request):
+    return render(request, "about.html", {"number": VERSION, "released": RELEASED})
+
+
+@require_safe
+def open_source(request):
+    return render(request, "open_source.html", {"text": notices.page()})

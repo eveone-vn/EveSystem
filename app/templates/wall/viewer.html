@@ -16,7 +16,7 @@
 <section class="card"><h2>Mật khẩu, trạng thái</h2>
   <p>{% if viewer.is_on %}<span class="chip chip-ok">Đang dùng</span>{% else %}<span class="chip">Ngừng dùng</span>{% endif %}</p>
   <p>{{ running|length }} màn hình đang chạy bằng tài khoản này.</p>
-  <div class="buttons"><a class="btn" href="{% url 'man-hinh-mat-khau' viewer.pk %}">Đổi mật khẩu</a><form method="post" action="{% url 'man-hinh-trang-thai' viewer.pk %}">{% csrf_token %}<button class="btn" type="submit"{% if viewer.is_on %} data-ask="Ngừng dùng {{ viewer }}? Màn hình đang mở bằng tài khoản này bị ngắt ngay."{% endif %}>{% if viewer.is_on %}Ngừng dùng{% else %}Dùng lại{% endif %}</button></form></div>
+  <div class="buttons"><a class="btn" href="{% url 'man-hinh-mat-khau' viewer.pk %}">Đổi mật khẩu</a><form method="post" action="{% url 'man-hinh-trang-thai' viewer.pk %}">{% csrf_token %}{% if viewer.is_on %}<button class="btn btn-risk" type="submit" data-ask="Ngừng dùng {{ viewer }}?" data-ask-text="Màn hình đang mở bằng tài khoản này bị ngắt ngay." data-ask-yes="Ngừng dùng">Ngừng dùng</button>{% else %}<button class="btn" type="submit">Dùng lại</button>{% endif %}</form></div>
 </section>
 </div>
 {% endblock %}

@@ -121,7 +121,7 @@ Chỉ Super Admin dùng được. Thiết bị cần có IP quản trị, một 
 
 | Điều cần biết | Chi tiết |
 | --- | --- |
-| Hỏi lại MFA, Face ID | Phiên đầu tiên, hiệu lực 15 phút cho các phiên sau. Muốn phiên nào cũng hỏi thì đổi ở **Cài đặt**, tab **Kết nối** |
+| Hỏi lại MFA, Face ID | Phiên đầu tiên, hiệu lực 15 phút cho các phiên sau. Muốn phiên nào cũng hỏi thì đổi ở **Cài đặt**, mục **Kết nối thiết bị** |
 | Tự ngắt | Sau 15 phút không gõ, khi đăng xuất EveSystem, khi có người bấm ngắt ở trang **Phiên kết nối** |
 | Bản ghi | Chữ hiện trên màn hình được ghi lại, mã hoá, giữ 90 ngày. Không ghi phím bấm nên mật khẩu gõ ở chỗ không hiện chữ thì không bị lưu. Lệnh có mật khẩu nằm ngay trong dòng lệnh thì vẫn nằm trong bản ghi |
 | Enable password | Thiết bị có khai báo thì trang phiên có nút **Gõ enable**, EveSystem tự điền, không hiện mật khẩu |
@@ -961,7 +961,7 @@ Từ v0.1.6 menu chia theo việc, bấm tên nhóm để mở, đóng. Nhóm đ
 | An toàn | Bảo mật, Chạy lệnh |
 | Trợ lý | Trò chuyện, Second Brain |
 
-Mục nào tài khoản không được dùng thì không hiện. **Cài đặt** nằm ở góc dưới, cạnh tài khoản đang dùng, nút đăng xuất, nút thu nhỏ menu. Thu nhỏ rồi thì bấm hình của nhóm để hiện các mục, nhấn Ctrl + B để thu nhỏ hoặc mở rộng.
+Mục nào tài khoản không được dùng thì không hiện. **Cài đặt** nằm ở cuối danh sách. Góc trái dưới cùng có mã phiên bản, thông tin bản quyền, nút thu nhỏ menu. Thu nhỏ rồi thì bấm hình của nhóm để hiện các mục, nhấn Ctrl + B để thu nhỏ hoặc mở rộng.
 
 ### Mục nào đã đổi chỗ so với v0.1.5
 
@@ -988,13 +988,26 @@ Bấm Ctrl + K ở trang nào cũng được, hoặc bấm ô tìm ở trên cù
 - Gõ thao tác kèm tên thiết bị, ví dụ `ssh fw-truso`, `cong sw-core`, `so do sw-tang2`, `ghi viec nas`.
 - Phím mũi tên để chọn, Enter để mở, Esc để đóng. Enter khi chưa chọn dòng nào thì mở trang kết quả đầy đủ.
 
-## Cài đặt
+## Tài khoản, Cài đặt
 
-- **Ảnh đại diện**: bấm vào tài khoản ở góc dưới menu, điện thoại thì vào **Thêm**. Chọn ảnh, xem trước rồi bấm **Lưu ảnh**. Ảnh được cắt vuông ở giữa, xoá vị trí GPS. Bấm **Xoá ảnh** thì hiện lại chữ cái đầu của tên.
-- **Backup**: trạng thái lần backup gần nhất, nút **Backup ngay**, lệnh khôi phục.
-- **Bảo mật đăng nhập**: đổi mật khẩu, tạo lại mã dự phòng.
-- **Giao diện** (từ v0.1.6): 6 bảng màu Eve Blue, Fiber Aqua, Forest Mint, Graphite Amber, Carbon Copper, Titan Steel. Nền sáng, tối hoặc tự đổi theo giờ Việt Nam, mặc định tối từ 18:00 tới 06:00. Chọn thêm cỡ chữ, độ dày của bảng. Lựa chọn áp dụng cho mọi máy của tài khoản, đánh dấu chỉ máy này thì máy khác không đổi. Đổi nhanh bằng nút hình bảng màu ở góc trên.
-- **Nhật ký kiểm toán**: ai làm gì, lúc nào, từ địa chỉ nào. Lọc theo hành động, tải Excel. Nhật ký không sửa, không xoá được.
+Tên, ảnh đại diện, nút đăng xuất nằm ở góc phải trên cùng. Bấm vào tên hoặc ảnh để mở menu tài khoản:
+
+- **Sửa tên**: đổi tên hiển thị. Tên đăng nhập giữ nguyên, nhật ký kiểm toán ghi theo tên đăng nhập.
+- **Thay ảnh**: chọn ảnh, xem trước rồi bấm **Lưu ảnh**. Ảnh được cắt vuông ở giữa, xoá vị trí GPS. Bấm **Xoá ảnh** thì hiện lại chữ cái đầu của tên.
+- **Đổi mật khẩu**, **Tài khoản, bảo mật**: mở trang tương ứng.
+- **Chế độ màu**, **Bảng màu**: bấm là đổi ngay, không phải lưu.
+
+Trang **Cài đặt** có danh mục ở bên trái, tài khoản không dùng được mục nào thì mục đó không hiện:
+
+| Mục | Nội dung |
+| --- | --- |
+| Giới thiệu | Phiên bản, ngày phát hành, bản quyền, danh sách thành phần mã nguồn mở |
+| Hiển thị | Chế độ màu (Sáng, Tối, Hệ thống theo Windows, Theo giờ Việt Nam), 6 bảng màu, cỡ chữ, độ dày của bảng, áp dụng cho mọi máy hay chỉ máy này |
+| Ngưỡng cảnh báo, Kênh gửi, Bảo trì | Khi nào báo, báo tới đâu, giờ nào không báo |
+| Mật khẩu SNMP, Kết nối thiết bị | Bộ mật khẩu đọc số liệu, cách hỏi lại MFA khi mở phiên |
+| Sao lưu | Trạng thái backup của EveSystem, nút **Backup ngay**, lệnh khôi phục |
+| Nhật ký kiểm toán | Ai làm gì, lúc nào, từ địa chỉ nào. Lọc theo hành động, tải Excel. Nhật ký không sửa, không xoá được |
+| Tài khoản, bảo mật | Tên, ảnh, mật khẩu, Face ID, vân tay, mã dự phòng |
 
 ## Phím, thao tác nhanh
 

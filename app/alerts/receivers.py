@@ -54,7 +54,7 @@ def on_locked_out(username, **_):
             ]
             if recent == MAX_PER_HOUR - 1:
                 lines.append("Đang có nhiều lần khoá, trong 1 giờ tới EveSystem không gửi thêm.")
-            _send(lines, f"{reverse('cai-dat')}?hanh-dong=locked#nhat-ky", now)
+            _send(lines, f"{reverse('kiem-toan')}?hanh-dong=locked", now)
     except Exception:
         # Không gửi được tin thì vẫn phải trả lời trang đăng nhập như thường.
         log.exception("Chưa xếp được tin báo khoá tài khoản")
@@ -90,7 +90,7 @@ def on_secret_revealed(what, reason, **_):
     ]
     try:
         with transaction.atomic():
-            _send(lines, f"{reverse('cai-dat')}?hanh-dong=reveal#nhat-ky", now)
+            _send(lines, f"{reverse('kiem-toan')}?hanh-dong=reveal", now)
     except Exception:
         log.exception("Chưa xếp được tin báo xem mật khẩu")
 

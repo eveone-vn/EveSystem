@@ -6,6 +6,22 @@ Các hình của ngành mạng mà Lucide không có (router, switch, NAS, tủ 
 
 # khoá: (mảng nền, nét)
 ICONS = {
+    "info": (
+        '<circle cx="12" cy="12" r="10"/>',
+        '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    ),
+    "user": (
+        '<circle cx="12" cy="7" r="4"/>',
+        '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    ),
+    "photo": (
+        '<circle cx="12" cy="13" r="3.500"/>',
+        '<path d="M14.500 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.500"/>',
+    ),
+    "key": (
+        '<circle cx="7.500" cy="15.500" r="5.500"/>',
+        '<path d="m15.500 7.500 2.300 2.300a1 1 0 0 0 1.400 0l2.100-2.100a1 1 0 0 0 0-1.400L19 4"/><path d="m21 2-9.600 9.600"/><circle cx="7.500" cy="15.500" r="5.500"/>',
+    ),
     "wall": (
         '<rect x="2" y="4" width="9.200" height="9" rx="1.500"/><rect x="12.800" y="4" width="9.200" height="9" rx="1.500"/>',
         '<rect x="2" y="4" width="9.200" height="9" rx="1.500"/><rect x="12.800" y="4" width="9.200" height="9" rx="1.500"/><path d="M4.500 10.300L6.200 8.300l1.300 1.200L9 7M15.300 10.500V8.500M17.400 10.500V6.800M19.500 10.500V9M6.600 13v3.500M17.400 13v3.500M4 19.500h16M6.600 16.500v3M17.400 16.500v3"/>',

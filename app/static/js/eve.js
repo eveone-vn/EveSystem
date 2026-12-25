@@ -271,7 +271,17 @@ document.addEventListener("keydown", (event) => {
 
 // Bảng chọn nhanh giao diện: đổi ngay trên trang đang mở, không tải lại.
 const drawAgain = () => document.dispatchEvent(new CustomEvent("eve:look"));
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
 const setTone = () => {
+  if ("may" in root.dataset) {
+    const tone = systemDark.matches ? "toi" : "sang";
+    // Máy chủ đọc cookie này nên trang sau hiện đúng nền ngay từ đầu.
+    if (!document.cookie.includes(`eve_may=${tone}`)) remember("eve_may", tone);
+    if (root.dataset.nen === tone) return;
+    root.dataset.nen = tone;
+    drawAgain();
+    return;
+  }
   if (!root.dataset.gio) return;
   const [light, dark] = root.dataset.gio.split("-");
   const now = vietnamNow().toISOString().slice(11, 16);
@@ -284,43 +294,69 @@ const setTone = () => {
 // Nền tự động: trang mở cả ngày vẫn đổi khi tới giờ.
 setInterval(setTone, 20 * 1000);
 document.addEventListener("visibilitychange", setTone);
+systemDark.addEventListener("change", setTone);
+setTone();
 
-const looks = document.querySelector("[data-look]");
-if (looks) {
-  const hours = looks.dataset.hours;
-  const note = looks.parentElement.querySelector("[data-look-note]");
-  looks.addEventListener("submit", async (event) => {
-    const { name, value } = event.submitter;
-    event.preventDefault();
-    const body = new FormData(looks);
-    body.set(name, value);
-    body.set("nhanh", "1");
-    const answer = await fetch(looks.action, { method: "POST", body, redirect: "error" }).catch(() => null);
-    if (!answer?.ok) {
-      note.textContent = "Chưa lưu được. Tải lại trang rồi thử lại.";
-      return;
-    }
-    if (name === "palette") root.dataset.mau = value;
-    if (name === "rows") root.dataset.hang = value;
-    if (name === "background") {
-      if (value === "gio") {
-        root.dataset.gio = hours;
-        setTone();
-      } else {
-        delete root.dataset.gio;
-        root.dataset.nen = value;
-      }
-    }
-    for (const button of looks.querySelectorAll(`[name=${name}]`)) {
+// Menu tài khoản cùng trang Hiển thị: bấm là lưu, đổi ngay trên trang đang mở.
+const looks = [...document.querySelectorAll("[data-look]")];
+const sayLook = (text, isBad) => {
+  for (const note of document.querySelectorAll("[data-look-note]")) {
+    note.textContent = text;
+    note.toggleAttribute("data-bad", isBad);
+  }
+};
+const showLook = (name, value) => {
+  if (name === "palette") root.dataset.mau = value;
+  if (name === "rows") root.dataset.hang = value;
+  if (name === "size") root.dataset.chu = value;
+  if (name === "pham_vi") {
+    const scope = value === "rieng" ? "Máy này" : "Mọi máy";
+    document.querySelectorAll("[data-look-scope]").forEach((item) => (item.textContent = scope));
+  }
+  if (name === "background") {
+    delete root.dataset.gio;
+    delete root.dataset.may;
+    if (value === "may") root.dataset.may = "";
+    else if (value !== "gio") root.dataset.nen = value;
+  }
+  for (const form of looks) {
+    for (const button of form.querySelectorAll(`button[name=${name}]`)) {
       button.setAttribute("aria-pressed", String(button.value === value));
     }
-    note.textContent = "Đã lưu.";
-    drawAgain();
+  }
+};
+const saveLook = async (form, sent) => {
+  const body = new FormData();
+  body.set("csrfmiddlewaretoken", form.elements.csrfmiddlewaretoken.value);
+  body.set("nhanh", "1");
+  for (const [name, value] of Object.entries(sent)) body.set(name, value);
+  const answer = await fetch(form.action, { method: "POST", body, redirect: "error" }).catch(() => null);
+  if (!answer?.ok) {
+    const why = answer?.status === 400 ? await answer.text() : "Chưa lưu được. Tải lại trang rồi thử lại";
+    sayLook(`${why}.`, true);
+    return;
+  }
+  for (const [name, value] of Object.entries(sent)) showLook(name, value);
+  const hours = answer.headers.get("X-Eve-Gio");
+  if (hours) root.dataset.gio = hours;
+  setTone();
+  sayLook("Đã lưu.", false);
+  drawAgain();
+};
+for (const form of looks) {
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (event.submitter?.name) saveLook(form, { [event.submitter.name]: event.submitter.value });
+  });
+  form.addEventListener("change", () => {
+    const { light_from: light, dark_from: dark } = form.elements;
+    if (light?.value && dark?.value) saveLook(form, { light_from: light.value, dark_from: dark.value });
   });
 }
 
 // Màn hình thấp: mục đang mở phải nằm trong phần nhìn thấy của menu.
 document.querySelector(".menu-list [aria-current]")?.scrollIntoView({ block: "nearest" });
+document.querySelector(".set-nav [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
 
 const clock = document.querySelector("[data-clock]");
 if (clock) {

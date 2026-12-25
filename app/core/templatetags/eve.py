@@ -41,6 +41,17 @@ def menu_groups(context):
     return menu.groups(request.path, request.user, opened)
 
 
+@register.simple_tag(takes_context=True)
+def settings_groups(context):
+    request = context["request"]
+    return menu.settings_groups(request.path, request.user)
+
+
+@register.simple_tag(takes_context=True)
+def in_settings(context):
+    return menu.in_settings(context["request"].path)
+
+
 @register.simple_tag
 def version():
     return f"v{VERSION}"
@@ -48,14 +59,14 @@ def version():
 
 @register.inclusion_tag("parts/avatar.html")
 def avatar(user):
-    """Ảnh đại diện, chưa có ảnh thì hiện chữ cái đầu của tên."""
+    """Ảnh đại diện, chưa có ảnh thì hiện chữ cái đầu của tên. Tên tiếng Việt là từ cuối."""
     if not hasattr(user, "avatar_url"):
         rows = Avatar.objects.filter(user=user).values_list("updated_at", flat=True)
         changed = rows.first()
         user.avatar_url = (
             f"{reverse('anh-dai-dien')}?v={changed.timestamp() * 1_000_000:.0f}" if changed else ""
         )
-    return {"url": user.avatar_url, "letter": user.get_username()[:1].upper()}
+    return {"url": user.avatar_url, "letter": user.shown_name.split()[-1][:1].upper()}
 
 
 @register.simple_block_tag

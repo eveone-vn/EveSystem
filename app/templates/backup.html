@@ -1,0 +1,16 @@
+{% extends "settings.html" %}{% load eve %}
+{% block heading_title %}Sao lưu{% endblock %}
+{% block section %}Sao lưu{% endblock %}
+{% block body_part %}
+<section class="card">
+  <div class="card-head"><h3>Backup của EveSystem</h3><span class="chip {{ backup.level }}">{{ backup.label }}</span></div>
+  {% include "backup_text.html" %}
+  <p>{% if backup.size %}Kho backup đang dùng {{ backup.size|filesizeformat }}. {% endif %}{% if trial %}Lần thử khôi phục gần nhất: {{ trial.at|date:"d/m/Y" }}.{% else %}Chưa thử khôi phục lần nào, nên thử mỗi quý một lần.{% endif %}</p>
+  {% if request.user.is_superuser %}<form method="post" action="{% url 'backup-ngay' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "upload" %}Backup ngay</button></form>{% endif %}
+  <details class="more"><summary>Xem cách khôi phục</summary>
+    <p>Làm trên VM, trong thư mục EveSystem.</p>
+    <p>Thử khôi phục, không đụng dữ liệu đang dùng:</p><code class="command">sudo scripts/khoi-phuc.sh --thu</code>
+    <p>Khôi phục thật bản mới nhất, dữ liệu ghi sau bản đó sẽ mất:</p><code class="command">sudo scripts/khoi-phuc.sh</code>
+  </details>
+</section>
+{% endblock %}

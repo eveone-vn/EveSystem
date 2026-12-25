@@ -4,7 +4,7 @@
 {% block content %}
 {% include "parts/told.html" %}
 {% if not worker %}<div class="note note-warning">{% icon "warning" %}<span>Bộ chạy nền chưa sẵn sàng nên việc định kỳ có thể chưa xuất hiện. Vừa bật máy thì chờ khoảng 1 phút rồi tải lại trang.</span></div>{% endif %}
-{% if login_alert %}<div class="note note-warning" role="status">{% icon "warning" %}<span>Từ lần đăng nhập trước có {{ login_alert.failed }} lần đăng nhập sai{% if login_alert.locked %}, {{ login_alert.locked }} lần tạm khoá{% endif %}. Nếu không phải do mình gõ nhầm thì đổi mật khẩu. <a href="{% url 'cai-dat' %}?hanh-dong={% if login_alert.locked %}locked{% else %}login_failed{% endif %}#nhat-ky">Xem từ địa chỉ nào</a></span></div>{% endif %}
+{% if login_alert %}<div class="note note-warning" role="status">{% icon "warning" %}<span>Từ lần đăng nhập trước có {{ login_alert.failed }} lần đăng nhập sai{% if login_alert.locked %}, {{ login_alert.locked }} lần tạm khoá{% endif %}. Nếu không phải do mình gõ nhầm thì đổi mật khẩu. <a href="{% url 'kiem-toan' %}?hanh-dong={% if login_alert.locked %}locked{% else %}login_failed{% endif %}">Xem từ địa chỉ nào</a></span></div>{% endif %}
 {% shift_notice %}
 {% include "parts/stats.html" %}
 {% delivery_notice %}

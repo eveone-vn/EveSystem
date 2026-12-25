@@ -81,9 +81,9 @@ class StatusTests(BackupTestCase):
     def test_pages(self):
         self.state()
         self.assertContains(self.client.get("/hom-nay"), "Backup EveSystem")
-        self.assertContains(self.client.get("/cai-dat"), "Chưa thử khôi phục lần nào")
+        self.assertContains(self.client.get("/cai-dat/sao-luu"), "Chưa thử khôi phục lần nào")
         call_command("ghi_khoi_phuc", "ab12cd34", "23/12/2026 02:00", "--thu")
-        self.assertContains(self.client.get("/cai-dat"), "Lần thử khôi phục gần nhất")
+        self.assertContains(self.client.get("/cai-dat/sao-luu"), "Lần thử khôi phục gần nhất")
 
     def test_real_restore_is_not_a_trial(self):
         call_command("ghi_khoi_phuc", "ab12cd34", "23/12/2026 02:00")

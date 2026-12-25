@@ -19,7 +19,7 @@
     <td data-label="Đang mở">{% for page in session.pages.all %}{% if page.is_recent %}<span class="block">{{ page }}</span>{% endif %}{% empty %}Chưa mở{% endfor %}</td>
     <td data-label="Từ lúc" class="nowrap">{{ session.started_at|date:"H:i d/m/Y" }}</td>
     <td data-label="Liên lạc cuối" class="nowrap">{{ session.seen_at|date:"H:i:s" }}{% if not session.is_recent %}<span class="chip chip-warning">Đang mất liên lạc</span>{% endif %}</td>
-    <td class="action"><form method="post" action="{% url 'man-hinh-ngat' session.pk %}">{% csrf_token %}<button class="btn" type="submit" data-ask="Ngắt màn hình đang chạy ở {{ session.ip }}? Máy đó phải đăng nhập lại." aria-label="Ngắt {{ session }}">Ngắt</button></form></td>
+    <td class="action"><form method="post" action="{% url 'man-hinh-ngat' session.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="Ngắt màn hình đang chạy ở {{ session.ip }}?" data-ask-text="Máy đó phải đăng nhập lại." data-ask-yes="Ngắt" aria-label="Ngắt {{ session }}">Ngắt</button></form></td>
   </tr>{% endfor %}</tbody></table>{% else %}<p class="muted">Chưa có màn hình nào đang mở.</p>{% endif %}
 </section>
 <section class="card"><h2>Tài khoản chỉ xem: {{ viewers|length }}</h2>

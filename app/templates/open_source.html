@@ -1,0 +1,5 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Mã nguồn mở{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'gioi-thieu' %}">Giới thiệu</a>{% endblock %}
+{% block heading %}Thành phần của bên thứ ba{% endblock %}
+{% block content %}<section class="card"><div class="prose prose-wide">{{ text }}</div></section>{% endblock %}

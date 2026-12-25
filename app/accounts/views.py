@@ -26,7 +26,14 @@ from core.pictures import PhotoProblem
 
 from . import avatars, mfa, passkeys
 from .confirm import is_confirmed
-from .forms import BackupCodeForm, ChangePasswordForm, CodeForm, LoginForm, NewPasskeyForm
+from .forms import (
+    BackupCodeForm,
+    ChangePasswordForm,
+    CodeForm,
+    LoginForm,
+    NameForm,
+    NewPasskeyForm,
+)
 from .lock import LOCKED, fail, is_locked
 from .middleware import SIGNED_IN_AT
 from .models import Avatar, Passkey
@@ -304,6 +311,25 @@ def avatar_file(request):
     return HttpResponse(bytes(avatar.content), content_type="image/jpeg")
 
 
+def _back(request):
+    """Sửa từ menu tài khoản thì ở lại trang đang xem."""
+    return redirect(_safe_next(request, request.POST.get("tiep", "")) or "cai-dat")
+
+
+@require_POST
+def name_save(request):
+    form = NameForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, form.errors["name"][0])
+        return _back(request)
+    user = request.user
+    user.first_name = form.cleaned_data["name"]
+    # Bảng người dùng được theo dõi sẵn, nhật ký kiểm toán tự ghi tên cũ, tên mới.
+    user.save(update_fields=["first_name"])
+    messages.success(request, "Đã đổi tên hiển thị")
+    return _back(request)
+
+
 @require_POST
 def avatar_save(request):
     upload = request.FILES.get("photo")
@@ -318,7 +344,7 @@ def avatar_save(request):
             Avatar.objects.update_or_create(user=request.user, defaults={"content": content})
             record(AuditEvent.Action.UPDATE, "Đổi ảnh đại diện", obj=request.user)
         messages.success(request, "Đã đổi ảnh đại diện")
-    return redirect("cai-dat")
+    return _back(request)
 
 
 @require_POST
@@ -328,4 +354,4 @@ def avatar_delete(request):
         if deleted:
             record(AuditEvent.Action.UPDATE, "Xoá ảnh đại diện", obj=request.user)
     messages.success(request, "Đã xoá ảnh đại diện")
-    return redirect("cai-dat")
+    return _back(request)

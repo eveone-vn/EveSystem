@@ -156,7 +156,7 @@ Quyền trong kho: trang web chỉ ghi, không đọc được. `canh-bao` chỉ
 - Mỗi lần gồm cơ sở dữ liệu, ảnh, bản chụp kho mật khẩu. Dữ liệu được mã hoá trước khi ghi ra đích.
 - Giữ 7 bản ngày, 4 bản tuần, 6 bản tháng. Backup nhiều lần trong ngày thì giữ bản mới nhất của ngày.
 - Bản giữ trước khi khôi phục, trước khi cập nhật tính riêng: giữ 90 ngày, ít nhất 10 bản gần nhất mỗi loại, lượt backup hằng ngày không xoá.
-- Trạng thái hiện ở trang **Hôm nay**, trang **Cài đặt**.
+- Trạng thái hiện ở trang **Hôm nay**, trang **Cài đặt**, mục **Sao lưu**.
 - File `.env` không nằm trong backup. Bắt buộc cất riêng `RESTIC_PASSWORD`, `BAO_SEAL_KEY`. Nên cất thêm `DJANGO_SECRET_KEY` để giữ được MFA khi chuyển sang VM mới. Các mật khẩu khác được tạo mới.
 
 ### Đưa kho backup ra khỏi VM

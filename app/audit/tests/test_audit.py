@@ -91,18 +91,18 @@ class AuditTests(AccountTestCase):
         for i in range(30):
             record("export", f"Dòng {i:02d}")
         self.sign_in()
-        page = self.client.get("/cai-dat", {"hanh-dong": "export"})
+        page = self.client.get("/cai-dat/nhat-ky", {"hanh-dong": "export"})
         self.assertContains(page, "Dòng 29")
         self.assertNotContains(page, "Dòng 04")
-        page = self.client.get("/cai-dat", {"hanh-dong": "export", "trang": 2})
+        page = self.client.get("/cai-dat/nhat-ky", {"hanh-dong": "export", "trang": 2})
         self.assertContains(page, "Dòng 04")
-        self.assertEqual(self.client.get("/cai-dat", {"trang": "x"}).status_code, 200)
+        self.assertEqual(self.client.get("/cai-dat/nhat-ky", {"trang": "x"}).status_code, 200)
 
     def test_ordinary_account_sees_only_its_own_lines_and_cannot_export(self):
         record(AuditEvent.Action.CREATE, "Việc của người khác")
         self.set_admin(False)
         self.sign_in()
-        page = self.client.get("/cai-dat")
+        page = self.client.get("/cai-dat/nhat-ky")
         self.assertNotContains(page, "Việc của người khác")
         self.assertNotContains(page, "Tải Excel")
         self.assertTrue(all(event.actor == self.user for event in page.context["page"]))
@@ -111,7 +111,7 @@ class AuditTests(AccountTestCase):
     def test_page_escapes_content(self):
         record("create", "<script>alert(1)</script>")
         self.sign_in()
-        self.assertNotContains(self.client.get("/cai-dat"), "<script>alert(1)")
+        self.assertNotContains(self.client.get("/cai-dat/nhat-ky"), "<script>alert(1)")
 
     def test_excel_export_is_logged_and_has_no_formula(self):
         record("create", "=1+1", changes={"tên": ["a", "b"]})
@@ -151,5 +151,5 @@ class LoginAlertTests(AccountTestCase):
         self.sign_in()
         page = self.client.get("/hom-nay")
         self.assertContains(page, "1 lần tạm khoá")
-        self.assertContains(page, "/cai-dat?hanh-dong=locked#nhat-ky")
-        self.assertContains(self.client.get("/cai-dat?hanh-dong=locked"), "Tạm khoá")
+        self.assertContains(page, "/cai-dat/nhat-ky?hanh-dong=locked")
+        self.assertContains(self.client.get("/cai-dat?hanh-dong=locked", follow=True), "Tạm khoá")

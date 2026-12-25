@@ -1,8 +1,7 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "settings.html" %}{% load eve %}
 {% block heading_title %}Cài đặt kết nối{% endblock %}
-{% block heading %}Cài đặt{% endblock %}
-{% block content %}{% include "parts/settings_tabs.html" %}
-<form class="card quick" method="post">{% csrf_token %}
+{% block section %}Kết nối thiết bị{% endblock %}
+{% block body_part %}<form class="card quick" method="post">{% csrf_token %}
   <h2>Mở phiên tới thiết bị</h2>
   {% include "connect/choices.html" with field=form.ask %}
   <p class="muted">Xem mật khẩu thiết bị thì lần nào cũng hỏi, không theo lựa chọn này.</p>

@@ -1,9 +1,8 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "settings.html" %}{% load eve %}
 {% block heading_title %}Mật khẩu SNMP{% endblock %}
-{% block heading %}Cài đặt{% endblock %}
-{% block actions %}{% if request.user.is_superuser %}<a class="btn btn-primary" href="{% url 'snmp-them' %}">{% icon "plus" %}Thêm bộ mật khẩu</a>{% endif %}{% endblock %}
-{% block content %}
-{% include "parts/settings_tabs.html" %}
+{% block section %}Mật khẩu SNMP{% endblock %}
+{% block tools %}{% if request.user.is_superuser %}<a class="btn btn-primary" href="{% url 'snmp-them' %}">{% icon "plus" %}Thêm bộ mật khẩu</a>{% endif %}{% endblock %}
+{% block body_part %}
 <section class="card">
   <h2>Bộ mật khẩu SNMP: {{ accounts|length }}</h2>
   <p class="muted">Mật khẩu được mã hoá trước khi lưu. Trên thiết bị chỉ cấp quyền đọc cho tài khoản này, chỉ cho IP của EveSystem hỏi.</p>

@@ -2,7 +2,7 @@
 
 EveSystem dùng các thành phần dưới đây. Mỗi thành phần thuộc quyền của tác giả tương ứng, theo giấy phép riêng. [LICENSE](LICENSE) của EveSystem không áp dụng cho các thành phần này.
 
-Danh sách lập cho v0.1.6. Thêm, bớt hoặc đổi phiên bản thì cập nhật file này.
+Danh sách lập cho v0.1.7. Thêm, bớt hoặc đổi phiên bản thì cập nhật file này.
 
 ## Đặt sẵn trong mã nguồn
 
@@ -56,8 +56,8 @@ Tải từ PyPI khi dựng image. Giấy phép ghi theo thông tin trên PyPI c�
 | paramiko | 5.1.0 | LGPL-2.1 |
 | pillow | 13.0.0 | MIT-CMU |
 | psutil | 7.2.2 | BSD-3-Clause |
-| psycopg | 3.3.10 | LGPL-3.0-only |
-| psycopg-binary | 3.3.10 | LGPL-3.0-only |
+| psycopg | 3.3.11 | LGPL-3.0-only |
+| psycopg-binary | 3.3.11 | LGPL-3.0-only |
 | py7zr | 1.1.4 | LGPL-2.1-or-later |
 | pyasn1 | 0.6.5 | BSD-2-Clause |
 | pyasn1-modules | 0.4.2 | BSD |

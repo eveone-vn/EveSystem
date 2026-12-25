@@ -1,0 +1,4 @@
+<form class="name-form" method="post" action="{% url 'ten-luu' %}">{% csrf_token %}{% if back %}<input type="hidden" name="tiep" value="{{ back }}">{% endif %}
+  <div class="field"><label class="sr-only" for="{{ id }}">Tên hiển thị</label><input id="{{ id }}" name="name" type="text" value="{{ request.user.shown_name }}" maxlength="40" required autocomplete="off"></div>
+  <button class="btn btn-primary" type="submit">Lưu tên</button>
+</form>
