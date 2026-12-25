@@ -1,0 +1,17 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{% if action == "khoa" %}Xác nhận khoá máy chủ{% else %}Ngắt {{ place }}{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'chep-ra-ngoai' %}">Chép ra ngoài</a>{% endblock %}
+{% block heading %}{% if action == "khoa" %}Xác nhận khoá máy chủ{% else %}Ngắt {{ place }}{% endif %}{% endblock %}
+{% block content %}
+<form class="card" method="post" action="{% url 'chep-lam' place.kind %}" novalidate>{% csrf_token %}
+  <input type="hidden" name="viec" value="{{ action }}"><input type="hidden" name="xac-minh" value="1">
+  {% if action == "khoa" %}<input type="hidden" name="khoa" value="{{ place.new_key }}">
+  <p>Từ nay EveSystem chỉ chép backup tới máy chủ có đúng khoá này. Dấu vân tay của khoá:</p>
+  <dl class="facts"><div><dt>Loại khoá</dt><dd>{{ place.new_kind }}</dd></div><div><dt>Dấu vân tay</dt><dd class="code">{{ fingerprint }}</dd></div></dl>
+  {% else %}<p>EveSystem ngừng chép backup ra {{ place }}, xoá mật khẩu kết nối đã lưu. Các bản đã chép ra vẫn còn nguyên ở đó.</p>{% endif %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  {{ form.passkey }}{% include "parts/field.html" with field=form.code mark_required=True %}
+  {% include "parts/passkey.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% if action == "khoa" %}Xác nhận khoá{% else %}Ngắt{% endif %}</button><a class="btn" href="{% url 'chep-ra-ngoai' %}">Huỷ</a></div>
+</form>
+{% endblock %}

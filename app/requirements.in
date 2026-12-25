@@ -1,6 +1,6 @@
 # Thư viện chạy thật. Sửa file này xong thì chạy: scripts/khoa-thu-vien.sh
 Django==5.2.20
-psycopg[binary]==3.3.10
+psycopg[binary]==3.3.11
 argon2-cffi==25.1.0
 gunicorn==27.0.1
 django-otp==1.8.1
