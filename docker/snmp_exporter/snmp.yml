@@ -8,13 +8,13 @@ auths:
 
 modules:
   # Mọi thiết bị có SNMP.
-  system:
+  system: &system
     get: [1.3.6.1.2.1.1.3.0]
     metrics:
       - {name: sysUpTime, oid: 1.3.6.1.2.1.1.3, type: gauge, help: Thời gian chạy của dịch vụ SNMP (1/100 giây)}
 
   # Từng cổng mạng. Chỉ hỏi cổng đang bật (ifAdminStatus = 1).
-  ports:
+  ports: &ports
     walk:
       - 1.3.6.1.2.1.2.2.1.8
       - 1.3.6.1.2.1.2.2.1.14
@@ -53,7 +53,7 @@ modules:
       - {name: ifAlias, oid: 1.3.6.1.2.1.31.1.1.1.18, type: DisplayString, help: Mô tả cổng, indexes: *cong, lookups: *ten-cong}
 
   # CPU, thời gian chạy theo HOST-RESOURCES-MIB: MikroTik, Windows, ESXi, Synology.
-  host:
+  host: &host
     get: [1.3.6.1.2.1.25.1.1.0]
     walk: [1.3.6.1.2.1.25.3.3.1.2]
     metrics:
@@ -65,7 +65,7 @@ modules:
         indexes: [{labelname: hrDeviceIndex, type: gauge}]
 
   # RAM theo UCD-SNMP-MIB của net-snmp: Synology, Linux, UniFi.
-  memory:
+  memory: &memory
     get: [1.3.6.1.4.1.2021.4.5.0, 1.3.6.1.4.1.2021.4.6.0, 1.3.6.1.4.1.2021.4.14.0, 1.3.6.1.4.1.2021.4.15.0]
     metrics:
       - {name: memTotalReal, oid: 1.3.6.1.4.1.2021.4.5, type: gauge, help: RAM (KB)}
@@ -74,7 +74,7 @@ modules:
       - {name: memCached, oid: 1.3.6.1.4.1.2021.4.15, type: gauge, help: RAM làm bộ nhớ đệm (KB)}
 
   # RAM, ổ đĩa theo HOST-RESOURCES-MIB.
-  storage:
+  storage: &storage
     walk:
       - 1.3.6.1.2.1.25.2.3.1.2
       - 1.3.6.1.2.1.25.2.3.1.3
@@ -93,7 +93,7 @@ modules:
       - {name: hrStorageSize, oid: 1.3.6.1.2.1.25.2.3.1.5, type: gauge, help: Dung lượng (đơn vị), indexes: *o-dia, lookups: *ten-o-dia}
       - {name: hrStorageUsed, oid: 1.3.6.1.2.1.25.2.3.1.6, type: gauge, help: Đã dùng (đơn vị), indexes: *o-dia, lookups: *ten-o-dia}
 
-  mikrotik:
+  mikrotik: &mikrotik
     get: [1.3.6.1.4.1.14988.1.1.4.4.0, 1.3.6.1.4.1.14988.1.1.3.10.0, 1.3.6.1.4.1.14988.1.1.3.11.0]
     walk: [1.3.6.1.4.1.14988.1.1.3.100]
     metrics:
@@ -109,7 +109,7 @@ modules:
           - {labels: [mtxrGaugeIndex], labelname: mtxrGaugeName, oid: 1.3.6.1.4.1.14988.1.1.3.100.1.2, type: DisplayString}
           - {labels: [mtxrGaugeIndex], labelname: mtxrGaugeUnit, oid: 1.3.6.1.4.1.14988.1.1.3.100.1.4, type: gauge}
 
-  fortigate:
+  fortigate: &fortigate
     get:
       - 1.3.6.1.4.1.12356.101.4.1.1.0
       - 1.3.6.1.4.1.12356.101.4.1.3.0
@@ -160,13 +160,13 @@ modules:
         lookups:
           - {labels: [fgHaStatsIndex], labelname: fgHaStatsHostname, oid: 1.3.6.1.4.1.12356.101.13.2.1.1.11, type: DisplayString}
 
-  esxi:
+  esxi: &esxi
     get: [1.3.6.1.4.1.6876.1.2.0, 1.3.6.1.4.1.6876.1.4.0]
     metrics:
       - {name: vmwProdVersion, oid: 1.3.6.1.4.1.6876.1.2, type: DisplayString, help: Bản ESXi}
       - {name: vmwProdBuild, oid: 1.3.6.1.4.1.6876.1.4, type: DisplayString, help: Số build ESXi}
 
-  synology:
+  synology: &synology
     get:
       - 1.3.6.1.4.1.6574.1.1.0
       - 1.3.6.1.4.1.6574.1.2.0
@@ -183,7 +183,7 @@ modules:
       - {name: dsmVersion, oid: 1.3.6.1.4.1.6574.1.5.3, type: DisplayString, help: Bản DSM}
 
   # Ổ cứng, RAID, volume của Synology. Đọc thưa để ổ cứng còn được ngủ.
-  synology_disks:
+  synology_disks: &synology_disks
     walk:
       - 1.3.6.1.4.1.6574.2.1.1.2
       - 1.3.6.1.4.1.6574.2.1.1.5
@@ -214,7 +214,7 @@ modules:
       - {name: raidTotalSize, oid: 1.3.6.1.4.1.6574.3.1.1.5, type: gauge, help: Dung lượng (byte), indexes: *raid, lookups: *ten-raid}
 
   # Cisco IOS, IOS XE, NX-OS. Các OID 9.6.1.101 là của dòng CBS, SG (Small Business).
-  cisco:
+  cisco: &cisco
     get:
       - 1.3.6.1.4.1.9.6.1.101.1.8.0
     walk:
@@ -251,7 +251,7 @@ modules:
       - {name: rlEnvMonSupplyState, oid: 1.3.6.1.4.1.9.6.1.101.83.1.2.1.3, type: gauge, help: Như ciscoEnvMonTemperatureState, indexes: [{labelname: envIndex, type: gauge}], lookups: [{labels: [envIndex], labelname: name, oid: 1.3.6.1.4.1.9.6.1.101.83.1.2.1.2, type: DisplayString}]}
 
   # Ruijie: tự viết theo MIB của hãng, bản có sẵn của snmp_exporter không có.
-  ruijie:
+  ruijie: &ruijie
     get:
       - 1.3.6.1.4.1.4881.1.1.10.2.36.1.1.2.0
     walk:
@@ -268,7 +268,7 @@ modules:
       - {name: ruijieSystemElectricalInformationStatus, oid: 1.3.6.1.4.1.4881.1.1.10.2.1.1.41.1.3, type: gauge, help: Như ruijieSystemFanStatus, indexes: [{labelname: deviceIndex, type: gauge}, {labelname: powerIndex, type: gauge}]}
 
   # Chỉ Access Point có số liệu này. Switch UniFi chỉ có cổng mạng, một số có CPU, RAM ở host, memory.
-  unifi:
+  unifi: &unifi
     get:
       - 1.3.6.1.4.1.41112.1.6.3.6.0
     walk:
@@ -280,7 +280,7 @@ modules:
 
   # Aruba: tự viết. Ba dòng dùng ba bộ OID: Access Point Instant (14823), switch AOS-S (11), switch AOS-CX (47196).
   # Cụm Instant trả số liệu của mọi Access Point qua Virtual Controller.
-  aruba:
+  aruba: &aruba
     get:
       - 1.3.6.1.4.1.11.2.14.11.5.1.9.6.1.0
     walk:
@@ -319,7 +319,7 @@ modules:
       - {name: arubaWiredTempSensorTemperature, oid: 1.3.6.1.4.1.47196.4.1.1.3.11.3.1.1.7, type: gauge, help: Nhiệt độ (1/1000 độ C), indexes: [{labelname: groupIndex, type: gauge}, {labelname: slotTypeIndex, type: gauge}, {labelname: slotIndex, type: gauge}, {labelname: sensorIndex, type: gauge}], lookups: [{labels: [groupIndex, slotTypeIndex, slotIndex, sensorIndex], labelname: name, oid: 1.3.6.1.4.1.47196.4.1.1.3.11.3.1.1.5, type: DisplayString}]}
 
   # Dell iDRAC 7 trở lên.
-  idrac:
+  idrac: &idrac
     get:
       - 1.3.6.1.4.1.674.10892.5.1.1.8.0
       - 1.3.6.1.4.1.674.10892.5.1.3.12.0
@@ -344,7 +344,7 @@ modules:
       - {name: temperatureProbeReading, oid: 1.3.6.1.4.1.674.10892.5.4.700.20.1.6, type: gauge, help: Nhiệt độ (1/10 độ C), indexes: [{labelname: chassisIndex, type: gauge}, {labelname: partIndex, type: gauge}], lookups: [{labels: [chassisIndex, partIndex], labelname: name, oid: 1.3.6.1.4.1.674.10892.5.4.700.20.1.8, type: DisplayString}]}
 
   # Ổ cứng, RAID, pin của card RAID. Đọc thưa vì iDRAC trả lời chậm.
-  idrac_disks:
+  idrac_disks: &idrac_disks
     walk:
       - 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.4
       - 1.3.6.1.4.1.674.10892.5.5.1.20.130.4.1.24
@@ -396,3 +396,23 @@ modules:
           - {labelname: lldpRemLocalPortNum, type: gauge}
           - {labelname: lldpRemIndex, type: gauge}
           - {labelname: lldpRemManAddr, type: InetAddress}
+
+  # Mức Kiên nhẫn, cho thiết bị cũ hay chập chờn khi đọc SNMP: đọc đúng các số liệu ở trên nhưng chờ
+  # lâu hơn (8 giây), thử lại nhiều hơn (5 lần), mỗi gói hỏi ít hơn (10 dòng). Thiếu module nào ở đây
+  # thì bài thử test_every_module_has_a_patient_one báo lỗi.
+  kien_nhan_system: {<<: *system, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_ports: {<<: *ports, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_host: {<<: *host, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_memory: {<<: *memory, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_storage: {<<: *storage, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_mikrotik: {<<: *mikrotik, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_fortigate: {<<: *fortigate, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_esxi: {<<: *esxi, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_synology: {<<: *synology, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_synology_disks: {<<: *synology_disks, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_cisco: {<<: *cisco, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_ruijie: {<<: *ruijie, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_unifi: {<<: *unifi, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_aruba: {<<: *aruba, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_idrac: {<<: *idrac, timeout: 8s, retries: 5, max_repetitions: 10}
+  kien_nhan_idrac_disks: {<<: *idrac_disks, timeout: 8s, retries: 5, max_repetitions: 10}

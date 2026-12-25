@@ -86,6 +86,15 @@ Chỉ gợi ý khi có lợi ích rõ với một doanh nghiệp nhỏ. Sơ đ�
 LAYOUT_SHAPE = """{"nhan_xet": "nhận xét chung, 1 tới 3 câu", "goi_y": [{"loai": "noi_them", "tu": "nut-1", "toi": "nut-2", "ly_do": "vì sao"}, {"loai": "chuyen", "day": "day-5", "tu": "nut-3", "toi": "nut-1", "ly_do": "vì sao"}, {"loai": "xep_hang", "hang": [["internet"], ["nut-1"], ["nut-2", "nut-3"]], "ly_do": "vì sao"}]}
 Tối đa 8 gợi ý, việc đáng làm nhất đứng trước. Trong nhan_xet, ly_do thì gọi thiết bị bằng nhãn tên đã che, không ghi mã nut-1."""  # noqa: E501
 
+PACE = """
+Việc cần làm: xem tình trạng đọc số liệu của các thiết bị mạng, đề xuất chu kỳ đọc cho từng thiết bị. Mỗi dòng dữ liệu là một thiết bị, có mã đứng trước dấu hai chấm. Chỉ dùng đúng mã có trong dữ liệu. Có ba mức chọn được:
+- ping: 10 hoặc 30, số giây giữa hai lần kiểm tra kết nối. 10 cho thiết bị quan trọng, 30 cho thiết bị khác.
+- nhip: cách đọc số liệu. nhanh là 30 giây một lần. thuong là 60 giây một lần. kien-nhan là 90 giây một lần, chờ lâu hơn, thử lại nhiều hơn, hỏi ít hơn mỗi lần, hợp với thiết bị cũ đọc SNMP hay lỗi.
+- bao_mat: im lặng bao nhiêu giây thì báo mất kết nối, trong khoảng ghi ở từng dòng.
+Quy tắc: ping đều mà đọc số liệu hay lỗi thì đổi nhip, đừng tăng bao_mat. Ping cũng rớt nhiều lần thì mới tăng bao_mat, tăng vừa đủ, vì tăng nhiều thì báo trễ. Rớt quá nhiều thì nói thẳng là nên kiểm tra dây mạng, nguồn, đường truyền, đừng dùng cảnh báo trễ để che đi. Thiết bị đang ổn thì không đề xuất."""  # noqa: E501
+PACE_SHAPE = """{"nhan_xet": "nhận xét chung, 1 tới 3 câu", "goi_y": [{"thiet_bi": "tb-12", "ping": 30, "nhip": "kien-nhan", "bao_mat": 180, "ly_do": "vì sao"}]}
+Mỗi thiết bị nhiều nhất một đề xuất, mức nào giữ nguyên thì bỏ ra. Trong nhan_xet, ly_do thì gọi thiết bị bằng nhãn tên đã che, không ghi mã tb-12."""  # noqa: E501
+
 TEST = """
 Việc cần làm: đây là câu thử kết nối, trả lời đúng một câu ngắn."""
 
@@ -98,6 +107,7 @@ _RULES = {
     Job.TRANSLATE: TRANSLATE + ONLY_JSON + TRANSLATE_SHAPE,
     Job.SUGGEST: SUGGEST + ONLY_JSON + SUGGEST_SHAPE,
     Job.LAYOUT: LAYOUT + ONLY_JSON + LAYOUT_SHAPE,
+    Job.PACE: PACE + ONLY_JSON + PACE_SHAPE,
 }
 
 

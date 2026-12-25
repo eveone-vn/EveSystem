@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import timedelta
 
+from monitor import pace
 from monitor.charts import readable
 from monitor.models import Monitor
 from monitor.status import PARTS
@@ -63,6 +64,7 @@ class Review:
         self.monitors = {row.device_id: row for row in rows}
         self.thresholds = Thresholds()
         self.lost = {key: self.thresholds.lost(row) for key, row in self.monitors.items()}
+        self.every = pace.ping_seconds(rows)
         windows = {seconds for seconds, _ in self.lost.values() if seconds}
         self.data = Snapshot(windows)
         self.open = {
@@ -81,7 +83,8 @@ class Review:
 
     def _is_lost(self, monitor):
         seconds, _ = self.lost[monitor.device_id]
-        return bool(seconds) and self.data.is_lost(monitor.device_id, seconds)
+        key = monitor.device_id
+        return bool(seconds) and self.data.is_lost(key, seconds, self.every[key])
 
     def _ended(self):
         """Đường mạng thông lại lúc nào: {địa điểm: giờ}, None là mọi địa điểm."""

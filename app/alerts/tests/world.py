@@ -91,7 +91,8 @@ class FakeSnapshot:
         ages = {key: self.world.second - at for key, at in self.world.booted.items()}
         return {key: age for key, age in ages.items() if 0 <= age < 3600}
 
-    def is_lost(self, device_id, seconds):
+    def is_lost(self, device_id, seconds, every=30):
+        # Thế giới giả lập chỉ kiểm tra 30 giây một lần, dù thiết bị đặt 10 giây.
         seen = self._seen(device_id, seconds)
         return len(seen) >= seconds // 30 and not any(seen)
 

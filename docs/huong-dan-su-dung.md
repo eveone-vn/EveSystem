@@ -406,6 +406,18 @@ Domain Controller không khai tài khoản như máy chủ khác. Xem mục [Act
 - Đổi mật khẩu SNMP: đổi trên thiết bị trước, sau đó vào **Cài đặt**, **Mật khẩu SNMP** sửa bộ tương ứng.
 - Quên mật khẩu: Super Admin bấm **Xem** ở bộ đó, nhập lại mật khẩu đăng nhập kèm mã MFA. Mật khẩu hiện 30 giây, lần xem nằm trong nhật ký kiểm toán.
 
+### Chu kỳ đọc của từng thiết bị (từ v0.1.7)
+
+Mở thiết bị, bấm **Sửa khai báo**, xem ô **Chu kỳ đọc**. Áp dụng sau khoảng 15 giây, không phải khởi động lại gì.
+
+| Ô | Chọn gì |
+|---|---|
+| Kiểm tra kết nối | **Tự động**: 10 giây cho tường lửa, router, máy chủ, thiết bị cửa ngõ, switch nối thẳng với tường lửa trên Sơ đồ; 30 giây cho thiết bị khác. Có thể chọn cố định 10 hoặc 30 giây |
+| Đọc số liệu | **Nhanh** 30 giây, **Thường** 60 giây, **Kiên nhẫn** 90 giây. Kiên nhẫn chờ lâu hơn, thử lại nhiều hơn, mỗi lần hỏi ít hơn, dùng cho thiết bị cũ hay chập chờn khi đọc SNMP |
+| Báo mất kết nối sau | Để trống thì dùng mức mặc định ở **Cài đặt**, **Ngưỡng cảnh báo**. Nhập số giây, từ 60 tới 3600, để đặt riêng |
+
+Nhờ AI đề xuất: bấm **Nhờ AI đề xuất** ở ô này cho một thiết bị, hoặc **Nhờ AI đề xuất chu kỳ đọc** ở **Cài đặt**, **Ngưỡng cảnh báo** cho mọi thiết bị đọc chập chờn trong 7 ngày qua. AI chỉ chọn được trong các mức ở bảng trên, thời gian báo mất kết nối không quá 10 phút với tường lửa, router, switch, máy chủ, lưu trữ, không quá 30 phút với thiết bị khác. Từng đề xuất có nút **Nhận**, **Bỏ qua**. Nhận rồi vẫn bấm **Hoàn tác** được. Tên thiết bị được che trước khi gửi, IP không gửi.
+
 ### Loại thiết bị, số liệu đọc được
 
 Chọn đúng **Loại thiết bị** để EveSystem biết phải hỏi gì. Chọn **Loại khác** thì chỉ có kết nối, thời gian chạy, cổng mạng.

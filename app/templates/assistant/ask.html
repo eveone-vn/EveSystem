@@ -15,11 +15,12 @@
     <form method="post" action="{% url 'hoi-ai-dung' ask.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "close" %}Dừng</button></form>
   </section>
   {% elif ask.state == "failed" %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ ask.error }}</span></div>
-  {% if ask.answer and ask.job not in "translate suggest draft layout" %}<section class="card"><h2>Phần đã nhận được</h2><p class="document-text">{{ ask.shown_answer }}</p></section>{% endif %}
+  {% if ask.answer and ask.job not in "translate suggest draft layout pace" %}<section class="card"><h2>Phần đã nhận được</h2><p class="document-text">{{ ask.shown_answer }}</p></section>{% endif %}
   {% elif ask.state == "dropped" %}<div class="note">{% icon "hide" %}<span>Anh đã chọn không gửi nội dung này.</span></div>
   {% elif ask.job == "translate" %}{% include "assistant/translation.html" %}
   {% elif ask.job == "suggest" %}{% include "assistant/suggestion.html" %}
   {% elif ask.job == "layout" %}{% include "assistant/advice.html" %}
+  {% elif ask.job == "pace" %}{% include "assistant/pace.html" %}
   {% elif ask.job == "draft" %}{% include "assistant/draft.html" %}
   {% else %}<section class="card">
     <div class="card-head"><h2>Trả lời</h2><span class="chip">Do AI viết, có thể sai</span></div>

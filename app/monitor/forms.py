@@ -1,11 +1,14 @@
 from django import forms
 
+from alerts.models import DeviceThreshold
+from alerts.thresholds import Thresholds, set_lost
 from core.forms import NfcMixin
 
 from .models import Monitor, SnmpAccount
 from .profiles import WITH_AGENT, Profile, guess
 
 Version = SnmpAccount.Version
+LEAST_LOST, MOST_LOST = 60, 3600
 KEEP = "Để trống thì giữ mật khẩu đang dùng."
 
 
@@ -143,17 +146,36 @@ class MonitorForm(NfcMixin, forms.ModelForm):
         empty_label="Không dùng",
         help_text="Agent ngừng gửi thì EveSystem đọc tạm qua SNMP.",
     )
+    lost_after = forms.IntegerField(
+        label="Báo mất kết nối sau (giây)",
+        required=False,
+        min_value=LEAST_LOST,
+        max_value=MOST_LOST,
+        error_messages={
+            "min_value": f"Ít nhất {LEAST_LOST} giây",
+            "max_value": f"Nhiều nhất {MOST_LOST} giây",
+            "invalid": "Nhập số giây",
+        },
+    )
 
     class Meta:
         model = Monitor
-        fields = ["profile", "method", "is_gateway"]
+        fields = ["profile", "method", "is_gateway", "ping_every", "pace"]
         labels = {"profile": "Loại thiết bị"}
-        help_texts = {"profile": "Quyết định EveSystem đọc số liệu nào."}
+        help_texts = {
+            "profile": "Quyết định EveSystem đọc số liệu nào.",
+            "ping_every": "Tự động: 10 giây cho tường lửa, router, máy chủ, switch chính;"
+            " 30 giây cho thiết bị khác.",
+            "pace": "Thiết bị cũ hay chập chờn thì chọn Kiên nhẫn: chờ lâu hơn, thử lại nhiều hơn.",
+        }
         widgets = {"method": forms.RadioSelect}
 
     def __init__(self, *args, account=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["method"].choices = Monitor.Method.choices
+        for name in ("ping_every", "pace"):
+            # Trang mở từ trước lúc cập nhật chưa có hai ô này thì giữ mức đang dùng.
+            self.fields[name].required = False
         if self.instance._state.adding:
             profile = guess(self.instance.device)
             self.initial["profile"] = profile
@@ -166,6 +188,21 @@ class MonitorForm(NfcMixin, forms.ModelForm):
         if account:
             self.initial["account3" if account.is_v3 else "account2"] = account.pk
             self.initial["spare"] = account.pk
+        self._start_lost()
+
+    def _start_lost(self):
+        device, field = self.instance.device, self.fields["lost_after"]
+        usual = Thresholds().usual_lost(self.instance)[0]
+        field.widget.attrs["placeholder"] = str(usual)
+        field.help_text = f"Để trống thì dùng mức mặc định, {usual} giây."
+        own = DeviceThreshold.objects.filter(
+            device=device, metric=DeviceThreshold.Metric.LOST
+        ).first()
+        if own and own.is_muted:
+            field.disabled = True
+            field.help_text = "Đang tắt báo mất kết nối ở Cài đặt, Ngưỡng cảnh báo."
+        elif own:
+            self.initial["lost_after"] = own.seconds
 
     @property
     def methods(self):
@@ -202,6 +239,9 @@ class MonitorForm(NfcMixin, forms.ModelForm):
     def save(self, commit=True):
         self.instance.account = self.cleaned_data["account"]
         self.instance.is_on = True
+        if "lost_after" in self.changed_data:
+            seconds = self.cleaned_data["lost_after"]
+            set_lost(self.instance.device, seconds, "Đặt ở trang khai báo giám sát")
         return super().save(commit)
 
 

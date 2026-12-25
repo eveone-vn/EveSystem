@@ -17,6 +17,22 @@ MAIN_KINDS = {
 NEVER = 1000
 
 
+def set_lost(device, seconds, reason):
+    """Đặt riêng thời gian mất liên lạc của một thiết bị. None là dùng lại mức mặc định."""
+    rows = DeviceThreshold.objects.filter(device=device, metric=Metric.LOST)
+    row = rows.first()
+    if seconds is None:
+        if row:
+            row.delete()
+        return
+    if row is None:
+        row = DeviceThreshold(device=device, metric=Metric.LOST, reason=reason)
+    elif not row.is_muted and row.seconds == seconds:
+        return
+    row.is_muted, row.seconds, row.reason = False, seconds, reason
+    row.save()
+
+
 class Thresholds:
     """Đọc một lần, dùng cho nhiều thiết bị."""
 
@@ -24,15 +40,19 @@ class Thresholds:
         self.default = AlertSettings.load()
         self.own = {(row.device_id, row.metric): row for row in DeviceThreshold.objects.all()}
 
+    def usual_lost(self, monitor):
+        """(số giây, mức) mặc định, chưa tính ngưỡng riêng."""
+        is_main = monitor.device.kind in MAIN_KINDS or monitor.is_gateway
+        seconds = self.default.main_seconds if is_main else self.default.minor_minutes * 60
+        return seconds, Level.CRITICAL if is_main else Level.WARNING
+
     def lost(self, monitor):
         """(số giây, mức). Số giây là None khi thiết bị này không báo mất kết nối."""
-        device = monitor.device
-        is_main = device.kind in MAIN_KINDS or monitor.is_gateway
-        seconds = self.default.main_seconds if is_main else self.default.minor_minutes * 60
-        own = self.own.get((device.pk, Metric.LOST))
+        seconds, level = self.usual_lost(monitor)
+        own = self.own.get((monitor.device_id, Metric.LOST))
         if own:
             seconds = None if own.is_muted else own.seconds
-        return seconds, Level.CRITICAL if is_main else Level.WARNING
+        return seconds, level
 
     def percent(self, metric, device_id):
         """Ngưỡng của CPU, RAM."""

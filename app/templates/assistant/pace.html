@@ -1,0 +1,12 @@
+{% load eve %}<section class="card">
+  <div class="card-head"><h2>Đề xuất: {{ ask.result.items|length }} thiết bị</h2><span class="chip">Do AI viết, có thể sai</span></div>
+  {% if ask.result.note %}<p class="document-text">{{ ask.result.note }}</p>{% endif %}
+  {% if ask.result.items %}<ol class="advice">{% for item in ask.result.items %}<li id="goi-y-{{ forloop.counter }}">
+    <h3>{{ forloop.counter }}. <a href="{% url 'giam-sat' item.device %}">{{ item.title }}</a></h3>
+    <ul>{% for row in item.names %}<li>{{ row }}</li>{% endfor %}</ul>
+    <p class="muted">{{ item.why }}</p>
+    {% include "assistant/act.html" with number=forloop.counter %}
+  </li>{% endfor %}</ol>{% endif %}
+  {% if ask.result.dropped %}<p class="muted">Đã bỏ {{ ask.result.dropped }} đề xuất nằm ngoài giới hạn hoặc không đổi gì.</p>{% endif %}
+</section>
+<div class="note">{% icon "shield" %}<span>Nhận đề xuất chỉ đổi cách EveSystem đọc số liệu, không đổi gì trên thiết bị. Áp dụng sau khoảng 15 giây, bấm Hoàn tác để quay về mức cũ.</span></div>

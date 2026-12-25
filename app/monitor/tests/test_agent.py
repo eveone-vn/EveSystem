@@ -15,7 +15,7 @@ from zipfile import ZipFile
 from django.test import override_settings
 
 from audit.models import AuditEvent
-from monitor import agent, profiles, targets
+from monitor import agent, pace, profiles, targets
 from monitor.models import AgentAuthority, AgentCertificate, Monitor
 
 from .test_snmp import PING_OK, V2, SnmpTestCase
@@ -269,16 +269,17 @@ class ProfileFileTests(SnmpTestCase):
         path = Path(__file__).parents[3] / "docker/snmp_exporter/snmp.yml"
         if not path.exists():
             self.skipTest("Image chạy không kèm thư mục docker")
-        known = set(re.findall(r"^  (\w+):$", path.read_text(), re.MULTILINE))
+        known = set(re.findall(r"^  (\w+):(?: &\w+| \{<<: .*)?$", path.read_text(), re.MULTILINE))
         for profile in profiles.Profile:
             used = {*profiles.fast(profile), *profiles.slow(profile)}
             self.assertLessEqual(used, known, profile)
+            self.assertLessEqual({pace.PATIENT + name for name in used}, known, profile)
 
     def test_sign_is_read_by_its_module(self):
         path = Path(__file__).parents[3] / "docker/snmp_exporter/snmp.yml"
         if not path.exists():
             self.skipTest("Image chạy không kèm thư mục docker")
-        modules = re.split(r"^  (\w+):$", path.read_text(), flags=re.MULTILINE)
+        modules = re.split(r"^  (\w+):(?: &\w+)?$", path.read_text(), flags=re.MULTILINE)
         body = dict(zip(modules[1::2], modules[2::2], strict=True))
         for profile, sign in profiles.SIGN.items():
             self.assertIn(sign.module, profiles.fast(profile))

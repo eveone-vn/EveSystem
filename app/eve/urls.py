@@ -374,6 +374,7 @@ urlpatterns = [
     path("hoi-ai/ket-noi/thu", connect_ai.try_out, name="hoi-ai-thu"),
     path("hoi-ai/ket-noi/model/<slug:way>", connect_ai.models, name="hoi-ai-model"),
     path("hoi-ai/ket-noi/<slug:name>", connect_ai.act, name="hoi-ai-lam"),
+    path("hoi-ai/chu-ky-doc", assistant.ask_pace, name="hoi-ai-chu-ky"),
     path("hoi-ai/tu/<str:job>/<str:kind>/<str:pk>", assistant.ask_from, name="hoi-ai-tu"),
     path("hoi-ai/<int:pk>", assistant.ask_view, name="hoi-ai-xem"),
     path("hoi-ai/<int:pk>/song", assistant.ask_live, name="hoi-ai-song"),

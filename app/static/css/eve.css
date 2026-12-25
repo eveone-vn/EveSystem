@@ -449,6 +449,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: var(--r-
 .monitor-form:not(:has([value=windows]:checked)) .on-windows,
 .monitor-form:not(:has([value=linux]:checked)) .on-linux,
 .monitor-form:not(:has([value=agent]:checked)) .only-agent,
+.monitor-form:has([value=ping]:checked) .not-ping,
 .monitor-form:not(:has([value=snmp3]:checked)) .only-snmp3,
 .monitor-form:not(:has([value=snmp2]:checked)) .only-snmp2,
 .monitor-form:not(:has([value=snmp3]:checked, [value=snmp2]:checked)) .only-snmp,

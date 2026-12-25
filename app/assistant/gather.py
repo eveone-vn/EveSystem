@@ -13,6 +13,8 @@ from brain.sources import BY_KIND
 from diagram import advice, graphs
 from inventory.models import Device, Site
 from masking.mask import Masker
+from monitor import tuning
+from monitor.prometheus import PrometheusDown
 from playbooks import content as contents
 from playbooks.inputs import InputType
 from playbooks.models import PlaybookVersion
@@ -186,6 +188,33 @@ def diagram(site_id):
         origin_kind=Kind.DIAGRAM,
         origin_id=str(site_id),
         sources=[_link(Kind.DIAGRAM, site_id, f"Sơ đồ mạng {site.name}")],
+    )
+
+
+def pace(device_id=None):
+    """Chu kỳ đọc của một thiết bị, hoặc của mọi thiết bị đang chập chờn. Không gửi IP nào."""
+    monitors = tuning.monitors_of(device_id)
+    blocked = set(closed_to_ai(Kind.DEVICE).values_list("object_id", flat=True))
+    monitors = [row for row in monitors if str(row.device_id) not in blocked]
+    if not monitors:
+        raise NotAllowed("Thiết bị chưa bật giám sát hoặc đang đánh dấu Không gửi cho AI")
+    try:
+        health, found = tuning.shaky(monitors)
+    except PrometheusDown:
+        raise NotAllowed("Chưa hỏi được số liệu, thử lại sau ít phút") from None
+    if device_id:
+        found = monitors
+    if not found:
+        raise NotAllowed(f"{tuning.DAYS} ngày qua không có thiết bị nào đọc chập chờn")
+    name = found[0].device.name if device_id else f"{len(found)} thiết bị đọc chập chờn"
+    origin = {"origin_kind": Kind.DEVICE, "origin_id": str(device_id)} if device_id else {}
+    return _new(
+        Job.PACE,
+        f"Đề xuất chu kỳ đọc: {name}",
+        "Đề xuất giúp anh chu kỳ đọc cho các thiết bị này.",
+        tuning.describe(found, health),
+        sources=[_link(Kind.DEVICE, row.device_id, row.device.name) for row in found],
+        **origin,
     )
 
 

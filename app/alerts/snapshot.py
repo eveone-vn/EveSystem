@@ -6,7 +6,7 @@ from monitor.prometheus import query
 
 PING = 'probe_success{job="ket-noi"}'
 DATA = 'up{job=~"snmp|agent"}'
-# Chu kỳ kiểm tra kết nối, giây. Khớp với job ket-noi trong prometheus.yml.
+# Chu kỳ kiểm tra kết nối dài nhất, giây. Từng thiết bị xem monitor/pace.py.
 EVERY = 30
 CPU_WINDOW = "10m"
 CPU_SAMPLES = 9
@@ -74,11 +74,11 @@ class Snapshot:
         self.unread = _unread()
         self.read = _by_device(f"max by (device) (max_over_time({DATA}[2m]))")
 
-    def is_lost(self, device_id, seconds):
+    def is_lost(self, device_id, seconds, every=EVERY):
         """Đủ số lần kiểm tra trong khoảng này mà không lần nào trả lời."""
         best = self._best[seconds].get(device_id)
         count = self._count[seconds].get(device_id, 0)
-        return best == 0 and count >= seconds // EVERY
+        return best == 0 and count >= seconds // every
 
     def answers(self, device_id):
         return self.recent.get(device_id, 0) > 0
@@ -114,8 +114,10 @@ def _unread():
     window = f"{UNREAD_AFTER // 60}m"
 
     def silent(job):
-        up = f'up{{job="{job}"}}[{window}]'
-        return f"(max_over_time({up}) == 0 and count_over_time({up}) >= {UNREAD_AFTER // 60 - 1})"
+        up = f'up{{job="{job}"}}'
+        # Đếm theo từng phút, không theo số lần đọc, vì mỗi thiết bị một chu kỳ đọc.
+        known = f"count_over_time({up}[{window}:1m]) >= {UNREAD_AFTER // 60 - 1}"
+        return f"(max_over_time({up}[{window}]) == 0 and {known})"
 
     # snmp_exporter vừa ngừng chạy thì lỗi không nằm ở thiết bị.
     collector = f'min_over_time(up{{job="he-thong", instance=~"snmp_exporter.*"}}[{window}]) == 1'

@@ -18,7 +18,8 @@ from brain.sources import BY_KIND
 from core.params import choice_param, query_without_page
 from diagram import advice, graphs
 from diagram.views import icon_names
-from inventory.models import Site
+from inventory.models import Device, Site
+from monitor import tuning
 from monitor.pages import data_page
 from playbooks.rules import Platform
 
@@ -56,6 +57,7 @@ FROM = {
     Kind.INCIDENT: (Job.EXPLAIN, Job.SUGGEST),
     Kind.FINDING: (Job.FINDING,),
     Kind.DIAGRAM: (Job.LAYOUT,),
+    Kind.DEVICE: (Job.PACE,),
 }
 
 
@@ -138,16 +140,34 @@ def ask_from(request, job, kind, pk):
     back = redirect(BY_KIND[kind].url, pk)
     if job == Job.LAYOUT:
         back = redirect(reverse("so-do", query={"dia-diem": pk}))
+    elif job == Job.PACE:
+        get_object_or_404(Device, pk=pk)
+        back = redirect("giam-sat", pk)
     if not AiSettings.load().is_on:
         messages.warning(request, "AI đang tắt. Bật lại ở Trợ lý, Kết nối Model AI")
         return back
     try:
         if job == Job.LAYOUT:
             return _stored(gather.diagram(pk), request)
+        if job == Job.PACE:
+            return _stored(gather.pace(int(pk)), request)
         return _stored(gather.from_source(Job(job), Kind(kind), pk), request)
     except gather.NotAllowed as problem:
         messages.warning(request, str(problem))
         return back
+
+
+@require_POST
+def ask_pace(request):
+    """Nút ở trang Ngưỡng cảnh báo: mọi thiết bị đang đọc chập chờn trong một câu hỏi."""
+    if not AiSettings.load().is_on:
+        messages.warning(request, "AI đang tắt. Bật lại ở Trợ lý, Kết nối Model AI")
+        return redirect("nguong")
+    try:
+        return _stored(gather.pace(), request)
+    except gather.NotAllowed as problem:
+        messages.warning(request, str(problem))
+        return redirect("nguong")
 
 
 def seen(ask):
@@ -198,9 +218,10 @@ def _advice(ask):
 
 
 ADVICE = {
-    "nhan": (advice.NEW, advice.take, "Đã nhận"),
-    "hoan-tac": (advice.TAKEN, advice.undo, "Đã hoàn tác"),
+    "nhan": (advice.NEW, "take", "Đã nhận"),
+    "hoan-tac": (advice.TAKEN, "undo", "Đã hoàn tác"),
 }
+ADVISERS = {Job.LAYOUT: advice, Job.PACE: tuning}
 
 
 @require_POST
@@ -208,7 +229,7 @@ def advice_act(request, pk, number):
     """Nhận, bỏ qua, hoàn tác một gợi ý. Mỗi lần chỉ một gợi ý."""
     act = request.POST.get("viec")
     with transaction.atomic():
-        rows = Ask.objects.select_for_update().filter(job=Job.LAYOUT, state=State.DONE)
+        rows = Ask.objects.select_for_update().filter(job__in=ADVISERS, state=State.DONE)
         ask = get_object_or_404(rows, pk=pk)
         items = ask.result["items"]
         if not 1 <= number <= len(items):
@@ -217,7 +238,7 @@ def advice_act(request, pk, number):
         if act in ADVICE and item["state"] == ADVICE[act][0]:
             _, work, said = ADVICE[act]
             try:
-                work(int(ask.origin_id), item)
+                getattr(ADVISERS[ask.job], work)(ask.origin_id, item)
             except advice.Stale as problem:
                 messages.warning(request, str(problem))
                 return redirect(ask)

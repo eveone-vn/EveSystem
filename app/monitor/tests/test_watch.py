@@ -42,7 +42,12 @@ class TargetTests(TestCase):
         targets.write()
         self.assertEqual(
             self.reach(),
-            [{"targets": ["10.0.0.1"], "labels": {"device": str(shown.device_id)}}],
+            [
+                {
+                    "targets": ["10.0.0.1"],
+                    "labels": {"device": str(shown.device_id), "__scrape_interval__": "30s"},
+                }
+            ],
         )
 
     def test_file_changes_only_when_list_changes(self):

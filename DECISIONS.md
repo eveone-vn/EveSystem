@@ -302,3 +302,5 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: robot Trợ lý Eve thiết kế riêng, màu trắng, xanh dương, không dùng màu đỏ. Bấm vào ra hộp thoại | Anh Trung yêu cầu |
 | 25/12/2026 | v0.1.7: nút nhanh của robot chạy không cần AI. Câu hỏi khác đi qua đúng phần Trò chuyện, việc cần đồng ý thì trả lời ở trang Trò chuyện | Một đường duy nhất để che thông tin, xin duyệt, ghi nhật ký |
 | 25/12/2026 | v0.1.7: hộp thoại của robot chỉ giữ mã từng dòng trong phiên đăng nhập, số liệu đọc lại mỗi lần mở | Không hiện số cũ, đăng xuất là hết |
+| 25/12/2026 | v0.1.7: đọc SNMP có 3 mức Nhanh, Thường, Kiên nhẫn. Kiên nhẫn dài nhất 90 giây | Dài hơn thì không đủ hai lần đọc trong 3 phút để tính lưu lượng, biểu đồ đứt đoạn. Số lần thử lại phải đặt bằng module riêng vì snmp_exporter không nhận qua địa chỉ |
+| 25/12/2026 | v0.1.7: AI chỉ đề xuất chu kỳ đọc trong các mức có sẵn, anh bấm Nhận mới áp dụng, có Hoàn tác | AI đoán sai thì cảnh báo không bị trễ quá mức, quay lại được ngay |

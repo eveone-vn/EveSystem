@@ -1,7 +1,7 @@
-{% extends "settings.html" %}{% load eve %}
+{% extends "settings.html" %}{% load eve tro_ly %}
 {% block heading_title %}Ngưỡng cảnh báo{% endblock %}
 {% block section %}Ngưỡng cảnh báo{% endblock %}
-{% block body_part %}
+{% block body_part %}{% ai_is_on as has_ai %}
 <section class="card">
   <div class="card-head"><h2>Ngưỡng mặc định</h2><form method="post" action="{% url 'nguong-goc' %}">{% csrf_token %}<button class="btn btn-link" type="submit">Về giá trị ban đầu</button></form></div>
   <form class="stack" method="post" novalidate>{% csrf_token %}
@@ -20,7 +20,7 @@
   </form>
 </section>
 <section class="card">
-  <div class="card-head"><h2>Ngưỡng riêng của thiết bị: {{ rows|length }}</h2><a class="btn" href="{% url 'nguong-them' %}">{% icon "plus" %}Thêm</a></div>
+  <div class="card-head"><h2>Ngưỡng riêng của thiết bị: {{ rows|length }}</h2><div class="buttons">{% if has_ai %}<form method="post" action="{% url 'hoi-ai-chu-ky' %}">{% csrf_token %}<button class="btn" type="submit" title="Xem các thiết bị đọc chập chờn 7 ngày qua, đề xuất chu kỳ đọc">{% icon "ai" %}Nhờ AI đề xuất chu kỳ đọc</button></form>{% endif %}<a class="btn" href="{% url 'nguong-them' %}">{% icon "plus" %}Thêm</a></div></div>
   {% if rows %}<table class="table">
     <thead><tr><th scope="col">Thiết bị</th><th scope="col">Số liệu</th><th scope="col">Ngưỡng riêng</th><th scope="col">Lý do</th><th scope="col">Thao tác</th></tr></thead>
     <tbody>{% for row in rows %}<tr>

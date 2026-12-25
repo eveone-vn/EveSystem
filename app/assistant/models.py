@@ -45,6 +45,7 @@ class Job(models.TextChoices):
     SUMMARIZE = "summarize", "Tóm tắt việc đã làm"
     FINDING = "finding", "Giải thích kết quả kiểm tra"
     LAYOUT = "layout", "Gợi ý bố trí sơ đồ"
+    PACE = "pace", "Đề xuất chu kỳ đọc"
     TEST = "test", "Thử AI"
     PICK = "pick", "Chọn model việc nền"
 
