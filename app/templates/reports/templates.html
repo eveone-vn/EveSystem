@@ -1,0 +1,28 @@
+{% extends "settings.html" %}{% load eve %}
+{% block heading_title %}Mẫu báo cáo{% endblock %}
+{% block section %}Mẫu báo cáo{% endblock %}
+{% block body_part %}
+{% for item in kinds %}<section class="card" id="{{ item.kind }}">
+  <div class="card-head"><h2>{{ item.label }}</h2>{% if item.row %}<span class="chip chip-ok">Mẫu công ty</span>{% else %}<span class="chip">Mẫu có sẵn</span>{% endif %}</div>
+  {% if item.row %}<p>Đang dùng <strong>{{ item.row.name }}</strong>, {{ item.row.by.shown_name }} tải lên lúc {{ item.row.at|date:"H:i d/m/Y" }}.</p>{% endif %}
+  <div class="buttons">
+    {% if item.row %}<a class="btn" href="{% url 'mau-bao-cao-tai' item.kind 'dang-dung' %}">{% icon "download" %}Tải mẫu đang dùng</a>{% endif %}
+    <a class="btn" href="{% url 'mau-bao-cao-tai' item.kind 'co-san' %}">{% icon "download" %}Tải mẫu có sẵn</a>
+    {% if item.row %}<form method="post" action="{% url 'mau-bao-cao-bo' item.kind %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="Bỏ mẫu {{ item.label }}?" data-ask-text="Lần xuất sau dùng lại mẫu có sẵn. Muốn giữ thì tải mẫu đang dùng về trước." data-ask-yes="Bỏ mẫu">{% icon "trash" %}Bỏ mẫu</button></form>{% endif %}
+  </div>
+  <form class="stack" method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    <input type="hidden" name="kind" value="{{ item.kind }}">
+    {% include "parts/field.html" with field=item.form.file %}
+    <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "upload" %}Tải mẫu lên</button></div>
+  </form>
+  <details class="more"><summary>Các ô ghi được trong mẫu</summary>
+    <p>Ghi ô vào chỗ cần điền trong Word, Excel, ví dụ <code>{% templatetag openvariable %}{{ item.plain.0.0 }}{% templatetag closevariable %}</code>.</p>
+    <table class="table"><thead><tr><th scope="col">Ô</th><th scope="col">Nội dung</th></tr></thead>
+    <tbody>{% for name, label in item.plain %}<tr><td class="first"><code>{% templatetag openvariable %}{{ name }}{% templatetag closevariable %}</code></td><td data-label="Nội dung">{{ label }}</td></tr>{% endfor %}</tbody></table>
+    {% for group, title, names in item.groups %}<h3>{{ title }}</h3>
+    <p class="muted">Ghi các ô này vào một hàng của bảng, EveSystem tự lặp hàng đó.</p>
+    <table class="table"><thead><tr><th scope="col">Ô</th><th scope="col">Nội dung</th></tr></thead>
+    <tbody>{% for name, label in names %}<tr><td class="first"><code>{% templatetag openvariable %}{{ group }}.{{ name }}{% templatetag closevariable %}</code></td><td data-label="Nội dung">{{ label }}</td></tr>{% endfor %}</tbody></table>{% endfor %}
+  </details>
+</section>{% endfor %}
+{% endblock %}

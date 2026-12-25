@@ -1,0 +1,12 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ title }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ viewer.get_absolute_url }}">{{ viewer }}</a>{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<form class="card quick" method="post" novalidate>{% csrf_token %}
+  {% if about %}<div class="note note-warning">{% icon "warning" %}<span>{{ about }}</span></div>{% endif %}
+  {% if form.passkey_first %}{% include "parts/passkey.html" %}{% endif %}{% include "parts/form.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">{{ button }}</button><a class="btn" href="{{ viewer.get_absolute_url }}">Huỷ</a></div>
+  {% if not form.passkey_first %}{% include "parts/passkey.html" %}{% endif %}
+</form>
+{% endblock %}

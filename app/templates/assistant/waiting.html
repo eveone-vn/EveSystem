@@ -1,6 +1,0 @@
-{% load eve %}<div class="stack" hx-get="{% url 'hoi-ai-cho' %}" hx-trigger="load delay:3000ms" hx-swap="outerHTML">
-  <p>Mở trang của OpenAI, đăng nhập rồi nhập mã này:</p>
-  <div class="big-code"><strong id="ma-dang-nhap">{{ chatgpt.code }}</strong><button class="btn" type="button" data-copy="ma-dang-nhap">Sao chép mã</button></div>
-  <div class="buttons"><a class="btn btn-primary" href="{{ chatgpt.link }}" target="_blank" rel="noopener noreferrer">{% icon "open" %}Mở trang OpenAI</a></div>
-  <p class="muted">Mã còn dùng được khoảng {{ chatgpt.minutes }} phút. Nhập xong thì trang này tự đổi trạng thái.</p>
-</div>

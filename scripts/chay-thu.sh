@@ -30,8 +30,12 @@ fail() { echo "KHÔNG ĐẠT  $1" >&2; exit 1; }
 sql() { dc exec -T -e PGPASSWORD="$2" postgres psql -h 127.0.0.1 -U "$1" -d evesystem -v ON_ERROR_STOP=1 -qtAc "$3"; }
 page() { curl -sk --noproxy '*' --max-time 10 --resolve "eve.internal:443:$IP" --resolve "eve.internal:80:$IP" "$@"; }
 
+# Bật cả container Claude Code vì trên VM có thể bật. Không có tài khoản thật nên chỉ thử tới bước lấy link.
+export COMPOSE_PROFILES=claude-code
 new_env() { # $1: thư mục kho backup, $2: mật khẩu của kho
   {
+    # Hai hệ thống chạy cùng lúc trên máy thử thì mỗi bên một dải.
+    [[ "$PROJECT" != *-moi ]] || echo "EVE_SUBNET=198.18.1"
     echo "EVE_HOST=eve.internal"; echo "EVE_BIND_IP=$IP"; echo "EVE_BACKUP_DIR=$1"
     echo "EVE_UID=${OWNER%:*}"; echo "EVE_GID=${OWNER#*:}"; echo "RESTIC_PASSWORD=$2"
     for name in DJANGO_SECRET_KEY DB_SUPERUSER_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD DB_BACKUP_PASSWORD; do
@@ -47,7 +51,9 @@ mkdir "$WORK/kho" && chown "$OWNER" "$WORK/kho"
 
 # Bản thật đọc mỗi 60 giây, ổ đĩa 5 phút. Rút ngắn để khỏi chờ, phần còn lại của cấu hình giữ nguyên.
 mkdir "$WORK/prometheus"
-sed -E 's/(scrape_interval|scrape_timeout): (60s|30s|5m)/\1: 10s/' docker/prometheus/prometheus.yml > "$WORK/prometheus/prometheus.yml"
+# EveSystem ghi chu kỳ riêng cho từng thiết bị vào danh sách, nên phải đè cả chỗ đó.
+fast='      - {target_label: __scrape_interval__, replacement: 10s}\n      - {target_label: __scrape_timeout__, replacement: 10s}'
+sed -E "s/(scrape_interval|scrape_timeout): (60s|30s|5m)/\1: 10s/; s/^    relabel_configs:( &.*)?\$/&\n$fast/" docker/prometheus/prometheus.yml > "$WORK/prometheus/prometheus.yml"
 sed 's/interval: 60s/interval: 10s/; s/\[3m\]/[30s]/g' docker/prometheus/rules.yml > "$WORK/prometheus/rules.yml"
 cat > "$WORK/nhanh.yaml" <<EOF
 services:
@@ -140,7 +146,7 @@ fake() { # $1: tên, phần còn lại: lệnh
     -v "$PWD/scripts/gia-lap:/gia-lap:ro" -v "$WORK/agent:/agent" --entrypoint "" "evesystem-app:${EVE_TAG:-dev}" "$@" > /dev/null
   addresses+=" $name=$(docker inspect "$PROJECT-gia-$name" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_ra-lan\").IPAddress}}")"
 }
-addresses="" fakes=(mikrotik fortigate esxi synology windows cisco cisco-sb ruijie unifi aruba-ap aruba-s aruba-cx idrac)
+addresses="" fakes=(mikrotik fortigate esxi synology windows cisco cisco-sb ruijie unifi aruba-ap aruba-s aruba-cx idrac ups)
 mkdir "$WORK/agent"
 for name in "${fakes[@]}"; do fake "$name" python /gia-lap/snmp.py "/gia-lap/$name.txt"; done
 for system in windows linux; do
@@ -421,9 +427,9 @@ dc up -d --wait --quiet-pull > /dev/null 2>&1 || fail "dựng lại với cấu 
 
 # Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
 ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
-collected() { echo "$(ask 'count(probe_success == 0)') $(ask 'count(probe_success == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
-for _ in $(seq 15); do [[ "$(collected)" == "1 16 3" ]] && break; sleep 3; done
-[[ "$(collected)" == "1 16 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
+collected() { echo "$(ask 'count(probe_success{job!="internet"} == 0)') $(ask 'count(probe_success{job!="internet"} == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
+for _ in $(seq 15); do [[ "$(collected)" == "1 17 3" ]] && break; sleep 3; done
+[[ "$(collected)" == "1 17 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
 lost() { dc exec -T canh-bao python manage.py shell -v 0 -c "from alerts.models import Incident, Message; print(Incident.objects.open().filter(kind='lost').count(), Message.objects.exclude(released_at=None).filter(incidents__kind='lost').count())"; }
 for _ in $(seq 24); do [[ "$(lost)" == "1 1" ]] && break; sleep 5; done
 [[ "$(lost)" == "1 1" ]] || fail "một thiết bị mất kết nối thì có một sự cố, một tin: $(lost)"
@@ -449,7 +455,7 @@ ok "thu số liệu: phân biệt được thiết bị còn kết nối, thiế
 compared="$(dc exec -T canh-bao python manage.py shell -v 0 -c "$(cat scripts/gia-lap/doi-chieu.py)")"
 [[ "$compared" == KHOP ]] || fail "số liệu thiết bị giả lập:
 $compared"
-ok "đọc đúng số liệu 14 dòng thiết bị giả lập (SNMP, agent Windows, Linux có chứng chỉ)"
+ok "đọc đúng số liệu 15 dòng thiết bị giả lập (SNMP, agent Windows, Linux có chứng chỉ)"
 
 # Thiết bị thử không có SNMP. Câu trả lời đúng là hết giờ chờ, không phải thiếu bộ mật khẩu.
 try_snmp() { shell "
@@ -458,7 +464,7 @@ from monitor import trial
 from monitor.models import SnmpAccount
 print(*(line.title for line in trial.run(Device.objects.get(name='FW-THU'), 'other', SnmpAccount.objects.get(name='SNMP-THU')).lines), sep=', ')"; }
 [[ "$(try_snmp)" == "Kết nối, SNMP không trả lời" ]] || fail "snmp_exporter nhận mật khẩu SNMP: $(try_snmp)"
-[[ "$(ask 'count(up{job="snmp"})')" == 14 ]] || fail "Prometheus hỏi thiết bị SNMP"
+[[ "$(ask 'count(up{job="snmp"})')" == 15 ]] || fail "Prometheus hỏi thiết bị SNMP"
 [[ "$(dc exec -T canh-bao stat -c %a /srv/mat-khau-snmp/bo-mat-khau.yml)" == 600 ]] || fail "quyền của file mật khẩu SNMP"
 snmp_config="$(shell "from urllib.request import urlopen; print(urlopen('http://snmp_exporter:9116/config').read().decode())")"
 [[ "$snmp_config" == *"username: eve"* ]] || fail "đọc cấu hình snmp_exporter"
@@ -488,8 +494,12 @@ ok "đọc ngày hết hạn chứng chỉ, tìm không dấu"
 
 # Trợ lý AI đi hết đường thật, chỉ có hãng AI là máy giả lập.
 dc exec -T internet-gia touch /tmp/da-nhap-ma
-shell "from assistant.client import call; call('connect')"
-ai_state() { shell "from assistant.client import call; print(call('state')['chatgpt']['state'])"; }
+shell "from assistant.client import call; call('connect', way='chatgpt', slot='main', how='code')"
+ai_state() { shell "
+from assistant.cards import adopt
+from assistant.client import call
+from assistant.models import AiCard
+adopt(call('state')); print('on' if AiCard.objects.filter(way='chatgpt').exists() else call('state')['signing'])"; }
 for _ in $(seq 15); do [[ "$(ai_state)" == on ]] && break; sleep 1; done
 [[ "$(ai_state)" == on ]] || fail "đăng nhập ChatGPT bằng mã ngắn: $(ai_state)"
 shell "
@@ -507,34 +517,41 @@ ai_ip="$(docker inspect "$(dc ps -q internet-gia)" --format '{{range .NetworkSet
 for way in claude deepseek ollama; do
   shell "
 from django.utils import timezone
-from assistant import gather
-from assistant.client import call
+from assistant import cards, gather
 from assistant.models import AiSettings
-way, address = '$way', 'http://$ai_ip:8080'
-if way == 'ollama': assert call('models', way=way, address=address)['models'] == ['qwen3:8b']
-else: call('save_key', way=way, value={'claude': 'sk-ant-', 'deepseek': 'sk-'}[way] + 'thu' * 10)
-setup = AiSettings.load(); setup.way, setup.ollama_url = way, address; setup.save()
+way = '$way'
+if way == 'ollama': assert cards.connect_address(way, 'http://$ai_ip:8080').used_model == 'qwen3:8b'
+else: cards.add_key(way, {'claude': 'sk-ant-', 'deepseek': 'sk-'}[way] + 'thu' * 10, agreed=True)
+setup = AiSettings.load(); setup.bg_auto, setup.bg_way = False, way; setup.save()
 ask = gather.pasted('explain', 'FW-THU 10.20.30.40 loi')
 ask.state, ask.sent_at = 'waiting', timezone.now(); ask.save()"
   for _ in $(seq 20); do [[ "$(ai_answer)" == @(done|failed)* ]] && break; sleep 1; done
   [[ "$(ai_answer)" == "done Đây là câu trả lời giả"* ]] || fail "hỏi $way: $(ai_answer)"
 done
 asked="$(outside | grep '"ai"')"
-[[ "$(wc -l <<< "$asked")" == 4 ]] || fail "số câu tới AI"
+# Không đếm câu thử lúc lưu key, câu nhờ AI chọn model.
+for path in /responses /v1/messages /chat/completions /api/chat; do
+  [[ "$(grep -F 'THIETBI-1' <<< "$asked" | grep -cF "$path\"")" == 1 ]] || fail "số câu tới AI: $path"
+done
 if grep -E "FW-THU|10\.20\.30|Hoa-Sen" <<< "$asked" > /dev/null; then fail "nội dung tới Claude, DeepSeek, Ollama chưa che"; fi
 # Trò chuyện: AI xin một việc nhỏ, một việc quá quyền. EveSystem làm việc nhỏ, từ chối việc kia.
 dc exec -T internet-gia sh -c 'cat > /tmp/cong-cu' <<< '[[["tao_viec", {"noi_dung": "Goi nha mang", "loai": "sua_chua", "han": "2030-01-02", "thiet_bi": "[THIETBI-1]"}], ["chay_lenh", {"lenh": "reboot"}]]]'
 shell "
 from django.contrib.auth import get_user_model
-from assistant.models import AiSettings
 from chat import actions
-setup = AiSettings.load(); setup.way = 'chatgpt'; setup.save()
 actions.ask(get_user_model().objects.first(), 'FW-THU 10.20.30.40 mat mang, tao viec giup anh')"
 chat_turn() { shell "from chat.models import Turn; turn = Turn.objects.latest('pk'); print(turn.state, *[step.state for step in turn.steps.all()], turn.answer or turn.error)"; }
 for _ in $(seq 20); do [[ "$(chat_turn)" == @(done|failed|held)* ]] && break; sleep 1; done
 [[ "$(chat_turn)" == "done done refused Đây là câu trả lời giả"* ]] || fail "trò chuyện: $(chat_turn)"
 [[ "$(shell "from work.models import Task; print(Task.objects.latest('pk'), Task.objects.latest('pk').device)")" == "Goi nha mang FW-THU" ]] || fail "việc do trợ lý tạo"
 if outside | grep '"ai"' | grep -E "FW-THU|10\.20\.30" > /dev/null; then fail "trò chuyện gửi tên chưa che"; fi
+# Chữ trong cơ sở dữ liệu phải là bản đã mã hoá, chỉ ba container có khoá.
+chat_dump="$(dc exec -T -e PGPASSWORD="$DB_OWNER_PASSWORD" postgres pg_dump -h 127.0.0.1 -U eve_owner -d evesystem --data-only -t 'chat_*')"
+grep -F "COPY public.chat_turn" <<< "$chat_dump" > /dev/null || fail "không đọc được bảng trò chuyện"
+if grep -E "mat mang|Đây là câu trả lời giả" <<< "$chat_dump" > /dev/null; then fail "trò chuyện nằm dạng chữ thường trong cơ sở dữ liệu"; fi
+key_holders="$(for id in $(dc ps -aq); do docker inspect "$id" --format '{{index .Config.Labels "com.docker.compose.service"}} {{range .Config.Env}}{{println .}}{{end}}' | awk 'NR == 1 {name = $1; sub(/^[^ ]* /, "")} /^CHAT_SECRET=./ {print name}'; done | sort | tr '\n' ' ')"
+[[ "$key_holders" == "khoi-tao tro-ly web " ]] || fail "container có khoá trò chuyện: $key_holders"
+ok "trò chuyện được mã hoá trong cơ sở dữ liệu, chỉ web, tro-ly có khoá"
 ai_disk="$(dc exec -T -u 10001 cong-ai sh -c 'cat /ket-noi/*')"
 [[ -n "$ai_disk" ]] || fail "mã đăng nhập chưa được cất"
 if grep -aE "MA-LAM-MOI-THU|Hoa-Sen|thuthuthu" <<< "$ai_disk$(dc logs web tro-ly cong-ai 2>&1)" > /dev/null; then fail "lộ mã đăng nhập ChatGPT, API key"; fi
@@ -550,6 +567,13 @@ program_rights() { dc exec -T "$1" sh -c 'grep -h "^CapEff" $(grep -lE "^PPid:.1
 dc exec -T -d internet-gia python -m http.server 9999 --directory /gia-lap
 for _ in {1..10}; do reach internet-gia internet-gia 9999 && break; sleep 1; done
 reach internet-gia internet-gia 9999 || fail "chưa mở được cổng thử hàng rào mạng"
+# Bật chương trình thật của Anthropic, lấy tới link đăng nhập.
+[[ "$(shell "from assistant.client import call; print(call('connect', timeout=60, way='claude_code', slot='main')['signing']['link']); call('cancel')")" == https://claude.ai/oauth/authorize* ]] || fail "link đăng nhập Claude Code"
+if reach web "$(docker inspect "$(dc ps -q claude-code)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_hoi-claude\").IPAddress}}")" 8093; then fail "web tới được claude-code"; fi
+if reach claude-code duong-claude 8090; then fail "claude-code tới được cong-ai"; fi
+[[ "$(program_rights claude-code)" == CapEff:0000000000000000 ]] || fail "claude-code còn quyền đổi luật mạng"
+[[ -z "$(dc exec -T claude-code env | grep -E 'SECRET|PASSWORD|TOKEN' || true)" ]] || fail "claude-code có mật khẩu trong biến môi trường"
+ok "Claude Code: chạy trong container riêng, chỉ cong-ai gọi vào được, không tới được mạng nội bộ"
 for name in cong-ai gui-tin; do
   reach "$name" internet-gia 8080 || fail "hàng rào chặn nhầm $name"
   if reach "$name" internet-gia 9999; then fail "$name tới được mạng nội bộ"; fi
@@ -557,6 +581,21 @@ for name in cong-ai gui-tin; do
 done
 ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
+
+docker run --rm --network none --entrypoint promtool -v "$PWD/docker/prometheus/thu:/thu:ro" "$(docker inspect "$(dc ps -q prometheus)" --format '{{.Image}}')" test rules /thu/luu-luong.yml /thu/ups-dhcp.yml > /dev/null || fail "tính mức thường của lưu lượng, số liệu UPS, DHCP"
+ok "lưu lượng lạ: gấp 3 lần thì báo, gấp 2 lần, tăng ngắn, việc hằng tuần, cổng đang học thì không"
+
+# Container đo tốc độ: chỉ canh-bao gọi vào được, không có gì để lộ. Không đo thật khi chạy thử.
+speed_ip="$(docker inspect "$(dc ps -q do-toc-do)" --format "{{(index .NetworkSettings.Networks \"${PROJECT}_hoi-toc-do\").IPAddress}}")"
+[[ "$(dc exec -T canh-bao python manage.py shell -v 0 -c "from internet import client; print(client.state()['busy'] in (True, False))" 2> /dev/null)" == True ]] || fail "canh-bao không gọi được do-toc-do"
+if reach web "$speed_ip" 8094; then fail "web tới được do-toc-do"; fi
+if reach do-toc-do "$postgres_ip" 5432; then fail "do-toc-do tới được cơ sở dữ liệu"; fi
+if reach do-toc-do "$prometheus_ip" 9090; then fail "do-toc-do ra được mạng LAN"; fi
+[[ "$(program_rights do-toc-do)" == CapEff:0000000000000000 ]] || fail "do-toc-do còn quyền đổi luật mạng"
+[[ -z "$(dc exec -T do-toc-do env | grep -E 'SECRET|PASSWORD|TOKEN' || true)" ]] || fail "do-toc-do có mật khẩu trong biến môi trường"
+dc exec -T -u 10001 do-toc-do librespeed-cli --version > /dev/null || fail "librespeed-cli không chạy"
+dc exec -T prometheus cat /muc-tieu/internet.json | grep -F 1.1.1.1 > /dev/null || fail "chưa ghi nơi ping ra Internet"
+ok "đo Internet: có nơi ping, container đo chạy riêng, không tới được cơ sở dữ liệu, mạng nội bộ"
 
 # Trình duyệt riêng: chỉ tới nơi cong cho phép, tự nó không gọi ra được đâu, đóng xong thì container chạy lại sạch.
 browser_run() { docker inspect "$(dc ps -q trinh-duyet)" --format '{{.State.StartedAt}}'; }

@@ -1,0 +1,96 @@
+/* Trang Đánh giá hệ thống. Màu lấy từ mau.css. */
+/* Đổi lựa chọn thì cả phần nội dung được thay, trình duyệt không tự dời chỗ đang xem. */
+.page:has(.assess-top) { overflow-anchor: none; }
+.assess-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; }
+.assess-score { flex-direction: row; align-items: center; gap: 22px; }
+.assess-score .stack { gap: 8px; }
+.assess-score h2 { font-size: 18px; line-height: 26px; }
+.assess-after { color: var(--ok); }
+.assess-ring { position: relative; flex: none; width: 128px; height: 128px; }
+.assess-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.assess-ring circle { fill: none; stroke-width: 10; }
+.assess-ring .ring-after { stroke: color-mix(in srgb, var(--led) 45%, var(--surface)); }
+.assess-ring .ring-now { stroke: var(--link); }
+.assess-ring p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 13px; line-height: 18px; }
+.assess-ring strong { font-size: 34px; line-height: 38px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.assess-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.assess-plans button { display: grid; gap: 2px; padding: 11px 13px; border: 2px solid var(--border); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.assess-plans button:hover { border-color: var(--control); }
+.assess-plans button[aria-pressed=true] { border-color: var(--link); background: var(--primary-soft); }
+.assess-points { font-size: 20px; line-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.assess-plans .muted { font-size: 13.5px; line-height: 19px; }
+.assess-pages { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+
+/* Kết quả chấm */
+.assess-group { display: block; padding: 0; }
+.assess-group > summary { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(80px, 220px) 74px; align-items: center; gap: 12px; min-height: 54px; padding: 8px 20px; color: var(--text); list-style: none; }
+.assess-group > summary::-webkit-details-marker { display: none; }
+.assess-group > summary .icon { color: var(--link); }
+.assess-group > summary .nowrap { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.assess-rows { margin: 0; padding: 0 20px 8px; list-style: none; }
+.assess-rows li { display: grid; grid-template-columns: 112px minmax(0, 1.5fr) minmax(0, 1fr) 172px; gap: 6px 16px; align-items: start; padding: 13px 0; border-top: 1px solid var(--border); }
+.assess-rows .muted { font-size: 13.5px; line-height: 20px; }
+.assess-rows .buttons { justify-content: flex-end; }
+
+/* Hạng mục */
+.assess-plan-table th { white-space: nowrap; }
+.assess-items { margin: 0; padding: 0; list-style: none; }
+.assess-items > li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--border); scroll-margin-top: 80px; }
+.assess-items > li:first-child { border-top: 0; padding-top: 0; }
+.assess-items > li:target { box-shadow: inset 3px 0 0 var(--link); padding-left: 10px; }
+.assess-items h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 15.5px; line-height: 24px; }
+.assess-items h3 > .icon { color: var(--link); }
+.assess-items .is-off .assess-about > :is(h3, p) { color: var(--muted); }
+.assess-items summary { min-height: var(--tap); align-content: center; color: var(--link); font-weight: 600; cursor: pointer; }
+.assess-price { width: 176px; }
+.assess-price input { text-align: right; }
+/* Dấu tích xanh lá, nền giống ô chưa tích. */
+.assess-tick { display: flex; align-items: flex-start; gap: 12px; min-width: 44px; min-height: 44px; padding: 10px; cursor: pointer; }
+.assess-tick input { flex: none; position: relative; appearance: none; width: 24px; height: 24px; margin: 0; border: 1.5px solid var(--control); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.assess-tick input:checked { border-color: var(--ok); }
+.assess-tick input:checked::after { content: ""; position: absolute; left: 7px; top: 2px; width: 7px; height: 13px; border: solid var(--ok); border-width: 0 3px 3px 0; transform: rotate(42deg); }
+
+/* Sơ đồ, lộ trình */
+.wires .wire-new::before { border-color: var(--ok); }
+.assess-lacks { margin: 4px 0 0; padding-left: 18px; }
+.assess-why { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--border); }
+.assess-why > a { justify-self: start; }
+.assess-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.assess-line { display: flex; align-items: flex-start; gap: 10px; }
+.assess-line > .icon { color: var(--link); margin-top: 1px; }
+.rows.tight .assess-line a { color: var(--link); }
+.assess-make { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.assess-make p { flex: 1 1 320px; }
+.assess-chart { width: 100%; max-width: 900px; height: auto; }
+.assess-chart line { stroke: var(--grid); }
+.assess-chart text { fill: var(--muted); font-size: 12px; }
+.assess-chart polyline { fill: none; stroke: var(--chart-1); stroke-width: 2.5; stroke-linejoin: round; }
+.assess-chart circle { fill: var(--chart-1); stroke: var(--surface); stroke-width: 2; }
+
+/* Bộ tiêu chí */
+.assess-numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 24px; align-items: end; }
+.assess-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 2px 20px; min-width: 0; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border); }
+.assess-set legend { float: left; grid-column: 1 / -1; width: 100%; padding: 0; font-weight: 650; }
+.assess-set .assess-tick { padding: 8px 0; }
+
+@media (max-width: 1100px) {
+  .assess-top, .assess-stages { grid-template-columns: minmax(0, 1fr); }
+  .assess-rows li { grid-template-columns: 112px minmax(0, 1fr); }
+  .assess-rows li > :nth-child(n + 3) { grid-column: 2; }
+  .assess-rows .buttons { justify-content: flex-start; }
+}
+@media (max-width: 767px) {
+  .assess-score { align-items: flex-start; gap: 14px; }
+  .assess-ring { width: 98px; height: 98px; }
+  .assess-ring strong { font-size: 27px; line-height: 30px; }
+  .assess-plans { grid-template-columns: minmax(0, 1fr); }
+  .assess-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--control); }
+  .assess-pages a { border: 0; }
+  .assess-group > summary { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .assess-group > summary progress { display: none; }
+  .assess-rows li { grid-template-columns: minmax(0, 1fr); }
+  .assess-rows li > :nth-child(n + 2) { grid-column: 1; }
+  .assess-items > li { grid-template-columns: 44px minmax(0, 1fr); }
+  .assess-items > li > :nth-child(3) { grid-column: 2; }
+  .assess-set { grid-template-columns: minmax(0, 1fr); }
+}

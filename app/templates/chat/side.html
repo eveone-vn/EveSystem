@@ -1,0 +1,23 @@
+{% load eve tro_ly %}<aside class="tc-side" id="tc-side" aria-label="Thông tin cuộc này">
+  <section><h2>Model trả lời</h2>
+    {% if now.card %}<p class="tc-line"><strong>{{ now.name }}</strong><span class="tc-tag">{{ now.card.kind.kind_name }}</span></p>
+    <p class="muted">{{ now.card.label }}, {% if now.is_own %}chọn riêng cho cuộc này{% else %}theo thứ tự ở trang Models{% endif %}.{% if now.card.is_paid %} Tháng này {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD.{% endif %}</p>
+    {% else %}<p class="muted">{{ now.name }}{% if now.name != "Chưa kết nối Model" %} đang không kết nối, chọn model khác{% endif %}.</p>{% endif %}
+    <a class="row-link" href="{% url 'hoi-ai-ket-noi' %}">Kết nối Model AI</a>
+  </section>
+  {% if used.pages %}<section><h2>Trang đã đọc</h2><ul class="tc-links">{% for page in used.pages %}<li><a href="{{ page.url }}">{% icon "file" %}<span>{{ page.title }}</span></a></li>{% endfor %}</ul></section>{% endif %}
+  {% if used.tools %}<section><h2>Đã dùng</h2><ul class="tc-links">{% for tool in used.tools %}<li>{% icon "check" %}<span class="grow">{{ tool.label }}</span><small>{{ tool.times }} lần</small></li>{% endfor %}</ul></section>{% endif %}
+  {% if chat %}<section><h2>Cuộc này</h2>
+    <p class="muted">{{ turn_count }} câu hỏi, bắt đầu {{ chat.created_at|date:"H:i d/m/Y" }}. {% if chat.is_pinned %}Đã ghim nên luôn ở trong danh sách.{% else %}12 tháng không dùng thì rời danh sách, ghim thì giữ lại.{% endif %}</p>
+    {% if chat.read_outside %}<div class="note">{% icon "shield" %}<span>Cuộc này đã đọc nội dung do nơi khác viết, nên việc nhỏ cũng hỏi anh trước.</span></div>{% endif %}
+  </section>{% endif %}
+  <section><h2>Trợ lý được làm gì</h2>
+    <ul class="tc-links tc-signs">
+      <li class="sign-ok">{% icon "check" %}<span>Đọc Second Brain, xem số liệu, trạng thái</span></li>
+      <li class="sign-ok">{% icon "check" %}<span>Tạo ghi chú, tạo việc, nhắc hạn: làm ngay, có Hoàn tác</span></li>
+      <li class="sign-warn">{% icon "warning" %}<span>Sửa, xoá ghi chú, chốt việc: hỏi anh từng lần</span></li>
+      <li class="sign-warn">{% icon "warning" %}<span>Lệnh chỉ xem: tự chạy khi quyền đang mở. Lệnh thay đổi: chỉ điền sẵn, anh duyệt</span></li>
+      <li class="sign-bad">{% icon "close" %}<span>Không thấy mật khẩu, không tự duyệt, không đổi quyền, không tắt nhật ký</span></li>
+    </ul>
+  </section>
+</aside>

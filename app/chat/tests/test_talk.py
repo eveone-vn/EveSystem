@@ -6,7 +6,7 @@ from unittest import mock
 
 from django.utils import timezone
 
-from assistant.models import AiSettings, Ask, Way
+from assistant.models import AiCard, AiSettings, Ask
 from audit.models import AuditEvent
 from brain.models import Document, NotForAi, Page
 from chat import actions, reading, runner, tools
@@ -193,12 +193,13 @@ class DoingTests(ChatTestCase):
         day = {"ten": "Tên miền công ty", "loai": "ten_mien", "ngay": "2027-05-01"}
         turn = self.ask("Ghi lại giúp anh", [note, ("nhac_han", day)], "Xong.")
         self.assertEqual(Expiry.objects.get().expires_on, date(2027, 5, 1))
-        page = Page.objects.get(title="Số tổng đài")
-        self.assertEqual((page.author, page.number), (self.user, 1))
+        page = Page.every.get(title="Số tổng đài")
+        # Ghi chú trợ lý viết trong trò chuyện là của riêng người hỏi.
+        self.assertEqual((page.author, page.owner, page.number), (self.user, self.user, 1))
         for step in turn.steps.all():
             actions.undo(self.user, step.pk)
         self.assertFalse(Expiry.objects.exists())
-        self.assertFalse(Page.objects.alive().filter(pk=page.pk).exists())
+        self.assertFalse(Page.every.alive().filter(pk=page.pk).exists())
 
     def test_note_with_secret_is_refused(self):
         note = {"tieu_de": "WiFi", "noi_dung": f"Mật khẩu: {SECRET}"}
@@ -333,9 +334,10 @@ class RunningTests(ChatTestCase):
         self.assertIn("AI đang tắt", turn.error)
 
     def test_money_adds_up_and_is_capped(self):
-        self.pay(openai_model="gpt-6.3-astra")
+        AiCard.objects.all().delete()
+        self.pay(model="gpt-6.3-astra")
         turn = self.ask("Hỏi", [("liet_ke", {"loai": "backup"})], "Xong.")
-        self.assertEqual((turn.tokens_in, turn.tokens_out, turn.way), (200, 40, Way.OPENAI))
+        self.assertEqual((turn.tokens_in, turn.tokens_out, turn.way), (200, 40, "openai"))
         self.assertEqual(AiSettings.spent(), turn.cost)
         Ask.objects.create(
             job="test", title="x", question="x", masked_question="x", rules="x",

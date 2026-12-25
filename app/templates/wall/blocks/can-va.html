@@ -1,0 +1,2 @@
+{% extends "wall/blocks/frame.html" %}{% load eve %}{% block body %}{% if rows %}<ul class="w-rows">{% for row in rows %}<li class="{% if row.level == 'critical' %}is-bad{% elif row.level == 'high' %}is-warn{% endif %}">{% icon "scan" %}<span class="w-name"><strong>{{ row.title }}</strong><small>{{ row.where }}</small></span><span class="w-side"><strong>{{ row.get_level_display }}</strong><small>hạn {{ row.due_on|date:"d/m" }}</small></span></li>{% endfor %}</ul>
+{% else %}<p class="w-calm">{% icon "ok" %}Không còn mục nào cần xử lý</p>{% endif %}{% endblock %}

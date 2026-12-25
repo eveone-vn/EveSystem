@@ -4,6 +4,7 @@ from .net import AiError
 
 LONGEST_ANSWER = 60_000
 MOST_CALLS = 8
+EMPTY = "AI không trả lời"
 
 
 def count(value):
@@ -35,5 +36,5 @@ class Meter:
         if usage is None:
             raise AiError("down", "AI dừng giữa chừng")
         if not self.size and not self.calls:
-            raise AiError("refused", "AI không trả lời")
+            raise AiError("refused", EMPTY)
         return {"done": usage}

@@ -1,8 +1,7 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "settings.html" %}{% load eve tro_ly %}
 {% block heading_title %}Ngưỡng cảnh báo{% endblock %}
-{% block heading %}Cài đặt{% endblock %}
-{% block content %}
-{% include "parts/settings_tabs.html" %}
+{% block section %}Ngưỡng cảnh báo{% endblock %}
+{% block body_part %}{% ai_is_on as has_ai %}
 <section class="card">
   <div class="card-head"><h2>Ngưỡng mặc định</h2><form method="post" action="{% url 'nguong-goc' %}">{% csrf_token %}<button class="btn btn-link" type="submit">Về giá trị ban đầu</button></form></div>
   <form class="stack" method="post" novalidate>{% csrf_token %}
@@ -14,6 +13,10 @@
       <tr><td class="first"><strong>CPU</strong><span class="muted block">Vượt liên tục 10 phút</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.cpu before="Trên" unit="%" %}</td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
       <tr><td class="first"><strong>RAM</strong><span class="muted block">Vượt liên tục 10 phút</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.ram before="Trên" unit="%" %}</td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
       <tr><td class="first"><strong>Ổ đĩa, datastore, volume</strong><span class="muted block">Còn báo mức Cảnh báo khi dự báo đầy trong 14 ngày</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.disk_warning before="Từ" unit="%" %}</td><td data-label="Mức Khẩn cấp">{% include "alerts/limit.html" with field=form.disk_critical before="Từ" unit="%" %}</td></tr>
+      <tr><td class="first"><strong>Lưu lượng lạ</strong><span class="muted block">Cổng của switch, router, tường lửa, so với cùng giờ 7 ngày trước, liên tục 10 phút</span><label class="check">{{ form.has_flow }}<span>Báo khi có</span></label></td><td data-label="Mức Cảnh báo"><div class="limit-pair">{% include "alerts/limit.html" with field=form.flow_times before="Từ" unit="lần" %}{% include "alerts/limit.html" with field=form.flow_floor before="Ít nhất" unit="Mbps" %}</div></td><td data-label="Mức Khẩn cấp" class="muted">Không có</td></tr>
+      <tr><td class="first"><strong>DHCP</strong><span class="muted block">Phần trăm địa chỉ đã cấp của từng dải</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.dhcp_warning before="Từ" unit="%" %}</td><td data-label="Mức Khẩn cấp">{% include "alerts/limit.html" with field=form.dhcp_critical before="Từ" unit="%" %}</td></tr>
+      <tr><td class="first"><strong>Bộ lưu điện</strong><span class="muted block">Tải liên tục 5 phút. Chạy bằng pin quá 1 phút thì luôn báo</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.ups_load before="Trên" unit="%" %}</td><td data-label="Mức Khẩn cấp" class="muted">Khi chạy bằng pin</td></tr>
+      <tr><td class="first"><strong>Active Directory</strong><span class="muted block">Cùng lúc nhiều tài khoản bị khoá. Đồng bộ giữa các DC lỗi quá 1 giờ thì luôn báo</span></td><td data-label="Mức Cảnh báo">{% include "alerts/limit.html" with field=form.ad_locked before="Từ" unit="tài khoản" %}</td><td data-label="Mức Khẩn cấp" class="muted">Khi lỗi đồng bộ quá 24 giờ</td></tr>
     </tbody>
   </table>
   <p class="muted">Luôn báo Khẩn cấp: ổ cứng hỏng, RAID suy giảm, cả địa điểm mất kết nối, không thu được số liệu. Luôn báo Cảnh báo: thiết bị khởi động lại ngoài giờ bảo trì.</p>
@@ -21,7 +24,7 @@
   </form>
 </section>
 <section class="card">
-  <div class="card-head"><h2>Ngưỡng riêng của thiết bị: {{ rows|length }}</h2><a class="btn" href="{% url 'nguong-them' %}">{% icon "plus" %}Thêm</a></div>
+  <div class="card-head"><h2>Ngưỡng riêng của thiết bị: {{ rows|length }}</h2><div class="buttons">{% if has_ai %}<form method="post" action="{% url 'hoi-ai-chu-ky' %}">{% csrf_token %}<button class="btn" type="submit" title="Xem các thiết bị đọc chập chờn 7 ngày qua, đề xuất chu kỳ đọc">{% icon "ai" %}Nhờ AI đề xuất chu kỳ đọc</button></form>{% endif %}<a class="btn" href="{% url 'nguong-them' %}">{% icon "plus" %}Thêm</a></div></div>
   {% if rows %}<table class="table">
     <thead><tr><th scope="col">Thiết bị</th><th scope="col">Số liệu</th><th scope="col">Ngưỡng riêng</th><th scope="col">Lý do</th><th scope="col">Thao tác</th></tr></thead>
     <tbody>{% for row in rows %}<tr>

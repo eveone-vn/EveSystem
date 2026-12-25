@@ -1,0 +1,16 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading %}Cài đặt{% endblock %}
+{% block content %}{% settings_groups as groups %}
+<div class="set-frame">
+  <nav class="card set-nav" aria-label="Cài đặt">
+    {% for group in groups %}<div class="set-group">{% if group.title %}<p>{{ group.title }}</p>{% endif %}
+      {% for item in group.links %}<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{% icon item.icon %}<span>{{ item.label }}</span></a>
+      {% endfor %}</div>
+    {% endfor %}
+  </nav>
+  <div class="set-body">
+    <div class="card-head"><h2 class="set-title">{% block section %}{% endblock %}</h2>{% block tools %}{% endblock %}</div>
+    {% block body_part %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

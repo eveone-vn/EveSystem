@@ -36,6 +36,7 @@ class LinkTests(AlertTestCase):
         key = self.switch.pk
         return (
             *("/", "/hom-nay", "/them", "/cai-dat", "/cai-dat/giao-dien", "/cai-dat/bao-tri"),
+            *("/cai-dat/gioi-thieu", "/cai-dat/sao-luu", "/cai-dat/nhat-ky", "/cai-dat/snmp"),
             *("/su-co", f"/su-co/{self.lost.pk}", "/su-co/bang", "/tim?tim=a", "/tim/nhanh"),
             *("/tim/nhanh?tim=cau", "/thiet-bi", f"/thiet-bi/{key}", "/cong-switch"),
             *(f"/cong-switch/{key}", f"/so-do?dia-diem={self.site.pk}", "/so-do/tu-rack"),

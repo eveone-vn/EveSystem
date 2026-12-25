@@ -1,8 +1,7 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "settings.html" %}{% load eve %}
 {% block heading_title %}Giờ bảo trì{% endblock %}
-{% block heading %}Cài đặt{% endblock %}
-{% block content %}
-{% include "parts/settings_tabs.html" %}
+{% block section %}Bảo trì{% endblock %}
+{% block body_part %}
 <div class="columns">
   <form class="card" method="post" novalidate>{% csrf_token %}
     <h2>Đặt giờ bảo trì</h2>

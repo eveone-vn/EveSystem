@@ -50,33 +50,12 @@
   const SOUND = "eve_am_bao";
   const RUNG = "eve_am_bao_luc";
   const wantsSound = () => localStorage.getItem(SOUND) === "1";
-  let audio = null;
-  const speaker = () => {
-    audio ??= new AudioContext();
-    return audio;
-  };
-  // Hai nốt cao, thấp lặp ba lần, khoảng hai giây. Tự tạo nên không phải tải file nào.
-  function beep() {
-    const { currentTime, destination } = speaker();
-    for (let index = 0; index < 6; index += 1) {
-      const start = currentTime + 0.05 + index * 0.3;
-      const tone = new OscillatorNode(audio, { type: "triangle", frequency: index % 2 ? 660 : 880 });
-      const volume = new GainNode(audio, { gain: 0 });
-      volume.gain.setValueAtTime(0, start);
-      volume.gain.linearRampToValueAtTime(0.4, start + 0.02);
-      volume.gain.setValueAtTime(0.4, start + 0.2);
-      volume.gain.linearRampToValueAtTime(0, start + 0.27);
-      tone.connect(volume).connect(destination);
-      tone.start(start);
-      tone.stop(start + 0.28);
-    }
-  }
   // Máy mở nhiều tab thì chỉ một tab kêu, cứ 5 phút kêu lại tới khi có người nhận.
   async function ring(isQuiet = false) {
     if (!wantsSound() || !navigator.locks) return;
     const rows = waiting.filter((row) => row.critical);
     // Trình duyệt chỉ cho kêu sau khi người dùng đã bấm vào trang, chưa được thì để tab khác kêu.
-    if (rows.length && !isQuiet && speaker().state !== "running") return;
+    if (rows.length && !isQuiet && !eveSound.isReady()) return;
     await navigator.locks.request(RUNG, () => {
       let old = {};
       try {
@@ -86,14 +65,14 @@
       }
       const now = Date.now();
       const due = rows.filter(({ id }) => !old[id] || now - old[id] >= AGAIN);
-      if (due.length && !isQuiet) beep();
+      if (due.length && !isQuiet) eveSound.beep();
       const times = rows.map(({ id }) => [id, due.some((row) => row.id === id) ? now : old[id]]);
       localStorage.setItem(RUNG, JSON.stringify(Object.fromEntries(times)));
     });
   }
   const wake = async () => {
-    if (!wantsSound() || speaker().state === "running") return;
-    await speaker().resume();
+    if (!wantsSound() || eveSound.isReady()) return;
+    await eveSound.allow();
     ring();
   };
   for (const name of ["pointerdown", "keydown"]) document.addEventListener(name, wake);
@@ -150,8 +129,8 @@
       localStorage.setItem(SOUND, event.target.checked ? "1" : "0");
       if (!event.target.checked) return;
       // Kêu một lần để biết loa đang bật, cảnh báo đang mở thì coi như đã báo.
-      await speaker().resume();
-      beep();
+      await eveSound.allow();
+      eveSound.beep();
       ring(true);
     }
     if (!event.target.matches("[data-only-critical]")) return;
@@ -300,6 +279,8 @@
     if (!answer?.ok) return;
     const body = await answer.json();
     waiting = body.waiting;
+    // Robot đổi nét mặt theo số cảnh báo chưa ai nhận.
+    document.dispatchEvent(new CustomEvent("eve:waiting", { detail: waiting.length }));
     for (const count of document.querySelectorAll("[data-count]")) {
       count.hidden = !body.open;
       count.classList.toggle("count-danger", body.critical > 0);

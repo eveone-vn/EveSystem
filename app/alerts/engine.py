@@ -123,6 +123,7 @@ def _open(finding, now):
         item=finding.item,
         parts=list(finding.parts),
         behind=finding.behind,
+        flows=list(finding.flows),
         started_at=now - finding.since,
     )
     incident.tell(Event.OPENED, opening(incident, finding), at=now)
@@ -169,6 +170,8 @@ def _close(incident, now, reason=""):
     incident.remind_at = None
     incident.save(update_fields=["ended_at", "remind_at"])
     usual = "Đã hoạt động bình thường trở lại"
+    if incident.kind == Kind.FLOW:
+        usual = "Lưu lượng đã về mức thường"
     if incident.kind in TOLD_ONCE:
         usual = "Đã chạy đủ 1 giờ từ lúc khởi động lại"
     incident.tell(Event.ENDED, reason or usual, at=now)

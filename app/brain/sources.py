@@ -48,6 +48,7 @@ class Draft:
     label: str = ""
     device_id: int | None = None
     site_id: int | None = None
+    owner_id: int | None = None
 
 
 def _day(day):
@@ -391,6 +392,7 @@ def _page(page):
             page.updated_at,
             device_id=page.device_id,
             site_id=page.site_id,
+            owner_id=page.owner_id,
         )
 
 
@@ -548,7 +550,7 @@ SOURCES = [
         _config,
         "sb-cau-hinh",
     ),
-    Source(Kind.PAGE, Page, lambda: Page.objects.alive(), _page, "sb-trang"),
+    Source(Kind.PAGE, Page, lambda: Page.every.alive(), _page, "sb-trang"),
     Source(Kind.DOCUMENT, Document, lambda: Document.objects.alive(), _document, "sb-tai-lieu"),
 ]
 BY_KIND = {source.kind: source for source in SOURCES}

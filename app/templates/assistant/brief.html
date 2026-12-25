@@ -1,0 +1,10 @@
+{% load eve %}<section class="card">
+  <div class="card-head"><h2>Bản tóm tắt</h2><span class="chip">Do AI viết, có thể sai</span></div>
+  <h3>Diễn biến</h3><p class="document-text">{{ ask.result.what }}</p>
+  <h3>Ảnh hưởng</h3><p class="document-text">{{ ask.result.impact }}</p>
+  <h3>Nguyên nhân</h3><p class="document-text">{{ ask.result.cause }}</p>
+  <h3>Đã xử lý</h3><p class="document-text">{{ ask.result.fix }}</p>
+  <h3>Phòng ngừa</h3><p class="document-text">{{ ask.result.prevent }}</p>
+  {% if origin %}<div class="buttons"><a class="btn btn-primary" href="{% url 'su-co-tom-tat' ask.origin_id %}?tu-ai={{ ask.pk }}">{% icon "report" %}Đưa vào bản tóm tắt</a></div>
+  <p class="muted">Chưa lưu gì. Anh đọc lại, sửa rồi bấm Lưu ở trang kế tiếp.</p>{% endif %}
+</section>

@@ -1,0 +1,19 @@
+{% load eve %}<li class="models-key" data-state="{{ row.state }}">
+  <div class="models-key-line"><span class="models-dot" aria-hidden="true"></span><strong>{{ row.name }}</strong>{% if row.last4 %}<span class="models-last4">••••{{ row.last4 }}</span>{% endif %}<span class="models-state">{{ row.text }}</span>
+    {% if row.expiry %}<span class="models-small" data-level="{{ row.expiry.level }}">{{ row.expiry.text }}</span>{% endif %}
+    {% if row.email or row.plan %}<span class="models-small muted">{{ row.email }}{% if row.email and row.plan %}, {% endif %}{% if row.plan %}gói {{ row.plan|capfirst }}{% endif %}</span>{% endif %}
+    {% if row.used is not None %}<span class="models-small muted">đã dùng {{ row.used }}% hạn mức</span>{% endif %}
+    <span class="models-gap"></span>
+    {% if many > 1 %}<form method="post" action="{% url 'hoi-ai-lam' 'doi-cho-key' %}">{% csrf_token %}<input type="hidden" name="khoa" value="{{ key.pk }}"><button class="models-icon" type="submit" name="huong" value="len" aria-label="Đưa {{ row.name }} lên"{% if is_first %} disabled{% endif %}>{% icon "up" %}</button> <button class="models-icon" type="submit" name="huong" value="xuong" aria-label="Đưa {{ row.name }} xuống"{% if is_end %} disabled{% endif %}>{% icon "down" %}</button></form>{% endif %}
+    <details class="drop"><summary class="models-icon" aria-label="Tuỳ chọn của {{ row.name }}">{% icon "dots" %}</summary><div class="drop-list">
+      <form method="post" action="{% url 'hoi-ai-lam' 'bat-key' %}">{% csrf_token %}<input type="hidden" name="khoa" value="{{ key.pk }}"><button type="submit">{% if key.is_on %}{% icon "pause" %}Tắt{% else %}{% icon "check" %}Bật{% endif %}</button></form>
+      <button type="button" data-show="ten-{{ key.pk }}">{% icon "edit" %}Đổi tên</button>
+      {% if kind.kind == "plan" %}<form method="post" action="{% url 'hoi-ai-lam' 'dang-nhap' %}">{% csrf_token %}<input type="hidden" name="the" value="{{ kind.id }}"><input type="hidden" name="khoa" value="{{ key.pk }}"><button type="submit">{% icon "login" %}{% if kind.id == "chatgpt" %}Đăng nhập lại{% else %}Lấy token mới{% endif %}</button></form>{% endif %}
+      {% if kind.id != "chatgpt" %}<button type="button" data-show="doi-{{ key.pk }}">{% icon "key" %}{% if kind.kind == "plan" %}Đổi token{% else %}Đổi key{% endif %}</button>{% endif %}
+      <form method="post" action="{% url 'hoi-ai-lam' 'go-key' %}">{% csrf_token %}<input type="hidden" name="khoa" value="{{ key.pk }}"><button class="btn-risk" type="submit" data-ask="Gỡ {{ row.name }}?" data-ask-text="{% if many == 1 %}Đây là {% if kind.kind == 'plan' %}tài khoản{% else %}key{% endif %} cuối cùng: {{ card.label }} rời khỏi Thứ tự dùng{% else %}Key bị xoá khỏi máy chủ{% endif %}." data-ask-yes="Gỡ">{% icon "close" %}Gỡ</button></form>
+    </div></details>
+  </div>
+  <form class="models-line" id="ten-{{ key.pk }}" method="post" action="{% url 'hoi-ai-lam' 'ten-key' %}" data-panel hidden>{% csrf_token %}<input type="hidden" name="khoa" value="{{ key.pk }}"><input name="ten" maxlength="40" aria-label="Tên" value="{{ key.label }}"><button class="btn" type="submit">Lưu tên</button><button class="btn" type="button" data-hide>Huỷ</button></form>
+  {% if kind.id != "chatgpt" %}<div id="doi-{{ key.pk }}" data-panel{% if trouble.act != "doi-key" or trouble.key != key.pk|slugify %} hidden{% endif %}>{% include "assistant/connect/secret.html" with act="doi-key" changes=key.pk %}</div>{% endif %}
+  {% if signing.way == kind.id and signing.slot == key.slot %}{% include "assistant/connect/sign_in.html" with is_again=True %}{% endif %}
+</li>

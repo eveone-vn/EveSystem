@@ -11,7 +11,7 @@ from datetime import time
 from django.utils import timezone
 from django.utils.functional import SimpleLazyObject
 
-LIGHT, DARK, BY_HOUR = "sang", "toi", "gio"
+LIGHT, DARK, BY_SYSTEM, BY_HOUR = "sang", "toi", "may", "gio"
 PALETTES = [
     ("eve-blue", "Eve Blue", "Trắng, xanh dương. Màu của Eve One"),
     ("fiber-aqua", "Fiber Aqua", "Xanh ngọc. Màu vỏ cáp quang OM3, OM4"),
@@ -20,15 +20,29 @@ PALETTES = [
     ("carbon-copper", "Carbon Copper", "Than chì, cam đồng. Màu lõi cáp mạng"),
     ("titan-steel", "Titan Steel", "Xám thép. Màu khung tủ rack"),
 ]
-BACKGROUNDS = [(LIGHT, "Sáng"), (DARK, "Tối"), (BY_HOUR, "Tự động theo giờ")]
-SIZES = [("chuan", "Chuẩn"), ("lon", "Lớn")]
+BACKGROUNDS = [
+    (LIGHT, "Sáng"),
+    (DARK, "Tối"),
+    (BY_SYSTEM, "Theo máy"),
+    (BY_HOUR, "Tự động theo giờ"),
+]
+# Tên ngắn cho dãy nút, kèm hình.
+BACKGROUND_BUTTONS = [
+    (LIGHT, "sun", "Sáng"),
+    (DARK, "moon", "Tối"),
+    (BY_SYSTEM, "pc", "Hệ thống"),
+    (BY_HOUR, "clock", "Theo giờ"),
+]
+SIZES = [("nho", "Nhỏ"), ("chuan", "Vừa"), ("lon", "Lớn")]
 ROWS = [("gon", "Gọn"), ("chuan", "Chuẩn"), ("thoang", "Thoáng")]
 
 ONE_YEAR = 365 * 24 * 3600
 COOKIE = "eve_look"
-# Ba cookie dưới do eve.js ghi, máy chủ chỉ đọc để trang hiện đúng ngay từ đầu.
+# Các cookie dưới do eve.js ghi, máy chủ chỉ đọc để trang hiện đúng ngay từ đầu.
 MENU_COOKIE = "eve_menu"
 GROUP_COOKIE = "eve_nhom"
+# Windows của máy này đang sáng hay tối, dùng khi chọn nền theo hệ thống.
+SYSTEM_COOKIE = "eve_may"
 # Đã đóng dòng nhắc menu mới của v0.1.6.
 TOLD_COOKIE = "eve_nhac"
 TOLD = "016"
@@ -46,7 +60,9 @@ class Choice:
     light_from: time = time(6)
     dark_from: time = time(18)
 
-    def is_dark(self, now=None):
+    def is_dark(self, now=None, system=LIGHT):
+        if self.background == BY_SYSTEM:
+            return system == DARK
         if self.background != BY_HOUR:
             return self.background == DARK
         now = timezone.localtime(now).time()
@@ -104,13 +120,14 @@ def _for_page(request):
     return {
         **asdict(choice),
         "own": own,
-        "tone": DARK if choice.is_dark(now) else LIGHT,
+        "tone": DARK if choice.is_dark(now, request.COOKIES.get(SYSTEM_COOKIE)) else LIGHT,
         "by_hour": choice.background == BY_HOUR,
+        "by_system": choice.background == BY_SYSTEM,
         "stamp": f"{now.timestamp() * 1000:.0f}",
         "menu": "gon" if request.COOKIES.get(MENU_COOKIE) == "gon" else "",
         "is_told": request.COOKIES.get(TOLD_COOKIE) == TOLD,
         "palettes": [{"key": key, "name": name, "about": about} for key, name, about in PALETTES],
-        "backgrounds": BACKGROUNDS,
+        "backgrounds": BACKGROUND_BUTTONS,
         "sizes": SIZES,
         "row_sizes": ROWS,
     }

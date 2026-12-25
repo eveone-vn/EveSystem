@@ -15,7 +15,9 @@ GROUPS = [
         [
             ("tong-quan", "overview", "Tổng quan", ("home",)),
             ("su-co", "incident", "Sự cố", ()),
+            ("internet", "internet", "Internet", ()),
             ("nhat-ky", "syslog", "Nhật ký thiết bị", ()),
+            ("man-hinh-ds", "wall", "Màn hình giám sát", ()),
         ],
     ),
     (
@@ -73,8 +75,40 @@ GROUPS = [
         [
             ("tro-chuyen", "chat", "Trò chuyện", ("hoi-ai",)),
             ("second-brain", "brain", "Second Brain", ()),
+            ("hoi-ai-ket-noi", "model", "Kết nối Model AI", ()),
+            ("kiem-tra-tro-chuyen", "eye", "Kiểm tra trò chuyện", ("tro-chuyen-thung-rac",)),
         ],
     ),
+]
+# Cài đặt là cột riêng ở bên trái các trang Cài đặt: (tên nhóm, [(tên địa chỉ, hình, chữ)])
+SETTINGS = [
+    (
+        "",
+        [
+            ("gioi-thieu", "info", "Giới thiệu"),
+            ("giao-dien", "palette", "Hiển thị"),
+            ("robot-cai-dat", "chat", "Trợ lý Eve"),
+        ],
+    ),
+    (
+        "Cảnh báo",
+        [
+            ("nguong", "filter", "Ngưỡng cảnh báo"),
+            ("kenh-gui", "send", "Kênh gửi"),
+            ("bao-tri", "maintenance", "Bảo trì"),
+        ],
+    ),
+    (
+        "Hệ thống",
+        [
+            ("snmp", "vault", "Mật khẩu SNMP"),
+            ("cai-dat-ket-noi", "session", "Kết nối thiết bị"),
+            ("sao-luu", "backupsrv", "Sao lưu"),
+            ("mau-bao-cao", "report", "Mẫu báo cáo"),
+            ("kiem-toan", "history", "Nhật ký kiểm toán"),
+        ],
+    ),
+    ("", [("cai-dat", "security", "Tài khoản, bảo mật")]),
 ]
 # Nhóm mở sẵn khi người dùng chưa bấm gì. Đủ chỗ trên màn hình 1080.
 OPEN_AT_FIRST = "giam-sat.cong-viec.ha-tang"
@@ -98,6 +132,30 @@ def _best(path):
     return max(
         (name for name in names if inside(path, name)), key=lambda n: len(_address(n)), default=""
     )
+
+
+def in_settings(path):
+    """Màn hình giám sát có mục riêng trên menu nên không tính là đang ở Cài đặt."""
+    return inside(path, "cai-dat") and not _best(path)
+
+
+def settings_groups(path, user):
+    """Các nhóm ở cột trái trang Cài đặt, mục người dùng không mở được thì bỏ."""
+    rows = []
+    for title, items in SETTINGS:
+        links = [
+            {
+                "url": _address(name),
+                "icon": image,
+                "label": label,
+                "current": path == _address(name),
+            }
+            for name, image, label in items
+            if can_open(user, _address(name))
+        ]
+        if links:
+            rows.append({"title": title, "links": links})
+    return rows
 
 
 def groups(path, user, opened=OPEN_AT_FIRST):

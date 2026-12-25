@@ -121,7 +121,8 @@ def _cuts(near, start):
     return lost
 
 
-def _single_point(net):
+def weak_points(net):
+    """[(thiết bị, các thiết bị mất kết nối khi nó hỏng, có phải mọi thiết bị không)]."""
     if net.gateway is None:
         return []
     near = _near(net)
@@ -133,18 +134,21 @@ def _single_point(net):
         if pk == net.gateway.pk or count < MANY or 2 * count < len(joined) - 2:
             continue
         rest = joined - _reach(near, net.gateway.pk, without=pk) - {pk}
-        everyone = len(joined) - 2 == count
-        who = "Mọi thiết bị" if everyone else f"{count} thiết bị"
-        lost = names(sorted((by_pk[key] for key in rest), key=lambda device: device.name))
-        rows.append(
-            Finding(
-                f"{who} đi qua một mình {by_pk[pk]}",
-                f"{by_pk[pk]} hỏng thì mất kết nối: {lost}.",
-                by_pk[pk].get_absolute_url(),
-                "Mở thiết bị",
-            )
-        )
+        lost = sorted((by_pk[key] for key in rest), key=lambda device: device.name)
+        rows.append((by_pk[pk], lost, len(joined) - 2 == count))
     return rows
+
+
+def _single_point(net):
+    return [
+        Finding(
+            f"{'Mọi thiết bị' if everyone else f'{len(lost)} thiết bị'} đi qua một mình {device}",
+            f"{device} hỏng thì mất kết nối: {names(lost)}.",
+            device.get_absolute_url(),
+            "Mở thiết bị",
+        )
+        for device, lost, everyone in weak_points(net)
+    ]
 
 
 def _unlinked(net):

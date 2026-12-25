@@ -1,0 +1,25 @@
+{% load eve %}<div class="tc-acts" hx-target="#tc-list" hx-swap="outerHTML" hx-include="[data-tc-spot]">
+<form method="post">{% csrf_token %}
+  {% if chat.is_pinned %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'bo-ghim' %}">{% icon "pin" %}Bỏ ghim</button>{% else %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'ghim' %}">{% icon "pin" %}Ghim</button>{% endif %}
+</form>
+<details><summary>{% icon "folder" %}<span class="grow">Chuyển vào thư mục</span>{% icon "right" %}</summary>
+  <form method="post" class="tc-move">{% csrf_token %}
+    {% if chat.folder_id %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'chuyen' %}" hx-vals='{"vao": ""}'>{% icon "close" %}Ra khỏi thư mục</button>{% endif %}
+    {% for folder in folders %}{% if folder.pk != chat.folder_id %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'chuyen' %}" hx-vals='{"vao": "{{ folder.pk }}", "name": ""}'>{% icon "folder" %}{{ folder.name }}</button>{% endif %}{% endfor %}
+  </form>
+  <form method="post" class="tc-form" hx-post="{% url 'tro-chuyen-doi' chat.pk 'chuyen' %}">{% csrf_token %}<label>Thư mục mới<input name="name" maxlength="100" required autocomplete="off"></label><button class="btn" type="submit">Tạo, chuyển vào</button></form>
+</details>
+<details><summary>{% icon "edit" %}<span class="grow">Đổi tên</span>{% icon "right" %}</summary>
+  <form method="post" class="tc-form" hx-post="{% url 'tro-chuyen-doi' chat.pk 'doi-ten' %}">{% csrf_token %}<label>Tên cuộc trò chuyện<input name="name" maxlength="100" required value="{{ chat.title }}" autocomplete="off"></label><button class="btn" type="submit">Lưu tên</button></form>
+</details>
+<a href="{% url 'tro-chuyen-xuat' chat.pk %}">{% icon "download" %}Xuất file .md</a>
+<form method="post">{% csrf_token %}
+  {% if chat.is_unread %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'da-doc' %}">{% icon "check" %}Đánh dấu đã đọc</button>{% else %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'chua-doc' %}">{% icon "unread" %}Đánh dấu chưa đọc</button>{% endif %}
+  {% if chat.archived_at %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'tra-lai' %}">{% icon "unarchive" %}Bỏ lưu trữ</button>{% else %}<button type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'luu-tru' %}">{% icon "archive" %}Lưu trữ</button>{% endif %}
+</form>
+<details class="tc-risk"><summary>{% icon "trash" %}<span class="grow">Xoá</span>{% icon "right" %}</summary>
+  <form method="post" class="tc-form">{% csrf_token %}<p>Xoá cuộc này khỏi danh sách? {% if not chat.archived_at %}Chỉ muốn cất đi thì chọn Lưu trữ.{% endif %}{% if request.user.is_superuser %} Cuộc đã xoá nằm trong Thùng rác {{ keep }} ngày.{% endif %}</p>
+    {% if not chat.archived_at %}<button class="btn" type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'luu-tru' %}">Lưu trữ</button>{% endif %}
+    <button class="btn btn-danger" type="submit" hx-post="{% url 'tro-chuyen-doi' chat.pk 'xoa' %}">Xoá</button></form>
+</details>
+</div>

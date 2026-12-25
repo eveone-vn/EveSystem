@@ -24,4 +24,4 @@ class Command(BaseCommand):
             passed += not problems
             said = f"CHƯA ĐẠT: {'; '.join(problems)}" if problems else "đạt"
             self.stdout.write(f"{number:>2}. {case.name}: {said}")
-        self.stdout.write(f"{setup.get_way_display()}, {kept.model}: {passed}/{len(numbers)} đạt")
+        self.stdout.write(f"{kept.get_way_display()}, {kept.model}: {passed}/{len(numbers)} đạt")

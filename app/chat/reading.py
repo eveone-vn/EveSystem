@@ -9,6 +9,7 @@ import re
 from datetime import timedelta
 
 from django.db.models import Count
+from django.urls import reverse
 from django.utils import timezone
 
 from alerts.models import Incident
@@ -16,7 +17,8 @@ from alerts.models import Level as IncidentLevel
 from assistant import gather
 from backups.models import BackupJob
 from brain import index, words
-from brain.models import Entry, Kind, closed_to_ai
+from brain.models import Kind, closed_to_ai
+from brain.sources import BY_KIND
 from expiry.models import Expiry
 from inventory.models import Device
 from masking.mask import Masker
@@ -87,8 +89,11 @@ def is_seen(entry):
 class Desk:
     """Nơi trợ lý lấy dữ liệu. Bộ chấm thay lớp này bằng dữ liệu bịa."""
 
+    def __init__(self, user=None):
+        self.user = user
+
     def entries(self):
-        return Entry.objects.all()
+        return index.open_to(self.user)
 
     def find(self, text):
         """Trang khớp câu tìm nhất, gồm cả trang không được gửi AI."""
@@ -267,7 +272,7 @@ CITED = re.compile(
 LINKED = {Kind.PAGE, Kind.DEVICE, Kind.SITE}
 
 
-def cited(text):
+def cited(text, user):
     """Tách câu trả lời thành từng đoạn: chữ thường, hoặc trang AI nhắc tới.
 
     Địa chỉ do EveSystem dựng từ mã có thật. Mã AI đặt ra thì để nguyên chữ.
@@ -275,7 +280,7 @@ def cited(text):
     keys = {(m[1], m[2]) for m in CITED.finditer(text)}
     found = {}
     for kind in {kind for kind, _ in keys}:
-        rows = Entry.objects.filter(
+        rows = index.open_to(user).filter(
             kind=kind, object_id__in=[pk for k, pk in keys if k == kind], part=0
         )
         found |= {(row.kind, row.object_id): row for row in rows.only("kind", "object_id", "title")}
@@ -290,8 +295,14 @@ def cited(text):
     yield text[at:], None
 
 
-def as_note(text):
+def with_urls(pages):
+    """Trang đã đọc kèm địa chỉ do EveSystem dựng."""
+    return [page | {"url": reverse(BY_KIND[page["kind"]].url, args=[page["id"]])} for page in pages]
+
+
+def as_note(text, user):
     """Câu trả lời viết lại cho ghi chú: mã trang thành [[tên]]."""
     return "".join(
-        f"[[{piece}]]" if entry and entry.kind in LINKED else piece for piece, entry in cited(text)
+        f"[[{piece}]]" if entry and entry.kind in LINKED else piece
+        for piece, entry in cited(text, user)
     )

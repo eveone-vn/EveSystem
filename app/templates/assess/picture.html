@@ -1,0 +1,30 @@
+{% extends "assess/base.html" %}{% load eve %}
+{% block tools %}<button class="btn" type="button" data-export="png" hidden>{% icon "download" %}Tải ảnh sơ đồ</button>{% endblock %}
+{% block assess %}
+{% if not graph.nodes %}<section class="card"><p>{{ site.name }} chưa có thiết bị nào trên sơ đồ mạng.</p></section>{% else %}
+<nav class="segments assess-pages" aria-label="Chọn sơ đồ"><a href="{% url 'danh-gia-so-do' %}?dia-diem={{ site.pk }}&amp;xem=nay"{% if not is_later %} aria-current="page"{% endif %}>Hiện tại</a><a href="{% url 'danh-gia-so-do' %}?dia-diem={{ site.pk }}"{% if is_later %} aria-current="page"{% endif %}>Đề xuất</a></nav>
+<div class="columns map-columns">
+  <div>{% include "diagram/stage.html" %}
+  <ul class="wires"><li class="wire-copper">Dây đang có</li>{% if is_later %}<li class="wire-new">Nối thêm</li>{% endif %}<li class="wire-vpn">Internet, VPN</li></ul></div>
+  <section class="card">
+    <div class="field"><label for="chon-o">Đang chọn</label><select id="chon-o">{% for item in graph.nodes %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}</select></div>
+    {% for panel in panels %}<div class="stack map-panel" data-node="{{ panel.key }}"{% if not forloop.first %} hidden{% endif %}>
+      <div class="card-head"><h2>{{ panel.title }}</h2>{% include "parts/state.html" with state=panel.state %}</div>
+      {% if panel.about %}<p class="muted">{{ panel.about }}</p>{% endif %}
+      {% if panel.lacks %}<div><strong>Đang thiếu</strong><ul class="assess-lacks">{% for row in panel.lacks %}<li>{{ row.criterion.title }}</li>{% endfor %}</ul></div>{% endif %}
+      {% for item in panel.items %}<div class="assess-why"><strong>{{ item.title }}</strong>{% if item.key not in study.keys %} <span class="chip">Chưa chọn</span>{% endif %}<p>{{ item.why }}</p>{% if panel.is_new or item.act == "thay" %}<dl class="facts"><div><dt>Thông số tối thiểu</dt><dd class="plain">{% for spec in item.specs %}<span class="block">{{ spec }}</span>{% endfor %}</dd></div><div><dt>Cách tính</dt><dd class="plain">{{ item.math }}</dd></div></dl>{% endif %}<a href="{% url 'danh-gia-thiet-bi' %}?dia-diem={{ site.pk }}#muc-{{ item.key }}" aria-label="Mở hạng mục: {{ item.title }}">Mở hạng mục này</a></div>{% endfor %}
+      {% if not panel.lacks and not panel.items %}<p>Giữ nguyên, chưa thấy điểm nào phải sửa.</p>{% endif %}
+    </div>{% endfor %}
+    <p class="map-panel" data-node="" hidden>Ô này không phải thiết bị ở {{ site.name }}.</p>
+  </section>
+</div>
+{% endif %}
+<section class="card">
+  <h2>Phân vùng mạng</h2>
+  <table class="table">
+    <thead><tr><th scope="col">Vùng</th><th scope="col">Đang có</th><th scope="col">Hiện tại</th><th scope="col">Sau khi làm</th><th scope="col">Được đi tới đâu</th></tr></thead>
+    <tbody>{% for row in zones %}<tr><td class="first"><strong>{{ row.title }}</strong></td><td data-label="Đang có">{% for zone in row.have %}{{ zone.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Chưa khai</span>{% endfor %}</td><td data-label="Hiện tại">{% include "parts/state.html" with state=row.now %}</td><td data-label="Sau khi làm">{% include "parts/state.html" with state=row.later %}</td><td data-label="Được đi tới đâu">{{ row.reach }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p><a href="{% url 'so-do-vung' %}?dia-diem={{ site.pk }}">Mở Vùng an ninh</a></p>
+</section>
+{% endblock %}

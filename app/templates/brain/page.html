@@ -7,7 +7,7 @@
 <div class="columns columns-wide">
 <section class="card">
   <div class="prose">{{ html }}</div>
-  <span class="muted">Bản {{ page.number }}, sửa {{ page.updated_at|date:"d/m/Y H:i" }}{% if page.author %}, {{ page.author.get_username }}{% endif %}</span>
+  <span class="muted">{% if page.owner_id %}Trang riêng. {% endif %}Bản {{ page.number }}, sửa {{ page.updated_at|date:"d/m/Y H:i" }}{% if page.author %}, {{ page.author.get_username }}{% endif %}</span>
 </section>
 <div class="stack">
   <section class="card">
@@ -26,6 +26,7 @@
   </section>
   <section class="card">
     <h2>Cài đặt trang</h2>
+    {% if page.owner_id %}<form method="post" action="{% url 'sb-chia-se' page.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "team" %}Chia sẻ cho mọi người</button><p class="muted">Đang là trang riêng, chỉ mình tài khoản này thấy.</p></form>{% endif %}
     <form method="post" action="{% url 'sb-ghim' page.pk %}">{% csrf_token %}<input type="hidden" name="ghim" value="{% if page.is_pinned %}0{% else %}1{% endif %}"><button class="btn" type="submit">{% icon "pin" %}{% if page.is_pinned %}Bỏ ghim{% else %}Ghim trang{% endif %}</button><p class="muted">Trang đã ghim thì trợ lý luôn đọc trước khi trả lời.</p></form>
     {% include "brain/ai.html" with pk=page.pk %}
     <form method="post" action="{% url 'sb-xoa' 'page' page.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá trang này?" data-ask-text="Trang vào thùng rác, lấy lại được trong 30 ngày." data-ask-yes="Xoá trang" type="submit">Xoá trang</button><p class="muted">Lấy lại được trong 30 ngày.</p></form>

@@ -1,0 +1,20 @@
+{% load eve %}<div class="account">
+  <button class="account-open" type="button" popovertarget="menu-tai-khoan" title="Tài khoản, bảng màu, sáng tối">{% avatar request.user %}<span class="desktop">{{ request.user.shown_name }}</span><span class="hidden-text">Mở menu tài khoản</span>{% icon "down" %}</button>
+  <form class="desktop" method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button class="btn btn-icon" type="submit" title="Đăng xuất">{% icon "logout" %}<span class="hidden-text">Đăng xuất</span></button></form>
+</div>
+<div class="account-menu" id="menu-tai-khoan" popover aria-label="Tài khoản">
+  {% if request.method == "GET" %}{% firstof request.get_full_path as back %}{% endif %}
+  <div class="account-who">{% avatar request.user %}<span><strong>{{ request.user.shown_name }}</strong><small>{{ request.user.username }}, {% if request.user.is_superuser %}Super Admin{% else %}tài khoản thường{% endif %}</small></span></div>
+  <div class="account-links">
+    <details name="tai-khoan"><summary>{% icon "edit" %}Sửa tên</summary>{% include "parts/name_form.html" with id="ten-nhanh" %}</details>
+    <details name="tai-khoan"><summary>{% icon "photo" %}Thay ảnh</summary>{% include "parts/photo_form.html" %}</details>
+    <a href="{% url 'doi-mat-khau' %}">{% icon "key" %}Đổi mật khẩu</a>
+    <a href="{% url 'cai-dat' %}">{% icon "security" %}Tài khoản, bảo mật</a>
+  </div>
+  <form class="account-look" method="post" action="{% url 'giao-dien' %}" data-look>{% csrf_token %}
+    <strong>Chế độ màu</strong>{% include "parts/look_background.html" %}
+    <strong>Bảng màu</strong>{% include "parts/look_palettes.html" %}
+  </form>
+  <p class="muted account-note"><span role="status" data-look-note></span><a href="{% url 'giao-dien' %}">Cỡ chữ, tuỳ chọn khác</a></p>
+  <form class="account-links phone" method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button type="submit">{% icon "logout" %}Đăng xuất</button></form>
+</div>

@@ -120,7 +120,7 @@ class PageTests(ChatTestCase):
         Chat.objects.update(user=other)
         for url in ("", "/song"):
             self.assertEqual(self.client.get(f"{HOME}/{turn.chat_id}{url}").status_code, 404)
-        for url in (f"{turn.chat_id}/dung", f"{turn.chat_id}/ghim", f"cau/{turn.pk}/luu"):
+        for url in (f"{turn.chat_id}/dung", f"{turn.chat_id}/viec/ghim", f"cau/{turn.pk}/luu"):
             self.assertEqual(self.client.post(f"{HOME}/{url}").status_code, 404)
         self.assertEqual(self.client.get(f"{HOME}/cau/{turn.pk}/anh").status_code, 404)
         self.assertNotContains(self.client.get(HOME), "Xem giúp anh")
@@ -133,7 +133,7 @@ class PageTests(ChatTestCase):
         turn = self.post()
         self.client.post(f"{HOME}/{turn.chat_id}/dung")
         self.assertContains(self.show(turn), "Đã dừng theo yêu cầu")
-        self.client.post(f"{HOME}/{turn.chat_id}/ghim", {"ghim": "1"})
+        self.client.post(f"{HOME}/{turn.chat_id}/viec/ghim")
         self.assertTrue(Chat.objects.get().is_pinned)
         self.off()
         shown = self.show(turn)

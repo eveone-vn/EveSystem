@@ -6,10 +6,12 @@ from datetime import timedelta
 from django.utils import timezone
 
 from alerts.engine import Engine
+from assess import rescore
 from core.models import JobRun
 from diagram import lldp
 from directory.findings import tell_new
 from expiry import ssl_dates
+from internet import runner as speed
 from scans import runner as scans
 
 from . import moving, targets
@@ -46,7 +48,9 @@ def tick(now=None):
     engine.run(now)
     ssl_dates.refresh_next(now)
     _apart("quét lỗ hổng", scans.tick, now)
+    _apart("đo tốc độ Internet", speed.tick, now)
     _apart("ghi phát hiện AD", tell_new)
+    _apart("chấm lại hệ thống", rescore.tick, now)
     lldp.refresh_next(now)
     JobRun.objects.update_or_create(
         name=WATCHER, defaults={"last_run_at": now, "last_success_at": now}

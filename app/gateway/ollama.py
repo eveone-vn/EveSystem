@@ -3,11 +3,11 @@
 Cách ghép lượt hỏi, công cụ lấy theo EveBrain (server/eve/providers/ollama.py, MIT).
 """
 
-import ipaddress
 import json
 import re
 
-from .deepseek import functions
+from . import addresses, effort
+from .compat import functions
 from .hearing import Meter, count
 from .net import MODEL, MOST_TOKENS, AiError, call, lines, read_json
 
@@ -18,10 +18,6 @@ CONTEXT = 16_384
 # Tiếng Việt khoảng ba chữ một token, chừa chỗ cho câu trả lời.
 MOST_LETTERS = (CONTEXT - MOST_TOKENS) * 3
 ADDRESS = re.compile(r"https?://(\d{1,3}(?:\.\d{1,3}){3}):(\d{2,5})")
-INNER = [
-    ipaddress.ip_network(net)
-    for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10")
-]
 BAD_ADDRESS = "Địa chỉ Ollama phải là IP nội bộ kèm cổng, ví dụ http://10.0.0.5:11434"
 NOT_THERE = "Không tới được Ollama. Kiểm tra máy đó, tường lửa, dòng EVE_OLLAMA trong file .env"
 
@@ -29,12 +25,7 @@ NOT_THERE = "Không tới được Ollama. Kiểm tra máy đó, tường lửa,
 def check_address(url):
     """Chỉ nhận IP trong mạng nội bộ, để cổng AI không bị lợi dụng gọi đi nơi khác."""
     found = ADDRESS.fullmatch(url) if isinstance(url, str) else None
-    try:
-        good = found and int(found[2]) < 65536
-        good = good and any(ipaddress.ip_address(found[1]) in net for net in INNER)
-    except ValueError:
-        good = False
-    if not good:
+    if not found or int(found[2]) > 65535 or not addresses.is_inside(url):
         raise AiError("refused", BAD_ADDRESS)
     return url
 
@@ -93,8 +84,7 @@ def body_of(question):
         "model": question["model"],
         "messages": messages,
         "stream": True,
-        # Máy trong nhà thường không có card đồ hoạ mạnh, suy nghĩ dài thì phải chờ nhiều phút.
-        "think": False,
+        "think": effort.ollama(question["model"], question.get("effort")),
         "options": {"num_ctx": CONTEXT, "num_predict": MOST_TOKENS},
     }
     if question["tools"]:

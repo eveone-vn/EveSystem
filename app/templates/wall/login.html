@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static eve %}
+{% block title %}Màn hình giám sát | EveSystem{% endblock %}
+{% block body %}
+<main class="center gate">
+  <form class="card login" method="post" action="{% url 'man-hinh-vao' %}" novalidate>{% csrf_token %}
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <h1>Màn hình giám sát</h1>
+    {% if why and not form.is_bound %}<div class="note note-warning">{% icon "warning" %}<span>Phiên trước đã đóng. Đăng nhập lại để xem tiếp.</span></div>{% endif %}
+    {% include "parts/form.html" %}
+    <button class="btn btn-primary btn-wide" type="submit">Mở màn hình</button>
+    <p class="muted">Dùng tài khoản chỉ xem do quản trị viên tạo. Tài khoản quản trị thì <a href="{% url 'man-hinh-ds' %}">mở từ trang Cài đặt</a>.</p>
+  </form>
+  {% include "parts/owner.html" %}
+</main>
+{% endblock %}

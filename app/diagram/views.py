@@ -48,9 +48,11 @@ TABS = [
     ("so-do-vung", "Vùng an ninh"),
     ("so-do-rack", "Tủ rack"),
 ]
+# Phần đánh giá nêu rõ điểm yếu của hệ thống nên chỉ Super Admin thấy.
+ADMIN_TABS = [("danh-gia", "Đánh giá")]
 
 
-def _site(request):
+def pick_site(request):
     """Địa điểm đang xem. Không chọn thì lấy nơi có nhiều thiết bị nhất."""
     sites = list(Site.objects.order_by("name"))
     wanted = id_param(request, "dia-diem")
@@ -63,14 +65,14 @@ def _site(request):
     return site, sites
 
 
-def _page(request, template, tab, site=None, sites=(), **context):
+def show_page(request, template, tab, site=None, sites=(), **context):
     tabs = [
         {
             "url": f"{reverse(name)}{f'?dia-diem={site.pk}' if site else ''}",
             "label": label,
             "current": name == tab,
         }
-        for name, label in TABS
+        for name, label in TABS + ADMIN_TABS * request.user.is_superuser
     ]
     context |= {"tabs": tabs, "site": site, "sites": sites}
     if graph := context.get("graph"):
@@ -90,9 +92,9 @@ def _back(site, name="so-do"):
 @never_cache
 @require_safe
 def network_page(request):
-    site, sites = _site(request)
+    site, sites = pick_site(request)
     if site is None:
-        return _page(request, "diagram/network.html", "so-do")
+        return show_page(request, "diagram/network.html", "so-do")
     net = graphs.network(site)
     # Mở từ cảnh báo thì chọn sẵn đúng thiết bị đang lỗi.
     chosen = id_param(request, "thiet-bi")
@@ -131,7 +133,7 @@ def network_page(request):
         for device in net.devices
     ]
     reads = LldpRead.objects.filter(device__site=site)
-    return _page(
+    return show_page(
         request,
         "diagram/network.html",
         "so-do",
@@ -157,7 +159,7 @@ def site_page(request):
     graph, rows, pairs, health = graphs.sites()
     names = {site.pk: site for site in rows}
     links = [link for found in pairs.values() for link in found]
-    return _page(
+    return show_page(
         request,
         "diagram/sites.html",
         "so-do-dia-diem",
@@ -172,11 +174,11 @@ def site_page(request):
 @never_cache
 @require_safe
 def server_page(request):
-    site, sites = _site(request)
+    site, sites = pick_site(request)
     if site is None:
-        return _page(request, "diagram/servers.html", "so-do-may-chu")
+        return show_page(request, "diagram/servers.html", "so-do-may-chu")
     graph, hosts, stores, machines, health = graphs.servers(site)
-    return _page(
+    return show_page(
         request,
         "diagram/servers.html",
         "so-do-may-chu",
@@ -193,12 +195,12 @@ def server_page(request):
 @never_cache
 @require_safe
 def zone_page(request):
-    site, sites = _site(request)
+    site, sites = pick_site(request)
     if site is None:
-        return _page(request, "diagram/zones.html", "so-do-vung")
+        return show_page(request, "diagram/zones.html", "so-do-vung")
     graph, rows = graphs.zones(site)
     policies = list(OpenPolicy.objects.filter(source__site=site).select_related("source", "target"))
-    return _page(
+    return show_page(
         request,
         "diagram/zones.html",
         "so-do-vung",
@@ -231,7 +233,9 @@ def rack_page(request):
         chosen = id_param(request, "thiet-bi")
         context["chosen"] = chosen
         context["is_down"] = health.is_down
-    return _page(request, "diagram/rack.html", "so-do-rack", rack.site if rack else None, **context)
+    return show_page(
+        request, "diagram/rack.html", "so-do-rack", rack.site if rack else None, **context
+    )
 
 
 UNIT = 30
@@ -315,6 +319,7 @@ def _title(key):
         "may-chu": (Site, "Sơ đồ máy chủ"),
         "vung": (Site, "Sơ đồ vùng an ninh"),
         "rack": (Rack, "Sơ đồ tủ"),
+        "de-xuat": (Site, "Sơ đồ đề xuất"),
     }
     if kind not in names or not number.isascii() or not number.isdecimal() or len(number) > 9:
         return ""

@@ -37,8 +37,7 @@
     <h2>Gửi đi đâu</h2>
     <dl class="facts">
       <div><dt>Việc</dt><dd>{{ ask.get_job_display }}{% if platform %}, {{ platform }}{% endif %}</dd></div>
-      <div><dt>Gửi qua</dt><dd>{{ setup.get_way_display }}{% if setup.is_paid %}, tính tiền{% endif %}</dd></div>
-      {% if setup.model %}<div><dt>Model</dt><dd>{{ setup.model }}</dd></div>{% endif %}
+      {% for step in steps %}<div><dt>{% if forloop.first %}Gửi qua{% else %}Dự phòng {{ forloop.counter0 }}{% endif %}</dt><dd>{{ step.card.label }}{% if step.model %}, {{ step.model }}{% endif %}{% if step.card.is_paid %}, tính tiền{% endif %}</dd></div>{% empty %}<div><dt>Gửi qua</dt><dd>Chưa kết nối Model nào</dd></div>{% endfor %}
     </dl>
     <p class="muted">Bảng đối chiếu nhãn với tên thật ở lại EveSystem. AI trả lời bằng nhãn, EveSystem đổi lại thành tên thật khi hiện cho anh.</p>
     <a class="btn btn-link" href="{% url 'hoi-ai-ket-noi' %}">Đổi cách kết nối</a>

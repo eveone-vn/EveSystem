@@ -7,15 +7,20 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from django.utils.text import Truncator
 
+from assess.study import Study
 from brain import index, words
 from brain.models import Entry, Kind, Page, closed_to_ai
 from brain.sources import BY_KIND
 from diagram import advice, graphs
 from inventory.models import Device, Site
 from masking.mask import Masker
+from monitor import tuning
+from monitor.prometheus import PrometheusDown
 from playbooks import content as contents
 from playbooks.inputs import InputType
 from playbooks.models import PlaybookVersion
+from reports import briefs
+from reports.models import IncidentBrief
 from work.models import Task
 
 from . import prompts
@@ -93,13 +98,15 @@ def hide_more(ask, text):
     return first + second
 
 
-def source(kind, pk):
-    """Dòng gốc, cùng nội dung như trên Second Brain."""
+def source(kind, pk, user=None):
+    """Dòng gốc, cùng nội dung như trên Second Brain. Trang riêng thì chỉ chủ của nó lấy được."""
     if closed_to_ai(kind).filter(object_id=str(pk)).exists():
         raise NotAllowed(
             "Trang này đang đánh dấu Không gửi cho AI. Bỏ dấu trong Second Brain trước"
         )
     row = BY_KIND[kind].rows().filter(pk=pk).first()
+    if getattr(row, "owner_id", None) not in (None, user and user.pk):
+        row = None
     drafts = list(BY_KIND[kind].build(row)) if row else []
     if not drafts:
         raise NotAllowed("Không còn nội dung này")
@@ -160,8 +167,32 @@ def from_source(job, kind, pk):
     return _new(job, title, question, data, origin_kind=kind, origin_id=str(pk), sources=sources)
 
 
-def diagram(site_id):
-    """Nút, đường nối trên sơ đồ mạng của một địa điểm. Không gửi IP nào."""
+def brief(pk, user):
+    """Viết bản tóm tắt sự cố từ dòng thời gian, bản đang có, lịch sử của thiết bị."""
+    row, title, text = source(Kind.INCIDENT, pk)
+    saved = IncidentBrief.objects.filter(incident=row).first()
+    texts = briefs.first_draft(row, user)
+    if saved:
+        texts |= {name: getattr(saved, name) for name in texts}
+    draft = [f"{label}:\n{texts[name] or '(chưa ghi)'}" for name, label in IncidentBrief.PARTS]
+    parts = [_page(Kind.INCIDENT, title, text), "Bản đang có:\n" + "\n\n".join(draft)]
+    sources = [_link(Kind.INCIDENT, pk, title)]
+    if row.device_id:
+        for entry in _history(row.device_id, (Kind.INCIDENT, pk)):
+            parts.append(_page(entry.kind, entry.title, cut(entry.body, MOST_PER_PAGE)))
+            sources.append(_link(entry.kind, entry.object_id, entry.title))
+    return _new(
+        Job.BRIEF,
+        f"Tóm tắt: {title}",
+        "Viết giúp anh bản tóm tắt cho sự cố ở trang đầu tiên.",
+        "\n\n".join(parts),
+        origin_kind=Kind.INCIDENT,
+        origin_id=str(pk),
+        sources=sources,
+    )
+
+
+def _site_for_ai(site_id):
     site = Site.objects.filter(pk=site_id).first()
     if site is None:
         raise NotAllowed("Không còn địa điểm này")
@@ -169,6 +200,12 @@ def diagram(site_id):
         raise NotAllowed(
             "Sơ đồ này đang đánh dấu Không gửi cho AI. Bỏ dấu trong Second Brain trước"
         )
+    return site
+
+
+def diagram(site_id):
+    """Nút, đường nối trên sơ đồ mạng của một địa điểm. Không gửi IP nào."""
+    site = _site_for_ai(site_id)
     net = graphs.network(site)
     if len(net.devices) < advice.FEWEST:
         raise NotAllowed(f"Cần ít nhất {advice.FEWEST} thiết bị trên sơ đồ thì mới có gì để gợi ý")
@@ -184,6 +221,71 @@ def diagram(site_id):
         origin_kind=Kind.DIAGRAM,
         origin_id=str(site_id),
         sources=[_link(Kind.DIAGRAM, site_id, f"Sơ đồ mạng {site.name}")],
+    )
+
+
+def assessment(site_id):
+    """Kết quả chấm, phương án đang chọn của một địa điểm. Điểm đã tính xong, AI chỉ viết lại."""
+    site = _site_for_ai(site_id)
+    study = Study(site)
+    # Mã trong bảng dấu là chữ, đọc ra trước rồi mới so được với mã thiết bị.
+    closed = list(closed_to_ai(Kind.DEVICE).values_list("object_id", flat=True))
+    blocked = Device.objects.filter(pk__in=closed)
+    blocked = [name.casefold() for name in blocked.values_list("name", flat=True)]
+
+    def safe(text):
+        return "(không gửi)" if any(name in text.casefold() for name in blocked) else text
+
+    now, after = study.now, study.after
+    lines = [
+        f"Địa điểm: {site.name}",
+        f"Điểm hiện tại: {now.points} trên 100, xếp loại {now.grade}",
+        f"Điểm khi làm xong phương án {study.choice.get_tier_display()}: {after.points}",
+        f"Mục bắt buộc chưa đạt hoặc chưa rõ: {len(now.must_left)}",
+    ]
+    for group in now.groups:
+        lines.append(f"\nNhóm {group.name}, đạt {group.good} trên {group.total}:")
+        lines += [
+            f"- {row.criterion.title}: {row.label}. {safe(row.found.text)}" for row in group.results
+        ]
+    for stage in study.stages:
+        lines.append(f"\n{stage.name}, xong chặng này được {stage.points} điểm:")
+        lines += [f"- {safe(item.title)}. {safe(item.why)}" for item in stage.items]
+    return _new(
+        Job.ASSESS,
+        f"Tóm tắt đánh giá hệ thống {site.name}",
+        "Viết giúp anh bản tóm tắt đánh giá hệ thống để trình quản lý.",
+        "\n".join(lines),
+        origin_kind=Kind.DIAGRAM,
+        origin_id=str(site_id),
+        sources=[_link(Kind.DIAGRAM, site_id, f"Sơ đồ mạng {site.name}")],
+    )
+
+
+def pace(device_id=None):
+    """Chu kỳ đọc của một thiết bị, hoặc của mọi thiết bị đang chập chờn. Không gửi IP nào."""
+    monitors = tuning.monitors_of(device_id)
+    blocked = set(closed_to_ai(Kind.DEVICE).values_list("object_id", flat=True))
+    monitors = [row for row in monitors if str(row.device_id) not in blocked]
+    if not monitors:
+        raise NotAllowed("Thiết bị chưa bật giám sát hoặc đang đánh dấu Không gửi cho AI")
+    try:
+        health, found = tuning.shaky(monitors)
+    except PrometheusDown:
+        raise NotAllowed("Chưa hỏi được số liệu, thử lại sau ít phút") from None
+    if device_id:
+        found = monitors
+    if not found:
+        raise NotAllowed(f"{tuning.DAYS} ngày qua không có thiết bị nào đọc chập chờn")
+    name = found[0].device.name if device_id else f"{len(found)} thiết bị đọc chập chờn"
+    origin = {"origin_kind": Kind.DEVICE, "origin_id": str(device_id)} if device_id else {}
+    return _new(
+        Job.PACE,
+        f"Đề xuất chu kỳ đọc: {name}",
+        "Đề xuất giúp anh chu kỳ đọc cho các thiết bị này.",
+        tuning.describe(found, health),
+        sources=[_link(Kind.DEVICE, row.device_id, row.device.name) for row in found],
+        **origin,
     )
 
 

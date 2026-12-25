@@ -316,7 +316,7 @@ def _new_note(room, data, is_sure):
     device, site = _place(room, data)
     values = {"title": data["tieu_de"], "body": data["noi_dung"], "summary": "Trợ lý viết"}
     values |= {"device": device and device.pk, "site": site and site.pk}
-    form = PageForm(values, instance=Page())
+    form = PageForm(values, instance=Page(owner=room.user))
     _check(form)
     facts = [["Tiêu đề", form.cleaned_data["title"]], ["Nội dung", form.cleaned_data["body"]]]
     if device or site:
@@ -411,7 +411,7 @@ def _same_as_shown(room, number):
 
 
 def _edit_note(room, data, is_sure):
-    page = _own_row(Page.objects.alive(), data["trang"], "ghi chú")
+    page = _own_row(Page.every.seen_by(room.user).alive(), data["trang"], "ghi chú")
     _same_as_shown(room, page.number)
     old, new, before = data.get("doan_cu", ""), data.get("doan_moi", ""), page.body
     if not old and not new:
@@ -434,7 +434,7 @@ def _edit_note(room, data, is_sure):
 
 
 def _remove_note(room, data, is_sure):
-    page = _own_row(Page.objects.alive(), data["trang"], "ghi chú")
+    page = _own_row(Page.every.seen_by(room.user).alive(), data["trang"], "ghi chú")
     _same_as_shown(room, page.number)
     facts = [["Sau khi xoá", "Lấy lại được trong 30 ngày, ở mục Đã xoá"]]
     outcome = Outcome("", f"Ghi chú {page.title}", facts, page.get_absolute_url())
@@ -549,7 +549,8 @@ def _run(room, data):
     values, names = _values(version, data)
     if missing := [key for key in names if key not in values]:
         raise Wrong(f"Thiếu giá trị của ô {', '.join(missing)}")
-    if room.turn.steps.filter(name=RUN_TOOL, result__has_key="run").count() >= MOST_RUNS:
+    asked = room.turn.steps.filter(name=RUN_TOOL)
+    if sum("run" in step.result for step in asked) >= MOST_RUNS:
         raise Wrong(f"Mỗi câu chỉ chạy tối đa {MOST_RUNS} lần")
     picked = _picked(room, version, data["thiet_bi"])
     on = ", ".join(choice.device.name for choice in picked)
@@ -584,7 +585,7 @@ CHANGED = "Mục này đã được sửa thêm nên không tự hoàn tác. M�
 
 
 def _undo_new_page(user, undo):
-    page = Page.objects.alive().select_for_update().filter(pk=undo["pk"]).first()
+    page = Page.every.seen_by(user).alive().select_for_update().filter(pk=undo["pk"]).first()
     if page is None or page.number != undo["number"]:
         raise Wrong(CHANGED)
     page.deleted_at = timezone.now()
@@ -592,7 +593,7 @@ def _undo_new_page(user, undo):
 
 
 def _undo_edit(user, undo):
-    page = Page.objects.alive().select_for_update().filter(pk=undo["pk"]).first()
+    page = Page.every.seen_by(user).alive().select_for_update().filter(pk=undo["pk"]).first()
     if page is None or page.number != undo["number"]:
         raise Wrong(CHANGED)
     page.body = undo["body"]
@@ -600,7 +601,7 @@ def _undo_edit(user, undo):
 
 
 def _undo_remove(user, undo):
-    page = Page.objects.trash().select_for_update().filter(pk=undo["pk"]).first()
+    page = Page.every.seen_by(user).trash().select_for_update().filter(pk=undo["pk"]).first()
     if page is None:
         raise Wrong("Ghi chú không còn trong mục Đã xoá")
     page.deleted_at = None

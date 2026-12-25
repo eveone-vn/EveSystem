@@ -1,0 +1,7 @@
+{% load eve %}<form method="post" action="{% url 'hoi-ai-lam' act %}" hx-boost="true" hx-target="#ket-noi" hx-select="#ket-noi" hx-swap="outerHTML show:none" hx-push-url="false">{% csrf_token %}<input type="hidden" name="the" value="{{ card.way }}">
+{% if card.default_model %}<button type="submit" name="model" value=""{% if not chosen %} aria-current="true"{% endif %}><span class="models-tick">{% if not chosen %}{% icon "check" %}{% endif %}</span>mặc định ({{ card.default_model }})</button>{% endif %}
+{% for name in names %}<button type="submit" name="model" value="{{ name }}"{% if name == chosen %} aria-current="true"{% endif %}><span class="models-tick">{% if name == chosen %}{% icon "check" %}{% endif %}</span>{{ name }}</button>{% endfor %}
+</form>
+<p class="models-small muted" data-no-match hidden>Không có model khớp.</p>
+{% if problem %}<p class="models-small field-error">{{ problem }}</p>{% endif %}
+{% if not card.names %}<div class="models-foot"><span class="models-small muted">{% if is_live %}Danh sách lấy trực tiếp từ {{ card.label }}.{% else %}Danh sách có sẵn của EveSystem.{% endif %}</span><button class="models-icon" type="button" title="Tải lại danh sách" hx-get="{% url 'hoi-ai-model' card.way %}?lai=1{% if is_background %}&amp;nen=1{% endif %}" hx-target="closest .models-list" hx-select="unset" hx-swap="innerHTML" hx-disabled-elt="this">{% icon "reload" %}<span class="hidden-text">Tải lại danh sách</span></button></div>{% endif %}

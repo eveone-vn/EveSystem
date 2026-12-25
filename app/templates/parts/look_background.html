@@ -1,0 +1,1 @@
+{% load eve %}<fieldset class="segment"><legend class="sr-only">Chế độ màu</legend><div>{% for value, image, label in look.backgrounds %}<button type="submit" name="background" value="{{ value }}" aria-pressed="{% if value == look.background %}true{% else %}false{% endif %}">{% icon image %}{{ label }}</button>{% endfor %}</div></fieldset>

@@ -87,6 +87,8 @@ Anh Trung chuyển từ v0.1.6 sang ngày 25/12/2026.
 | Phát hiện lưu lượng lạ, dùng chung ô Cảnh báo, hộp tự hiện của v0.1.6 |
 | Trang chỉ xem cho màn hình lớn, chạy 24/24 |
 
+Đã xong ngày 25/12/2026, xem STATUS.md.
+
 ## v0.1.8 Sửa đổi bổ sung, nghiệm thu tổng thể
 
 | Việc | Ghi chú |
@@ -124,6 +126,19 @@ Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn t
 | Theo dõi Windows Server | Một máy Windows Server để cài thử agent |
 | Kết quả Active Backup for Business | Khoảng 15 phút thử webhook trên NAS |
 
+## Sau nghiệm thu tổng thể: thử v0.1.7 trên hệ thống thật
+
+| Việc | Anh Trung chuẩn bị |
+| --- | --- |
+| Hai màn hình giám sát ở chế độ Edge kiosk, trình duyệt Smart TV | Máy Windows nối hai màn hình, TV đời 2023 trở lên |
+| Số liệu DHCP, Active Directory, bộ cài agent mới | Một Windows Server, cài lại agent |
+| Số liệu UPS | UPS có card mạng hoặc cắm USB vào Synology |
+| Tìm máy gây lưu lượng lạ | FortiGate đã bật ghi nhật ký forward traffic |
+| Speed test so với gói cước | Đường Internet của công ty |
+| Claude Code, ChatGPT, API key | Tài khoản thật |
+| Mẫu báo cáo Word, Excel | File mẫu của công ty |
+| Đánh giá hệ thống | Thiết bị, đường nối khai đủ trên sơ đồ |
+
 ## Bảo trì, theo dõi định kỳ
 
 | Hạn | Việc |
@@ -143,4 +158,8 @@ Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn t
 - Theo dõi backup của Veeam.
 - Gửi email bằng Microsoft 365, mail server.
 - Theo dõi Microsoft 365, Entra ID.
+- Đăng nhập EveSystem bằng Entra ID.
+- Trợ lý AI: nối repository GitHub, chọn thư mục làm việc, tạo ảnh, ba phần có trong EveBrain mà v0.1.7 chưa làm.
+- Trò chuyện: nói vào micro. Trình duyệt gửi tiếng nói ra máy chủ của Google hoặc Microsoft nên cần cách nhận dạng ngay trong EveSystem.
+- Hiển thị: đổi ngôn ngữ, định dạng ngày giờ, múi giờ.
 - Grafana, chỉ cài khi cần phân tích số liệu sâu.

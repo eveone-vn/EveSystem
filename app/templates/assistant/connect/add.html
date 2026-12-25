@@ -1,0 +1,13 @@
+{% load eve tro_ly %}<section class="models-box" aria-label="Kết nối thêm nhà cung cấp"><details class="models-fold" id="them-nha" data-keep{% if is_open or opened %} open{% endif %}><summary>{% icon "right" %}Kết nối thêm nhà cung cấp ({{ count }})</summary>
+  <div class="models-add">{% if tiles %}
+    <p class="muted">Chọn một nhà cung cấp, rồi chọn cách kết nối ở khung bên dưới.</p>
+    <div class="models-tiles" role="group" aria-label="Nhà cung cấp">{% for kind in tiles %}<button type="button" data-show="nha-{{ kind.id }}" data-tile aria-pressed="{% if kind.id == opened %}true{% else %}false{% endif %}" title="{{ kind.label }}, {{ kind.kind_name }}">{% logo kind.id %}<span>{{ kind.label }}</span></button>{% endfor %}</div>
+    <div data-choices>{% for kind in tiles %}<div class="models-connect" id="nha-{{ kind.id }}" data-panel{% if kind.id != opened %} hidden{% endif %}>
+      <div class="models-head">{% logo kind.id %}<div><h3>{{ kind.label }} <span class="models-kind">{{ kind.kind_name }}</span></h3><p class="models-small muted">Chưa kết nối</p></div></div>
+      {% if kind.id != "claude_code" %}<p class="models-ways"><span class="models-sub">Cách kết nối</span><strong>{% if kind.kind == "plan" %}Đăng nhập tài khoản{% elif kind.has_address %}Địa chỉ cổng{% else %}Khoá API{% endif %}</strong></p>{% endif %}
+      <p class="models-small muted">{% if kind.kind == "plan" %}Đăng nhập bằng tài khoản của anh trên trang của hãng, không cần key.{% elif kind.has_address %}Nhập địa chỉ cổng, key (nếu cần), tên model.{% else %}Nhập key lấy ở trang quản trị của hãng. EveSystem thử key trước khi lưu.{% endif %}</p>
+      {% if kind.guide %}<div class="models-guide"><p class="models-sub">Hướng dẫn kết nối</p><ol>{% for step in kind.guide %}<li>{{ step }}</li>{% endfor %}</ol></div>{% endif %}
+      {% include "assistant/connect/ways.html" with card=None %}
+      <p class="models-small muted models-after">Kết nối xong, thẻ được thêm vào cuối Thứ tự dùng. Kéo thẻ hoặc bấm ▲▼ ở Thứ tự dùng để đưa lên làm MAIN.</p>
+    </div>{% endfor %}</div>
+  {% else %}<p class="muted">Mọi nhà cung cấp đều đã kết nối.</p>{% endif %}</div></details></section>

@@ -8,13 +8,14 @@ from urllib.parse import quote, urlencode
 from django.urls import reverse
 
 from backups.models import BackupJob
+from directory.models import Controller
 from inventory.models import Device
 from logs.views import around
 
 from .models import Kind
 
 
-def _at(url, *names):
+def at(url, *names):
     return f"{url}#loi={quote('|'.join(names), safe='')}"
 
 
@@ -36,18 +37,32 @@ def spot(incident, user):
             return reverse("backup-job", args=[number]), "Mở job backup"
     if not device:
         return incident.get_absolute_url(), "Mở sự cố"
+    if kind == Kind.FLOW:
+        return incident.get_absolute_url(), "Xem máy gây ra"
     page = device.get_absolute_url()
     if kind == Kind.LOST and device.is_active:
         # Máy ảo, module không có ô riêng trên sơ đồ mạng.
         if device.kind != Device.Kind.VM and not device.parent_id:
             return _map(device.site_id, device), "Mở đúng chỗ trên sơ đồ"
     if kind in (Kind.CPU, Kind.RAM):
-        return _at(page, kind), f"Mở biểu đồ {kind.upper()}"
+        return at(page, kind), f"Mở biểu đồ {kind.upper()}"
     if kind == Kind.DISK:
-        return _at(page, "disk", incident.item), "Mở đúng ổ đĩa"
+        return at(page, "disk", incident.item), "Mở đúng ổ đĩa"
     if kind in (Kind.PART, Kind.STORAGE):
         names = [incident.item] if incident.item else []
-        return _at(page, "part", *names), "Mở phần cứng đang lỗi"
+        return at(page, "part", *names), "Mở phần cứng đang lỗi"
+    if kind == Kind.VPN:
+        return at(page, "vpn", incident.item), "Mở đúng đường VPN"
+    if kind == Kind.UPS:
+        return at(page, "ups"), "Mở bộ lưu điện"
+    if kind == Kind.DHCP:
+        return at(page, "dhcp", incident.item), "Mở đúng dải DHCP"
+    if kind == Kind.AD:
+        # Tên các tài khoản bị khoá chỉ xem được ở trang Active Directory.
+        if incident.item.startswith("locked:") and user.is_superuser:
+            if Controller.objects.filter(device=device).exists():
+                return reverse("ad", args=[device.pk]), "Xem tài khoản bị khoá"
+        return at(page, "ad"), "Mở Active Directory"
     if kind == Kind.UNREAD and user.is_superuser:
         return reverse("giam-sat", args=[device.pk]), "Mở khai báo giám sát"
     if kind == Kind.REBOOT and user.is_superuser:

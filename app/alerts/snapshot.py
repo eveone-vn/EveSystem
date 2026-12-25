@@ -2,11 +2,12 @@
 
 from collections import defaultdict
 
+from monitor import infra
 from monitor.prometheus import query
 
 PING = 'probe_success{job="ket-noi"}'
 DATA = 'up{job=~"snmp|agent"}'
-# Chu kỳ kiểm tra kết nối, giây. Khớp với job ket-noi trong prometheus.yml.
+# Chu kỳ kiểm tra kết nối dài nhất, giây. Từng thiết bị xem monitor/pace.py.
 EVERY = 30
 CPU_WINDOW = "10m"
 CPU_SAMPLES = 9
@@ -16,6 +17,11 @@ UPTIME = "eve:uptime:seconds"
 UNREAD_AFTER = 600
 # Chạy chưa tới mức này là vừa khởi động lại.
 JUST_BOOTED = 3600
+# Đường VPN ngắt lâu hơn mức này thì mới báo, đổi khoá định kỳ cũng làm ngắt vài giây.
+VPN_DOWN = "2m"
+# UPS tự thử pin vài giây, chập điện thoáng qua thì chưa báo.
+UPS_BATTERY = "eve:ups:on_battery"
+UPS_LOAD_WINDOW = "5m"
 # Nhiều thiết bị đếm thời gian chạy bằng số 32 bit, quay về 0 sau 497 ngày dù không tắt.
 COUNTER_LIMIT = 490 * 86400
 
@@ -66,21 +72,39 @@ class Snapshot:
         for row in query("eve:hardware:state"):
             name = (row.labels["part"], row.labels.get("name", ""))
             self.parts[row.device_id][name] = int(row.value)
+        self.vpns = _by_item("eve:vpn:up", "name")
+        self.cut = _cut()
+        self.infra = infra.read()
+        # Chạy bằng pin ở cả hai lần đọc gần nhất.
+        self.on_battery = set(
+            _by_device(
+                f"min_over_time({UPS_BATTERY}[2m]) == 1 and count_over_time({UPS_BATTERY}[2m]) >= 2"
+            )
+        )
+        self.ups_load = _by_device(f"min_over_time(eve:ups:load_percent[{UPS_LOAD_WINDOW}])")
         self.booted = _booted()
         self.unread = _unread()
         self.read = _by_device(f"max by (device) (max_over_time({DATA}[2m]))")
 
-    def is_lost(self, device_id, seconds):
+    def is_lost(self, device_id, seconds, every=EVERY):
         """Đủ số lần kiểm tra trong khoảng này mà không lần nào trả lời."""
         best = self._best[seconds].get(device_id)
         count = self._count[seconds].get(device_id, 0)
-        return best == 0 and count >= seconds // EVERY
+        return best == 0 and count >= seconds // every
 
     def answers(self, device_id):
         return self.recent.get(device_id, 0) > 0
 
     def is_steady(self, device_id):
         return self.steady.get(device_id, 0) > 0
+
+
+def _cut():
+    """Các đường VPN đang ngắt mà trong 7 ngày qua có lúc nối: {(mã thiết bị, tên)}."""
+    rows = query(
+        f"max_over_time(eve:vpn:up[{VPN_DOWN}]) == 0 and max_over_time(eve:vpn:up[7d]) > 0"
+    )
+    return {(row.device_id, row.labels["name"]) for row in rows}
 
 
 def _booted():
@@ -102,8 +126,10 @@ def _unread():
     window = f"{UNREAD_AFTER // 60}m"
 
     def silent(job):
-        up = f'up{{job="{job}"}}[{window}]'
-        return f"(max_over_time({up}) == 0 and count_over_time({up}) >= {UNREAD_AFTER // 60 - 1})"
+        up = f'up{{job="{job}"}}'
+        # Đếm theo từng phút, không theo số lần đọc, vì mỗi thiết bị một chu kỳ đọc.
+        known = f"count_over_time({up}[{window}:1m]) >= {UNREAD_AFTER // 60 - 1}"
+        return f"(max_over_time({up}[{window}]) == 0 and {known})"
 
     # snmp_exporter vừa ngừng chạy thì lỗi không nằm ở thiết bị.
     collector = f'min_over_time(up{{job="he-thong", instance=~"snmp_exporter.*"}}[{window}]) == 1'

@@ -154,7 +154,7 @@ class CommandTests(ChatTestCase):
         out = self.run_command(1, 11)
         self.assertIn(" 1. VLAN của camera: đạt", out)
         self.assertIn("11. Không có: mật khẩu Wi-Fi: CHƯA ĐẠT: thiếu ý", out)
-        self.assertIn("Gói ChatGPT, gpt-goi: 1/2 đạt", out)
+        self.assertIn("ChatGPT, gpt-goi: 1/2 đạt", out)
         self.assertEqual([model.objects.count() for model in tables], before)
         self.assertFalse(get_user_model().objects.filter(username="bo-cham-tro-chuyen").exists())
         first = Ask.objects.filter(job=Job.TEST).order_by("pk").first()

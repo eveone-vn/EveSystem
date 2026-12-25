@@ -2,13 +2,13 @@ import tempfile
 
 from django.core.paginator import Paginator
 from django.http import FileResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
 from accounts import mfa
-from core import backup
 from core.xlsx import add_table, workbook
 
 from .log import record
@@ -28,20 +28,26 @@ def _filtered(params):
 @never_cache
 @require_safe
 def settings_view(request):
+    if "hanh-dong" in request.GET:
+        # Tin đã gửi qua Zalo, email trước v0.1.7 trỏ tới đây, lúc đó nhật ký nằm chung trang.
+        return redirect(f"{reverse('kiem-toan')}?{request.GET.urlencode()}")
+    return render(request, "audit/settings.html", {"codes_left": mfa.codes_left(request.user)})
+
+
+@never_cache
+@require_safe
+def event_list(request):
     events, action = _filtered(request.GET)
     if not request.user.is_superuser:
         # Tài khoản thường chỉ xem việc của chính mình, nhật ký cả hệ thống dành cho Super Admin.
         events = events.filter(actor=request.user)
     return render(
         request,
-        "audit/settings.html",
+        "audit/events.html",
         {
             "page": Paginator(events, PER_PAGE).get_page(request.GET.get("trang")),
             "actions": AuditEvent.Action.choices,
             "action": action,
-            "codes_left": mfa.codes_left(request.user),
-            "backup": backup.status(),
-            "trial": backup.last_trial(),
         },
     )
 

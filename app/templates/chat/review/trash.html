@@ -1,0 +1,18 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Thùng rác trò chuyện{% endblock %}
+{% block heading %}Kiểm tra trò chuyện{% endblock %}
+{% block content %}
+{% include "chat/review/tabs.html" with tab="thung-rac" %}
+<section class="card">
+  <p>Cuộc đã xoá được giữ {{ keep }} ngày rồi xoá hẳn. Chỉ Super Admin thấy trang này, người dùng chỉ thấy cuộc đó đã rời danh sách.</p>
+  {% if page.object_list %}<table class="table"><thead><tr><th>Cuộc trò chuyện</th><th>Tài khoản</th><th>Xoá lúc</th><th>Xoá hẳn</th><th><span class="hidden-text">Thao tác</span></th></tr></thead><tbody>{% for chat in page %}
+    <tr><td data-label="Cuộc trò chuyện"><a class="row-link" href="{% url 'kiem-tra-xem' chat.pk %}">{{ chat.title }}</a></td>
+      <td data-label="Tài khoản">{{ chat.user.shown_name }}</td>
+      <td data-label="Xoá lúc">{{ chat.deleted_at|date:"H:i d/m/Y" }}{% if not chat.deleted_by %}<span class="muted block">12 tháng không dùng</span>{% endif %}</td>
+      <td data-label="Xoá hẳn">{{ chat.gone_on|date:"d/m/Y" }}<span class="muted block">còn {{ chat.days_left }} ngày</span></td>
+      <td class="action"><form method="post" action="{% url 'tro-chuyen-khoi-phuc' chat.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "undo" %}Khôi phục</button></form></td></tr>{% endfor %}
+  </tbody></table>
+  {% include "parts/pager.html" with unit="cuộc" query="" %}
+  {% else %}{% trong "trash" "Thùng rác trống" %}{% endtrong %}{% endif %}
+</section>
+{% endblock %}

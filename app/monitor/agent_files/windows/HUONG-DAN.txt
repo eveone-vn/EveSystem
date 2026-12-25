@@ -16,4 +16,9 @@ chép vào cùng thư mục rồi chạy lại. Script tự kiểm tra file có 
 Script làm gì: cài windows_exporter 0.32.1 thành dịch vụ Windows, mở cổng TCP 9182
 trên Windows Firewall chỉ cho @@EVE_IP@@. Không khởi động lại máy chủ.
 
+Máy là DHCP Server: đọc thêm số địa chỉ đã cấp của từng scope.
+Máy là Domain Controller: thêm một tác vụ trong Task Scheduler tên EveSystem AD, 5 phút chạy
+một lần, đếm số tài khoản đang bị khoá, xem các DC có đồng bộ được với nhau không. Tác vụ chỉ
+đọc, chỉ ghi ra con số, không ghi tên tài khoản nào. Có mấy DC thì cài trên từng DC.
+
 Gỡ bỏ: chạy powershell -ExecutionPolicy Bypass -File .\go-bo.ps1

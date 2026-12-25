@@ -16,6 +16,7 @@ class RoleTests(AccountTestCase):
         blanks = {"<int:pk>": "1", "<int:device_pk>": "1", "<int:number>": "1", "<uuid:pk>": zeros}
         blanks |= {"<int:playbook_pk>": "1", "<slug:kind>": "page", "<slug:pk>": "1"}
         blanks |= {"<slug:choice>": "a", "<str:job>": "a", "<str:kind>": "a", "<str:pk>": "1"}
+        blanks |= {"<slug:key>": "canh-bao", "<slug:way>": "openai", "<slug:name>": "gia"}
         for address in addresses - {"chay-lenh/dung-khan-cap"}:
             for blank, value in blanks.items():
                 address = address.replace(blank, value)

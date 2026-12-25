@@ -1,0 +1,11 @@
+{% extends "app.html" %}
+{% block heading_title %}Thêm tài khoản chỉ xem{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'man-hinh-ds' %}">Màn hình giám sát</a>{% endblock %}
+{% block heading %}Thêm tài khoản chỉ xem{% endblock %}
+{% block content %}
+<form class="card quick" method="post" novalidate>{% csrf_token %}
+  {% include "parts/form.html" %}
+  <p class="muted">Bước sau là quét mã QR để cài MFA cho tài khoản này.</p>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Tạo tài khoản</button><a class="btn" href="{% url 'man-hinh-ds' %}">Huỷ</a></div>
+</form>
+{% endblock %}

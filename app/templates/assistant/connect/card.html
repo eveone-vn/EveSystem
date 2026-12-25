@@ -1,0 +1,43 @@
+{% load eve tro_ly %}{% with way=kind.id %}<li class="models-card{% if view.is_main %} is-main{% endif %}" data-way="{{ way }}" aria-label="{{ view.role }}: {{ card.label }}">
+  <div class="models-head">
+    <span class="models-grip" draggable="true" title="Kéo để đổi thứ tự" aria-hidden="true">{% icon "grip" %}</span>
+    <span class="models-role">{{ view.role }}</span>
+    {% logo way %}<h3>{{ card.label }}</h3><span class="models-kind">{{ kind.kind_name }}</span>
+    <span class="models-gap"></span>
+    <form method="post" action="{% url 'hoi-ai-lam' 'doi-cho' %}">{% csrf_token %}<input type="hidden" name="the" value="{{ way }}">
+      <button class="models-icon" type="submit" name="huong" value="len" aria-label="Đưa {{ card.label }} lên"{% if view.is_main %} disabled{% endif %}>{% icon "up" %}</button>
+      <button class="models-icon" type="submit" name="huong" value="xuong" aria-label="Đưa {{ card.label }} xuống"{% if is_last %} disabled{% endif %}>{% icon "down" %}</button></form>
+    <details class="drop"><summary class="models-icon" aria-label="Tuỳ chọn thẻ {{ card.label }}">{% icon "dots" %}</summary><div class="drop-list">
+      {% if not view.is_main %}<form method="post" action="{% url 'hoi-ai-lam' 'doi-cho' %}">{% csrf_token %}<input type="hidden" name="the" value="{{ way }}"><button type="submit" name="huong" value="dau" title="Trò chuyện mặc định chạy bằng thẻ này">{% icon "star" %}Đặt làm MAIN</button></form>{% endif %}
+      {% if view.rests %}<form method="post" action="{% url 'hoi-ai-lam' 'dung-lai' %}">{% csrf_token %}<input type="hidden" name="the" value="{{ way }}"><button type="submit" title="Gỡ dấu hết lượt">{% icon "reload" %}Dùng lại ngay</button></form>{% endif %}
+      <form method="post" action="{% url 'hoi-ai-lam' 'nen' %}">{% csrf_token %}<input type="hidden" name="che-do" value="co-dinh"><input type="hidden" name="the" value="{{ way }}"><button type="submit" title="Dịch, tóm tắt, giải thích lỗi, soạn nháp chạy bằng thẻ này"{% if view.is_background %} disabled{% endif %}>{% icon "flow" %}{% if view.is_background %}Đang chạy việc nền{% else %}Dùng cho việc nền{% endif %}</button></form>
+      {% if view.price.source == "guessed" or view.price.source == "typed" or kind.kind == "gateway" %}<button type="button" data-show="gia-{{ way }}">{% icon "edit" %}Nhập giá model</button>{% endif %}
+      <form method="post" action="{% url 'hoi-ai-lam' 'ngat' %}">{% csrf_token %}<input type="hidden" name="the" value="{{ way }}"><button class="btn-risk" type="submit" data-ask="Ngắt kết nối {{ card.label }}?" data-ask-text="Mọi key của thẻ bị xoá khỏi máy chủ. EveSystem thôi dùng thẻ này cho tới khi anh kết nối lại." data-ask-yes="Ngắt kết nối">{% icon "logout" %}Ngắt kết nối</button></form>
+    </div></details>
+  </div>
+  <div class="models-chips">
+    {% include "assistant/connect/chip.html" with chosen=card.model is_background=0 %}
+    {% if kind.has_effort %}<form method="post" action="{% url 'hoi-ai-lam' 'muc' %}">{% csrf_token %}<input type="hidden" name="the" value="{{ way }}"><label class="models-pick"><span>Mức suy nghĩ</span><select name="muc" data-autosubmit aria-label="Mức suy nghĩ của {{ card.label }}"><option value="">Mặc định của nhà</option>{% for value, name in efforts %}<option value="{{ value }}"{% if value == card.effort %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label></form>{% endif %}
+    {% if view.price.source == "guessed" %}<span class="models-small models-warn">Chưa biết giá model này, tạm tính {{ view.price.in|floatformat }} / {{ view.price.out|floatformat }} USD một triệu token</span>
+    {% elif view.price.source != "free" %}<span class="models-small muted">{{ view.price.in|floatformat:"-2" }} / {{ view.price.out|floatformat:"-2" }} USD một triệu token vào / ra</span>{% endif %}
+  </div>
+  <form class="models-line" id="gia-{{ way }}" method="post" action="{% url 'hoi-ai-lam' 'gia' %}" data-panel{% if trouble.act != "gia" or trouble.way != way %} hidden{% endif %}>{% csrf_token %}<input type="hidden" name="the" value="{{ way }}">
+    <label class="models-pick"><span>Giá vào</span><input name="vao" inputmode="decimal" size="6" required value="{{ card.price_in|default_if_none:""|floatformat:"-4" }}"></label><label class="models-pick"><span>Giá ra</span><input name="ra" inputmode="decimal" size="6" required value="{{ card.price_out|default_if_none:""|floatformat:"-4" }}"></label><span class="models-small muted">USD cho một triệu token, xem trên trang của hãng</span>
+    <button class="btn" type="submit">Lưu giá</button><button class="btn" type="button" data-hide>Huỷ</button></form>
+  {% if way == "chatgpt" %}<p class="models-tos">Cách đăng nhập này CHƯA CHÍNH THỨC. OpenAI có thể đổi, chặn bất cứ lúc nào, có thể khoá tài khoản dùng sai điều khoản.</p>{% endif %}
+  {% if way == "claude_code" and not claude_box %}<p class="models-tos">{% include "assistant/connect/no_box.html" %}</p>{% endif %}
+  {% if kind.notice and card.agreed_at %}<p class="models-small models-good">{% icon "shield" %}Đã xác nhận cảnh báo dữ liệu lưu tại Trung Quốc ngày {{ card.agreed_at|date:"d/m/Y" }}</p>{% endif %}
+  {% if card.address %}<p class="models-where">{{ card.address }}</p>{% endif %}
+  {% if view.shows_keys %}<div class="models-keys">
+    <p class="models-sub">{% if kind.kind == "plan" %}Tài khoản{% else %}Key{% endif %}</p>
+    <ul>{% for row in view.keys %}{% include "assistant/connect/key.html" with key=row.key is_first=forloop.first is_end=forloop.last many=view.keys|length %}{% endfor %}</ul>
+    {% if kind.kind == "plan" and view.keys|length > 1 %}<p class="models-small models-warn">Nhiều tài khoản cho một gói có thể bị nhà cung cấp khoá. Chỉ dùng tài khoản của chính anh.</p>{% endif %}
+  </div>{% endif %}
+  <div class="models-buttons">
+    {% if kind.is_multi %}<button class="btn" type="button" data-show="them-{{ way }}">{% icon "plus" %}{% if kind.kind == "plan" %}Thêm tài khoản{% else %}Thêm key{% endif %}</button>{% endif %}
+    <form method="post" action="{% url 'hoi-ai-lam' 'kiem-tra' %}">{% csrf_token %}<input type="hidden" name="the" value="{{ way }}"><button class="btn" type="submit" data-busy="Đang kiểm tra…"><span>Kiểm tra lại</span></button></form>
+    {% if kind.has_address %}<button class="btn" type="button" data-show="dia-chi-{{ way }}">Sửa địa chỉ</button>{% endif %}
+  </div>
+  {% if kind.is_multi %}<div id="them-{{ way }}" data-panel{% if not view.adds %} hidden{% endif %}>{% if view.adds %}{% include "assistant/connect/ways.html" with is_more=True %}{% else %}{% include "assistant/connect/ways.html" with is_more=True signing="" %}{% endif %}</div>{% endif %}
+  {% if kind.has_address %}<div id="dia-chi-{{ way }}" data-panel{% if trouble.act != "dia-chi" or trouble.way != way %} hidden{% endif %}>{% include "assistant/connect/address.html" %}</div>{% endif %}
+</li>{% endwith %}

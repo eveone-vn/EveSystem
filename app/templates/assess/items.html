@@ -1,0 +1,22 @@
+{% extends "assess/base.html" %}{% load eve %}
+{% block assess %}
+<section class="card">
+  <h2>So ba phương án</h2>
+  <table class="table assess-plan-table">
+    <thead><tr><th scope="col">Phương án</th><th scope="col" class="number">Điểm</th><th scope="col" class="number">Mua</th><th scope="col" class="number">Cấu hình</th><th scope="col">Làm xong còn thiếu</th></tr></thead>
+    <tbody>{% for plan in study.plans %}<tr>
+      <td class="first"><strong>{{ plan.name }}</strong>{% if plan.is_current %} <span class="chip chip-primary">Đang chọn</span>{% endif %}</td>
+      <td class="number" data-label="Điểm">{{ plan.card.points|default_if_none:"?" }}</td><td class="number" data-label="Mua">{{ plan.bought }}</td><td class="number" data-label="Cấu hình">{{ plan.config }}</td>
+      <td data-label="Còn thiếu">{% for row in plan.left|slice:":3" %}{{ row.criterion.title }}{% if not forloop.last %}; {% endif %}{% empty %}Đạt đủ{% endfor %}{% if plan.left|length > 3 %}; thêm {{ plan.left|length|add:"-3" }} mục{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Thiết bị, dịch vụ cần mua: {{ bought|length }} hạng mục</h2>{% if bought %}<p id="tong-gia"><strong>Tổng: {{ total }}</strong></p>{% endif %}</div>
+  {% if bought %}<ul class="assess-items">{% for row in bought %}{% include "assess/item.html" %}{% endfor %}</ul>{% else %}<p>Không phải mua gì thêm.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Việc cấu hình, không phải mua: {{ config|length }}</h2>
+  {% if config %}<ul class="assess-items">{% for row in config %}{% include "assess/item.html" %}{% endfor %}</ul>{% else %}<p>Không còn việc nào.</p>{% endif %}
+</section>
+{% endblock %}

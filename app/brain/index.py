@@ -50,22 +50,23 @@ def _write(kind, rows):
                     device_id=draft.device_id,
                     site_id=draft.site_id,
                     at=draft.at,
+                    owner_id=draft.owner_id,
                 )
             )
-    Entry.objects.bulk_create(
+    Entry.every.bulk_create(
         entries,
         batch_size=BATCH,
         update_conflicts=True,
         unique_fields=["kind", "object_id", "part"],
         update_fields=[
-            "label", "title", "body", "title_key", "key", "device_id", "site_id", "at",
+            "label", "title", "body", "title_key", "key", "device_id", "site_id", "at", "owner_id",
         ],
     )  # fmt: skip
     left = Q()
     for object_id, parts in count.items():
         left |= Q(object_id=object_id, part__gte=parts)
     if left:
-        Entry.objects.filter(left, kind=kind).delete()
+        Entry.every.filter(left, kind=kind).delete()
 
 
 def _batches(rows):
@@ -85,13 +86,13 @@ def refresh(kind, **where):
 
 
 def drop(kind, pk):
-    Entry.objects.filter(kind=kind, object_id=str(pk)).delete()
+    Entry.every.filter(kind=kind, object_id=str(pk)).delete()
     NotForAi.objects.filter(kind=kind, object_id=str(pk)).delete()
 
 
 def _renamed(kind, pk, name):
     """Đổi tên thiết bị, địa điểm thì những mục có nhắc tên đó phải dựng lại."""
-    return Entry.objects.filter(kind=kind, object_id=str(pk), part=0).exclude(title=name).exists()
+    return Entry.every.filter(kind=kind, object_id=str(pk), part=0).exclude(title=name).exists()
 
 
 def _changed(kind, pk):
@@ -99,7 +100,7 @@ def _changed(kind, pk):
     row = source.rows().filter(pk=pk).first()
     if row is None:
         # Vào thùng rác thì ra khỏi chỉ mục, dấu "không gửi AI" vẫn giữ để lấy lại còn đúng.
-        Entry.objects.filter(kind=kind, object_id=str(pk)).delete()
+        Entry.every.filter(kind=kind, object_id=str(pk)).delete()
         return
     follow = kind in (Kind.DEVICE, Kind.SITE) and _renamed(kind, pk, row.name)
     _write(kind, [row])
@@ -196,14 +197,14 @@ def sync():
             with transaction.atomic():
                 _write(source.kind, batch)
         alive = {str(pk) for pk in source.rows().values_list("pk", flat=True)}
-        known = Entry.objects.filter(kind=source.kind).values_list("object_id", flat=True)
+        known = Entry.every.filter(kind=source.kind).values_list("object_id", flat=True)
         gone = set(known.distinct()) - alive
         for object_id in gone:
             drop(source.kind, object_id)
 
 
 def bodies(entries):
-    return dict(Entry.objects.filter(pk__in=[e.pk for e in entries]).values_list("pk", "body"))
+    return dict(Entry.every.filter(pk__in=[e.pk for e in entries]).values_list("pk", "body"))
 
 
 def url_of(entry):
@@ -238,9 +239,14 @@ def closest(terms, kinds=None, for_ai=True, among=None):
     )
 
 
-def search(text, kinds=None, for_ai=False):
+def open_to(user):
+    """Mục người này được thấy. Không nói là ai thì chỉ có mục chung."""
+    return Entry.every.seen_by(user) if user else Entry.objects.all()
+
+
+def search(text, kinds=None, for_ai=False, user=None):
     """Các mục khớp mọi từ, mỗi trang gốc chỉ lấy phần khớp nhất. Trả về (mục, từ đã tìm)."""
-    found = Entry.objects.all()
+    found = open_to(user)
     if kinds:
         found = found.filter(kind__in=kinds)
     if for_ai:
@@ -274,10 +280,10 @@ def _best(rows):
     return kept
 
 
-def counts():
+def counts(user=None):
     """Số trang của từng nhóm, cho cột "Loại trang"."""
     totals = dict(
-        Entry.objects.filter(part=0).values_list("kind").annotate(n=Count("id")).order_by()
+        open_to(user).filter(part=0).values_list("kind").annotate(n=Count("id")).order_by()
     )
     return [(slug, name, sum(totals.get(k, 0) for k in kinds)) for slug, name, kinds in GROUPS]
 
@@ -287,7 +293,7 @@ def remove_expired():
     from .documents import remove
     from .models import Document, Page
 
-    for page in Page.objects.expired():
+    for page in Page.every.expired():
         page.delete()
     for document in Document.objects.expired():
         remove(document)

@@ -1,0 +1,2 @@
+{% extends "wall/blocks/frame.html" %}{% block body %}{% if rows %}<table class="w-load"><thead><tr><th scope="col">Thiết bị</th><th scope="col">CPU</th><th scope="col">RAM</th></tr></thead><tbody>{% for row in rows %}<tr><th scope="row">{{ row.device.name }}</th><td>{% include "monitor/blocks/load_bar.html" with number=row.cpu name="CPU" %}</td><td>{% include "monitor/blocks/load_bar.html" with number=row.ram name="RAM" %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="w-none">Chưa có số liệu.</p>{% endif %}{% endblock %}

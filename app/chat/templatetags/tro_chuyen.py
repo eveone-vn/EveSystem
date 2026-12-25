@@ -1,10 +1,8 @@
 from django import template
-from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from brain.index import url_of
-from brain.sources import BY_KIND
 from chat import reading
 from chat.tools import TOOLS, Level
 
@@ -14,7 +12,7 @@ register = template.Library()
 @register.simple_tag
 def answer_text(chat, text):
     """Đổi nhãn về tên thật, mã trang thành liên kết. Chữ của AI luôn được mã hoá."""
-    pieces = reading.cited(chat.reveal(text))
+    pieces = reading.cited(chat.reveal(text), chat.user)
     return format_html_join(
         "",
         "{}",
@@ -28,9 +26,7 @@ def answer_text(chat, text):
 def _pages(lists):
     """Các trang không lặp lại, kèm địa chỉ do EveSystem dựng."""
     found = {(page["kind"], page["id"]): page for pages in lists for page in pages}
-    return [
-        page | {"url": reverse(BY_KIND[kind].url, args=[pk])} for (kind, pk), page in found.items()
-    ]
+    return reading.with_urls(found.values())
 
 
 @register.simple_tag
@@ -54,3 +50,9 @@ def is_shown(step):
     """Bước chỉ đọc mà đã xong thì không cần thẻ riêng, đã có dòng Đã đọc."""
     tool = TOOLS.get(step.name)
     return tool is None or tool.level != Level.READ or step.state in ("look", "refused")
+
+
+@register.simple_tag
+def answer_plain(chat, text):
+    """Câu trả lời dạng chữ, dùng ở trang chỉ xem."""
+    return chat.reveal(text)

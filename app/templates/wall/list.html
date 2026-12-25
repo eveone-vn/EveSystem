@@ -1,0 +1,35 @@
+{% extends "app.html" %}{% load static eve %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/man-hinh.css' %}">
+{% endblock %}
+{% block heading_title %}Màn hình giám sát{% endblock %}
+{% block heading %}Màn hình giám sát{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'man-hinh-tk-them' %}">{% icon "plus" %}Thêm tài khoản chỉ xem</a>{% endblock %}
+{% block content %}
+<div class="screen-cards">{% for screen, boxes in screens %}
+  <section class="card">
+    <svg class="screen-mini" viewBox="0 0 1600 900" role="img" aria-label="Bố cục {{ screen }}, {{ screen.layout|length }} khối">{% for row in boxes %}<rect{% if row.is_alert %} class="is-alert"{% endif %} x="{{ row.x }}" y="{{ row.y }}" width="{{ row.w }}" height="{{ row.h }}" rx="14"/>{% endfor %}</svg>
+    <div><h2>{{ screen }}</h2><p class="muted">{{ screen.site|default:"Mọi địa điểm" }}, {{ screen.layout|length }} khối</p>
+    <div class="buttons"><form method="post" action="{% url 'man-hinh-mo' screen.number %}" target="_blank">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "open" %}Mở {{ screen }}</button></form><a class="btn" href="{{ screen.get_absolute_url }}">{% icon "edit" %}Sắp xếp khối</a></div></div>
+  </section>{% endfor %}
+</div>
+<p class="muted">Bấm Mở thì màn hình chạy ở tab mới, chạy liên tục mà không tự đăng xuất. Trang quản trị vẫn tự đăng xuất sau 30 phút như cũ. Kéo tab sang màn hình lớn rồi bấm Toàn màn hình.</p>
+<section class="card"><h2>Đang chạy: {{ running|length }}</h2>
+  {% if running %}<table class="table"><thead><tr><th scope="col">Tài khoản</th><th scope="col">Máy</th><th scope="col">Đang mở</th><th scope="col">Từ lúc</th><th scope="col">Liên lạc cuối</th><th scope="col">Thao tác</th></tr></thead><tbody>{% for session in running %}<tr>
+    <td class="first"><strong>{{ session.user }}</strong><span class="muted block">{% if session.by_admin %}Mở từ trang quản trị, chỉ xem{% else %}Tài khoản chỉ xem{% endif %}</span></td>
+    <td data-label="Máy">{{ session.ip }}</td>
+    <td data-label="Đang mở">{% for page in session.pages.all %}{% if page.is_recent %}<span class="block">{{ page }}</span>{% endif %}{% empty %}Chưa mở{% endfor %}</td>
+    <td data-label="Từ lúc" class="nowrap">{{ session.started_at|date:"H:i d/m/Y" }}</td>
+    <td data-label="Liên lạc cuối" class="nowrap">{{ session.seen_at|date:"H:i:s" }}{% if not session.is_recent %} <span class="chip chip-warning">Đang mất liên lạc</span>{% endif %}</td>
+    <td class="action"><form method="post" action="{% url 'man-hinh-ngat' session.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="Ngắt màn hình đang chạy ở {{ session.ip }}?" data-ask-text="Máy đó phải đăng nhập lại." data-ask-yes="Ngắt" aria-label="Ngắt {{ session }}">Ngắt</button></form></td>
+  </tr>{% endfor %}</tbody></table>{% else %}<p class="muted">Chưa có màn hình nào đang mở.</p>{% endif %}
+</section>
+<section class="card"><h2>Tài khoản chỉ xem: {{ viewers|length }}</h2>
+  <p class="muted">Dùng cho tivi, mini PC đặt cố định. Tài khoản này chỉ mở được màn hình giám sát, không vào được trang nào khác của EveSystem. Máy phát mở địa chỉ <strong>/man-hinh/vao</strong> để đăng nhập.</p>
+  {% if viewers %}<table class="table"><thead><tr><th scope="col">Tài khoản</th><th scope="col">IP được phép</th><th scope="col">MFA</th><th scope="col">Trạng thái</th></tr></thead><tbody>{% for viewer in viewers %}<tr>
+    <td class="first"><a href="{{ viewer.get_absolute_url }}"><strong>{{ viewer }}</strong></a><span class="muted block">{{ viewer.note }}</span></td>
+    <td data-label="IP được phép">{{ viewer.networks|join:", "|default:"Mọi máy trong mạng" }}</td>
+    <td data-label="MFA">{% if viewer.needs_code %}Có hỏi mã{% else %}<span class="chip chip-warning">Đã tắt</span>{% endif %}</td>
+    <td data-label="Trạng thái">{% if viewer.is_on %}<span class="chip chip-ok">Đang dùng</span>{% else %}<span class="chip">Ngừng dùng</span>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table>{% endif %}
+</section>
+{% endblock %}

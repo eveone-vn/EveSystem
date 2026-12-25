@@ -17,6 +17,7 @@ class Profile(models.TextChoices):
     UNIFI = "unifi", "UniFi"
     ARUBA = "aruba", "Aruba"
     IDRAC = "idrac", "Dell iDRAC"
+    UPS = "ups", "Bộ lưu điện (UPS)"
     OTHER = "other", "Loại khác"
 
 
@@ -30,13 +31,14 @@ FAST = {
     Profile.FORTIGATE: ("fortigate",),
     Profile.WINDOWS: ("host",),
     Profile.ESXI: ("host", "esxi"),
-    Profile.SYNOLOGY: ("host", "memory", "synology"),
+    Profile.SYNOLOGY: ("host", "memory", "synology", "synology_ups"),
     Profile.LINUX: ("host", "memory"),
     Profile.CISCO: ("cisco",),
     Profile.RUIJIE: ("ruijie",),
     Profile.UNIFI: ("host", "memory", "unifi"),
     Profile.ARUBA: ("aruba",),
     Profile.IDRAC: ("idrac",),
+    Profile.UPS: ("ups", "apc"),
 }
 # Hỏi mỗi 5 phút.
 SLOW = {
@@ -52,6 +54,7 @@ SLOW = {
 class Sign:
     """Số liệu chỉ loại này mới có. Bấm Thử kết nối không thấy thì là chọn nhầm loại."""
 
+    # Cần nhiều module thì cách nhau dấu phẩy.
     module: str
     # Một hãng có nhiều dòng máy, mỗi dòng một tên. Có một trong số này là đúng.
     metrics: tuple
@@ -72,6 +75,7 @@ SIGN = {
         "aruba", ("aiAPCPUUtilization", "hpSwitchCpuStat", "arubaWiredSystemInfoCpu")
     ),
     Profile.IDRAC: Sign("idrac", ("systemModelName", "racFirmwareVersion"), "Máy chủ {}"),
+    Profile.UPS: Sign("ups,apc", ("upsBasicIdentModel", "upsIdentModel"), "Model {}"),
 }
 WORDS = {
     Profile.MIKROTIK: ("mikrotik", "routeros", "routerboard"),
@@ -85,6 +89,7 @@ WORDS = {
     Profile.UNIFI: ("unifi", "ubiquiti"),
     Profile.ARUBA: ("aruba", "procurve"),
     Profile.IDRAC: ("idrac",),
+    Profile.UPS: ("smart-ups", "smart ups", "easy ups", "symmetra", "santak", "cyberpower"),
 }
 
 
@@ -102,4 +107,6 @@ def guess(device):
     for profile, words in WORDS.items():
         if any(word in text for word in words):
             return profile
+    if device.kind == device.Kind.UPS:
+        return Profile.UPS
     return Profile.OTHER

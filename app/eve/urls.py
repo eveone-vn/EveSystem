@@ -3,11 +3,15 @@ from django.urls import path
 from accounts import views as accounts
 from accounts.roles import super_admin_only
 from alerts import views as alerts
+from assess import views as assess
+from assistant import connect as connect_ai
 from assistant import views as assistant
 from audit import views as audit
 from backups import views as backups
 from brain import views as brain
 from changes import views as changes
+from chat import manage as chat_manage
+from chat import review as chat_review
 from chat import views as chat
 from configs import pages as config_pages
 from configs import views as configs
@@ -20,6 +24,7 @@ from directory import pages as directory_pages
 from directory import views as directory
 from expiry import views as expiry
 from hardening import views as hardening
+from internet import views as internet
 from inventory import views as inventory
 from ipam import views as ipam
 from journal import views as journal
@@ -30,6 +35,7 @@ from plans import views as plans
 from playbooks import views as playbooks
 from reports import views as reports
 from rescue import views as rescue
+from robot import views as robot
 from rollback import pages as rollback_pages
 from rollback import views as rollback
 from runs import pages as run_pages
@@ -38,6 +44,8 @@ from scans import views as scans
 from security import views as security
 from shifts import views as shifts
 from stock import views as stock
+from wall import pages as wall_pages
+from wall import views as wall
 from work import views as work
 
 urlpatterns = [
@@ -58,6 +66,11 @@ urlpatterns = [
     path("tong-quan/<int:pk>/xoa", pages.overview_delete, name="tong-quan-xoa"),
     path("tong-quan/<int:pk>/them", pages.widget_new, name="tong-quan-them-o"),
     path("tong-quan/<int:pk>/o/<int:number>", pages.widget, name="tong-quan-o"),
+    path("internet", internet.page, name="internet"),
+    path("internet/luc-nay", internet.now, name="internet-luc-nay"),
+    path("internet/toc-do", internet.speed, name="internet-toc-do"),
+    path("internet/do-ngay", internet.run_now, name="internet-do-ngay"),
+    path("internet/bieu-do/<slug:key>", internet.chart, name="internet-bieu-do"),
     path("su-co", alerts.incident_list, name="su-co"),
     path("su-co/xuat.xlsx", alerts.incident_export, name="su-co-xuat"),
     path("su-co/bang", alerts.alert_panel, name="canh-bao-bang"),
@@ -66,7 +79,11 @@ urlpatterns = [
     path("su-co/<int:pk>", alerts.incident_detail, name="su-co-xem"),
     path("su-co/<int:pk>/cho-loi", alerts.incident_spot, name="su-co-cho-loi"),
     path("su-co/<int:pk>/dien-bien", alerts.incident_live, name="su-co-song"),
+    path("su-co/<int:pk>/may-gay-ra", alerts.incident_culprits, name="su-co-may"),
+    path("su-co/<int:pk>/binh-thuong", alerts.incident_normal, name="su-co-binh-thuong"),
     path("su-co/<int:pk>/nhan", alerts.incident_ack, name="su-co-nhan"),
+    path("su-co/<int:pk>/tom-tat", reports.brief_edit, name="su-co-tom-tat"),
+    path("su-co/<int:pk>/tom-tat/tai", reports.brief_file, name="su-co-tom-tat-tai"),
     path("tim", work.search, name="tim"),
     path("tim/nhanh", work.quick_find, name="tim-nhanh"),
     path("ghi-nhanh", work.quick, name="ghi-nhanh"),
@@ -117,6 +134,25 @@ urlpatterns = [
     path("so-do/may-chu", diagram.server_page, name="so-do-may-chu"),
     path("so-do/vung", diagram.zone_page, name="so-do-vung"),
     path("so-do/tu-rack", diagram.rack_page, name="so-do-rack"),
+    path("so-do/danh-gia", assess.results, name="danh-gia"),
+    path("so-do/danh-gia/so-do", assess.picture, name="danh-gia-so-do"),
+    path("so-do/danh-gia/thiet-bi", assess.item_list, name="danh-gia-thiet-bi"),
+    path("so-do/danh-gia/lo-trinh", assess.roadmap, name="danh-gia-lo-trinh"),
+    path("so-do/danh-gia/nhu-cau/<int:pk>", assess.need_edit, name="danh-gia-nhu-cau"),
+    path("so-do/danh-gia/khai/<int:pk>/<slug:key>", assess.say, name="danh-gia-khai"),
+    path("so-do/danh-gia/chon/<int:pk>", assess.choose, name="danh-gia-chon"),
+    path("so-do/danh-gia/cham/<int:pk>", assess.rescore, name="danh-gia-cham"),
+    path("so-do/danh-gia/tao-viec/<int:pk>", assess.make_work, name="danh-gia-tao-viec"),
+    path("so-do/danh-gia/tai/<int:pk>/<slug:kind>", assess.download, name="danh-gia-tai"),
+    path("so-do/danh-gia/bo-tieu-chi", assess.rules, name="danh-gia-tieu-chi"),
+    path("so-do/danh-gia/vong-doi", assess.life_list, name="danh-gia-vong-doi"),
+    path("so-do/danh-gia/vong-doi/them", assess.life_edit, name="danh-gia-vong-doi-them"),
+    path("so-do/danh-gia/vong-doi/<int:pk>", assess.life_edit, name="danh-gia-vong-doi-sua"),
+    path(
+        "so-do/danh-gia/vong-doi/<int:pk>/xoa",
+        assess.life_delete,
+        name="danh-gia-vong-doi-xoa",
+    ),
     path("so-do/bo-cuc", diagram.spots_save, name="so-do-bo-cuc"),
     path("so-do/xuat.pdf", diagram.export_pdf, name="so-do-pdf"),
     path("so-do/duong-noi/them", diagram.link_edit, name="duong-noi-them"),
@@ -276,6 +312,7 @@ urlpatterns = [
     path("second-brain/trang/<int:pk>", brain.page_view, name="sb-trang"),
     path("second-brain/trang/<int:pk>/sua", brain.page_edit, name="sb-trang-sua"),
     path("second-brain/trang/<int:pk>/ghim", brain.page_pin, name="sb-ghim"),
+    path("second-brain/trang/<int:pk>/chia-se", brain.page_share, name="sb-chia-se"),
     path("second-brain/trang/<int:pk>/ban/<int:number>", brain.version_view, name="sb-ban"),
     path(
         "second-brain/trang/<int:pk>/ban/<int:number>/khoi-phuc",
@@ -329,24 +366,45 @@ urlpatterns = [
     path("tro-chuyen/<int:pk>", chat.home, name="tro-chuyen-xem"),
     path("tro-chuyen/<int:pk>/song", chat.live, name="tro-chuyen-song"),
     path("tro-chuyen/<int:pk>/dung", chat.stop, name="tro-chuyen-dung"),
-    path("tro-chuyen/<int:pk>/ghim", chat.pin, name="tro-chuyen-ghim"),
+    path("tro-chuyen/<int:pk>/xuat", chat_manage.export, name="tro-chuyen-xuat"),
+    path("tro-chuyen/<int:pk>/menu", chat_manage.row_menu, name="tro-chuyen-menu"),
+    path("tro-chuyen/<int:pk>/viec/<slug:choice>", chat_manage.change, name="tro-chuyen-doi"),
+    path("tro-chuyen/danh-sach", chat_manage.panel, name="tro-chuyen-ds"),
+    path("tro-chuyen/thu-muc", chat_manage.folder_add, name="tro-chuyen-thu-muc"),
+    path(
+        "tro-chuyen/thu-muc/<int:pk>/<slug:choice>",
+        chat_manage.folder_change,
+        name="tro-chuyen-thu-muc-doi",
+    ),
+    path("tro-chuyen/tep", chat_manage.file_add, name="tro-chuyen-tep"),
+    path("tro-chuyen/tep/<int:pk>/dung", chat_manage.file_use, name="tro-chuyen-tep-dung"),
+    path("tro-chuyen/tep/<int:pk>/bo", chat_manage.file_drop, name="tro-chuyen-tep-bo"),
+    path("tro-chuyen/ghi-chu", chat_manage.notes, name="tro-chuyen-ghi-chu"),
+    path("tro-chuyen/kiem-tra", chat_review.home, name="kiem-tra-tro-chuyen"),
+    path("tro-chuyen/kiem-tra/<int:pk>", chat_review.chat_view, name="kiem-tra-xem"),
+    path("tro-chuyen/kiem-tra/anh/<int:pk>", chat_review.photo_view, name="kiem-tra-anh"),
+    path("tro-chuyen/thung-rac", chat_review.trash, name="tro-chuyen-thung-rac"),
+    path(
+        "tro-chuyen/thung-rac/<int:pk>/khoi-phuc",
+        chat_review.bring_back,
+        name="tro-chuyen-khoi-phuc",
+    ),
     path("tro-chuyen/buoc/<int:pk>/song", chat.run_live, name="tro-chuyen-dang-chay"),
     path("tro-chuyen/buoc/<int:pk>/xem", chat.look, name="tro-chuyen-xem-trang"),
     path("tro-chuyen/buoc/<int:pk>/<slug:choice>", chat.answer, name="tro-chuyen-buoc"),
     path("tro-chuyen/cau/<int:pk>/anh", chat.photo_view, name="tro-chuyen-anh-xem"),
     path("tro-chuyen/cau/<int:pk>/luu", chat.keep, name="tro-chuyen-luu"),
+    path("tro-chuyen/cau/<int:pk>/sua", chat.ask_again, name="tro-chuyen-sua"),
+    path("tro-chuyen/cau/<int:pk>/tao-viec", chat.to_task, name="tro-chuyen-tao-viec"),
+    path("tro-chuyen/cau/<int:pk>/goi-y", chat.hint, name="tro-chuyen-goi-y"),
     path("tro-chuyen/bai-hoc/<int:pk>", chat.lesson, name="tro-chuyen-bai-hoc"),
     path("hoi-ai", assistant.home, name="hoi-ai"),
-    path("hoi-ai/ket-noi", assistant.connection, name="hoi-ai-ket-noi"),
-    path("hoi-ai/ket-noi/cho", assistant.connection_live, name="hoi-ai-cho"),
-    path("hoi-ai/ket-noi/dang-nhap", assistant.sign_in, name="hoi-ai-dang-nhap"),
-    path("hoi-ai/ket-noi/huy", assistant.sign_in_cancel, name="hoi-ai-huy"),
-    path("hoi-ai/ket-noi/ngat", assistant.disconnect, name="hoi-ai-ngat"),
-    path("hoi-ai/ket-noi/model", assistant.refresh_models, name="hoi-ai-model"),
-    path("hoi-ai/ket-noi/khoa", assistant.save_key, name="hoi-ai-khoa"),
-    path("hoi-ai/ket-noi/ollama", assistant.save_ollama, name="hoi-ai-ollama"),
-    path("hoi-ai/ket-noi/bat-tat", assistant.switch, name="hoi-ai-bat-tat"),
-    path("hoi-ai/ket-noi/thu", assistant.try_out, name="hoi-ai-thu"),
+    path("hoi-ai/ket-noi", connect_ai.page, name="hoi-ai-ket-noi"),
+    path("hoi-ai/ket-noi/cho", connect_ai.waiting, name="hoi-ai-cho"),
+    path("hoi-ai/ket-noi/thu", connect_ai.try_out, name="hoi-ai-thu"),
+    path("hoi-ai/ket-noi/model/<slug:way>", connect_ai.models, name="hoi-ai-model"),
+    path("hoi-ai/ket-noi/<slug:name>", connect_ai.act, name="hoi-ai-lam"),
+    path("hoi-ai/chu-ky-doc", assistant.ask_pace, name="hoi-ai-chu-ky"),
     path("hoi-ai/tu/<str:job>/<str:kind>/<str:pk>", assistant.ask_from, name="hoi-ai-tu"),
     path("hoi-ai/<int:pk>", assistant.ask_view, name="hoi-ai-xem"),
     path("hoi-ai/<int:pk>/song", assistant.ask_live, name="hoi-ai-song"),
@@ -415,6 +473,13 @@ urlpatterns = [
     path("cai-dat/snmp/them", monitor.account_edit, name="snmp-them"),
     path("cai-dat/snmp/<uuid:pk>", monitor.account_edit, name="snmp-sua"),
     path("cai-dat/snmp/<uuid:pk>/xoa", monitor.account_delete, name="snmp-xoa"),
+    path("cai-dat/mau-bao-cao", reports.template_list, name="mau-bao-cao"),
+    path(
+        "cai-dat/mau-bao-cao/<str:kind>/tai/<str:which>",
+        reports.template_file,
+        name="mau-bao-cao-tai",
+    ),
+    path("cai-dat/mau-bao-cao/<str:kind>/bo", reports.template_drop, name="mau-bao-cao-bo"),
     path("cai-dat/nguong", alerts.threshold_list, name="nguong"),
     path("cai-dat/nguong/goc", alerts.threshold_reset, name="nguong-goc"),
     path("cai-dat/nguong/them", alerts.threshold_edit, name="nguong-them"),
@@ -427,11 +492,48 @@ urlpatterns = [
     path("cai-dat/xac-minh/them/hoi", accounts.passkey_new_ask, name="xac-minh-them-hoi"),
     path("cai-dat/xac-minh/<int:pk>/go", accounts.passkey_delete, name="xac-minh-go"),
     path("cai-dat/ma-du-phong", accounts.backup_codes_view, name="ma-du-phong"),
+    path("cai-dat/ten", accounts.name_save, name="ten-luu"),
     path("cai-dat/anh-dai-dien", accounts.avatar_save, name="anh-dai-dien-luu"),
     path("cai-dat/anh-dai-dien/xoa", accounts.avatar_delete, name="anh-dai-dien-xoa"),
+    path("cai-dat/nhat-ky", audit.event_list, name="kiem-toan"),
     path("cai-dat/nhat-ky.xlsx", audit.export_view, name="xuat-nhat-ky"),
     path("cai-dat/backup", core.backup_now, name="backup-ngay"),
+    path("robot", robot.panel, name="robot"),
+    path("robot/noi", robot.say, name="robot-noi"),
+    path("robot/cau/<int:pk>", robot.turn_view, name="robot-cau"),
+    path("robot/viec/<int:pk>", robot.task_change, name="robot-viec"),
+    path("robot/moi", robot.clear, name="robot-moi"),
+    path("cai-dat/tro-ly-eve", robot.settings_view, name="robot-cai-dat"),
+    path("man-hinh/vao", wall.wall_login, name="man-hinh-vao"),
+    path("man-hinh/thoat", wall.wall_logout, name="man-hinh-thoat"),
+    path("man-hinh/so-lieu", wall.wall_feed, name="man-hinh-so"),
+    path("man-hinh/<int:number>", wall.wall_page, name="man-hinh"),
+    path("cai-dat/man-hinh", wall_pages.screen_list, name="man-hinh-ds"),
+    path("cai-dat/man-hinh/<int:number>", wall_pages.screen_edit, name="man-hinh-xem"),
+    path("cai-dat/man-hinh/<int:number>/mo", wall_pages.screen_open, name="man-hinh-mo"),
+    path("cai-dat/man-hinh/khoi/<slug:key>", wall_pages.block_view, name="man-hinh-khoi"),
+    path("cai-dat/man-hinh/phien/<int:pk>/ngat", wall_pages.session_end, name="man-hinh-ngat"),
+    path("cai-dat/man-hinh/tai-khoan/them", wall_pages.viewer_new, name="man-hinh-tk-them"),
+    path("cai-dat/man-hinh/tai-khoan/<int:pk>", wall_pages.viewer_edit, name="man-hinh-tai-khoan"),
+    path(
+        "cai-dat/man-hinh/tai-khoan/<int:pk>/mat-khau",
+        wall_pages.viewer_password,
+        name="man-hinh-mat-khau",
+    ),
+    path("cai-dat/man-hinh/tai-khoan/<int:pk>/mfa", wall_pages.viewer_mfa, name="man-hinh-mfa"),
+    path(
+        "cai-dat/man-hinh/tai-khoan/<int:pk>/mfa/tat",
+        wall_pages.viewer_mfa_off,
+        name="man-hinh-mfa-tat",
+    ),
+    path(
+        "cai-dat/man-hinh/tai-khoan/<int:pk>/trang-thai",
+        wall_pages.viewer_toggle,
+        name="man-hinh-trang-thai",
+    ),
+    path("cai-dat/sao-luu", core.backup_page, name="sao-luu"),
     path("cai-dat/giao-dien", core.look_page, name="giao-dien"),
+    path("cai-dat/gioi-thieu", core.about, name="gioi-thieu"),
     path("phien", core.session_check, name="phien"),
     path("healthz", core.healthz, name="healthz"),
 ]
@@ -444,12 +546,14 @@ SUPER_ADMIN = (
     "bao-mat",
     "cai-dat/backup",
     "cai-dat/kenh-gui",
+    "cai-dat/man-hinh",
     "cai-dat/nguong",
     "cai-dat/nhat-ky.xlsx",
     "chay-lenh",
     "hoi-ai",
     "nhat-ky",
     "second-brain",
+    "so-do/danh-gia",
     "tro-chuyen",
 )
 for route in urlpatterns:

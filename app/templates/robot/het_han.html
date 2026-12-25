@@ -1,0 +1,5 @@
+{% extends "robot/row.html" %}{% load eve so_lieu %}
+{% block answer %}{% if rows %}<p>Sắp hết hạn:</p><div class="rb-lines">{% for item in rows %}<a class="rb-line" href="{{ item.edit_url }}">{% icon "expiry" %}<span><strong>{{ item.name }}</strong><small>{{ item.kind_name }}, {{ item.day|date:"d/m/Y" }}</small></span><span class="chip {{ item.level }}">{{ item.text }}</span></a>{% endfor %}</div>
+{% else %}<p>Không có mục nào hết hạn trong 60 ngày tới.</p>{% endif %}
+{% if more or past %}<p class="muted">{% if more %}Còn {{ more }} mục nữa sắp hết hạn. {% endif %}{% if past %}{{ past }} mục đã quá hạn.{% endif %}</p>{% endif %}
+<div class="buttons">{% if rows %}<button class="btn" type="button" data-rb-say="them-viec" data-rb-more="Gia hạn {{ rows.0.name }}">{% icon "plus" %}Thêm việc gia hạn mục đầu</button>{% endif %}<a class="btn" href="{% url 'het-han' %}">Mở trang Ngày hết hạn</a></div>{% endblock %}

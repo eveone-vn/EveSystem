@@ -1,0 +1,1 @@
+{% load eve %}<details class="drop tc-more" hx-get="{% url 'tro-chuyen-menu' item.pk %}" hx-trigger="toggle once" hx-target="find .tc-menu" hx-swap="innerHTML"><summary class="tc-icon" title="Thao tác khác">{% icon "dots" %}<span class="hidden-text">Thao tác với {{ item.title }}</span></summary><div class="drop-list tc-menu"></div></details>

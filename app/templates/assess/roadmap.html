@@ -1,0 +1,16 @@
+{% extends "assess/base.html" %}{% load eve %}
+{% block assess %}
+<div class="assess-stages">{% for stage, rows in stages %}<section class="card">
+  <div><h2>{{ stage.name }}</h2><p class="muted">{{ stage.about }}</p></div>
+  <p><strong>{{ stage.points|default_if_none:"?" }} điểm</strong> khi xong chặng này</p>
+  {% if rows %}<ul class="rows tight">{% for item, made in rows %}<li><span class="assess-line">{% icon item.icon %}<span>{{ item.title }}{% if made.task %}<a class="block" href="{% url 'viec' made.task.pk %}">Đã có việc, hạn {{ made.task.due_on|date:"d/m/Y" }}</a>{% endif %}{% if made.change %}<a class="block" href="{{ made.change.get_absolute_url }}">{{ made.change.code }}</a>{% endif %}{% if made.plan %}<a class="block" href="{% url 'ke-hoach' %}">Đã có trong Kế hoạch, mỗi quý</a>{% endif %}</span></span></li>{% endfor %}</ul>{% else %}<p>Không có việc.</p>{% endif %}
+</section>{% endfor %}</div>
+{% if waiting %}<form method="post" action="{% url 'danh-gia-tao-viec' site.pk %}" class="assess-make">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "to-work" %}Tạo việc cho {{ waiting }} hạng mục</button><p class="muted">Mỗi hạng mục một việc, hạn theo chặng, người làm là người bấm nút. Hạng mục đụng tới thiết bị đang chạy có thêm phiếu thay đổi nháp để duyệt trước khi làm.</p></form>{% endif %}
+<section class="card">
+  <h2>Điểm theo thời gian</h2>
+  {% if line %}<svg class="assess-chart" viewBox="0 0 600 180" role="img" aria-label="Đường điểm từ {{ scores.0.day|date:"d/m/Y" }} tới nay">{% for y, mark in grid %}<line x1="30" x2="585" y1="{{ y }}" y2="{{ y }}"/><text x="24" y="{{ y|add:4 }}" text-anchor="end">{{ mark }}</text>{% endfor %}<polyline points="{% for dot in line %}{{ dot.x }},{{ dot.y }} {% endfor %}"/>{% for dot in line %}<circle cx="{{ dot.x }}" cy="{{ dot.y }}" r="4"><title>{{ dot.score.day|date:"d/m/Y" }}: {{ dot.score.points }} điểm</title></circle>{% endfor %}</svg>
+  {% elif not scores %}<p>Chưa lưu điểm lần nào. Bấm Chấm lại để lưu điểm hôm nay.</p>{% else %}<p>Mới có một ngày có điểm. Đường điểm hiện khi có từ hai ngày trở lên.</p>{% endif %}
+  {% if scores %}<details{% if not line %} open{% endif %}><summary>Xem dạng bảng</summary><table class="table"><thead><tr><th scope="col">Ngày</th><th scope="col" class="number">Điểm</th><th scope="col">Xếp loại</th></tr></thead><tbody>{% for row in scores reversed %}<tr><td>{{ row.day|date:"d/m/Y" }}</td><td class="number" data-label="Điểm">{{ row.points|default_if_none:"?" }}</td><td data-label="Xếp loại">{{ row.grade }}</td></tr>{% endfor %}</tbody></table></details>{% endif %}
+  <p class="muted">EveSystem tự chấm lại mỗi tháng hoặc khi sơ đồ, nhu cầu thay đổi.</p>
+</section>
+{% endblock %}

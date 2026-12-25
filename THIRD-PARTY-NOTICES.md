@@ -2,7 +2,7 @@
 
 EveSystem dùng các thành phần dưới đây. Mỗi thành phần thuộc quyền của tác giả tương ứng, theo giấy phép riêng. [LICENSE](LICENSE) của EveSystem không áp dụng cho các thành phần này.
 
-Danh sách lập cho v0.1.6. Thêm, bớt hoặc đổi phiên bản thì cập nhật file này.
+Danh sách lập cho v0.1.7. Thêm, bớt hoặc đổi phiên bản thì cập nhật file này.
 
 ## Đặt sẵn trong mã nguồn
 
@@ -14,12 +14,13 @@ Danh sách lập cho v0.1.6. Thêm, bớt hoặc đổi phiên bản thì cập 
 | Cytoscape.js | 3.35.1 | MIT | `app/static/js/cytoscape-LICENSE.txt` |
 | xterm.js, addon-fit | 6.0.0, 0.11.0 | MIT | `app/static/js/xterm-LICENSE.txt` |
 | IronRDP (iron-remote-desktop, iron-remote-desktop-rdp) | 0.12.1, 0.9.0 | MIT hoặc Apache-2.0 | `app/static/js/iron-remote-desktop-LICENSE.txt` |
-| EveBrain, một phần code gọi hãng AI trong `app/gateway` | | MIT | `app/gateway/evebrain-LICENSE.txt` |
+| EveBrain, một phần code gọi hãng AI trong `app/gateway`, trang Kết nối Model AI trong `app/assistant` | | MIT | `app/gateway/evebrain-LICENSE.txt` |
 | noVNC, kèm pako | 1.7.0 | MPL-2.0, vài file BSD, pako theo MIT | `app/static/js/novnc-1.7.0/LICENSE.txt`, `app/static/js/novnc-1.7.0/vendor/pako/LICENSE` |
 | Inter | 5.3.2 (Fontsource) | SIL OFL 1.1 | `app/static/fonts/inter-LICENSE.txt` |
 | JetBrains Mono | 5.3.1 (Fontsource) | SIL OFL 1.1 | `app/static/fonts/jetbrains-mono-LICENSE.txt` |
 | Be Vietnam Pro, dùng trong PDF | | SIL OFL 1.1 | `app/core/fonts/LICENSE.txt` |
 | Lucide, nét của phần lớn icon trong `app/core/icons.py` | 1.96.0 | ISC, một phần theo MIT | `app/core/icons-LICENSE.txt` |
+| Simple Icons, hình logo hãng AI trong `app/assistant/logos.py`. Logo vẫn là nhãn hiệu của từng hãng | 16.39.0, riêng OpenAI lấy ở 15.22.0 | CC0-1.0 | [simple-icons/LICENSE.md](https://github.com/simple-icons/simple-icons/blob/16.39.0/LICENSE.md) |
 
 ## Thư viện Python
 
@@ -47,6 +48,7 @@ Tải từ PyPI khi dựng image. Giấy phép ghi theo thông tin trên PyPI c�
 | idna | 3.22 | BSD-3-Clause |
 | inflate64 | 1.0.4 | LGPL-2.1-or-later |
 | invoke | 3.0.3 | BSD-2-Clause |
+| lxml | 6.2.1 | BSD-3-Clause |
 | markdown-it-py | 4.4.0 | MIT |
 | mdurl | 0.1.2 | MIT |
 | multivolumefile | 0.2.3 | LGPL-2.1-or-later |
@@ -56,8 +58,8 @@ Tải từ PyPI khi dựng image. Giấy phép ghi theo thông tin trên PyPI c�
 | paramiko | 5.1.0 | LGPL-2.1 |
 | pillow | 13.0.0 | MIT-CMU |
 | psutil | 7.2.2 | BSD-3-Clause |
-| psycopg | 3.3.10 | LGPL-3.0-only |
-| psycopg-binary | 3.3.10 | LGPL-3.0-only |
+| psycopg | 3.3.11 | LGPL-3.0-only |
+| psycopg-binary | 3.3.11 | LGPL-3.0-only |
 | py7zr | 1.1.4 | LGPL-2.1-or-later |
 | pyasn1 | 0.6.5 | BSD-2-Clause |
 | pyasn1-modules | 0.4.2 | BSD |
@@ -112,9 +114,11 @@ Tải từ nơi phát hành chính thức khi dựng hệ thống. EveSystem kh�
 | rclone, dùng trong `chep-nas`, `chep-drive` | 1.76.1 | MIT |
 | VictoriaLogs | 1.56.0 | Apache-2.0 |
 | BusyBox, chỉ dùng làm `wget` trong image `nhat-ky` | 1.38.0 | GPL-2.0-only |
-| nftables (gói của Debian), trong image `app`, `nhat-ky`, `bo-quet`, `trinh-duyet` | 1.1.3 | GPL-2.0-only |
+| nftables (gói của Debian), trong image `app`, `nhat-ky`, `bo-quet`, `trinh-duyet`, `do-toc-do`, `claude-code` | 1.1.3 | GPL-2.0-only |
+| librespeed-cli của LibreSpeed, chỉ trong image `do-toc-do`, dùng nguyên bản | 1.0.15 | LGPL-3.0 |
 | Nmap (gói của Debian), chỉ trong image `bo-quet` | 7.95 | Nmap Public Source License |
 | Chromium (gói của Debian), chỉ trong image `trinh-duyet` | 156 trở lên | BSD-3-Clause, nhiều thành phần kèm theo |
+| Claude Code của Anthropic, chỉ trong image `claude-code`, chỉ tải khi anh bật | 2.1.358 | Bản quyền của Anthropic, theo [điều khoản của Anthropic](https://code.claude.com/docs/en/legal-and-compliance). Không phải mã nguồn mở |
 | TigerVNC (gói của Debian), chỉ trong image `trinh-duyet` | 1.15.0 | GPL-2.0-or-later |
 | Openbox (gói của Debian), chỉ trong image `trinh-duyet` | 3.6.1 | GPL-2.0-or-later |
 | Font DejaVu, Liberation, Droid Sans Fallback (gói của Debian) | theo Debian 13 | Bitstream Vera, SIL OFL 1.1, Apache-2.0 |

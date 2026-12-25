@@ -8,8 +8,11 @@ from core.pdf import render
 from core.xlsx import add_table, workbook
 from work.views import STATES
 
+from .models import IncidentBrief
+
 OVERDUE_SHOWN = 30
 INCIDENTS_SHOWN = 20
+BRIEFS_SHOWN = 20
 
 
 def file_name(report):
@@ -27,6 +30,7 @@ def pdf(report, note, author):
             "made_at": timezone.now(),
             "overdue_shown": report.overdue_tasks[:OVERDUE_SHOWN],
             "incidents_shown": report.incidents[:INCIDENTS_SHOWN],
+            "briefs_shown": report.briefs[:BRIEFS_SHOWN],
         },
     )
 
@@ -115,6 +119,24 @@ def excel(report, note):
                     round(row.inside.total_seconds() / 60),
                 )
                 for row in report.incidents
+            ),
+        )
+        add_table(
+            book,
+            "Tóm tắt sự cố",
+            [("Sự cố", 50), ("Địa điểm", 22), ("Bắt đầu", 20), ("Hết lúc", 20)]
+            + [(label, 50) for _, label in IncidentBrief.PARTS]
+            + [("Người viết", 18)],
+            (
+                (
+                    row.incident.title,
+                    row.incident.site and row.incident.site.name,
+                    row.incident.started_at,
+                    row.incident.ended_at,
+                    *(getattr(row, name) for name, _ in IncidentBrief.PARTS),
+                    row.author.shown_name,
+                )
+                for row in report.briefs
             ),
         )
         add_table(

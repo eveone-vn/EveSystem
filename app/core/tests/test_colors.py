@@ -105,7 +105,7 @@ class ColorTests(SimpleTestCase):
         pages = [*settings.BASE_DIR.glob("templates/**/*.html")]
         scripts = [item for item in STATIC.glob("js/*.js") if not re.search(r"-\d", item.name)]
         self.assertGreater(len(pages) + len(scripts), 200)
-        for item in [STATIC / "css/eve.css", *scripts, *pages]:
+        for item in [STATIC / "css/eve.css", STATIC / "css/man-hinh.css", *scripts, *pages]:
             if ON_PAPER.search(str(item.relative_to(settings.BASE_DIR))):
                 continue
             with self.subTest(item=item.name):

@@ -1,0 +1,18 @@
+{% load eve %}<div class="tc-welcome">
+  <span class="tc-face">{% icon "ai" %}</span>
+  <h2>Cần em hỗ trợ việc gì?</h2>
+  <p>Hỏi về thiết bị, sự cố, quy trình, ghi chú trong EveSystem, hoặc giao việc.</p>
+  <div class="tc-ideas">
+    <button type="button" data-tc-idea>Hôm nay có cảnh báo nào cần xử lý trước?</button>
+    <button type="button" data-tc-idea>Thiết bị, bản quyền nào sắp hết hạn?</button>
+    <button type="button" data-tc-idea>Job backup nào đang lỗi?</button>
+  </div>
+  <p class="muted">Việc có sẵn khuôn, xem toàn bộ nội dung đã che trước khi gửi:</p>
+  <div class="tc-ideas">
+    <a href="{% url 'hoi-ai' %}?viec=dich">Dịch thông báo</a>
+    <a href="{% url 'hoi-ai' %}?viec=giai-thich">Giải thích lỗi</a>
+    <a href="{% url 'hoi-ai' %}?viec=goi-y">Gợi ý kịch bản</a>
+    <a href="{% url 'hoi-ai' %}?viec=soan-nhap">Soạn nháp kịch bản</a>
+    <a href="{% url 'hoi-ai' %}?viec=tom-tat">Tóm tắt việc đã làm</a>
+  </div>
+</div>

@@ -1,65 +1,17 @@
 import json
 import threading
 import time
-from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from gateway import chatgpt, hearing, net, ollama
 from gateway.net import AiError
-from gateway.server import Gateway, make_server
+from gateway.server import make_server
 from gateway.vault import Vault
 
-from .fake import FakeOpenAI, claude_said, deepseek_said, jwt, ollama_said, said
-
-KEY, OTHER = b"k" * 32, b"o" * 32
-ABOUT = {chatgpt.AUTH_CLAIM: {"chatgpt_account_id": "acc-1", "chatgpt_plan_type": "plus"}}
-QUESTION = {
-    "way": "chatgpt",
-    "model": "gpt-thu",
-    "rules": "Trả lời ngắn",
-    "turns": [{"role": "user", "text": "Vì sao?"}],
-}
-
-
-def tokens(name, life=3600):
-    return {
-        "access_token": jwt(exp=time.time() + life, n=name),
-        "refresh_token": f"refresh-{name}",
-        "id_token": jwt(**ABOUT),
-    }
-
-
-class Base(TestCase):
-    def setUp(self):
-        folder = TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.folder = folder.name
-        self.openai = FakeOpenAI()
-        for target, value in (
-            ("gateway.net._open", self.openai.open),
-            ("gateway.chatgpt.SHORTEST_WAIT", 0.01),
-        ):
-            patch = mock.patch(target, value)
-            patch.start()
-            self.addCleanup(patch.stop)
-        self.gateway = Gateway(self.folder)
-
-    def save(self, name="cu", life=3600):
-        self.gateway.vault.change(KEY, chatgpt=chatgpt.tokens_from(tokens(name, life)))
-
-    def state(self):
-        return self.gateway.state(KEY, {})["chatgpt"]
-
-    def ask(self, **changes):
-        return list(self.gateway.ask(KEY, QUESTION | changes))
-
-    def fails(self, kind, **changes):
-        with self.assertRaises(AiError) as caught:
-            self.ask(**changes)
-        self.assertEqual(caught.exception.kind, kind)
-        return caught.exception
+from .base import IMAGE, KEY, OTHER, QUESTION, TOOL, TURNS, Base, tokens
+from .fake import claude_said, deepseek_said, ollama_said, said
 
 
 class VaultTests(Base):
@@ -103,7 +55,7 @@ class SignInTests(Base):
             "/deviceauth/token", 200, {"authorization_code": "ma", "code_verifier": "kiem"}
         )
         self.openai.will("/oauth/token", 200, tokens("moi"))
-        state = self.gateway.connect(KEY, {})["chatgpt"]
+        state = self.connect()
         self.assertEqual((state["state"], state["code"]), ("waiting", "WXYZ-12345"))
         self.assertEqual(state["link"], "https://auth.openai.com/codex/device")
         self.wait_until("on")
@@ -114,15 +66,16 @@ class SignInTests(Base):
     def test_cancel_drops_the_code(self):
         self.openai.will("/usercode", 200, self.CODE)
         self.openai.will("/deviceauth/token", 403, {})
-        self.gateway.connect(KEY, {})
-        self.assertEqual(self.gateway.cancel(KEY, {})["chatgpt"]["state"], "off")
+        self.connect()
+        self.gateway.cancel(KEY, {})
+        self.assertEqual(self.state()["state"], "off")
         time.sleep(0.05)
         count = len(self.openai.calls)
         time.sleep(0.05)
         self.assertEqual(len(self.openai.calls), count)
 
     def test_cancel_while_openai_is_answering(self):
-        run = chatgpt.SignIn("may", "MA", 0.01, KEY)
+        run = chatgpt.SignIn("chatgpt", KEY, code="MA", device="may", wait=0.01)
         self.openai.will(
             "/deviceauth/token", 200, {"authorization_code": "ma", "code_verifier": "kiem"}
         )
@@ -134,8 +87,8 @@ class SignInTests(Base):
     def test_code_runs_out(self):
         self.openai.will("/usercode", 200, self.CODE)
         with mock.patch("gateway.chatgpt.SESSION", -1):
-            self.gateway.connect(KEY, {})
-            self.wait_until("off")
+            self.connect()
+            self.wait_until("ended")
         self.assertIn("quá 15 phút", self.state()["reason"])
 
     def test_odd_answers_are_refused(self):
@@ -150,7 +103,7 @@ class SignInTests(Base):
                 self.openai.answers.clear()
                 self.openai.will("/usercode", status, body)
                 with self.assertRaises(AiError):
-                    self.gateway.connect(KEY, {})
+                    self.connect()
                 self.assertEqual(self.state()["state"], "off")
 
 
@@ -294,7 +247,7 @@ class AskTests(Base):
                 self.openai.will("/codex/responses", 200, said("một", "hai"))
                 answer = self.gateway.ask(KEY, QUESTION)
                 next(answer)
-                getattr(self.gateway, action)(KEY, {})
+                getattr(self.gateway, action)(KEY, {"way": "chatgpt"})
                 with self.assertRaises(AiError) as caught:
                     next(answer)
                 self.assertEqual(caught.exception.kind, "stopped")
@@ -315,33 +268,10 @@ class AskTests(Base):
             "la",
         ]
         self.openai.will(f"client_version={chatgpt.CLIENT_VERSION}", 200, {"models": rows})
-        self.assertEqual(self.gateway.models(KEY, {}), {"models": ["dau", "sau"]})
-
-    def test_api_key(self):
-        key = "sk-proj-" + "a" * 30
-        for bad in ("abc", "sk-ngan", key + "\n", 5, None):
-            with self.subTest(bad), self.assertRaises(AiError):
-                self.gateway.save_key(KEY, {"way": "openai", "value": bad})
-        self.fails("auth", way="openai")
-        state = self.gateway.save_key(KEY, {"way": "openai", "value": key})
-        self.assertEqual(state["keys"], ["openai"])
-        self.openai.will("api.openai.com/v1/responses", 200, said("ừ"))
-        self.assertEqual(self.ask(way="openai")[0], {"text": "ừ"})
-        _, headers, sent = self.openai.calls[-1]
-        self.assertEqual(headers["Authorization"], f"Bearer {key}")
-        self.assertEqual(sent["max_output_tokens"], net.MOST_TOKENS)
-        state = self.gateway.save_key(KEY, {"way": "openai", "value": ""})
-        self.assertEqual(state["keys"], [])
+        listed = self.gateway.models(KEY, {"way": "chatgpt"})
+        self.assertEqual(listed, {"models": [["dau", None], ["sau", None]]})
 
 
-TOOL = {"name": "tim", "description": "Tìm", "parameters": {"type": "object"}}
-IMAGE = "data:image/jpeg;base64,AAAA"
-TURNS = [
-    {"role": "user", "text": "Xem ảnh", "image": IMAGE},
-    {"role": "assistant", "text": "Để em tìm"},
-    {"role": "call", "id": "b1", "name": "tim", "arguments": '{"cau": "VPN"}'},
-    {"role": "result", "id": "b1", "text": "Không thấy"},
-]
 ADDRESS = "http://10.0.0.5:11434"
 
 
@@ -357,8 +287,7 @@ class OtherMakerTests(Base):
 
     def setUp(self):
         super().setUp()
-        for way, value in self.KEYS.items():
-            self.gateway.save_key(KEY, {"way": way, "value": value})
+        self.gateway.vault.change(KEY, **self.KEYS)
 
     def will(self, way, status, body, **more):
         self.openai.answers.clear()
@@ -424,8 +353,8 @@ class OtherMakerTests(Base):
     def test_problems_are_explained(self):
         low = {"error": {"type": "invalid_request_error", "message": "Your credit balance is low"}}
         for way, status, body, kind, words in (
-            ("claude", 401, {}, "auth", "Claude không nhận API key"),
-            ("claude", 400, low, "limit", "Claude đã hết tiền"),
+            ("claude", 401, {}, "auth", "Anthropic API không nhận API key"),
+            ("claude", 400, low, "limit", "Anthropic API đã hết tiền"),
             ("claude", 529, {}, "down", "529"),
             ("claude", 404, {}, "model", ""),
             ("claude", 200, claude_said("a", stop="refusal"), "refused", "từ chối"),
@@ -449,7 +378,7 @@ class OtherMakerTests(Base):
 
     def test_missing_or_odd_key(self):
         for way in self.KEYS:
-            self.gateway.save_key(KEY, {"way": way, "value": ""})
+            self.gateway.disconnect(KEY, {"way": way})
             self.assertEqual(self.problem(way).kind, "auth")
         for way, value in (
             ("claude", self.KEYS["deepseek"]),
@@ -457,7 +386,7 @@ class OtherMakerTests(Base):
             ("openai", self.KEYS["claude"]),
         ):
             with self.subTest(way), self.assertRaises(AiError):
-                self.gateway.save_key(KEY, {"way": way, "value": value})
+                self.gateway._save(KEY, {"way": way}, value)
         self.assertEqual(self.openai.calls, [])
 
     def test_ollama_only_inside_the_network(self):
@@ -488,7 +417,7 @@ class OtherMakerTests(Base):
         rows = [{"name": "qwen3:8b"}, {"name": "llama3.2:3b"}, {"name": "a b"}, 5]
         self.openai.will("/api/tags", 200, {"models": rows})
         listed = self.gateway.models(KEY, {"way": "ollama", "address": ADDRESS})
-        self.assertEqual(listed, {"models": ["llama3.2:3b", "qwen3:8b"]})
+        self.assertEqual(listed, {"models": [["llama3.2:3b", None], ["qwen3:8b", None]]})
         long = [{"role": "user", "text": "a" * (ollama.MOST_LETTERS + 1)}]
         self.assertIn("quá sức", self.problem("ollama", turns=long).text)
 
@@ -528,8 +457,17 @@ class ServerTests(Base):
         self.assertEqual(self.post("/ask", QUESTION)[1][0]["error"]["kind"], "down")
 
     def test_only_known_actions(self):
-        self.assertEqual(self.post("/state", {})[1][0]["chatgpt"]["state"], "off")
-        for path in ("/", "/vault", "/__init__", "/_question", "/chatgpt", "/ask/x"):
+        self.assertEqual(self.post("/state", {})[1][0]["slots"], {})
+        for path in (
+            "/",
+            "/vault",
+            "/__init__",
+            "/_question",
+            "/chatgpt",
+            "/ask/x",
+            "/_save",
+            "/save_key",
+        ):
             with self.subTest(path):
                 self.assertEqual(self.post(path, {})[0], 404)
 
@@ -540,6 +478,10 @@ class ServerTests(Base):
             b"[]",
             QUESTION | {"way": "khac"},
             QUESTION | {"model": "../x"},
+            QUESTION | {"slot": "../x"},
+            QUESTION | {"effort": "max"},
+            QUESTION | {"most": 10**9},
+            QUESTION | {"most": True},
             QUESTION | {"rules": ""},
             QUESTION | {"turns": []},
             QUESTION | {"turns": [turn | {"role": "system"}]},

@@ -104,15 +104,22 @@ def _many(message, incidents, now):
     return head, lines
 
 
+def _path(message, incident):
+    """Còn sự cố thì mở thẳng chỗ lỗi, đã hết thì mở trang diễn biến."""
+    if message.kind == Message.Kind.RECOVERY:
+        return incident.get_absolute_url()
+    return reverse("su-co-cho-loi", args=[incident.pk])
+
+
 def compose(message, incidents, now):
     """(tiêu đề, nội dung). Nội dung dùng chung cho chat, email."""
     if len(incidents) == 1:
         head, lines = _one(message, incidents[0], now)
-        path = incidents[0].get_absolute_url()
+        path = _path(message, incidents[0])
     else:
         head, lines = _many(message, incidents, now)
         path = reverse("su-co")
     needs_ack = any(item.kind not in TOLD_ONCE for item in incidents)
     is_over = message.kind == Message.Kind.RECOVERY
-    ask = "Xem, bấm Đã nhận" if needs_ack and not is_over else "Xem lại"
+    ask = "Mở chỗ lỗi, bấm Nhận xử lý" if needs_ack and not is_over else "Xem lại"
     return head[:300], "\n".join([head, *lines, f"{ask}: {link(path)}"])

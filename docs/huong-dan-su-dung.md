@@ -121,7 +121,7 @@ Chỉ Super Admin dùng được. Thiết bị cần có IP quản trị, một 
 
 | Điều cần biết | Chi tiết |
 | --- | --- |
-| Hỏi lại MFA, Face ID | Phiên đầu tiên, hiệu lực 15 phút cho các phiên sau. Muốn phiên nào cũng hỏi thì đổi ở **Cài đặt**, tab **Kết nối** |
+| Hỏi lại MFA, Face ID | Phiên đầu tiên, hiệu lực 15 phút cho các phiên sau. Muốn phiên nào cũng hỏi thì đổi ở **Cài đặt**, mục **Kết nối thiết bị** |
 | Tự ngắt | Sau 15 phút không gõ, khi đăng xuất EveSystem, khi có người bấm ngắt ở trang **Phiên kết nối** |
 | Bản ghi | Chữ hiện trên màn hình được ghi lại, mã hoá, giữ 90 ngày. Không ghi phím bấm nên mật khẩu gõ ở chỗ không hiện chữ thì không bị lưu. Lệnh có mật khẩu nằm ngay trong dòng lệnh thì vẫn nằm trong bản ghi |
 | Enable password | Thiết bị có khai báo thì trang phiên có nút **Gõ enable**, EveSystem tự điền, không hiện mật khẩu |
@@ -293,7 +293,7 @@ Dùng cho việc có thể làm gián đoạn: đổi policy, nâng firmware, đ
 
 ## Sơ đồ
 
-Menu **Hạ tầng**, mục **Sơ đồ mạng** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy chủ**, **Vùng an ninh**, **Tủ rack**. Trang Tủ rack có mục riêng trên menu. Màu, chữ tình trạng trên từng ô lấy từ phần giám sát.
+Menu **Hạ tầng**, mục **Sơ đồ mạng** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy chủ**, **Vùng an ninh**, **Tủ rack**. Super Admin có thêm trang **Đánh giá**. Trang Tủ rack có mục riêng trên menu. Màu, chữ tình trạng trên từng ô lấy từ phần giám sát.
 
 ### Khai đường nối
 
@@ -340,6 +340,25 @@ EveSystem tự chỉ ra: thiết bị chưa có đường nối, một cổng kh
 1. **Thêm vùng**: WAN, DMZ, LAN, Wi-Fi khách, Máy chủ quản trị.
 2. **Thêm quy định**: vùng nào được mở kết nối tới vùng nào, vùng nào phải chặn.
 3. **Thêm policy**: khai lại policy đang mở trên tường lửa. Policy khác quy định thì trang chỉ ra, sửa trên tường lửa hoặc ghi lý do giữ.
+
+### Đánh giá hệ thống (từ v0.1.7)
+
+Chấm từng địa điểm theo 31 tiêu chí, đề xuất thiết bị nên thêm, nên thay kèm lộ trình. Chỉ Super Admin mở được. EveSystem chỉ đọc, không sửa gì trên thiết bị.
+
+1. Mở **Sơ đồ mạng**, **Đánh giá**, chọn địa điểm. Bấm **Điền phiếu nhu cầu**: số người dùng, camera, tốc độ Internet, chịu ngừng được bao lâu, cấp độ muốn đạt. Các ô lấy được từ danh mục thiết bị thì đã điền sẵn.
+2. Trang **Kết quả chấm** xếp tiêu chí theo 7 nhóm. Mỗi dòng ghi bằng chứng, nơi lấy số liệu, căn cứ theo tiêu chuẩn nào.
+3. Dòng **Chưa rõ** nghĩa là thiếu dữ liệu, không tính là đạt. Bấm nút ở cuối dòng để bổ sung: mở đúng trang cần khai hoặc **Tự khai** kèm bằng chứng. Phần tự khai có hạn, hết hạn thì trở về **Chưa rõ**.
+4. Chọn một trong ba phương án **Tiết kiệm**, **Cân bằng**, **Đầy đủ**. Ở trang **Thiết bị, việc cần làm**, bỏ dấu hoặc thêm từng hạng mục thì điểm, sơ đồ đổi ngay. Bấm **Thông số, cách tính** để xem công thức.
+5. Trang **Sơ đồ đề xuất** so **Hiện tại** với **Đề xuất**: ô mới ghi **Thêm**, ô cần đổi máy ghi **Thay**, dây nối thêm màu xanh lá. Bấm từng ô để xem lý do.
+6. Trang **Lộ trình** chia ba chặng 30 ngày, 3 tháng, 12 tháng. Bấm **Tạo việc cho ... hạng mục** thì mỗi hạng mục thành một việc trong Sổ việc. Hạng mục đụng tới thiết bị đang chạy có thêm phiếu thay đổi nháp, phải duyệt trước khi làm. Bấm lại không tạo trùng.
+7. Bấm **Tải đề xuất** để lấy bản Word, Excel, PDF trình quản lý. File ghi nhãn **Nội bộ** vì nêu điểm yếu của hệ thống, không gửi ra ngoài công ty.
+
+- EveSystem không tự ghi model, giá. Ô **Đơn giá** điền theo báo giá của nhà cung cấp, tổng tiền tự cộng.
+- **Nhờ AI tóm tắt** gửi điểm, tiêu chí đã che tên thiết bị. AI chỉ viết lại bằng lời dễ hiểu, không chấm điểm.
+- **Thiết lập**, **Bộ tiêu chí**: đổi tỉ trọng từng nhóm, hệ số trong công thức, tắt tiêu chí không dùng. Đổi thì điểm của mọi địa điểm đổi theo.
+- **Thiết lập**, **Bảng vòng đời thiết bị**: ngày hãng ngừng hỗ trợ, mỗi dòng có link nguồn. Model chưa có trong bảng thì ghi **Chưa rõ**, bấm **Thêm dòng** để bổ sung theo thông báo của hãng.
+- EveSystem tự chấm lại mỗi tháng hoặc sau khi sơ đồ, nhu cầu thay đổi. Trang **Lộ trình** vẽ điểm theo thời gian.
+- Đây là bản tự đánh giá để lên kế hoạch, không thay cho chứng nhận ISO hay hồ sơ đề xuất cấp độ.
 
 ## IP, VLAN
 
@@ -406,6 +425,18 @@ Domain Controller không khai tài khoản như máy chủ khác. Xem mục [Act
 - Đổi mật khẩu SNMP: đổi trên thiết bị trước, sau đó vào **Cài đặt**, **Mật khẩu SNMP** sửa bộ tương ứng.
 - Quên mật khẩu: Super Admin bấm **Xem** ở bộ đó, nhập lại mật khẩu đăng nhập kèm mã MFA. Mật khẩu hiện 30 giây, lần xem nằm trong nhật ký kiểm toán.
 
+### Chu kỳ đọc của từng thiết bị (từ v0.1.7)
+
+Mở thiết bị, bấm **Sửa khai báo**, xem ô **Chu kỳ đọc**. Áp dụng sau khoảng 15 giây, không phải khởi động lại gì.
+
+| Ô | Chọn gì |
+|---|---|
+| Kiểm tra kết nối | **Tự động**: 10 giây cho tường lửa, router, máy chủ, thiết bị cửa ngõ, switch nối thẳng với tường lửa trên Sơ đồ; 30 giây cho thiết bị khác. Có thể chọn cố định 10 hoặc 30 giây |
+| Đọc số liệu | **Nhanh** 30 giây, **Thường** 60 giây, **Kiên nhẫn** 90 giây. Kiên nhẫn chờ lâu hơn, thử lại nhiều hơn, mỗi lần hỏi ít hơn, dùng cho thiết bị cũ hay chập chờn khi đọc SNMP |
+| Báo mất kết nối sau | Để trống thì dùng mức mặc định ở **Cài đặt**, **Ngưỡng cảnh báo**. Nhập số giây, từ 60 tới 3600, để đặt riêng |
+
+Nhờ AI đề xuất: bấm **Nhờ AI đề xuất** ở ô này cho một thiết bị, hoặc **Nhờ AI đề xuất chu kỳ đọc** ở **Cài đặt**, **Ngưỡng cảnh báo** cho mọi thiết bị đọc chập chờn trong 7 ngày qua. AI chỉ chọn được trong các mức ở bảng trên, thời gian báo mất kết nối không quá 10 phút với tường lửa, router, switch, máy chủ, lưu trữ, không quá 30 phút với thiết bị khác. Từng đề xuất có nút **Nhận**, **Bỏ qua**. Nhận rồi vẫn bấm **Hoàn tác** được. Tên thiết bị được che trước khi gửi, IP không gửi.
+
 ### Loại thiết bị, số liệu đọc được
 
 Chọn đúng **Loại thiết bị** để EveSystem biết phải hỏi gì. Chọn **Loại khác** thì chỉ có kết nối, thời gian chạy, cổng mạng.
@@ -414,21 +445,22 @@ Chọn đúng **Loại thiết bị** để EveSystem biết phải hỏi gì. C
 | --- | --- | --- |
 | MikroTik | CPU, RAM, ổ đĩa, nhiệt độ, nguồn, quạt, từng cổng | Winbox: **IP**, **SNMP** |
 | FortiGate | CPU, RAM, số phiên, VPN IPsec, đồng bộ HA, cảm biến, từng cổng | **System**, **SNMP**; cổng quản trị phải bật **SNMP** trong Administrative Access |
-| Windows Server | CPU, RAM, ổ đĩa, card mạng, dịch vụ tự chạy đang dừng | Bộ cài agent, xem bên dưới |
+| Windows Server | CPU, RAM, ổ đĩa, card mạng, dịch vụ tự chạy đang dừng. DHCP Server, Domain Controller có thêm số riêng | Bộ cài agent, xem bên dưới |
 | VMware ESXi | CPU, RAM, datastore, card mạng | Bật SNMP bằng `esxcli system snmp set` |
-| Synology | CPU, RAM, nhiệt độ, volume, RAID, từng ổ đĩa, nguồn, quạt | **Control Panel**, **Terminal & SNMP**, thẻ **SNMP** |
+| Synology | CPU, RAM, nhiệt độ, volume, RAID, từng ổ đĩa, nguồn, quạt, UPS cắm vào NAS | **Control Panel**, **Terminal & SNMP**, thẻ **SNMP** |
 | Linux | CPU, RAM, ổ đĩa, card mạng | Bộ cài agent, xem bên dưới |
 | Cisco (IOS, IOS XE, NX-OS, CBS, SG) | CPU, RAM, nhiệt độ, nguồn, quạt, từng cổng kèm gói lỗi. CBS, SG không có RAM | IOS: lệnh `snmp-server`; CBS, SG: trang web, mục **SNMP** |
 | Ruijie | CPU, RAM, nhiệt độ, nguồn, quạt, từng cổng | Trang web hoặc lệnh `snmp-server` |
 | UniFi | Số máy đang kết nối Wi-Fi của Access Point, từng cổng | UniFi Network: **Settings**, tìm chữ **SNMP** |
 | Aruba (Instant, AOS-S, AOS-CX) | CPU, RAM, số máy đang kết nối Wi-Fi, từng Access Point trong cụm, nguồn, quạt, từng cổng | Trang web, mục **SNMP** |
+| Bộ lưu điện (UPS) | Điện lưới hay pin, phần trăm pin, số phút còn lại, tải | Card mạng của UPS, mục **SNMP** |
 | Dell iDRAC 7 trở lên | Ổ cứng, SMART, RAID, pin card RAID, RAM, nguồn, quạt, nhiệt độ | **iDRAC Settings**, **Services**, **SNMP Agent** |
 
 - Datastore VMFS của ESXi hiện bằng 8 ký tự đầu của mã, ví dụ "datastore 5c18205f", vì SNMP của ESXi không trả về tên. Xem mã trong vSphere Client, mục **Storage**, cột **Location**.
 - Dell iDRAC là một thiết bị riêng, khai báo tách với hệ điều hành chạy trên máy chủ đó vì hai bên có IP khác nhau. Thời gian chạy là của máy chủ, không phải của iDRAC.
 - Aruba Instant: khai báo IP của Virtual Controller. EveSystem đọc mọi Access Point trong cụm, mất một cái thì báo Cảnh báo.
 - Switch UniFi chỉ có tình trạng kết nối, từng cổng. USW Flex, USW Ultra không có SNMP, chọn **Chỉ kiểm tra kết nối**.
-- Aruba Instant On, camera, máy in, UPS: chọn **Loại khác**, có thời gian chạy, từng cổng nếu thiết bị có SNMP.
+- Aruba Instant On, camera, máy in: chọn **Loại khác**, có thời gian chạy, từng cổng nếu thiết bị có SNMP.
 - Số liệu của các loại trên đã thử với thiết bị giả lập, agent Linux đã cài thử trên Ubuntu 24.04. **Chưa kiểm chứng trên thiết bị thật.** Thiết bị thật thiếu số liệu nào thì gửi tên hãng, model, firmware để bổ sung.
 
 ### Xem biểu đồ của một thiết bị
@@ -440,6 +472,24 @@ Mở trang thiết bị đang được giám sát:
 - Bấm "Bảng số liệu" để xem con số của từng thời điểm.
 - Chỗ đường biểu đồ bị ngắt là lúc không thu được số liệu.
 - Dưới mỗi ổ đĩa, datastore, volume có **ngày dự báo đầy**, tính từ tốc độ tăng trong 28 ngày qua. Chưa đủ 7 ngày số liệu thì ghi rõ là chưa đủ. Một lần chép dữ liệu lớn hoặc dọn ổ đĩa gần như không làm lệch dự báo. Đây là ước tính để lên kế hoạch, không phải ngày chính xác.
+
+### UPS, DHCP, Active Directory (từ v0.1.7)
+
+Số liệu nằm ở trang của thiết bị, có khối riêng để đưa lên [Màn hình giám sát](#màn-hình-giám-sát-từ-v017).
+
+| Phần | Lấy từ đâu | Việc cần làm |
+| --- | --- | --- |
+| UPS cắm vào Synology | SNMP của Synology | Bật hỗ trợ UPS trong DSM, giám sát NAS bằng SNMP |
+| UPS có card mạng | SNMP của UPS | Thêm UPS thành một thiết bị, chọn loại **Bộ lưu điện (UPS)** |
+| DHCP trên FortiGate | SNMP, có sẵn phần trăm đã cấp. Tên dải lấy từ bản backup cấu hình | Giám sát bằng SNMP, bật backup cấu hình |
+| DHCP trên MikroTik | SNMP có số địa chỉ đã cấp, tổng số địa chỉ lấy từ bản backup cấu hình | Như FortiGate. Có nhiều dải thì chỉ có một con số chung, ghi là ước tính |
+| DHCP trên Windows Server | Agent | Cài agent, máy đã cài từ bản trước thì tải bộ cài mới, chạy lại |
+| Active Directory | Agent trên Domain Controller | Cài agent trên từng Domain Controller, máy đã cài thì chạy lại bộ cài mới |
+
+- Phần Active Directory chỉ có số tài khoản đang bị khoá, lỗi đồng bộ giữa các DC. Không giữ tên tài khoản, không giữ mật khẩu nào. Muốn xem tên thì dùng trang [Active Directory](#active-directory).
+- DC tự kiểm tra 5 phút một lần bằng một tác vụ trong Task Scheduler tên **EveSystem AD**. Quá 30 phút không có kết quả mới thì EveSystem báo.
+- UPS không cắm vào NAS, không có card mạng thì EveSystem không đọc được.
+- Mới thử bằng số liệu giả lập. **Chưa kiểm chứng trên UPS, DHCP Server, Domain Controller thật.**
 
 ### Cài agent trên Windows Server
 
@@ -501,12 +551,13 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 
 | Mức | Khi nào |
 | --- | --- |
-| Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu |
-| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80% hoặc dự báo đầy trong 14 ngày; nguồn, quạt, HA cần kiểm tra; thiết bị khởi động lại ngoài giờ bảo trì; thiết bị còn kết nối nhưng 10 phút không đọc được số liệu |
+| Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu; UPS chạy bằng pin đủ 1 phút; dải DHCP đã cấp từ 95%; DC không đồng bộ được quá 24 giờ |
+| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; đường hầm VPN của tường lửa bị ngắt đủ 2 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80% hoặc dự báo đầy trong 14 ngày; nguồn, quạt, HA cần kiểm tra; thiết bị khởi động lại ngoài giờ bảo trì; thiết bị còn kết nối nhưng 10 phút không đọc được số liệu; UPS tải trên 80% liên tục 5 phút; dải DHCP đã cấp từ 85%; từ 5 tài khoản AD đang bị khoá; DC lỗi đồng bộ từ 2 lần liền, quá 1 giờ |
 
 - **Mất đường mạng của một địa điểm:** chỉ có một sự cố cho cả địa điểm, thiết bị phía sau không báo riêng. Muốn vậy phải đánh dấu "cửa ngõ" cho router hoặc tường lửa trong phần khai báo giám sát.
 - **Đã nhận:** bấm khi bắt đầu xử lý để ngừng nhắc. Chưa ai nhận thì nhắc lại sau 30 phút, sau đó 2 giờ, rồi mỗi 4 giờ.
 - **Tự hết:** thiết bị trả lời đều trong 1 phút thì sự cố tự đóng. Ổ đĩa phải xuống thấp hơn ngưỡng 2% mới đóng, để không báo đi báo lại quanh một con số.
+- **VPN bị ngắt (từ v0.1.7):** chỉ báo đường hầm từng kết nối trong 7 ngày gần nhất, nên đường đã bỏ, đường mới khai chưa dùng không báo.
 - **Khởi động lại:** chỉ báo một tin, không nhắc lại, không cần bấm Đã nhận, tự đóng sau 1 giờ. Khởi động lại có kế hoạch thì đặt giờ bảo trì trước. Thiết bị chỉ có SNMP thì dịch vụ SNMP khởi động lại cũng có thể bị tính là khởi động lại. Thiết bị chạy liên tục trên 490 ngày thì lần khởi động lại đầu tiên không báo, vì bộ đếm của nhiều hãng tự quay về 0 ở ngày 497.
 - **Ngoài giờ làm việc:** mức Khẩn cấp vẫn gửi ngay, mức Cảnh báo để tới tin sáng. Giờ làm việc đặt ở Cài đặt, mục Kênh gửi, mặc định 08:00 tới 17:30, thứ Hai tới thứ Bảy.
 - **Tin sáng:** gửi khi bắt đầu giờ làm việc, gồm cảnh báo ngoài giờ, việc hôm nay, mục sắp hết hạn. Ngày nghỉ không gửi. Tin có tên việc, tên mục hết hạn nên không ghi mật khẩu, IP vào các tên đó.
@@ -514,10 +565,25 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 - **Tài khoản EveSystem bị khoá:** mỗi lần khoá có một tin, tối đa 5 tin mỗi giờ.
 - **Lịch sử:** lọc theo địa điểm, mức, thời gian, bấm "Xuất Excel" để tải về.
 
+### Tóm tắt sự cố (từ v0.1.7)
+
+Dùng để lưu lại hoặc gửi quản lý sau khi xử lý xong.
+
+1. Mở sự cố, bấm **Viết tóm tắt**. Năm phần Diễn biến, Ảnh hưởng, Nguyên nhân, Đã xử lý, Phòng ngừa đã điền sẵn những gì EveSystem biết chắc.
+2. Sửa lại cho đúng. Muốn AI viết giúp thì bấm **Nhờ AI viết**, xem bản AI viết rồi mới đưa vào ô. Tên thiết bị, IP được che trước khi gửi.
+3. Bấm **Lưu**. Đánh dấu đưa vào báo cáo tháng thì bản này nằm trong báo cáo của tháng đó.
+4. Tải file Word theo mẫu có sẵn hoặc [mẫu của công ty](#mẫu-báo-cáo-của-công-ty-từ-v017).
+
+- Bản nháp chỉ ghi điều có trong dữ liệu, phần nguyên nhân chưa rõ thì để anh tự viết.
+- Hai người cùng sửa thì người lưu sau được báo, không ghi đè bản của người trước.
+
 ### Bảng cảnh báo, hộp cảnh báo tự hiện (từ v0.1.6)
 
 - **Bảng cảnh báo** mở bằng ô Cảnh báo ở trang Tổng quan. Bên trái là các cảnh báo đang mở, bên phải là chi tiết: đang thấy gì, ảnh hưởng tới đâu, lỗi nằm ở một thiết bị hay cả khu, cấu hình nào vừa đổi trong 3 giờ trước đó, ba bước nên làm.
 - **Mở chỗ lỗi:** bấm tên cảnh báo hoặc nút có hình tâm ngắm thì mở đúng trang, đúng dòng đang lỗi, ví dụ đúng ổ đĩa, đúng thiết bị trên sơ đồ.
+- **Dải hướng dẫn (từ v0.1.7):** trang mở từ một cảnh báo có dải ở đầu trang, gồm tên lỗi, đã bao lâu, nút **Nhận xử lý**, các nút sửa nhanh hợp với loại lỗi, các bước nên làm. Dải đi theo khi bấm sang trang khác bằng các nút đó. Mở trang không tính là đã nhận, phải bấm **Nhận xử lý**.
+- **Nút sửa nhanh** chỉ mở chức năng đã có, ví dụ Mở SSH, Mở trang quản trị, So cấu hình, Đưa về bản cũ, Nhật ký lúc đó. Việc làm thay đổi thiết bị vẫn phải xem trước, xác minh như bình thường. EveSystem không mở được Winbox, MikroTik thì dùng trang quản trị hoặc SSH.
+- **Link trong tin Zalo, Telegram, email** cũng mở đúng chỗ lỗi, chưa đăng nhập thì đăng nhập xong sẽ tới đó.
 - **Hộp cảnh báo tự hiện** giữa màn hình khi đang ở trang khác, chậm nhất khoảng 15 giây sau khi có cảnh báo. Đang gõ chữ, đang trong phiên SSH, Remote Desktop thì hộp vẫn hiện nhưng không giành bàn phím. Chưa ai nhận thì hiện lại sau 5 phút. Có người nhận hoặc sự cố đã hết thì hộp tự đóng ở mọi máy.
 - **Chỉ hiện mức Khẩn cấp:** đánh dấu ở cuối bảng cảnh báo, áp dụng cho tài khoản của anh.
 - **Âm báo:** đánh dấu ở cuối bảng cảnh báo, áp dụng cho riêng máy đang dùng, chỉ kêu với mức Khẩn cấp. Trình duyệt chỉ cho kêu sau khi đã bấm vào trang ít nhất một lần.
@@ -527,6 +593,96 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 **Giờ bảo trì:** đặt ở Cài đặt, mục Bảo trì, hoặc nút "Đặt giờ bảo trì" ở trang thiết bị. Trong giờ này sự cố vẫn được ghi, không gửi tin, không tạo việc. Hết giờ mà chưa hoạt động lại thì gửi tin ngay. Xong sớm thì bấm Kết thúc. Tắt máy chủ ảo hoá thì chọn cả địa điểm vì máy ảo cũng mất kết nối theo.
 
 Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
+
+## Màn hình giám sát (từ v0.1.7)
+
+Hai màn hình chạy liên tục 24/24 cho tivi, màn hình lớn. Chỉ xem, không có thanh cuộn, tự phóng vừa Full HD, 4K, 1366 x 768, màn hình 21:9. Chỉ Super Admin dùng được, nằm trong nhóm **Giám sát** của menu.
+
+### Mở màn hình
+
+1. Vào menu **Giám sát**, mục **Màn hình giám sát**, bấm **Mở Màn hình 1** hoặc **Mở Màn hình 2**. Màn hình chạy ở tab mới.
+2. Kéo tab đó sang màn hình lớn, bấm **Toàn màn hình**.
+
+Trang quản trị vẫn tự đăng xuất sau 30 phút, màn hình giám sát thì không. Muốn ngắt một màn hình thì bấm **Ngắt** ở bảng Đang chạy.
+
+### Sắp xếp khối
+
+Bấm **Sắp xếp khối**. Kéo khối để đổi chỗ, kéo góc dưới bên phải để đổi cỡ, bấm khối ở danh sách để thêm. Dùng được bàn phím: Tab để chọn, phím mũi tên để dời, Shift kèm phím mũi tên để đổi cỡ, Delete để bỏ, Ctrl + Z để hoàn tác. Xong bấm **Lưu**, màn hình đang chạy tự đổi theo.
+
+Cùng trang này có tên màn hình, địa điểm được hiện, giờ kêu khi có cảnh báo Khẩn cấp, giờ giảm sáng ban đêm.
+
+### Tài khoản chỉ xem cho máy phát
+
+Dùng khi tivi, mini PC đặt cố định, không có quản trị viên ngồi cạnh.
+
+1. Bấm **Thêm tài khoản chỉ xem**, đặt tên, mật khẩu, IP của máy phát, quét mã MFA.
+2. Trên máy phát mở `https://<tên EveSystem>/man-hinh/vao` rồi đăng nhập.
+
+- Tài khoản này chỉ mở được màn hình giám sát, không vào được trang nào khác. IP, tên tài khoản không hiện trên màn hình.
+- **Tắt MFA:** chỉ tắt được khi đã giới hạn IP, dải IP không rộng hơn /24. Người tắt phải nhập mã MFA của mình, có ghi nhật ký.
+- **Tải lại trang** trong khoảng 15 giây thì không phải đăng nhập lại. Đóng trình duyệt, khởi động lại máy thì phải đăng nhập.
+- **Mất mạng** thì màn hình tự nối lại. Mất liên lạc quá 2 giờ thì phải đăng nhập lại.
+
+### Khi có cảnh báo
+
+- Bảng cảnh báo hiện giữa màn hình tới khi có người nhận xử lý hoặc sự cố đã hết.
+- Bấm vào cảnh báo thì mở trang đăng nhập quản trị, đăng nhập xong tới thẳng chỗ lỗi. Bấm trên màn hình chỉ xem không tính là đã nhận.
+- Màn hình đang giảm sáng thì tự sáng lại khi có cảnh báo mới.
+- **Người đang trực** lấy từ phần Bàn giao ca.
+
+### Khi chạy 24/24
+
+- **Số liệu cũ:** quá 20 giây không có số liệu mới thì hiện dải vàng, kèm giờ của số liệu cuối. Có lại thì dải tự ẩn.
+- **Dịch hình:** mỗi 2 phút cả khung nhích vài điểm ảnh để không in vết lên tivi.
+- **Giảm sáng:** mặc định 22:00 tới 06:00, đổi giờ hoặc tắt ở **Sắp xếp khối**.
+- **Không tự tắt màn hình:** trang giữ cho màn hình luôn sáng. Máy phát vẫn nên đặt **Sleep** là **Never** trong Windows.
+- **Cập nhật EveSystem:** lên bản mới thì màn hình tự tải lại, không phải đăng nhập lại.
+
+## Internet, speed test (từ v0.1.7)
+
+Menu **Giám sát**, **Internet**.
+
+### Chất lượng Internet
+
+EveSystem ping ba nơi ngoài Internet mỗi 10 giây, tính trong 5 phút gần nhất:
+
+| Số | Nghĩa | Bắt đầu nhắc |
+| --- | --- | --- |
+| Trả lời | Thời gian một gói đi rồi về | Từ 150 ms |
+| Mất gói | Phần trăm lần ping không có trả lời | Từ 1%, từ 5% là nặng |
+| Dao động | Thời gian trả lời thay đổi nhiều hay ít. Dao động lớn thì cuộc gọi, họp trực tuyến bị vấp | Từ 30 ms |
+
+- Ba ô đầu trang lấy nơi trả lời tốt nhất. Chỉ một nơi bị lỗi thì đó là lỗi của nơi đó, không phải của đường truyền.
+- Bảng **Đường Internet** đọc cổng WAN của tường lửa, router: đang nối hay ngắt, đang tải bao nhiêu. Khai đường Internet kèm đúng tên cổng ở trang **Sơ đồ mạng**, bật giám sát cho thiết bị đó.
+- Phần này chỉ để xem, chưa gửi cảnh báo.
+
+### Speed test
+
+- Mỗi ngày đo hai lượt, mặc định 06:30, 12:30. Mỗi lượt tải xuống 15 giây, tải lên 15 giây. Trong lúc đo, Internet của công ty chậm hẳn, nên chọn giờ ít người làm.
+- Super Admin bấm **Chạy ngay** để đo thêm. Hai lượt cách nhau ít nhất 10 phút.
+- Nhập tốc độ gói cước ở **Tuỳ chỉnh cách đo** thì có thêm phần trăm đạt được. Dưới 70% thì ô chuyển sang màu cảnh báo.
+- Mặc định tự chọn máy chủ trả lời nhanh nhất trong danh sách của LibreSpeed. Máy chủ ở xa thường cho kết quả thấp hơn thật. Muốn so sánh giữa các ngày thì chọn cố định một máy chủ.
+- Kết quả hiện trên màn hình giám sát ở khối **Speed test**, trong khối **Băng thông**.
+
+### Lưu lượng lạ
+
+EveSystem so lưu lượng 10 phút qua của từng cổng switch, router, tường lửa với cùng giờ đó của 7 ngày trước. Gấp từ 3 lần, đạt ít nhất 20 Mbps, kéo dài gần đủ 10 phút thì báo mức Cảnh báo. Đợt tăng vài phút không báo.
+
+- **7 ngày đầu là đang học.** Chưa đủ số liệu thì trang **Internet**, khối **Băng thông** ghi còn mấy ngày, chưa báo gì. Hệ thống đã giám sát từ trước thì dùng luôn số liệu cũ.
+- Việc chạy hằng đêm, hằng tuần như backup được tính vào mức thường, tuần đầu tiên có thể báo một lần.
+- Một máy tải nhiều thì mọi cổng trên đường đi cùng tăng. EveSystem gộp thành một sự cố cho cả địa điểm, cổng gần máy đó nhất xếp đầu. Muốn xếp đúng thì khai đường nối giữa các switch ở **Sơ đồ mạng**.
+- Đổi số lần, mức sàn hoặc tắt hẳn ở **Cài đặt**, **Ngưỡng cảnh báo**.
+
+Trong trang sự cố:
+
+1. **Các cổng cùng tăng:** lưu lượng lúc phát hiện, mức thường, đang nối tới đâu.
+2. **Máy gây ra:** cộng nhật ký tường lửa đúng 10 phút đó, xếp máy dùng nhiều nhất lên đầu. Phần này cần FortiGate gửi nhật ký forward traffic, xem tài liệu Cài đặt, vận hành. Không có thì chỉ biết tới cổng.
+3. **Xem cổng**, **Nhật ký lúc đó**, **Tắt cổng này.** Nút tắt cổng mở kịch bản **Tắt một cổng** đã điền sẵn thiết bị, tên cổng. Anh vẫn xem lệnh, xác nhận rồi mới chạy. Cổng nối tới switch, router, tường lửa thì bị từ chối.
+4. **Bình thường:** đã biết máy nào dùng vào việc gì thì bấm. Các cổng đó lên tới mức này không báo nữa trong 8 ngày, đủ để EveSystem tự học mức mới. Chỉ Super Admin bấm được.
+
+### Công ty có hai đường Internet
+
+Ping, speed test đi bằng đường mà máy chủ EveSystem đang dùng. Muốn đo đường thứ hai thì phải thêm policy route trên tường lửa cho máy chủ này trong lúc đo. Trạng thái, lưu lượng của cả hai đường vẫn đọc được từ tường lửa.
 
 ## Cổng switch (từ v0.1.6)
 
@@ -640,29 +796,33 @@ Một chỗ để tra cứu mọi thứ đã ghi: thiết bị, địa điểm, 
 
 AI chỉ đọc bản đã che. AI không chạy lệnh, không đăng nhập thiết bị, không thấy mật khẩu. Các trang Hỏi AI chỉ trả lời bằng chữ, muốn trợ lý tra cứu nhiều bước, tạo việc, ghi chú thì dùng [Trò chuyện](#trò-chuyện-từ-v013).
 
-### Kết nối lần đầu
+### Kết nối Model AI
 
-1. Trong ChatGPT, vào **Settings**, **Data controls**, tắt mục cho phép dùng nội dung để cải tiến model.
-2. Trong EveSystem, vào **Trợ lý AI**, **Kết nối AI**, bấm **Kết nối ChatGPT**.
-3. Bấm **Mở trang OpenAI**, đăng nhập rồi nhập mã ngắn đang hiện. Mã dùng được khoảng 15 phút.
-4. Trang tự đổi sang **Đã kết nối**. Bấm **Thử một câu**.
+Vào **Trợ lý**, **Kết nối Model AI**. Trang có 13 cách kết nối, mỗi cách là một thẻ:
 
-> **Lưu ý:** Đây không phải cách kết nối chính thức của OpenAI nên có thể bị chặn bất cứ lúc nào. Khi đó trang báo rõ, các chức năng khác vẫn chạy. EveSystem không tự chuyển sang cách khác.
+| Loại | Thẻ | Trả tiền |
+| --- | --- | --- |
+| Gói đăng ký | Claude Code, ChatGPT | Theo gói đang có |
+| API key | Anthropic API, OpenAI, OpenRouter, Google Gemini, Groq, DeepSeek, Ollama Cloud, Muse | Theo lượng dùng |
+| Cổng tương thích | OpenAI Compatible, Anthropic Compatible | Tuỳ cổng |
+| Máy riêng | Ollama, [cách cài](cai-dat-van-hanh.md#cài-ollama) | Không, nội dung không ra khỏi mạng công ty |
 
-### Chọn hãng khác
+1. Mở **Kết nối thêm nhà cung cấp**, bấm vào một ô.
+2. Nhập key rồi bấm **Kiểm tra và lưu**, hoặc bấm nút đăng nhập với ChatGPT, Claude Code. EveSystem hỏi thử một câu ngắn, sai thì không lưu.
+3. Kết nối xong, thẻ nằm cuối mục **Thứ tự dùng**. Bấm tên model để đổi model, chọn **Mức suy nghĩ** nếu cần.
+4. Bấm **Thử một câu** ở cuối trang.
 
-Trang **Kết nối AI** có năm cách. Nhập key hoặc địa chỉ trước, sau đó chọn ở **Cách dùng AI**, chọn model, bấm **Lưu cách dùng**, bấm **Thử một câu**.
+**Thứ tự dùng.** Thẻ trên cùng là **MAIN**, trả lời các cuộc trò chuyện. MAIN hết lượt hoặc lỗi khoá thì EveSystem tự chuyển sang Dự phòng 1, rồi Dự phòng 2. Kéo thẻ hoặc bấm mũi tên để đổi thứ tự. Một thẻ nhận nhiều key, dùng lần lượt từ trên xuống.
 
-| Cách | Trả tiền | Nội dung đi đâu | Cần có |
-| --- | --- | --- | --- |
-| Gói ChatGPT | Theo gói đang có | OpenAI | Tài khoản ChatGPT |
-| API key của OpenAI | Theo lượng dùng | OpenAI | Key lấy ở platform.openai.com |
-| API key của Claude | Theo lượng dùng | Anthropic | Key lấy ở platform.claude.com. Gói Claude Pro, Max không dùng được ở đây |
-| API key của DeepSeek | Theo lượng dùng, rẻ hơn | Máy chủ tại Trung Quốc | Key lấy ở platform.deepseek.com, đánh dấu xác nhận khi lưu |
-| Ollama trong mạng nội bộ | Không | Không ra khỏi mạng công ty | Một máy đã [cài Ollama](cai-dat-van-hanh.md#cài-ollama) |
+> **Lưu ý:** thẻ dự phòng là thẻ tính tiền thì lúc chuyển sang sẽ tốn tiền, trong trần của tháng. Không muốn vậy thì tắt key hoặc ngắt kết nối thẻ đó. Muốn nội dung không bao giờ ra Internet thì chỉ kết nối Ollama, tắt hoặc ngắt các thẻ khác.
 
-- Mọi cách đều gửi bản đã che, kể cả Ollama. Vì sao: anh đổi cách kết nối lúc nào cũng được mà không phải nhớ cách nào an toàn hơn.
-- Xoá key hoặc địa chỉ đang dùng thì AI dừng, không tự đổi sang cách khác.
+**Model việc nền** dùng cho dịch, tóm tắt, giải thích lỗi, soạn nháp. Để **Tự động** thì EveSystem chọn một model nhẹ, một model vừa của MAIN, mỗi ngày xem lại một lần.
+
+- Mọi thẻ đều gửi bản đã che, kể cả Ollama.
+- Key chỉ nhập, không xem lại được. Trang chỉ hiện 4 ký tự cuối.
+- **ChatGPT**: vào **Settings**, **Data controls** của ChatGPT, tắt mục cho phép dùng nội dung để cải tiến model. Đây không phải cách kết nối chính thức của OpenAI nên có thể bị chặn bất cứ lúc nào.
+- **Claude Code**: phải [bật container](cai-dat-van-hanh.md#bật-claude-code) trước. Chỉ dùng cho chính người đăng ký gói.
+- **DeepSeek**: máy chủ đặt tại Trung Quốc, phải đánh dấu **Tôi đã hiểu** mới lưu được key.
 
 ### Hỏi AI
 
@@ -686,18 +846,45 @@ Câu trả lời của AI có thể sai. Đối chiếu lệnh, menu với tài 
 
 ### Hạn mức, tắt AI
 
-- Dùng gói ChatGPT: trang **Kết nối AI** hiện phần trăm hạn mức đã dùng, giờ dùng lại được khi hết.
-- Dùng API key: trần 20 USD mỗi tháng, tính chung cả ba hãng, sửa được. Tới 80% thì gửi tin qua kênh cảnh báo, tới 100% thì ngừng gọi AI. Số tiền là ước tính theo bảng giá, chưa gồm thuế.
+- Dùng gói đăng ký: trang **Kết nối Model AI** hiện giờ dùng lại được khi hết lượt, ChatGPT có thêm phần trăm đã dùng.
+- Dùng API key: trần 20 USD mỗi tháng, tính chung mọi thẻ tính tiền, sửa được. Tới 80% thì gửi tin qua kênh cảnh báo, tới 100% thì ngừng gọi các thẻ tính tiền, gói đăng ký với Ollama vẫn chạy. Số tiền là ước tính theo bảng giá, chưa gồm thuế.
 - **Tắt AI**: câu đang hỏi dừng lại, không có gì được gửi đi. Second Brain, các trang khác vẫn dùng bình thường.
-- **Ngắt kết nối**: xoá mã đăng nhập khỏi EveSystem.
+- **Ngắt kết nối** trong nút ba chấm của thẻ: xoá key, mã đăng nhập khỏi EveSystem.
 
 ## Trò chuyện (từ v0.1.3)
 
 Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm link trang đã đọc. Không thấy thì trợ lý nói là không có. Mở bằng mục **Trò chuyện** trong menu, hoặc nút **Hỏi trợ lý** ở đầu mọi trang. Mở từ trang nào thì hỏi được ngay về trang đó.
 
-1. Gõ câu hỏi hoặc việc cần làm, bấm **Gửi** (hoặc Ctrl + Enter). Tên, IP, mật khẩu trong câu được che trước khi gửi.
+Từ v0.1.7, trang có ba cột: danh sách bên trái, cuộc đang mở ở giữa, thông tin bên phải. Kéo vạch giữa hai cột để đổi bề rộng, bấm nút ở hai đầu dòng tên để ẩn, hiện. Mỗi tài khoản chỉ thấy các cuộc trong danh sách của mình.
+
+1. Gõ câu hỏi hoặc việc cần làm, nhấn Enter để gửi, Shift + Enter để xuống dòng. Tên, IP, mật khẩu trong câu được che trước khi gửi.
 2. Trợ lý cần đọc trang nào lần đầu thì hiện thẻ **Xem bản đã che**. Đọc lại, còn chỗ cần giấu thì **Che thêm**, xong bấm **Cho gửi bản đã che**. Trang không đổi thì lần sau không hỏi lại. Bấm **Không gửi trang này** thì trợ lý trả lời bằng phần còn lại.
 3. Mở **Đã gửi gì cho AI** dưới câu trả lời để xem đúng chữ đã gửi.
+
+### Chọn model, thêm file, lệnh nhanh
+
+- **Chọn model**: bấm tên model dưới ô nhập. **Theo thứ tự Models** là dùng thẻ MAIN, hết lượt thì chuyển thẻ kế tiếp. Chọn một model cụ thể thì cuộc này chỉ dùng model đó, model mất kết nối thì báo lỗi chứ không tự gửi sang hãng khác. Kéo **Mức suy nghĩ** ở cuối khung chọn, mức cao trả lời kỹ hơn, chậm hơn.
+- **Vòng phần trăm** cạnh tên model là phần ngữ cảnh đã dùng. Gần đầy thì nên mở cuộc mới.
+- Nút **+** trong ô nhập có các mục sau:
+
+| Mục | Dùng để |
+| --- | --- |
+| Đính kèm file (Ctrl + U) | Gửi PDF, Word, Excel, TXT, MD, CSV, LOG, file cấu hình. EveSystem chỉ lấy phần chữ, hiện bản đã che, anh bấm **Đính kèm** thì mới đi theo câu hỏi. Tối đa 5 file mỗi câu, mỗi file 20.000 chữ |
+| Gửi ảnh | Bôi kín rồi gửi ảnh chụp màn hình |
+| Chọn ghi chú trong Second Brain | Hỏi thẳng về một trang |
+| Lệnh nhanh | Gõ `/` ở đầu ô nhập: `/plan`, `/moi`, `/model`, `/ghi-chu`, `/file`, `/anh`, `/xuat`, `/dung` |
+| Gợi ý câu tiếp theo | Model nhẹ đoán một câu, hiện mờ trong ô trống, nhấn Tab để dùng. Tắt sẵn, mỗi gợi ý là một lần gọi AI |
+| Chỉ lập kế hoạch, không làm gì | Trợ lý chỉ đọc rồi viết các bước |
+
+- Đang trả lời thì nút gửi thành nút **Dừng câu này**.
+- **Sửa, hỏi lại** dưới câu đã hỏi: gửi lại câu đã sửa, câu trả lời cũ cùng các câu sau được thay.
+
+### Tìm lại, sắp xếp các cuộc
+
+- Ô **Tìm trong trò chuyện** tìm cả tên lẫn nội dung, gõ không dấu cũng ra. Trang **Second Brain** cũng tìm được, có nhóm **Cuộc trò chuyện** riêng.
+- Nút ba chấm ở từng dòng: ghim, chuyển vào thư mục, đổi tên, xuất file `.md`, đánh dấu chưa đọc, lưu trữ, xoá.
+- **Lưu trữ** cất cuộc đó ra khỏi danh sách, mở lại ở mục **Đã lưu trữ** cuối danh sách. **Xoá** thì cuộc đó rời danh sách, không mở lại được.
+- Nhấn Alt + N để mở cuộc mới. Đang chọn thư mục nào thì cuộc mới nằm trong thư mục đó.
 
 ### Trợ lý được làm gì
 
@@ -721,11 +908,33 @@ Trợ lý tự tìm trong Second Brain, xem số liệu rồi trả lời kèm l
 
 - **Chỉ lập kế hoạch, không làm gì**: trợ lý chỉ đọc rồi viết các bước, rủi ro, cách quay lại.
 - **Gửi ảnh**: chọn ảnh hoặc dán bằng Ctrl + V, kéo để **Bôi kín**, dùng **Cắt ảnh** nếu cần. EveSystem không tự che được chữ trong ảnh nên lần nào cũng phải tự xem lại, đánh dấu xác nhận. Ảnh gốc không rời máy anh, vị trí GPS bị bỏ.
-- **Lưu thành ghi chú**: mở sẵn trang viết ghi chú với câu trả lời, sửa xong mới lưu.
+- **Lưu thành ghi chú**: mở sẵn trang viết ghi chú với câu trả lời, sửa xong mới lưu. Ghi chú này, ghi chú do trợ lý tạo là **trang riêng** của tài khoản đó. Muốn cả nhóm thấy thì mở trang, bấm **Chia sẻ cho mọi người**.
+- **Tạo việc**: mở trang Ghi nhanh việc với nội dung điền sẵn, xem lại rồi mới lưu.
 - **Rút bài học**: hiện ở trang việc đã chốt, nhờ trợ lý viết ghi chú nguyên nhân, cách xử lý.
 - Trang đánh dấu **Không gửi trang này cho AI** thì trợ lý không đọc. Khi có trang như vậy khớp câu hỏi, chỉ mình anh thấy tên trang.
-- Cuộc trò chuyện tự xoá sau 12 tháng không dùng. Bấm **Ghim cuộc này** để giữ.
+- Cuộc 12 tháng không dùng thì tự rời danh sách. Ghim thì giữ lại.
 - Mỗi câu trợ lý dùng tối đa 8 lượt. Dùng API key thì tính tiền chung trong trần tháng. Tắt AI thì chỉ Trò chuyện, Hỏi AI dừng.
+
+### Robot Trợ lý Eve (từ v0.1.7)
+
+Robot ở góc phải dưới có trên mọi trang, trừ trang Trò chuyện. Số màu vàng là số cảnh báo đang mở. Có cảnh báo chưa ai nhận thì mắt robot mở to, ăng-ten phát sóng. Bấm vào robot để mở hộp thoại, nhấn Esc để đóng.
+
+| Nút | Làm gì |
+| --- | --- |
+| Cảnh báo | Các sự cố đang mở, bấm vào thì mở đúng chỗ lỗi |
+| Báo cáo hôm nay | Sự cố, backup, việc của hôm nay, tuần này, tháng này |
+| Backup | Job cần xem lại |
+| Internet | Băng thông, thời gian trả lời, VPN của từng thiết bị cửa ngõ |
+| Thêm việc | Ghi việc hạn hôm nay. Đang mở trang thiết bị thì việc gắn luôn với thiết bị đó. Có nút **Hoàn tác**, **Dời sang mai** |
+| Kết nối nhanh | Thiết bị vừa mở gần đây, tìm theo tên, IP |
+| Sắp hết hạn | Mục hết hạn trong 60 ngày tới |
+| Liên hệ | Email, Fanpage, Zalo của nơi hỗ trợ |
+
+- **Không cần AI, không cần Internet:** các nút trên, câu gõ quen thuộc như "báo cáo tuần này", "ssh fw-truso", "Thêm việc: thay quạt nguồn".
+- **Câu khác** chuyển cho trợ lý AI, che tên, IP, mật khẩu như ở trang Trò chuyện. Robot biết đang mở trang nào nên hỏi "thiết bị này" là được. Câu nào cần xem hoặc đồng ý trước thì có nút mở trang Trò chuyện để trả lời.
+- **Sang trang khác** nội dung vẫn còn tới khi đăng xuất. Nút dấu cộng ở đầu hộp thoại để bắt đầu cuộc mới, các câu đã hỏi AI vẫn còn trong Trò chuyện.
+- **Tuỳ chọn:** Cài đặt, mục **Trợ lý Eve**. Mỗi tài khoản tự chọn nút, thứ tự, ẩn hoặc hiện robot. Nơi liên hệ dùng chung, chỉ Super Admin sửa.
+- **Màn hình giám sát:** robot chỉ hiện khi có người động chuột hoặc có cảnh báo chưa ai nhận, bấm vào thì mở danh sách cảnh báo, không trò chuyện được.
 
 ## Chạy lệnh: thư viện kịch bản (từ v0.1.3)
 
@@ -944,9 +1153,24 @@ Vào **Bảo mật**, bấm **Active Directory**. EveSystem đọc từ DC: tài
 - Mục sắp hết hạn tính tới ngày lập báo cáo, không phải ngày cuối tháng.
 - **Gián đoạn** là thời gian có ít nhất một tường lửa, router, switch, máy chủ, thiết bị lưu trữ mất kết nối. Nhiều thiết bị mất cùng lúc chỉ tính một lần, không tính giờ bảo trì.
 - **Lần backup đạt** tính trên các kết quả NAS đã gửi. Đêm nào NAS không gửi gì thì không nằm trong tỷ lệ này, xem cột "Lần đạt cuối" của từng job.
-- Bản Excel có 6 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sự cố, backup, sắp hết hạn. Nội dung, kết quả của từng việc đều nằm trong bản này, cân nhắc trước khi gửi ra ngoài phòng IT.
+- **Tóm tắt sự cố (từ v0.1.7):** báo cáo gom các bản tóm tắt đã lưu trong tháng, kèm số sự cố Khẩn cấp chưa viết tóm tắt.
+- Bản Excel có 7 trang tính: tổng hợp, danh sách việc, thiết bị sửa nhiều, sự cố, tóm tắt sự cố, backup, sắp hết hạn. Nội dung, kết quả của từng việc đều nằm trong bản này, cân nhắc trước khi gửi ra ngoài phòng IT.
 - Email lỗi thì trang báo ngay lý do, sửa xong bấm gửi lại. EveSystem không tự gửi lại báo cáo.
 - Tin sáng đầu tiên của tháng nhắc gửi báo cáo tháng trước. Đã khai người nhận thì trang Hôm nay cũng nhắc trong 10 ngày đầu tháng, gửi xong thì hết nhắc.
+
+### Mẫu báo cáo của công ty (từ v0.1.7)
+
+Vào **Cài đặt**, **Mẫu báo cáo**, chỉ Super Admin mở được. Có hai mẫu: tóm tắt sự cố, báo cáo tháng. Chưa tải mẫu lên thì dùng mẫu Word có sẵn.
+
+1. Bấm tải mẫu có sẵn về xem cách đặt ô, hoặc mở file mẫu của công ty bằng Word, Excel.
+2. Gõ tên ô vào chỗ cần điền, dạng `{{ten}}`, `{{nguyen_nhan}}`. Danh sách đủ các ô nằm ngay trên trang.
+3. Lưu dạng `.docx` hoặc `.xlsx`, tải lên. Ô viết sai tên thì trang chỉ ra ngay, chưa nhận file.
+
+- **Bảng có nhiều dòng:** làm một dòng mẫu, gõ các ô cùng nhóm, ví dụ `{{su_co.stt}}`, `{{su_co.ten}}`. EveSystem tự thêm dòng theo số lượng. Không có gì thì dòng đó bỏ trống.
+- Chữ, màu, logo, đầu trang của file giữ nguyên.
+- **Không nhận:** file có macro, file nhúng, liên kết ra ngoài, file quá 5 MB, file cũ `.doc`, `.xls`.
+- Trong Excel, trang tính có dòng tự thêm thì không được có công thức, Table, ô gộp nhiều hàng. Đặt các phần này ở trang tính khác.
+- Tải mẫu mới thì thay mẫu cũ. Bấm bỏ mẫu thì quay về mẫu có sẵn.
 
 ## Menu
 
@@ -954,14 +1178,14 @@ Từ v0.1.6 menu chia theo việc, bấm tên nhóm để mở, đóng. Nhóm đ
 
 | Nhóm | Mục |
 | --- | --- |
-| Giám sát | Tổng quan, Sự cố, Nhật ký thiết bị |
+| Giám sát | Tổng quan, Sự cố, Nhật ký thiết bị, Màn hình giám sát |
 | Công việc | Hôm nay, Bàn giao ca, Công việc, Kế hoạch, Quy trình, Báo cáo, Ngày hết hạn |
 | Hạ tầng | Thiết bị, Cổng switch, Sơ đồ mạng, Tủ rack, IP, VLAN, Phiên kết nối, Kho vật tư |
 | Thay đổi, backup | Phiếu thay đổi, Nhật ký thay đổi, Backup thiết bị, Backup máy chủ |
 | An toàn | Bảo mật, Chạy lệnh |
-| Trợ lý | Trò chuyện, Second Brain |
+| Trợ lý | Trò chuyện, Second Brain, Kết nối Model AI, Kiểm tra trò chuyện |
 
-Mục nào tài khoản không được dùng thì không hiện. **Cài đặt** nằm ở góc dưới, cạnh tài khoản đang dùng, nút đăng xuất, nút thu nhỏ menu. Thu nhỏ rồi thì bấm hình của nhóm để hiện các mục, nhấn Ctrl + B để thu nhỏ hoặc mở rộng.
+Mục nào tài khoản không được dùng thì không hiện. **Cài đặt** nằm ở cuối danh sách. Góc trái dưới cùng có mã phiên bản, thông tin bản quyền, nút thu nhỏ menu. Thu nhỏ rồi thì bấm hình của nhóm để hiện các mục, nhấn Ctrl + B để thu nhỏ hoặc mở rộng.
 
 ### Mục nào đã đổi chỗ so với v0.1.5
 
@@ -988,13 +1212,27 @@ Bấm Ctrl + K ở trang nào cũng được, hoặc bấm ô tìm ở trên cù
 - Gõ thao tác kèm tên thiết bị, ví dụ `ssh fw-truso`, `cong sw-core`, `so do sw-tang2`, `ghi viec nas`.
 - Phím mũi tên để chọn, Enter để mở, Esc để đóng. Enter khi chưa chọn dòng nào thì mở trang kết quả đầy đủ.
 
-## Cài đặt
+## Tài khoản, Cài đặt
 
-- **Ảnh đại diện**: bấm vào tài khoản ở góc dưới menu, điện thoại thì vào **Thêm**. Chọn ảnh, xem trước rồi bấm **Lưu ảnh**. Ảnh được cắt vuông ở giữa, xoá vị trí GPS. Bấm **Xoá ảnh** thì hiện lại chữ cái đầu của tên.
-- **Backup**: trạng thái lần backup gần nhất, nút **Backup ngay**, lệnh khôi phục.
-- **Bảo mật đăng nhập**: đổi mật khẩu, tạo lại mã dự phòng.
-- **Giao diện** (từ v0.1.6): 6 bảng màu Eve Blue, Fiber Aqua, Forest Mint, Graphite Amber, Carbon Copper, Titan Steel. Nền sáng, tối hoặc tự đổi theo giờ Việt Nam, mặc định tối từ 18:00 tới 06:00. Chọn thêm cỡ chữ, độ dày của bảng. Lựa chọn áp dụng cho mọi máy của tài khoản, đánh dấu chỉ máy này thì máy khác không đổi. Đổi nhanh bằng nút hình bảng màu ở góc trên.
-- **Nhật ký kiểm toán**: ai làm gì, lúc nào, từ địa chỉ nào. Lọc theo hành động, tải Excel. Nhật ký không sửa, không xoá được.
+Tên, ảnh đại diện, nút đăng xuất nằm ở góc phải trên cùng. Bấm vào tên hoặc ảnh để mở menu tài khoản:
+
+- **Sửa tên**: đổi tên hiển thị. Tên đăng nhập giữ nguyên, nhật ký kiểm toán ghi theo tên đăng nhập.
+- **Thay ảnh**: chọn ảnh, xem trước rồi bấm **Lưu ảnh**. Ảnh được cắt vuông ở giữa, xoá vị trí GPS. Bấm **Xoá ảnh** thì hiện lại chữ cái đầu của tên.
+- **Đổi mật khẩu**, **Tài khoản, bảo mật**: mở trang tương ứng.
+- **Chế độ màu**, **Bảng màu**: bấm là đổi ngay, không phải lưu.
+
+Trang **Cài đặt** có danh mục ở bên trái, tài khoản không dùng được mục nào thì mục đó không hiện:
+
+| Mục | Nội dung |
+| --- | --- |
+| Giới thiệu | Phiên bản, ngày phát hành, bản quyền, giấy phép |
+| Hiển thị | Chế độ màu (Sáng, Tối, Hệ thống theo Windows, Theo giờ Việt Nam), 6 bảng màu, cỡ chữ, độ dày của bảng, áp dụng cho mọi máy hay chỉ máy này |
+| Trợ lý Eve | Ẩn, hiện robot, chọn nút nhanh, nơi liên hệ |
+| Ngưỡng cảnh báo, Kênh gửi, Bảo trì | Khi nào báo, báo tới đâu, giờ nào không báo |
+| Mật khẩu SNMP, Kết nối thiết bị | Bộ mật khẩu đọc số liệu, cách hỏi lại MFA khi mở phiên |
+| Sao lưu | Trạng thái backup của EveSystem, nút **Backup ngay**, lệnh khôi phục |
+| Nhật ký kiểm toán | Ai làm gì, lúc nào, từ địa chỉ nào. Lọc theo hành động, tải Excel. Nhật ký không sửa, không xoá được |
+| Tài khoản, bảo mật | Tên, ảnh, mật khẩu, Face ID, vân tay, mã dự phòng |
 
 ## Phím, thao tác nhanh
 

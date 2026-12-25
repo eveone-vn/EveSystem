@@ -12,7 +12,7 @@ from .models import AlertSettings, DeviceThreshold, Maintenance
 Metric = DeviceThreshold.Metric
 
 
-def _check_disk(form, data, low, high):
+def _check_pair(form, data, low, high):
     warning, critical = data.get(low), data.get(high)
     if warning and critical and warning >= critical:
         form.add_error(high, "Mức Khẩn cấp phải cao hơn mức Cảnh báo")
@@ -22,10 +22,13 @@ class SettingsForm(forms.ModelForm):
     class Meta:
         model = AlertSettings
         fields = ["main_seconds", "minor_minutes", "cpu", "ram", "disk_warning", "disk_critical"]
+        fields += ["has_flow", "flow_times", "flow_floor"]
+        fields += ["ups_load", "dhcp_warning", "dhcp_critical", "ad_locked"]
 
     def clean(self):
         data = super().clean()
-        _check_disk(self, data, "disk_warning", "disk_critical")
+        _check_pair(self, data, "disk_warning", "disk_critical")
+        _check_pair(self, data, "dhcp_warning", "dhcp_critical")
         return data
 
 
@@ -82,6 +85,7 @@ class ThresholdForm(NfcMixin, forms.ModelForm):
         Metric.CPU: ("warning",),
         Metric.RAM: ("warning",),
         Metric.DISK: ("warning", "critical"),
+        Metric.DHCP: ("warning", "critical"),
     }
 
     class Meta:
@@ -115,5 +119,5 @@ class ThresholdForm(NfcMixin, forms.ModelForm):
                 self.errors.pop(name, None)
             elif data.get(name) is None and name not in self.errors:
                 self.add_error(name, "Nhập ngưỡng")
-        _check_disk(self, data, "warning", "critical")
+        _check_pair(self, data, "warning", "critical")
         return data

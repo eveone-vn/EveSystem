@@ -1,0 +1,67 @@
+# Kiểm tra số liệu UPS, DHCP của từng hãng đổi đúng về tên chung (chạy trong scripts/chay-thu.sh).
+rule_files: [/etc/prometheus/rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      # 1 APC đang chạy pin, cần thay pin. 2 UPS-MIB điện lưới, có lỗi pin. 3 Synology đang chạy pin.
+      - {series: 'upsBasicOutputStatus{device="1"}', values: "3x5"}
+      - {series: 'upsOutputSource{device="1"}', values: "3x5"}
+      - {series: 'upsAdvBatteryReplaceIndicator{device="1"}', values: "2x5"}
+      - {series: 'upsBasicBatteryStatus{device="1"}', values: "2x5"}
+      - {series: 'upsAdvBatteryRunTimeRemaining{device="1"}', values: "216000x5"}
+      - {series: 'upsAdvBatteryTemperature{device="1"}', values: "255x5"}
+      - {series: 'upsBasicIdentModel{device="1", upsBasicIdentModel="Smart-UPS 3000"}', values: "1x5"}
+      - {series: 'upsIdentModel{device="1", upsIdentModel="khac"}', values: "1x5"}
+      - {series: 'upsOutputSource{device="2"}', values: "3x5"}
+      - {series: 'upsBatteryStatus{device="2"}', values: "2x5"}
+      - {series: 'upsAlarmDescr{device="2", upsAlarmId="7", upsAlarmDescr="1.3.6.1.2.1.33.1.6.3.1"}', values: "1x5"}
+      - {series: 'upsOutputPercentLoad{device="2", upsOutputLineIndex="1"}', values: "40x5"}
+      - {series: 'upsOutputPercentLoad{device="2", upsOutputLineIndex="2"}', values: "85x5"}
+      - {series: 'upsInfoStatus{device="3", upsInfoStatus="OB DISCHRG RB"}', values: "1x5"}
+      - {series: 'upsBatteryRuntimeValue{device="3"}', values: "600x5"}
+      - {series: 'upsInfoStatus{device="4", upsInfoStatus="OL CHRG"}', values: "1x5"}
+      - {series: 'windows_dhcp_scope_addresses_in_use{device="5", scope="10.0.1.0"}', values: "90x5"}
+      - {series: 'windows_dhcp_scope_addresses_free{device="5", scope="10.0.1.0"}', values: "10x5"}
+      - {series: 'windows_dhcp_scope_state{device="5", scope="10.0.1.0", state="Enabled"}', values: "1x5"}
+      - {series: 'windows_dhcp_scope_state{device="5", scope="10.0.1.0", state="Disabled"}', values: "0x5"}
+      - {series: 'windows_dhcp_scope_addresses_in_use{device="5", scope="10.0.2.0"}', values: "90x5"}
+      - {series: 'windows_dhcp_scope_addresses_free{device="5", scope="10.0.2.0"}', values: "10x5"}
+      - {series: 'windows_dhcp_scope_state{device="5", scope="10.0.2.0", state="Disabled"}', values: "1x5"}
+      - {series: 'fgDhcpLeaseUsage{device="6", fgVdEntIndex="1", fgDhcpServerId="2"}', values: "61x5"}
+    promql_expr_test:
+      - expr: eve:ups:on_battery
+        eval_time: 4m
+        exp_samples:
+          - {labels: 'eve:ups:on_battery{device="1"}', value: 1}
+          - {labels: 'eve:ups:on_battery{device="2"}', value: 0}
+          - {labels: 'eve:ups:on_battery{device="3"}', value: 1}
+          - {labels: 'eve:ups:on_battery{device="4"}', value: 0}
+      - expr: eve:hardware:state{part="ups-battery"}
+        eval_time: 4m
+        exp_samples:
+          - {labels: 'eve:hardware:state{device="1", part="ups-battery"}', value: 1}
+          - {labels: 'eve:hardware:state{device="2", part="ups-battery"}', value: 1}
+          - {labels: 'eve:hardware:state{device="3", part="ups-battery"}', value: 1}
+          - {labels: 'eve:hardware:state{device="4", part="ups-battery"}', value: 0}
+      - expr: eve:ups:minutes_left
+        eval_time: 4m
+        exp_samples:
+          - {labels: 'eve:ups:minutes_left{device="1"}', value: 36}
+          - {labels: 'eve:ups:minutes_left{device="3"}', value: 10}
+      - expr: eve:ups:load_percent
+        eval_time: 4m
+        exp_samples:
+          - {labels: 'eve:ups:load_percent{device="2"}', value: 85}
+      - expr: eve:ups:info
+        eval_time: 4m
+        exp_samples:
+          - {labels: 'eve:ups:info{device="1", model="Smart-UPS 3000"}', value: 1}
+      - expr: eve:temperature:celsius
+        eval_time: 4m
+        exp_samples: []
+      - expr: eve:dhcp:percent
+        eval_time: 4m
+        exp_samples:
+          - {labels: 'eve:dhcp:percent{device="5", scope="10.0.1.0"}', value: 90}
+          - {labels: 'eve:dhcp:percent{device="6", scope="1.2"}', value: 61}

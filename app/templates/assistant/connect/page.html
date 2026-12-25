@@ -1,0 +1,35 @@
+{% extends "app.html" %}{% load eve static tro_ly %}
+{% block heading_title %}Kết nối Model AI{% endblock %}
+{% block heading %}Kết nối Model AI{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/ket-noi.css' %}">{% endblock %}
+{% block head %}<script src="{% static 'js/ket-noi.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="models" id="ket-noi" hx-boost="true" hx-target="#ket-noi" hx-select="#ket-noi" hx-swap="outerHTML show:none" hx-push-url="false" hx-sync="#ket-noi:drop">
+  <p class="muted">Các Model AI mà EveSystem dùng để trả lời. Key chỉ ghi: nhập xong không xem lại được, chỉ hiện 4 ký tự cuối.</p>
+  <nav class="models-tabs" aria-label="Nơi chạy model">
+    <a href="{% url 'hoi-ai-ket-noi' %}"{% if not tab %} aria-current="page"{% endif %}>{% icon "cloud" %}Nhà cung cấp</a>
+    <a href="{% url 'hoi-ai-ket-noi' %}?tab=rieng"{% if tab %} aria-current="page"{% endif %}>{% icon "server" %}Máy riêng (Ollama)</a>
+  </nav>
+  <div class="models-said" aria-live="polite">
+    {% if down %}<p class="note note-error" role="alert">{% icon "warning" %}<span>{{ down }}</span></p>{% endif %}
+    {% if trouble.text and not trouble.is_inline %}<p class="note note-error" role="alert">{% icon "warning" %}<span>{{ trouble.text }}</span></p>{% endif %}
+    {% for message in said %}<p class="models-ok" data-level="{{ message.level_tag }}">{{ message }}.</p>{% endfor %}
+    {% if not setup.is_on %}<p class="note">{% icon "pause" %}<span>AI đang tắt, không có gì được gửi đi. Bật lại ở mục Chi phí, tắt AI bên dưới.</span></p>{% endif %}
+  </div>
+  {% if tab %}{% include "assistant/connect/ollama.html" %}
+  {% else %}
+  {% if not cards %}{% include "assistant/connect/add.html" with is_open=True %}{% endif %}
+  <section class="models-box" aria-labelledby="thu-tu-dung">
+    <h2 id="thu-tu-dung">Thứ tự dùng</h2>
+    <p class="muted">Thẻ trên cùng là MAIN, trả lời các cuộc trò chuyện theo thứ tự. MAIN hết lượt hoặc lỗi khoá trước khi viết chữ nào thì EveSystem chuyển sang Dự phòng 1, rồi Dự phòng 2. Kéo thẻ hoặc bấm ▲▼ để đổi thứ tự.</p>
+    {% if cards %}<ol class="models-order" data-order>{% for view in cards %}{% include "assistant/connect/card.html" with card=view.card kind=view.kind is_last=forloop.last %}{% endfor %}</ol>
+    <form method="post" action="{% url 'hoi-ai-lam' 'thu-tu' %}" data-order-form hidden>{% csrf_token %}<input type="hidden" name="thu-tu"></form>
+    {% else %}<p class="models-empty">Chưa có Model nào được kết nối. Chọn một nhà cung cấp ở khung bên trên.</p>{% endif %}
+  </section>
+  {% include "assistant/connect/background.html" %}
+  {% if cards %}{% include "assistant/connect/add.html" %}{% endif %}
+  {% include "assistant/connect/money.html" %}
+  {% endif %}
+  {% if signing.state == "waiting" and signing.how == "code" %}<div hx-get="{% url 'hoi-ai-cho' %}" hx-trigger="every 5s" hx-sync="this" hx-swap="none" hx-boost="false" hx-select="unset"></div>{% endif %}
+</div>
+{% endblock %}

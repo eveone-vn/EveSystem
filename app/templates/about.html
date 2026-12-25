@@ -1,0 +1,16 @@
+{% extends "settings.html" %}{% load eve static %}
+{% block heading_title %}Giới thiệu{% endblock %}
+{% block section %}Giới thiệu{% endblock %}
+{% block body_part %}
+<section class="card about">
+  <div class="about-brand"><img src="{% static 'eve.svg' %}" alt="" width="36" height="37"><strong>Eve<span>System</span></strong></div>
+  <p>Phiên bản <strong>{{ number }}</strong> · phát hành ngày {{ released }}</p>
+  <p class="about-site">{% icon "internet" %}<span>Website: <a href="https://eveone.vn" target="_blank" rel="noopener noreferrer">https://eveone.vn</a></span></p>
+</section>
+<h3 class="set-part">Thông tin bản quyền và giấy phép</h3>
+<dl class="card set-rows">
+  <div class="set-row"><dt class="set-label"><strong>Thông tin</strong></dt><dd>Phát triển bởi Ngô Thành Trung</dd></div>
+  <div class="set-row"><dt class="set-label"><strong>Giấy phép</strong></dt><dd>© 2026 Ngô Thành Trung. Giữ toàn quyền</dd></div>
+  <div class="set-row"><dt class="set-label"><strong>Mã nguồn mở</strong><span>Thành phần của bên thứ ba mà EveSystem dùng.</span></dt><dd></dd></div>
+</dl>
+{% endblock %}

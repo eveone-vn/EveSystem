@@ -7,7 +7,7 @@ from unittest import mock
 from django.test import override_settings
 
 from assistant import client, runner
-from assistant.models import AiSettings, Ask, Way
+from assistant.models import AiCard, AiKey, Ask
 from gateway import chatgpt
 from gateway.server import make_server
 from gateway.tests.fake import FakeOpenAI, jwt, said
@@ -19,6 +19,9 @@ API_KEY = "sk-" + "thu" * 10
 class AssistantTestCase(InventoryTestCase):
     """Chạy cổng AI thật, chỉ có OpenAI là giả."""
 
+    # Tự chọn model việc nền có bài thử riêng, chỗ khác thì tắt cho đỡ lẫn câu hỏi.
+    picks_models = False
+
     def setUp(self):
         super().setUp()
         folder = TemporaryDirectory()
@@ -27,8 +30,13 @@ class AssistantTestCase(InventoryTestCase):
         for target, value in (
             ("gateway.net._open", self.openai.open),
             ("gateway.chatgpt.SHORTEST_WAIT", 0.01),
+            ("gateway.claude_code.is_there", lambda: False),
         ):
             patch = mock.patch(target, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        if not self.picks_models:
+            patch = mock.patch("assistant.picks.refresh")
             patch.start()
             self.addCleanup(patch.stop)
         self.server = make_server(folder.name, ("127.0.0.1", 0))
@@ -54,19 +62,24 @@ class AssistantTestCase(InventoryTestCase):
         key = bytes.fromhex(client._key())
         self.gateway.vault.change(key, chatgpt=chatgpt.tokens_from(tokens))
         self.models("gpt-goi")
+        return self.card("chatgpt")
 
     def models(self, *names):
         rows = [{"slug": name} for name in names]
         self.openai.will(f"models?client_version={chatgpt.CLIENT_VERSION}", 200, {"models": rows})
 
-    def pay(self, **values):
-        """Chuyển sang dùng API key."""
-        client.call("save_key", way="openai", value=API_KEY)
-        setup = AiSettings.load()
-        setup.way = Way.OPENAI
-        for name, value in values.items():
-            setattr(setup, name, value)
-        setup.save()
+    def card(self, way, slot="main", **values):
+        """Thêm thẻ vào cuối thứ tự dùng, không đi qua trang. Có rồi thì thêm key."""
+        card = AiCard.objects.filter(way=way).first()
+        card = card or AiCard.objects.create(way=way, position=AiCard.objects.count(), **values)
+        AiKey.objects.create(card=card, slot=slot, position=card.keys.count())
+        return card
+
+    def pay(self, way="openai", slot="main", value=API_KEY, **values):
+        """Có thêm một thẻ dùng API key."""
+        place = way if slot == "main" else f"{way}.{slot}"
+        self.gateway.vault.change(bytes.fromhex(client._key()), **{place: value})
+        return self.card(way, slot, **values)
 
     def will_say(self, *texts, **more):
         texts = [t if isinstance(t, str) else json.dumps(t, ensure_ascii=False) for t in texts]

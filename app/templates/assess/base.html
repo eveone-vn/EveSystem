@@ -1,0 +1,20 @@
+{% extends "diagram/base.html" %}{% load eve static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/danh-gia.css' %}">{{ block.super }}{% endblock %}
+{% block heading_title %}Đánh giá hệ thống{% endblock %}
+{% block heading %}Đánh giá hệ thống{% if site %}, {{ site.name }}{% endif %}{% endblock %}
+{% block actions %}{% if study %}<div class="buttons">
+  {% block tools %}{% endblock %}
+  <form method="post" action="{% url 'danh-gia-cham' site.pk %}">{% csrf_token %}<input type="hidden" name="ve" value="{{ page_name }}"><button class="btn" type="submit">{% icon "reload" %}Chấm lại</button></form>
+  <details class="drop"><summary class="btn">{% icon "download" %}Tải đề xuất</summary><div class="drop-list"><a href="{% url 'danh-gia-tai' site.pk 'docx' %}">{% icon "report" %}Word</a><a href="{% url 'danh-gia-tai' site.pk 'xlsx' %}">{% icon "report" %}Excel</a><a href="{% url 'danh-gia-tai' site.pk 'pdf' %}">{% icon "report" %}PDF</a></div></details>
+  <details class="drop"><summary class="btn">{% icon "settings" %}Thiết lập</summary><div class="drop-list"><a href="{% url 'danh-gia-nhu-cau' site.pk %}">{% icon "edit" %}Phiếu nhu cầu</a><a href="{% url 'danh-gia-tieu-chi' %}">{% icon "settings" %}Bộ tiêu chí</a><a href="{% url 'danh-gia-vong-doi' %}">{% icon "expiry" %}Bảng vòng đời thiết bị</a></div></details>
+</div>{% endif %}{% endblock %}
+{% block diagram %}
+{% if not site %}<section class="card">{% trong "place" "Chưa có địa điểm nào" %}<p>Thêm địa điểm, thiết bị trước rồi mới chấm được.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'dia-diem-them' %}">{% icon "plus" %}Thêm địa điểm</a></div>{% endtrong %}</section>
+{% elif not study.facts.devices %}<section class="card">{% trong "device" "Chưa có thiết bị nào ở địa điểm này" %}<p>Thêm thiết bị, khai đường nối trên sơ đồ rồi quay lại đây.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'thiet-bi-them' %}">{% icon "plus" %}Thêm thiết bị</a></div>{% endtrong %}</section>
+{% else %}
+{% include "assess/top.html" %}
+<nav class="segments assess-pages" aria-label="Phần của bản đánh giá">{% for page in pages %}<a href="{{ page.url }}"{% if page.current %} aria-current="page"{% endif %}>{{ page.label }}</a>{% endfor %}</nav>
+{% block assess %}{% endblock %}
+<p class="muted">Bản tự đánh giá để lên kế hoạch, không thay cho chứng nhận ISO hay hồ sơ đề xuất cấp độ. EveSystem chỉ đọc, không sửa gì trên thiết bị.</p>
+{% endif %}
+{% endblock %}

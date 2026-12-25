@@ -13,15 +13,11 @@
       </div>
     </div>
     {% endfor %}
+    <a class="menu-alone" href="{{ settings_url }}" title="Cài đặt"{% in_settings as is_here %}{% if is_here %} aria-current="page"{% endif %}>{% icon "settings" %}<span>Cài đặt</span></a>
   </div>
   <div class="menu-end">
-    <a href="{{ settings_url }}" title="Cài đặt"{% if settings_url in request.path %} aria-current="page"{% endif %}>{% icon "settings" %}<span>Cài đặt</span></a>
-    <div class="menu-me">
-      <a class="menu-user" href="{{ settings_url }}#tai-khoan" title="Tài khoản {{ request.user.username }}">{% avatar request.user %}<span><strong><span class="hidden-text">Tài khoản </span>{{ request.user.username }}</strong><small>{% version %}</small></span></a>
-      <form method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button class="menu-tool" type="submit" title="Đăng xuất">{% icon "logout" %}<span class="hidden-text">Đăng xuất</span></button></form>
-      <button class="menu-tool" type="button" data-menu-fold aria-keyshortcuts="Control+B" title="{% if look.menu %}Mở rộng menu{% else %}Thu nhỏ menu{% endif %} (Ctrl + B)">{% icon "panel" %}<span class="hidden-text">{% if look.menu %}Mở rộng menu{% else %}Thu nhỏ menu{% endif %}</span></button>
-    </div>
-    {% include "parts/owner.html" %}
+    <span class="menu-about"><strong>{% version %}</strong>{% include "parts/owner.html" %}</span>
+    <button class="menu-tool" type="button" data-menu-fold aria-keyshortcuts="Control+B" title="{% if look.menu %}Mở rộng menu{% else %}Thu nhỏ menu{% endif %} (Ctrl + B)">{% icon "panel" %}<span class="hidden-text">{% if look.menu %}Mở rộng menu{% else %}Thu nhỏ menu{% endif %}</span></button>
   </div>
 </nav>
 <nav class="tabbar phone" aria-label="Menu chính">

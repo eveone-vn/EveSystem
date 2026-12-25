@@ -28,6 +28,10 @@ def _text(instance, field):
     return str(value)
 
 
+def _is_private(instance):
+    return getattr(instance, "is_private", False)
+
+
 def _short(before, after):
     """Chữ dài thì chỉ giữ một đoạn, bắt đầu gần chỗ khác nhau đầu tiên."""
     if max(len(before), len(after)) <= SHOWN:
@@ -41,6 +45,7 @@ def audited(*, ignore=(), secret=(), created=True):
     """ignore: trường không cần ghi. secret: chỉ ghi là có đổi, không ghi giá trị.
 
     created=False: không ghi lúc thêm, dùng cho dòng con luôn được thêm cùng dòng cha.
+    Dòng có is_private là True thì chỉ ghi mã số, không ghi tên hay nội dung.
     """
 
     log_created = created
@@ -51,7 +56,8 @@ def audited(*, ignore=(), secret=(), created=True):
         ]
 
         def label(instance):
-            return f"{str(model._meta.verbose_name).capitalize()} {instance}"
+            name = f"riêng số {instance.pk}" if _is_private(instance) else instance
+            return f"{str(model._meta.verbose_name).capitalize()} {name}"
 
         def before_save(instance, raw=False, **_):
             instance._audit_before = None
@@ -73,7 +79,7 @@ def audited(*, ignore=(), secret=(), created=True):
                 ):
                     continue
                 name = str(field.verbose_name)
-                hidden = field.name in secret
+                hidden = field.name in secret or _is_private(instance)
                 changes[name] = (
                     ["(ẩn)", "(ẩn)"]
                     if hidden

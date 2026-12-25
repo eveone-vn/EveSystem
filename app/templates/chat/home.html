@@ -1,57 +1,38 @@
-{% extends "app.html" %}{% load eve tro_ly tro_chuyen %}
+{% extends "app.html" %}{% load eve static tro_ly tro_chuyen %}
 {% block heading_title %}{% if chat %}{{ chat.title }}{% else %}Trò chuyện{% endif %}{% endblock %}
-{% block crumb %}{% if chat %}<a class="crumb" href="{% url 'tro-chuyen' %}">Trò chuyện</a>{% endif %}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/tro-chuyen.css' %}">{% endblock %}
+{% block head %}<script src="{% static 'js/tro-chuyen.js' %}" defer></script>{% endblock %}
 {% block heading %}{% if chat %}{{ chat.title }}{% else %}Trò chuyện{% endif %}{% endblock %}
-{% block actions %}<div class="buttons">{% if chat %}<a class="btn btn-primary" href="{% url 'tro-chuyen' %}">{% icon "plus" %}Cuộc mới</a>{% endif %}<a class="btn" href="{% url 'hoi-ai-ket-noi' %}">{% icon "settings" %}Kết nối AI</a></div>{% endblock %}
 {% block content %}
-{% if not setup.is_on %}<div class="note">{% icon "pause" %}<span>AI đang tắt, không có gì được gửi đi. Các cuộc cũ vẫn xem được. <a href="{% url 'hoi-ai-ket-noi' %}">Bật lại</a></span></div>
-{% elif is_near %}<div class="note note-warning">{% icon "warning" %}<span>Đã dùng {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD của tháng này. Tới trần thì ngừng gọi AI.</span></div>{% endif %}
-<div class="columns columns-wide">
-<div class="stack">
-  {% if turns %}<section class="card talk" aria-label="Nội dung trò chuyện">
-    {% if hidden %}<p><a href="?het=1">Xem {{ hidden }} câu trước</a></p>{% endif %}
-    {% for turn in turns %}{% if forloop.last %}<div id="cuoi"></div>{% endif %}{% include "chat/turn.html" %}{% endfor %}
-  </section>{% endif %}
-  {% if is_open %}<form method="post" action="{% url 'tro-chuyen-dung' chat.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "close" %}Dừng câu này</button></form>
-  {% elif setup.is_on %}{% include "chat/composer.html" %}{% endif %}
-  {% if not chat %}<section class="card">
-    <h2>Việc có sẵn khuôn</h2>
-    <p>Các việc này cho xem toàn bộ nội dung đã che trước khi gửi.</p>
-    <div class="buttons">
-      <a class="btn" href="{% url 'hoi-ai' %}?viec=dich">Dịch thông báo</a>
-      <a class="btn" href="{% url 'hoi-ai' %}?viec=giai-thich">Giải thích lỗi</a>
-      <a class="btn" href="{% url 'hoi-ai' %}?viec=goi-y">Gợi ý kịch bản</a>
-      <a class="btn" href="{% url 'hoi-ai' %}?viec=soan-nhap">Soạn nháp kịch bản</a>
-      <a class="btn" href="{% url 'hoi-ai' %}?viec=tom-tat">Tóm tắt việc đã làm</a>
+<div class="tc" data-tc{% if chat %} data-chat="{{ chat.pk }}"{% endif %}{% if is_open %} data-open-turn{% endif %}>
+  {% include "chat/list.html" %}
+  <div class="tc-drag" role="separator" aria-orientation="vertical" aria-label="Kéo để đổi bề rộng danh sách" tabindex="0" data-tc-drag="list"></div>
+  <section class="tc-main" aria-label="Nội dung trò chuyện">
+    <header class="tc-head">
+      <button class="tc-icon" type="button" data-tc-toggle="list" aria-expanded="true" aria-controls="tc-list" title="Ẩn, hiện danh sách">{% icon "panel" %}<span class="hidden-text">Danh sách trò chuyện</span></button>
+      {% if folder %}<span class="tc-folder" title="Thư mục">{% icon "folder" %}<span>{{ folder.name }}</span></span>{% endif %}
+      <strong class="tc-title">{% if chat %}{{ chat.title }}{% else %}Cuộc trò chuyện mới{% endif %}</strong>
+      {% if chat.archived_at %}<span class="tc-folder">{% icon "archive" %}<span>Đã lưu trữ</span></span>{% endif %}
+      {% if chat %}<form method="post">{% csrf_token %}<button class="tc-icon" type="submit" formaction="{% if chat.is_pinned %}{% url 'tro-chuyen-doi' chat.pk 'bo-ghim' %}{% else %}{% url 'tro-chuyen-doi' chat.pk 'ghim' %}{% endif %}" aria-pressed="{{ chat.is_pinned|yesno:'true,false' }}" title="{% if chat.is_pinned %}Bỏ ghim{% else %}Ghim{% endif %}">{% icon "pin" %}<span class="hidden-text">{% if chat.is_pinned %}Bỏ ghim{% else %}Ghim{% endif %}</span></button></form>
+      {% include "chat/row_more.html" with item=chat %}{% endif %}
+      <button class="tc-icon" type="button" data-tc-toggle="side" aria-expanded="true" aria-controls="tc-side" title="Ẩn, hiện thông tin">{% icon "info" %}<span class="hidden-text">Thông tin cuộc này</span></button>
+    </header>
+    {% if not setup.is_on %}<div class="note tc-note">{% icon "pause" %}<span>AI đang tắt, không có gì được gửi đi. Các cuộc cũ vẫn xem được. <a href="{% url 'hoi-ai-ket-noi' %}">Bật lại</a></span></div>
+    {% elif is_near %}<div class="note note-warning tc-note">{% icon "warning" %}<span>Đã dùng {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD của tháng này. Tới trần thì ngừng gọi AI.</span></div>{% endif %}
+    <div class="tc-talk" id="tc-talk" tabindex="0" aria-label="Các câu hỏi, câu trả lời">
+      {% if turns %}{% if hidden %}<p><a href="?het=1">Xem {{ hidden }} câu trước</a></p>{% endif %}
+      {% for turn in turns %}{% if forloop.last %}<div id="cuoi"></div>{% endif %}{% include "chat/turn.html" %}{% endfor %}
+      {% else %}{% include "chat/welcome.html" %}{% endif %}
     </div>
-  </section>{% endif %}
-</div>
-<div class="stack">
-  {% if chat %}<section class="card">
-    <h2>Từ cuộc này</h2>
-    <form method="post" action="{% url 'tro-chuyen-ghim' chat.pk %}">{% csrf_token %}<input type="hidden" name="ghim" value="{% if chat.is_pinned %}0{% else %}1{% endif %}"><button class="btn" type="submit">{% icon "pin" %}{% if chat.is_pinned %}Bỏ ghim{% else %}Ghim cuộc này{% endif %}</button></form>
-    <p class="muted">{% if chat.is_pinned %}Đã ghim, không tự xoá.{% else %}Tự xoá sau 12 tháng không dùng. Ghim thì giữ lại.{% endif %}</p>
-    {% if chat.read_outside %}<div class="note">{% icon "shield" %}<span>Cuộc này đã đọc nội dung do nơi khác viết, nên việc nhỏ cũng hỏi anh trước.</span></div>{% endif %}
-  </section>{% endif %}
-  <section class="card">
-    <h2>Cuộc trò chuyện</h2>
-    {% if chats.object_list %}<ul class="side-list">{% for item in chats %}
-      <li><a href="{{ item.get_absolute_url }}#cuoi"{% if item.pk == chat.pk %} aria-current="page"{% endif %}><span class="grow">{{ item.title }}<span class="muted block">{{ item.updated_at|date:"H:i d/m/Y" }}</span></span>{% if item.is_pinned %}{% icon "pin" %}<span class="hidden-text">Đã ghim</span>{% endif %}</a></li>{% endfor %}
-    </ul>
-    {% include "parts/pager.html" with page=chats unit="cuộc" query="" %}
-    {% else %}<p>Chưa có cuộc nào.</p>{% endif %}
+    {% if setup.is_on %}{% include "chat/composer.html" %}{% endif %}
   </section>
-  <section class="card">
-    <h2>Trợ lý được làm gì</h2>
-    <ul class="rows signs">
-      <li class="sign-ok">{% icon "check" %}<span>Đọc Second Brain, xem số liệu, trạng thái</span></li>
-      <li class="sign-ok">{% icon "check" %}<span>Tạo ghi chú, tạo việc, nhắc hạn: làm ngay, có Hoàn tác</span></li>
-      <li class="sign-warn">{% icon "warning" %}<span>Sửa, xoá ghi chú, chốt việc: hỏi anh từng lần</span></li>
-      <li class="sign-warn">{% icon "warning" %}<span>Lệnh chỉ xem: tự chạy khi quyền đang mở. Lệnh thay đổi: chỉ điền sẵn, anh duyệt</span></li>
-      <li class="sign-bad">{% icon "close" %}<span>Không thấy mật khẩu, không tự duyệt, không đổi quyền, không tắt nhật ký</span></li>
-    </ul>
-    <p class="muted">Gửi qua {{ setup.get_way_display }}{% if setup.is_paid %}, tháng này {{ spent|usd }} trên {{ setup.monthly_usd|floatformat:"-2" }} USD{% endif %}.</p>
-  </section>
+  <div class="tc-drag" role="separator" aria-orientation="vertical" aria-label="Kéo để đổi bề rộng khung thông tin" tabindex="0" data-tc-drag="side"></div>
+  {% include "chat/side.html" %}
 </div>
-</div>
+<dialog class="tc-dialog" id="tc-tep" aria-label="Xem file trước khi đính kèm"></dialog>
+<dialog class="tc-dialog" id="tc-ghi-chu" aria-labelledby="tc-ghi-chu-ten">
+  <div class="card-head"><h2 id="tc-ghi-chu-ten">Chọn ghi chú để hỏi</h2><button class="tc-icon" type="button" data-tc-close>{% icon "close" %}<span class="hidden-text">Đóng</span></button></div>
+  <label class="tc-search">{% icon "search" %}<input type="search" name="tim" maxlength="200" autocomplete="off" autofocus placeholder="Tìm trong Second Brain" aria-label="Tìm trong Second Brain" hx-get="{% url 'tro-chuyen-ghi-chu' %}" hx-trigger="input changed delay:250ms, moghichu" hx-target="#tc-ghi-chu-ds"></label>
+  <div id="tc-ghi-chu-ds"></div>
+</dialog>
 {% endblock %}

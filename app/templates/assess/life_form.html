@@ -1,0 +1,10 @@
+{% extends "app.html" %}
+{% block heading_title %}{% if row.pk %}Sửa vòng đời{% else %}Thêm vòng đời{% endif %}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'danh-gia-vong-doi' %}">Vòng đời thiết bị</a>{% endblock %}
+{% block heading %}{% if row.pk %}Sửa {{ row }}{% else %}Thêm vòng đời{% endif %}{% endblock %}
+{% block content %}
+<form class="card narrow" method="post" novalidate>{% csrf_token %}{% include "parts/form.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% url 'danh-gia-vong-doi' %}">Huỷ</a></div>
+</form>
+{% if row.pk %}<form class="narrow" method="post" action="{% url 'danh-gia-vong-doi-xoa' row.pk %}">{% csrf_token %}<details><summary>Xoá dòng này</summary><p>Thiết bị khớp dòng này sẽ về Chưa rõ.</p><button class="btn btn-risk" type="submit">Xoá {{ row }}</button></details></form>{% endif %}
+{% endblock %}

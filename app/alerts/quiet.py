@@ -63,3 +63,9 @@ class Quiet:
             local = timezone.localtime(until)
             return Hold(f"ngoài giờ làm việc, để tới {local:%H:%M ngày %d/%m}", until)
         return None
+
+
+def unclaimed(incidents):
+    """Các sự cố phải hiện thành bảng: chưa ai nhận, không nằm trong giờ bảo trì."""
+    quiet = Quiet(timezone.now())
+    return [row for row in incidents if not row.acked_at and not quiet.maintenance_of(row)]

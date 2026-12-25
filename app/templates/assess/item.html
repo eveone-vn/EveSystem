@@ -1,0 +1,14 @@
+{% load eve %}{% with item=row.item %}<li id="muc-{{ item.key }}"{% if not row.is_chosen %} class="is-off"{% endif %}>
+  <form {% include "assess/send.html" %} hx-trigger="change">{% csrf_token %}<input type="hidden" name="ve" value="{{ page_name }}"><input type="hidden" name="hang-muc" value="{{ item.key }}"><label class="assess-tick"><input type="checkbox" id="chon-{{ item.key }}" aria-label="Chọn: {{ item.title }}"{% if row.is_chosen %} checked{% endif %}></label><noscript><button class="btn" type="submit">{% if row.is_chosen %}Bỏ{% else %}Chọn{% endif %}</button></noscript></form>
+  <div class="assess-about">
+    <h3>{% icon item.icon %}{{ item.title }}{% if item.count > 1 %} ({{ item.count }} {{ item.unit }}){% endif %} <span class="chip chip-{{ item.level }}">{{ item.act_name }}</span> <span class="chip">{{ item.stage_name }}</span></h3>
+    <p>{{ item.why }}</p>
+    <details><summary>Thông số, cách tính</summary><dl class="facts">
+      <div><dt>{% if item.is_bought %}Thông số tối thiểu{% else %}Làm gì{% endif %}</dt><dd class="plain">{% for spec in item.specs %}<span class="block">{{ spec }}</span>{% endfor %}</dd></div>
+      <div><dt>Cách tính</dt><dd class="plain">{{ item.math }}</dd></div>
+      <div><dt>Khi triển khai</dt><dd class="plain">{{ item.risk }}</dd></div>
+      <div><dt>Giải quyết</dt><dd class="plain">{{ row.solves|join:"; " }}</dd></div>
+    </dl></details>
+  </div>
+  {% if item.is_bought %}<form {% include "assess/send.html" %} hx-trigger="change">{% csrf_token %}<input type="hidden" name="ve" value="{{ page_name }}"><input type="hidden" name="hang-muc" value="{{ item.key }}"><div class="field assess-price"><label for="gia-{{ item.key }}">Đơn giá, đồng</label><input id="gia-{{ item.key }}" name="gia" inputmode="numeric" maxlength="19" autocomplete="off" placeholder="Theo báo giá" value="{{ row.price_text }}"></div><noscript><button class="btn" type="submit">Lưu giá</button></noscript></form>{% endif %}
+</li>{% endwith %}

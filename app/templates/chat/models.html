@@ -1,0 +1,15 @@
+{% load eve tro_ly %}<details class="drop tc-up tc-models" data-tc-models><summary title="Chọn model cho cuộc này">{% if now.card %}<span class="hidden-text">Model: </span>{% else %}{% icon "warning" %}{% endif %}<span class="tc-cut" data-tc-model>{{ now.name }}</span><span class="tc-level" data-tc-level></span>{% icon "down" %}</summary>
+  <div class="drop-list tc-pick">
+    <label class="tc-search">{% icon "search" %}<input type="search" autocomplete="off" placeholder="Tìm model" aria-label="Tìm model" data-tc-model-find></label>
+    <div class="tc-pick-list">
+      <label class="tc-option"><input type="radio" name="chon" value=""{% if not chat.way %} checked{% endif %} data-name="Theo thứ tự Models"><span class="grow">Theo thứ tự Models<small>{% if setup.main %}Đang là {{ setup.main.label }}, hết lượt thì chuyển thẻ kế tiếp{% else %}Chưa kết nối Model nào{% endif %}</small></span>{% icon "check" %}</label>
+      {% for option in options %}<fieldset><legend>{% logo option.card.way %}{{ option.card.label }}<span class="tc-tag">{{ option.card.kind.kind_name }}</span>{% if option.is_main %}<span class="tc-tag tc-main-tag">MAIN</span>{% endif %}</legend>
+        {% for row in option.models %}<label class="tc-option"><input type="radio" name="chon" value="{{ row.value }}"{% if row.is_picked %} checked{% endif %} data-name="{{ row.name }}"><span class="grow">{{ row.name }}</span>{% icon "check" %}</label>{% endfor %}
+      </fieldset>{% endfor %}
+    </div>
+    <div class="tc-effort"><label for="tc-muc">Mức suy nghĩ</label><output for="tc-muc" data-tc-effort>Theo model</output>
+      <input id="tc-muc" type="range" min="0" max="{{ efforts|length }}" step="1" value="0" data-tc-range data-names="Theo model{% for key, name in efforts %}|{{ name }}{% endfor %}" data-keys="{% for key, name in efforts %}|{{ key }}{% endfor %}">
+      <input type="hidden" name="muc" value="{{ chat.effort }}">
+      <p class="muted">Cao hơn thì trả lời kỹ hơn, chậm hơn, tốn lượt hơn.</p></div>
+  </div>
+</details>

@@ -29,7 +29,9 @@ Phiên bản mới nhất: xem [CHANGELOG.md](CHANGELOG.md). Tiến độ xem �
 | gui-tin | Gửi cảnh báo qua Zalo Bot, Telegram, Gmail, báo Healthchecks.io |
 | tro-ly | Lấy câu hỏi AI đã bấm Gửi, chuyển cho cong-ai, ghi câu trả lời |
 | bo-quet | Quét lỗ hổng bằng nmap trong dải mạng đã khai báo, giao việc cho Greenbone trên VM riêng khi quét sâu, chỉ gửi được tới IP nội bộ, không tới được cơ sở dữ liệu |
-| cong-ai | Nơi duy nhất gọi hãng AI (ChatGPT, OpenAI, Claude, DeepSeek) hoặc Ollama, giữ mã đăng nhập đã mã hoá, không tới được cơ sở dữ liệu |
+| cong-ai | Nơi duy nhất gọi hãng AI hoặc Ollama, giữ mã đăng nhập đã mã hoá, không tới được cơ sở dữ liệu |
+| do-toc-do | Đo tốc độ Internet bằng LibreSpeed theo lịch, chỉ canh-bao gọi vào được, không có mật khẩu, không tới được mạng nội bộ |
+| claude-code | Tắt sẵn. Chạy Claude Code bằng gói Claude của anh, chỉ cong-ai gọi vào được |
 
 Container `khoi-tao`, `kho-cau-hinh` chỉ chạy lúc cài hoặc cập nhật rồi tự thoát.
 

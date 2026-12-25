@@ -1,35 +1,26 @@
 from django.contrib import messages
-from django.core.exceptions import ObjectDoesNotExist
-from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import Resolver404, resolve, reverse
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from assistant import gather
-from assistant.models import AiSettings
+from assistant.models import EFFORTS, AiSettings
 from brain.models import Kind
-from brain.sources import SOURCES
 from core.params import id_param
 from monitor.pages import data_page
 from work import photos
 from work.models import Task
 
-from . import actions, commands, reading, tools
+from . import actions, commands, files, listing, opened, picks, reading, tools
 from .forms import CoverForm, PhotoForm, TalkForm
-from .models import Chat, Step, Turn
+from .models import Chat, Folder, Hint, Step, Turn
 
-PER_LIST = 12
 SHOWN_TURNS = 20
 DRAFT = "tro-chuyen-nhap"
-# Trang nào đang mở thì hỏi được thẳng về thứ đó. Thêm trang riêng của thiết bị, địa điểm.
-OPENED = {source.url: source.kind for source in SOURCES} | {
-    "thiet-bi-chi-tiet": Kind.DEVICE,
-    "thiet-bi-sua": Kind.DEVICE,
-    "sb-trang-sua": Kind.PAGE,
-    "dia-diem-sua": Kind.SITE,
-}
+TASK_DRAFT = "viec-nhap"
+HINTING = (Turn.State.WAITING, Turn.State.RUNNING, Turn.State.DONE)
 LESSON = (
     "Rút giúp anh bài học từ việc đang mở để lần sau làm nhanh hơn: nguyên nhân, cách đã xử lý, "
     "dấu hiệu nhận biết sớm. Chỉ dựa vào nội dung của việc này, ngắn gọn."
@@ -44,26 +35,24 @@ def _chat(request, pk):
 def _about(request):
     """Trang đang được hỏi, theo ve=device:12 hoặc tu=/thiet-bi/12. Không nhận ra thì bỏ qua."""
     kind, _, pk = (request.POST.get("ve") or request.GET.get("ve", "")).partition(":")
-    if not kind and (path := request.GET.get("tu", "")[:300]):
-        try:
-            found = resolve(path)
-        except Resolver404:
-            return None
-        kind, pk = OPENED.get(found.url_name, ""), str(found.kwargs.get("pk", ""))
-    if kind not in Kind.values or not reading.ENTRY_KEY.fullmatch(f"{kind}:{pk}"):
-        return None
+    if not kind:
+        kind, pk = opened.at(request.GET.get("tu", ""))
     try:
-        _, title, _ = gather.source(kind, pk)
+        return opened.titled(kind, pk, request.user)
     except gather.NotAllowed as problem:
         messages.warning(request, str(problem))
-        return None
-    except (ValueError, ObjectDoesNotExist):
-        return None
-    return {"kind": kind, "pk": pk, "title": title, "key": f"{kind}:{pk}"}
 
 
 def _sent(turn):
     return redirect(f"{turn.chat.get_absolute_url()}#cuoi")
+
+
+def _folder(request):
+    """Cuộc mới nằm trong thư mục đang xem ở danh sách."""
+    pk = request.POST.get("thu-muc") or request.GET.get("thu-muc", "")
+    if not (pk.isascii() and pk.isdecimal() and len(pk) < 19):
+        return None
+    return Folder.objects.filter(pk=pk, user=request.user).first()
 
 
 def _send(request, form, chat=None, image=None):
@@ -78,37 +67,71 @@ def _send(request, form, chat=None, image=None):
                 is_planning=form.cleaned_data["planning"],
                 image=image,
                 about=about and (about["kind"], about["pk"]),
+                pick=picks.read(request.POST),
+                folder=None if chat else _folder(request),
+                files=files.picked(request.user, request.POST.getlist("tep")),
+                wants_hint=request.POST.get("goi-y") == "1",
             )
         )
     except actions.Refused as problem:
         form.add_error("text", str(problem))
 
 
+def _used(turns):
+    """Công cụ đã dùng, trang đã đọc trong cuộc này, cho khung thông tin bên phải."""
+    used, pages = {}, {}
+    for turn in turns:
+        for step in turn.steps.all():
+            if step.round and step.name in tools.TOOLS:
+                row = used.setdefault(
+                    step.name, {"label": tools.TOOLS[step.name].label, "times": 0}
+                )
+                row["times"] += 1
+            pages |= {(page["kind"], page["id"]): page for page in step.pages}
+    return {"tools": list(used.values()), "pages": reading.with_urls(pages.values())}
+
+
+def _hint(turns):
+    """Gợi ý sau câu cuối: đang đoán thì trang hỏi lại, đã có thì hiện mờ trong ô nhập."""
+    if not turns or not turns[-1].wants_hint:
+        return None
+    return Hint.objects.filter(turn=turns[-1], state__in=HINTING).first()
+
+
 def _page(request, chat, form):
     setup = AiSettings.load()
-    chats = Chat.objects.filter(user=request.user).order_by("-is_pinned", "-updated_at")
-    turns, is_open, hidden = [], False, 0
+    turns, hidden = [], 0
     if chat:
-        rows = chat.turns.defer("image").prefetch_related("steps")
-        turns = list(rows)
-        is_open = bool(turns) and turns[-1].is_open
-        if "het" not in request.GET and len(turns) > SHOWN_TURNS:
-            hidden = len(turns) - SHOWN_TURNS
-            turns = turns[-SHOWN_TURNS:]
-    spent = setup.spent()
+        if chat.is_unread:
+            Chat.objects.filter(pk=chat.pk).update(is_unread=False)
+            chat.is_unread = False
+        turns = list(chat.turns.defer("image").prefetch_related("steps", "files"))
+    now, spent = picks.current(chat, setup), setup.spent()
+    folder = chat.folder if chat else _folder(request)
     context = {
         "chat": chat,
-        "turns": turns,
-        "hidden": hidden,
-        "is_open": is_open,
+        "turn_count": len(turns),
+        "is_open": bool(turns) and turns[-1].is_open,
         "form": form,
-        "about": None if chat else _about(request),
-        "chats": Paginator(chats, PER_LIST).get_page(request.GET.get("trang")),
+        "about": _about(request),
         "setup": setup,
         "spent": spent,
         "is_near": setup.is_near_limit(spent),
+        "folder": folder,
+        "attached": files.picked(request.user, request.POST.getlist("tep")),
+        "accept": files.ACCEPT,
+        "options": picks.options(chat),
+        "now": now,
+        "ring": picks.ring(chat, turns, now),
+        "efforts": EFFORTS,
+        "used": _used(turns),
+        "hint": _hint(turns),
+        **listing.panel(request.user, place="" if chat else request.GET.get("thu-muc", "")),
     }
-    return render(request, "chat/home.html", context)
+    if "het" not in request.GET and len(turns) > SHOWN_TURNS:
+        hidden = len(turns) - SHOWN_TURNS
+        turns = turns[-SHOWN_TURNS:]
+    return render(request, "chat/home.html", context | {"turns": turns, "hidden": hidden})
 
 
 @never_cache
@@ -141,18 +164,36 @@ def stop(request, pk):
     return redirect(chat)
 
 
+def _turn(request, pk, **where):
+    mine = {"chat__user": request.user, "chat__deleted_at": None}
+    return get_object_or_404(Turn.objects.select_related("chat"), pk=pk, **mine, **where)
+
+
 @require_POST
-def pin(request, pk):
-    chat = _chat(request, pk)
-    chat.is_pinned = request.POST.get("ghim") == "1"
-    chat.save(update_fields=["is_pinned"])
-    messages.success(request, "Đã ghim, cuộc này không tự xoá" if chat.is_pinned else "Đã bỏ ghim")
-    return redirect(chat)
+def ask_again(request, pk):
+    """Sửa một câu đã hỏi rồi gửi lại, câu trả lời cùng các câu sau bị thay."""
+    turn, form = _turn(request, pk), TalkForm(request.POST)
+    try:
+        if form.is_valid():
+            return _sent(actions.ask_again(turn, form.cleaned_data["text"]))
+        messages.warning(request, next(iter(form.errors.values()))[0])
+    except actions.Refused as problem:
+        messages.warning(request, str(problem))
+    return redirect(turn.chat)
+
+
+@data_page
+def hint(request, pk):
+    """Ô nhập hỏi tới khi model nhẹ đoán xong câu tiếp theo."""
+    turn = _turn(request, pk)
+    found = get_object_or_404(Hint, turn=turn)
+    return render(request, "chat/hint.html", {"hint": found, "chat": turn.chat})
 
 
 def _step(request, pk):
-    rows = Step.objects.select_related("turn__chat")
-    return get_object_or_404(rows, pk=pk, turn__chat__user=request.user)
+    rows = Step.objects.select_related("turn__chat").filter(turn__deleted_at=None)
+    where = {"turn__chat__user": request.user, "turn__chat__deleted_at": None}
+    return get_object_or_404(rows, pk=pk, **where)
 
 
 def _say(request, step):
@@ -305,7 +346,7 @@ def photo(request):
 @never_cache
 @require_safe
 def photo_view(request, pk):
-    turn = get_object_or_404(Turn, pk=pk, chat__user=request.user)
+    turn = _turn(request, pk)
     if not turn.image:
         raise Http404
     return HttpResponse(turn.image, content_type="image/jpeg")
@@ -317,13 +358,21 @@ def photo_view(request, pk):
 @require_POST
 def keep(request, pk):
     """Mở trang viết ghi chú với câu trả lời đã điền sẵn. Chưa lưu gì."""
-    turn = get_object_or_404(Turn, pk=pk, chat__user=request.user, state=Turn.State.DONE)
+    turn = _turn(request, pk, state=Turn.State.DONE)
     title = turn.chat.title.translate(str.maketrans("", "", "[]|"))
     request.session[DRAFT] = {
         "title": title,
-        "body": reading.as_note(turn.chat.reveal(turn.answer)),
+        "body": reading.as_note(turn.chat.reveal(turn.answer), request.user),
     }
     return redirect(reverse("sb-trang-them") + "?nhap=1")
+
+
+@require_POST
+def to_task(request, pk):
+    """Mở trang Ghi nhanh việc với nội dung điền sẵn từ câu này. Chưa lưu gì."""
+    turn = _turn(request, pk)
+    request.session[TASK_DRAFT] = " ".join(turn.text.split())[:200]
+    return redirect(reverse("ghi-nhanh") + "?nhap=1")
 
 
 @require_POST

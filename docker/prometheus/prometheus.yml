@@ -23,6 +23,18 @@ scrape_configs:
       - {source_labels: [device], target_label: instance}
       - {target_label: __address__, replacement: "blackbox_exporter:9115"}
 
+  # Vài nơi ngoài Internet, để biết đường truyền có mất gói, chập chờn không.
+  - job_name: internet
+    scrape_interval: 10s
+    scrape_timeout: 10s
+    metrics_path: /probe
+    params: {module: [ping]}
+    file_sd_configs: [{files: [/muc-tieu/internet.json]}]
+    relabel_configs:
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [target], target_label: instance}
+      - {target_label: __address__, replacement: "blackbox_exporter:9115"}
+
   # Tên module, tên bộ mật khẩu nằm trong nhãn __param_module, __param_auth của từng thiết bị.
   - job_name: snmp
     metrics_path: /snmp
@@ -47,7 +59,7 @@ scrape_configs:
     metric_relabel_configs:
       - action: keep
         source_labels: [__name__]
-        regex: "windows_(cpu_time_seconds_total|memory_(available_bytes|physical_free_bytes|physical_total_bytes)|logical_disk_(size|free)_bytes|net_(bytes_(received|sent)_total|current_bandwidth_bytes|packets_(received|outbound)_errors_total)|system_boot_time_timestamp|service_start_mode|service_state|os_info)|node_(cpu_seconds_total|memory_(MemAvailable|MemTotal)_bytes|filesystem_(size|free|avail)_bytes|network_(receive|transmit)_(bytes|errs)_total|network_up|network_speed_bytes|boot_time_seconds|os_info)"
+        regex: "windows_(cpu_time_seconds_total|memory_(available_bytes|physical_free_bytes|physical_total_bytes)|logical_disk_(size|free)_bytes|net_(bytes_(received|sent)_total|current_bandwidth_bytes|packets_(received|outbound)_errors_total)|system_boot_time_timestamp|service_start_mode|service_state|os_info|dhcp_scope_(addresses_(in_use|free)|info|state))|eve_ad_(locked_accounts|checked_timestamp_seconds|replication_failures|replication_last_success_timestamp_seconds)|node_(cpu_seconds_total|memory_(MemAvailable|MemTotal)_bytes|filesystem_(size|free|avail)_bytes|network_(receive|transmit)_(bytes|errs)_total|network_up|network_speed_bytes|boot_time_seconds|os_info)"
       - action: drop
         source_labels: [__name__, mode]
         regex: "node_cpu_seconds_total;(user|nice|system|irq|softirq|steal)"

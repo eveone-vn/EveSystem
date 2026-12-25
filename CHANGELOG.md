@@ -2,6 +2,37 @@
 
 Mục đầu tiên là phiên bản mới nhất. Khi nhánh `main` có mục mới, GitHub tự gắn tag, tạo release bằng nội dung của mục đó.
 
+## v0.1.7 - 25/12/2026
+
+Màn hình giám sát chạy liền 24/24, Internet, lưu lượng lạ, robot trợ giúp, kết nối Model AI mới, đánh giá hệ thống. Xem mục "Từ v0.1.6 lên v0.1.7" trong hướng dẫn cài đặt trước khi cập nhật.
+
+### Chức năng
+
+- Màn hình giám sát: hai màn hình độc lập, khung cố định không thanh cuộn, kéo thẻ để sắp xếp. Tài khoản riêng chỉ mở được trang này, bật tắt MFA được
+- Màn hình tự báo khi mất liên lạc, dịch hình chống lưu ảnh, giảm sáng ban đêm, hiện tên người đang trực
+- Bấm cảnh báo mở đúng chỗ lỗi, có dải hướng dẫn, nút sửa nhanh. Thêm cảnh báo VPN bị ngắt
+- Trang Internet: mất gói, độ trễ, dao động, speed test hai lượt mỗi ngày
+- Lưu lượng lạ so với mức thường cùng giờ, tìm máy gây ra
+- Chu kỳ đọc riêng cho từng thiết bị, Trợ lý AI đề xuất được, có Hoàn tác
+- Robot Trợ lý Eve: hộp thoại hỏi nhanh, mở cảnh báo, báo cáo, chức năng thường dùng
+- Trang Kết nối Model AI với 13 thẻ, có Claude Code chạy trong container riêng
+- Trò chuyện ba cột, chọn model, thư mục, lịch sử lưu trong Second Brain riêng từng tài khoản
+- Menu tài khoản ở góc trên bên phải, trang Cài đặt gọn, trang Giới thiệu
+- Giám sát UPS, dải DHCP, Active Directory: số liệu ở trang thiết bị, cảnh báo, khối trên màn hình giám sát
+- Tóm tắt sự cố điền sẵn nội dung, có nút nhờ AI viết, tải file Word
+- Mẫu báo cáo Word, Excel của công ty cho tóm tắt sự cố, báo cáo tháng
+- Báo cáo tháng gom các bản tóm tắt sự cố
+- Đánh giá hệ thống theo 31 tiêu chí, mỗi tiêu chí có bằng chứng, căn cứ. Phần thiếu dữ liệu ghi Chưa rõ
+- Đề xuất thiết bị nên thêm, nên thay theo ba phương án, sơ đồ đề xuất so với hiện tại, lộ trình 30 ngày, 3 tháng, 12 tháng tạo việc bằng một nút
+- Tải đề xuất mua sắm Word, Excel, PDF. Tự chấm lại hằng tháng, có đường điểm theo thời gian
+
+### Bảo mật
+
+- Nội dung trò chuyện được mã hoá trước khi ghi. Cuộc đã xoá nằm trong thùng rác 90 ngày, Super Admin xem, khôi phục được, mỗi lần xem đều ghi nhật ký
+- Nhật ký giả mạo có địa chỉ sai không còn làm hỏng trang sự cố (SEC-28)
+- Xem tên cuộc, ảnh trong thùng rác đều để lại dấu vết (SEC-29)
+- Thời gian từ chối đăng nhập màn hình giám sát không còn làm lộ tên tài khoản (SEC-30)
+
 ## v0.1.6 - 25/12/2026
 
 Thiết kế lại toàn bộ giao diện, thêm các tiện ích cho người trực. Không cần khai báo lại gì sau khi cập nhật, địa chỉ các trang cũ vẫn dùng được.

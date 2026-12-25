@@ -9,7 +9,7 @@
   const rack = document.getElementById("so-do-rack");
   const source = document.getElementById("so-do-du-lieu");
   const graph = source ? JSON.parse(source.textContent) : null;
-  const isTree = /^(mang|may-chu)-/.test(form.elements["so-do"].value);
+  const isTree = /^(mang|may-chu|de-xuat)-/.test(form.elements["so-do"].value);
   const said = document.getElementById("so-do-bao");
   const say = (text) => (said.textContent = text);
   const FONT = 'Inter, "Segoe UI", system-ui, Roboto, Arial, sans-serif';
@@ -285,7 +285,12 @@
     if (cy.zoom() >= READABLE) return;
     cy.zoom(READABLE);
     cy.center(cy.getElementById(first));
-    cy.panBy({ x: 0, y: -cy.height() / 4 });
+    // Còn hình khuất ở bên này thì không để trống ở bên kia.
+    const { x1, x2 } = cy.elements().renderedBoundingBox();
+    const right = cy.width() - 24 - x2;
+    const left = 24 - x1;
+    const x = right > 0 ? Math.max(0, Math.min(right, left)) : Math.min(0, Math.max(right, left));
+    cy.panBy({ x, y: -cy.height() / 4 });
   }
 
   async function post(url, data) {

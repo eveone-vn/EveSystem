@@ -57,7 +57,7 @@ class FinderTests(AlertTestCase):
             self.user.is_superuser = is_admin
             self.user.save()
             lines = finder._commands("", self.user)
-            lines += finder._doings(self.switch, self.user).values()
+            lines += finder.doings(self.switch, self.user).values()
             for line in lines:
                 with self.subTest(is_admin=is_admin, line=line["title"]):
                     answer = self.client.get(line["url"])
@@ -65,7 +65,7 @@ class FinderTests(AlertTestCase):
                     self.assertIn(answer.status_code, (200, 302))
                     if answer.status_code == 302:
                         self.assertTrue(is_admin and line["url"].endswith("/ssh"))
-        self.assertNotIn("connect", finder._doings(self.switch, self.user))
+        self.assertNotIn("connect", finder.doings(self.switch, self.user))
 
     def test_addresses_and_tasks(self):
         subnet = Subnet.objects.create(site=self.site, name="LAN", network="10.9.0.0/24")

@@ -364,6 +364,42 @@ class UnreadTests(EngineTestCase):
         self.assertEqual(self.subjects(), [])
 
 
+class VpnTests(EngineTestCase):
+    def setUp(self):
+        super().setUp()
+        self.fw = self.world.device("FW-1", kind="firewall")
+        self.world.vpns[self.fw.pk] = {"HN": 1, "CT": 1}
+        self.world.run(120)
+
+    def cut(self, name):
+        self.world.vpns[self.fw.pk][name] = 0
+        self.world.cut.add((self.fw.pk, name))
+
+    def test_each_tunnel_is_its_own_incident(self):
+        self.cut("HN")
+        self.world.run(30)
+        row = Incident.objects.get()
+        self.assertEqual((row.kind, row.item, row.is_critical), ("vpn", "HN", False))
+        self.assertEqual(row.title, "FW-1, đường VPN HN bị ngắt")
+        self.world.vpns[self.fw.pk]["HN"] = 1
+        self.world.cut.clear()
+        self.world.run(30)
+        self.assertFalse(Incident.objects.open().exists())
+
+    def test_silent_firewall_says_nothing_about_its_tunnels(self):
+        self.cut("HN")
+        self.world.run(30)
+        self.world.vpns.clear()
+        self.world.unread.add(self.fw.pk)
+        self.world.run(30)
+        self.assertTrue(Incident.objects.open().filter(kind="vpn").exists())
+        # Đọc lại được mà đường hầm không còn trên tường lửa thì đóng.
+        self.world.unread.clear()
+        self.world.vpns[self.fw.pk] = {"CT": 1}
+        self.world.run(30)
+        self.assertFalse(Incident.objects.open().filter(kind="vpn").exists())
+
+
 class RebootTests(EngineTestCase):
     def setUp(self):
         super().setUp()
@@ -379,7 +415,7 @@ class RebootTests(EngineTestCase):
         self.assertEqual(self.subjects(), ["CẢNH BÁO: SRV-1 khởi động lại ngoài giờ bảo trì"])
         text = Message.objects.get().text
         self.assertIn("Khởi động lúc: 09:05, 23/12/2026", text)
-        self.assertNotIn("Đã nhận", text)
+        self.assertNotIn("Nhận xử lý", text)
         incident = Incident.objects.get()
         self.assertEqual(incident.lasted, 3600)
         self.assertEqual(incident.reminders, 0)

@@ -167,6 +167,18 @@ class Monitor(models.Model):
         SNMP2 = "snmp2", "SNMP v2c"
         PING = "ping", "Chỉ kiểm tra kết nối"
 
+    class Pace(models.TextChoices):
+        """Thời gian chờ, số lần thử lại của từng mức nằm ở pace.py, snmp.yml."""
+
+        FAST = "fast", "Nhanh, 30 giây một lần"
+        NORMAL = "normal", "Thường, 60 giây một lần"
+        PATIENT = "patient", "Kiên nhẫn, 90 giây một lần"
+
+    class PingEvery(models.IntegerChoices):
+        AUTO = 0, "Tự động"
+        FAST = 10, "10 giây một lần"
+        NORMAL = 30, "30 giây một lần"
+
     device = models.OneToOneField(
         Device, verbose_name="thiết bị", on_delete=models.CASCADE, related_name="monitor"
     )
@@ -186,6 +198,12 @@ class Monitor(models.Model):
         related_name="monitors",
     )
     is_gateway = models.BooleanField("thiết bị cửa ngõ của địa điểm", default=False)
+    ping_every = models.PositiveSmallIntegerField(
+        "kiểm tra kết nối", choices=PingEvery.choices, default=PingEvery.AUTO, db_default=0
+    )
+    pace = models.CharField(
+        "đọc số liệu", max_length=10, choices=Pace.choices, default=Pace.NORMAL, db_default="normal"
+    )
 
     objects = MonitorQuerySet.as_manager()
 
@@ -231,6 +249,24 @@ class AgentCertificate(models.Model):
 
     def __str__(self):
         return self.device.name
+
+
+class DhcpPool(models.Model):
+    """DHCP server trên router, tường lửa, đọc từ bản cấu hình mới nhất (configs/runner.py).
+
+    MikroTik không cho biết dải rộng bao nhiêu, FortiGate chỉ cho số thứ tự, nên phải lấy ở đây.
+    """
+
+    device = models.OneToOneField(
+        Device, on_delete=models.CASCADE, primary_key=True, related_name="dhcp_pool"
+    )
+    # Tổng số địa chỉ cấp được. Trống là không cần, ví dụ FortiGate đã trả sẵn phần trăm.
+    size = models.PositiveBigIntegerField(null=True, blank=True)
+    # {số thứ tự hoặc tên: tên hiện trên trang}
+    names = models.JSONField(default=dict, blank=True)
+
+    def __str__(self):
+        return f"DHCP của {self.device}"
 
 
 @audited(ignore=("widgets", "position"))

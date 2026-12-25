@@ -1,4 +1,4 @@
-# EveSystem chạy bằng 22 container. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
+# EveSystem chạy bằng 23 container, thêm claude-code khi bật COMPOSE_PROFILES=claude-code. Hai container mở cổng ra mạng nội bộ: caddy cho trình duyệt, nhat-ky chỉ
 # nhận syslog.
 # Giá trị bí mật nằm trong file .env, tạo bằng scripts/tao-env.sh.
 name: evesystem
@@ -66,6 +66,8 @@ services:
       EVE_ROLE: web
       VAULT_ROLE: web
       VAULT_SECRET: ${BAO_WEB_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
+      # Mở nội dung trò chuyện đã mã hoá. Chỉ web, tro-ly, khoi-tao có khoá này.
+      CHAT_SECRET: ${BAO_TRO_CHUYEN_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     volumes:
       - static:/srv/static:ro
       - media:/srv/media
@@ -319,6 +321,8 @@ services:
       # Máy cài từ bản trước chưa có tài khoản eve_run, chỉ tài khoản quản trị mới tạo được.
       DB_SUPERUSER_PASSWORD: ${DB_SUPERUSER_PASSWORD}
       DB_RUN_PASSWORD: ${DB_RUN_PASSWORD}
+      # Lần cập nhật đầu mã hoá các cuộc trò chuyện đã có.
+      CHAT_SECRET: ${BAO_TRO_CHUYEN_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     volumes:
       - static:/srv/static
     depends_on:
@@ -392,7 +396,7 @@ services:
       - muc-tieu:/srv/muc-tieu
       - mat-khau-snmp:/srv/mat-khau-snmp
       - chung-chi:/srv/chung-chi
-    networks: [du-lieu, giam-sat, kho, quet]
+    networks: [du-lieu, giam-sat, kho, quet, hoi-toc-do]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
       kho-cau-hinh: {condition: service_completed_successfully}
@@ -429,7 +433,9 @@ services:
   tro-ly:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_tro_ly"]
-    environment: *moi-truong
+    environment:
+      <<: *moi-truong
+      CHAT_SECRET: ${BAO_TRO_CHUYEN_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     networks: [du-lieu, ai]
     depends_on:
       khoi-tao: {condition: service_completed_successfully}
@@ -449,15 +455,55 @@ services:
     command: ["python", "fence.py", "python", "-m", "gateway.server"]
     environment:
       FENCE_PORTS: "443"
-      # Chỉ dùng Ollama mới cần, dạng 10.10.0.50:11434.
-      FENCE_ALLOW: ${EVE_OLLAMA:-}
+      # duong-claude là tên của chính cong-ai trong mạng hoi-claude, nhờ vậy claude-code tắt thì cong-ai vẫn chạy.
+      # Hai dòng sau chỉ cần khi dùng Ollama, cổng AI trong mạng nội bộ, dạng 10.10.0.50:11434.
+      FENCE_ALLOW: duong-claude:8093 ${EVE_OLLAMA:-} ${EVE_CONG_AI:-}
     tmpfs: [/tmp]
     mem_limit: 256m
     volumes:
       - ket-noi-ai:/ket-noi
-    networks: [ai, ra-ai]
+    networks:
+      ai:
+      ra-ai:
+      hoi-claude: {aliases: [duong-claude]}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  # Chương trình Claude Code của Anthropic, dùng gói Claude của chính người vận hành. Tắt sẵn, xem docs/cai-dat-van-hanh.md.
+  # Chỉ cong-ai gọi vào được. Không giữ mã đăng nhập, không tới được máy nào trong mạng nội bộ.
+  claude-code:
+    <<: [*hang-rao, *chung]
+    profiles: [claude-code]
+    build: {context: app, dockerfile: ../docker/claude-code/Dockerfile}
+    image: evesystem-claude-code:${EVE_TAG:-dev}
+    environment:
+      FENCE_PORTS: "443"
+    tmpfs: [/tmp]
+    mem_limit: 1500m
+    networks: [hoi-claude, ra-claude]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8093/healthz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  # Đo tốc độ Internet bằng LibreSpeed. Không có mật khẩu, không nối cơ sở dữ liệu, chỉ ra được cổng 443 ngoài Internet.
+  do-toc-do:
+    <<: [*hang-rao, *chung]
+    build: {context: app, dockerfile: ../docker/do-toc-do/Dockerfile}
+    image: evesystem-do-toc-do:${EVE_TAG:-dev}
+    environment:
+      FENCE_PORTS: "443"
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    networks: [hoi-toc-do, ra-toc-do]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8094/healthz', timeout=4)"]
       interval: 30s
       timeout: 5s
       start_period: 30s
@@ -586,6 +632,13 @@ networks:
   # Web, tro-ly hỏi cong-ai qua đây. cong-ai ra Internet bằng mạng riêng, không chung với gui-tin.
   ai: {internal: true}
   ra-ai: {}
+  # Chỉ có cong-ai cùng claude-code. Hai mạng này lấy dải nhỏ riêng để không ăn vào các dải Docker tự chia:
+  # quá 15 mạng thì Docker lấn sang 192.168.x.x, dễ trùng với mạng công ty.
+  hoi-claude: {internal: true, ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.0/28"}]}}
+  ra-claude: {ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.16/28"}]}}
+  # canh-bao giao lượt đo tốc độ cho do-toc-do. Cũng lấy dải nhỏ riêng.
+  hoi-toc-do: {internal: true, ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.32/28"}]}}
+  ra-toc-do: {ipam: {config: [{subnet: "${EVE_SUBNET:-198.18.0}.48/28"}]}}
   # Chỉ có cong cùng trinh-duyet.
   trinh-duyet: {internal: true}
   # canh-bao giao việc cho bo-quet qua đây. bo-quet ra LAN bằng mạng riêng, không chung với ai.

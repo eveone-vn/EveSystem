@@ -86,6 +86,34 @@ Chỉ gợi ý khi có lợi ích rõ với một doanh nghiệp nhỏ. Sơ đ�
 LAYOUT_SHAPE = """{"nhan_xet": "nhận xét chung, 1 tới 3 câu", "goi_y": [{"loai": "noi_them", "tu": "nut-1", "toi": "nut-2", "ly_do": "vì sao"}, {"loai": "chuyen", "day": "day-5", "tu": "nut-3", "toi": "nut-1", "ly_do": "vì sao"}, {"loai": "xep_hang", "hang": [["internet"], ["nut-1"], ["nut-2", "nut-3"]], "ly_do": "vì sao"}]}
 Tối đa 8 gợi ý, việc đáng làm nhất đứng trước. Trong nhan_xet, ly_do thì gọi thiết bị bằng nhãn tên đã che, không ghi mã nut-1."""  # noqa: E501
 
+PACE = """
+Việc cần làm: xem tình trạng đọc số liệu của các thiết bị mạng, đề xuất chu kỳ đọc cho từng thiết bị. Mỗi dòng dữ liệu là một thiết bị, có mã đứng trước dấu hai chấm. Chỉ dùng đúng mã có trong dữ liệu. Có ba mức chọn được:
+- ping: 10 hoặc 30, số giây giữa hai lần kiểm tra kết nối. 10 cho thiết bị quan trọng, 30 cho thiết bị khác.
+- nhip: cách đọc số liệu. nhanh là 30 giây một lần. thuong là 60 giây một lần. kien-nhan là 90 giây một lần, chờ lâu hơn, thử lại nhiều hơn, hỏi ít hơn mỗi lần, hợp với thiết bị cũ đọc SNMP hay lỗi.
+- bao_mat: im lặng bao nhiêu giây thì báo mất kết nối, trong khoảng ghi ở từng dòng.
+Quy tắc: ping đều mà đọc số liệu hay lỗi thì đổi nhip, đừng tăng bao_mat. Ping cũng rớt nhiều lần thì mới tăng bao_mat, tăng vừa đủ, vì tăng nhiều thì báo trễ. Rớt quá nhiều thì nói thẳng là nên kiểm tra dây mạng, nguồn, đường truyền, đừng dùng cảnh báo trễ để che đi. Thiết bị đang ổn thì không đề xuất."""  # noqa: E501
+PACE_SHAPE = """{"nhan_xet": "nhận xét chung, 1 tới 3 câu", "goi_y": [{"thiet_bi": "tb-12", "ping": 30, "nhip": "kien-nhan", "bao_mat": 180, "ly_do": "vì sao"}]}
+Mỗi thiết bị nhiều nhất một đề xuất, mức nào giữ nguyên thì bỏ ra. Trong nhan_xet, ly_do thì gọi thiết bị bằng nhãn tên đã che, không ghi mã tb-12."""  # noqa: E501
+
+BRIEF = """
+Việc cần làm: viết bản tóm tắt sự cố để gửi quản lý, gồm năm phần. Người trực sẽ đọc lại, sửa rồi mới lưu.
+- dien_bien: kể theo thời gian, mỗi mốc một dòng, bắt đầu bằng giờ chép đúng từ dữ liệu.
+- anh_huong: thiết bị nào, địa điểm nào, kéo dài bao lâu. Chỉ ghi điều có trong dữ liệu.
+- nguyen_nhan: chỉ khẳng định khi dữ liệu có ghi. Chưa có thì viết "Chưa xác định" rồi nêu khả năng, nói rõ đó là phỏng đoán.
+- xu_ly: việc đã làm có ghi trong dữ liệu. Không có thì viết "Chưa ghi việc đã làm".
+- phong_ngua: 1 tới 3 việc nên làm để không lặp lại, vừa sức một doanh nghiệp nhỏ.
+Giữ lại điều người trực đã ghi trong Bản đang có. Văn phong báo cáo, không gọi "anh", không xưng "em". Mỗi phần không quá 120 từ, chữ thường, không Markdown."""  # noqa: E501
+BRIEF_SHAPE = """{"dien_bien": "...", "anh_huong": "...", "nguyen_nhan": "...", "xu_ly": "...", "phong_ngua": "..."}
+Trong mỗi phần, xuống dòng bằng \\n."""  # noqa: E501
+
+ASSESS = """
+Việc cần làm: viết bản tóm tắt kết quả đánh giá hệ thống để người quản trị trình quản lý không rành kỹ thuật. Điểm, tiêu chí, phương án đã được EveSystem tính theo quy tắc cố định, không được chấm lại, không được đổi con số nào. Trình bày theo thứ tự:
+1. Hệ thống đang ở mức nào, một hai câu.
+2. Ba tới năm rủi ro đáng lo nhất, nói bằng ảnh hưởng tới công việc hằng ngày.
+3. Phương án đang chọn giải quyết được gì, còn lại gì.
+4. Nên làm gì trước trong 30 ngày đầu.
+Tiêu chí ghi Chưa rõ nghĩa là chưa có dữ liệu, không được viết thành đã đạt hay chưa đạt. Không nêu model, không nêu giá. Văn phong báo cáo, không quá 350 từ."""  # noqa: E501
+
 TEST = """
 Việc cần làm: đây là câu thử kết nối, trả lời đúng một câu ngắn."""
 
@@ -94,10 +122,13 @@ _RULES = {
     Job.EXPLAIN: EXPLAIN + PLAIN,
     Job.FINDING: FINDING + PLAIN,
     Job.SUMMARIZE: SUMMARIZE + PLAIN,
+    Job.ASSESS: ASSESS + PLAIN,
     Job.TEST: TEST + PLAIN,
     Job.TRANSLATE: TRANSLATE + ONLY_JSON + TRANSLATE_SHAPE,
     Job.SUGGEST: SUGGEST + ONLY_JSON + SUGGEST_SHAPE,
     Job.LAYOUT: LAYOUT + ONLY_JSON + LAYOUT_SHAPE,
+    Job.PACE: PACE + ONLY_JSON + PACE_SHAPE,
+    Job.BRIEF: BRIEF + ONLY_JSON + BRIEF_SHAPE,
 }
 
 

@@ -1,74 +1,20 @@
-{% extends "app.html" %}{% load eve %}
-{% block heading_title %}Cài đặt{% endblock %}
-{% block heading %}Cài đặt{% endblock %}
-{% block content %}
-{% include "parts/settings_tabs.html" %}
-<div class="settings">
-<section class="card" id="tai-khoan">
-  <h2>Ảnh đại diện</h2>
-  <form class="stack" method="post" action="{% url 'anh-dai-dien-luu' %}" enctype="multipart/form-data">{% csrf_token %}
-    <div class="photo-input" data-photo-input>
-      <div class="avatar-pick"><div class="avatar-new" data-photo-preview></div>{% avatar request.user %}<strong>{{ request.user.username }}</strong></div>
-      <label class="btn">{% icon "camera" %}<span>Chọn ảnh</span><input class="hidden-input" type="file" name="photo" accept="image/*" required data-shrink data-max="1"></label>
-      <span class="muted" role="status" data-photo-status>Ảnh được cắt vuông ở giữa, xoá vị trí GPS trước khi gửi.</span>
-    </div>
-    <div class="buttons"><button class="btn btn-primary" type="submit">Lưu ảnh</button>{% if request.user.avatar_url %}<button class="btn btn-risk" data-ask="Xoá ảnh đại diện?" data-ask-text="Quay về hiện chữ cái đầu của tên." data-ask-yes="Xoá ảnh" type="submit" formaction="{% url 'anh-dai-dien-xoa' %}" formnovalidate>Xoá ảnh</button>{% endif %}</div>
-  </form>
+{% extends "settings.html" %}{% load eve %}
+{% block heading_title %}Tài khoản, bảo mật{% endblock %}
+{% block section %}Tài khoản, bảo mật{% endblock %}
+{% block body_part %}
+<h3 class="set-part" id="tai-khoan">Tài khoản</h3>
+<section class="card set-rows">
+  <div class="set-row"><div class="set-label"><strong>Tên hiển thị</strong><span>Tên đăng nhập vẫn là {{ request.user.username }}, nhật ký kiểm toán ghi theo tên đăng nhập.</span></div>
+    <div class="set-control">{% include "parts/name_form.html" with id="ten-hien-thi" %}</div></div>
+  <div class="set-row"><div class="set-label"><strong>Ảnh đại diện</strong><span>Hiện ở góc phải trên cùng.</span></div>
+    <div class="set-control">{% include "parts/photo_form.html" %}</div></div>
 </section>
-<section class="card">
-  <div class="card-head"><h2>Backup</h2><span class="chip {{ backup.level }}">{{ backup.label }}</span></div>
-  {% include "backup_text.html" %}
-  <p>{% if backup.size %}Kho backup đang dùng {{ backup.size|filesizeformat }}. {% endif %}{% if trial %}Lần thử khôi phục gần nhất: {{ trial.at|date:"d/m/Y" }}.{% else %}Chưa thử khôi phục lần nào, nên thử mỗi quý một lần.{% endif %}</p>
-  {% if request.user.is_superuser %}<form method="post" action="{% url 'backup-ngay' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "upload" %}Backup ngay</button></form>{% endif %}
-  <details class="more"><summary>Xem cách khôi phục</summary>
-    <p>Làm trên VM, trong thư mục EveSystem.</p>
-    <p>Thử khôi phục, không đụng dữ liệu đang dùng:</p><code class="command">sudo scripts/khoi-phuc.sh --thu</code>
-    <p>Khôi phục thật bản mới nhất, dữ liệu ghi sau bản đó sẽ mất:</p><code class="command">sudo scripts/khoi-phuc.sh</code>
-  </details>
-</section>
-<section class="card">
-  <div class="card-head"><h2>Bảo mật đăng nhập</h2><span class="chip chip-ok">MFA đang bật</span></div>
-  <p>Tài khoản <strong>{{ request.user.username }}</strong>. Còn {{ codes_left }} mã dự phòng chưa dùng. Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập.</p>
-  <div class="buttons">
-    <a class="btn" href="{% url 'doi-mat-khau' %}">Đổi mật khẩu</a>
-    <a class="btn" href="{% url 'xac-minh' %}">{% icon "finger" %}Face ID, vân tay, mã MFA</a>
-  </div>
-</section>
-</div>
-<section class="card" id="nhat-ky">
-  <div class="card-head"><h2>Nhật ký kiểm toán</h2>
-    {% if request.user.is_superuser %}<form method="post" action="{% url 'xuat-nhat-ky' %}">{% csrf_token %}<input type="hidden" name="hanh-dong" value="{{ action }}">
-      <button class="btn" type="submit">{% icon "download" %}Tải Excel</button></form>{% endif %}
-  </div>
-  <form class="filters" method="get" action="#nhat-ky">
-    <div class="field"><label for="hanh-dong">Hành động</label>
-      <select id="hanh-dong" name="hanh-dong" data-autosubmit><option value="">Tất cả</option>{% for value, label in actions %}<option value="{{ value }}"{% if value == action %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-    <noscript><button class="btn" type="submit">Lọc</button></noscript>
-  </form>
-  {% if page.object_list %}
-  <table class="table">
-    <thead><tr><th scope="col">Thời gian</th><th scope="col">Hành động</th><th scope="col">Nội dung</th><th scope="col">Người làm</th><th scope="col">Từ địa chỉ</th></tr></thead>
-    <tbody>
-    {% for event in page %}
-      <tr>
-        <td data-label="Thời gian" class="nowrap">{{ event.at|date:"d/m/Y H:i" }}</td>
-        <td data-label="Hành động"><strong>{{ event.get_action_display }}</strong></td>
-        <td data-label="Nội dung">{{ event.summary }}{% if event.changes %}
-          <details><summary>Xem thay đổi</summary><dl>{% for name, pair in event.changes.items %}<dt>{{ name|capfirst }}</dt><dd>{{ pair.0|default:"(trống)" }} → {{ pair.1|default:"(trống)" }}</dd>{% endfor %}</dl></details>{% endif %}</td>
-        <td data-label="Người làm">{{ event.actor_name }}</td>
-        <td data-label="Từ địa chỉ" class="nowrap">{{ event.ip|default:"Trên VM" }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  <div class="pager">
-    <span class="muted">Trang {{ page.number }} trên {{ page.paginator.num_pages }}, tổng {{ page.paginator.count }} dòng</span>
-    <div class="buttons">
-      {% if page.has_previous %}<a class="btn" href="?hanh-dong={{ action }}&amp;trang={{ page.previous_page_number }}#nhat-ky">Mới hơn</a>{% endif %}
-      {% if page.has_next %}<a class="btn" href="?hanh-dong={{ action }}&amp;trang={{ page.next_page_number }}#nhat-ky">Cũ hơn</a>{% endif %}
-    </div>
-  </div>
-  {% else %}<p>Chưa có dòng nào khớp bộ lọc.</p>{% endif %}
-  <p class="muted">Nhật ký này không sửa, không xoá được.</p>
+<h3 class="set-part">Bảo mật đăng nhập</h3>
+<section class="card set-rows">
+  <div class="set-row"><div class="set-label"><strong>Mật khẩu</strong><span>Đổi mật khẩu thì các máy khác phải đăng nhập lại.</span></div>
+    <div class="set-control"><a class="btn" href="{% url 'doi-mat-khau' %}">{% icon "key" %}Đổi mật khẩu</a></div></div>
+  <div class="set-row"><div class="set-label"><strong>Xác minh hai lớp <span class="chip chip-ok">MFA đang bật</span></strong><span>Còn {{ codes_left }} mã dự phòng chưa dùng.</span></div>
+    <div class="set-control"><a class="btn" href="{% url 'xac-minh' %}">{% icon "finger" %}Face ID, vân tay, mã MFA</a></div></div>
+  <div class="set-row"><div class="set-label"><strong>Tự đăng xuất</strong><span>Sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập.</span></div></div>
 </section>
 {% endblock %}

@@ -1,0 +1,10 @@
+{% load eve %}<form class="models-form" method="post" action="{% url 'hoi-ai-lam' 'dia-chi' %}{% if tab %}?tab=rieng{% endif %}" autocomplete="off">{% csrf_token %}<input type="hidden" name="the" value="{{ kind.id }}">
+  <label class="models-field"><span>{% if kind.kind == "local" %}Địa chỉ Ollama{% else %}Base URL{% endif %}</span><input name="dia-chi" inputmode="url" spellcheck="false" maxlength="300" required placeholder="{% if kind.kind == "local" %}Ví dụ http://192.168.1.20:11434{% else %}https://{% endif %}" value="{% if trouble.act == "dia-chi" and trouble.way == kind.id %}{{ trouble.typed.dia_chi }}{% else %}{{ card.address }}{% endif %}"></label>
+  <p class="models-small muted">{% if kind.kind == "local" %}IP nội bộ kèm cổng. Phải trùng dòng EVE_OLLAMA trong file .env.{% else %}Địa chỉ của cổng, ví dụ https://gateway.cong-ty.vn/v1. Cổng trong mạng nội bộ thì ghi thêm IP kèm cổng vào dòng EVE_CONG_AI trong file .env.{% endif %}</p>
+  {% if kind.kind != "local" %}<label class="models-field"><span>{% if kind.key_optional %}Key (cổng không cần key thì để trống){% else %}Key{% endif %}</span><input type="password" name="gia-tri" autocomplete="new-password" spellcheck="false" maxlength="400"></label>
+  {% if card %}<p class="models-small muted">Giữ key cũ thì để trống. Đổi địa chỉ sang máy chủ khác thì nhập lại key.</p>{% endif %}
+  <label class="models-field"><span>Tên model</span><input name="model" spellcheck="false" value="{% if trouble.act == "dia-chi" and trouble.way == kind.id %}{{ trouble.typed.model }}{% else %}{{ card.names|join:", " }}{% endif %}"></label>
+  <p class="models-small muted">Cách nhau bằng dấu phẩy, tối đa 20. Để trống thì EveSystem đọc danh sách của cổng.</p>{% endif %}
+  {% if trouble.act == "dia-chi" and trouble.way == kind.id %}<p class="field-error" role="alert">{% icon "warning" %}{{ trouble.text }}</p>{% endif %}
+  <div class="models-end">{% if card or not tab %}<button class="btn" type="button" data-hide>Huỷ</button>{% endif %}<button class="btn btn-primary" type="submit" data-busy="Đang kiểm tra…"><span>Kiểm tra và lưu</span></button></div>
+</form>

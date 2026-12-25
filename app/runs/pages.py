@@ -17,6 +17,7 @@ from audit.log import record
 from audit.models import AuditEvent
 from changes import steps
 from changes.models import Change
+from core.params import id_param, text_param
 from directory import ask as shelf
 from directory.forms import PasswordForm
 from playbooks import content as contents
@@ -97,7 +98,7 @@ class RunPage:
             version.content,
             self.choices,
             request.POST if request.method == "POST" else None,
-            initial={f"o-{key}": value for key, value in values.items()},
+            initial=self._from_link() | {f"o-{key}": value for key, value in values.items()},
         )
         self.shown, self.grant, self.minutes, self.proof, self.change = None, None, None, None, None
         self.password, self.ad_part = None, "unlock" if self.is_change else "read"
@@ -108,6 +109,15 @@ class RunPage:
                 self.form.add_error(None, problem.message)
         if self.shown:
             self._ask_the_rest()
+
+    def _from_link(self):
+        """Điền sẵn khi mở từ một cảnh báo. Vẫn phải xem lệnh rồi duyệt như tự nhập."""
+        names = [f"o-{field['key']}" for field in self.version.content["inputs"]]
+        sent = {name: text_param(self.request, name) for name in names}
+        device = id_param(self.request, "thiet-bi")
+        return {name: text for name, text in sent.items() if text} | (
+            {"devices": [device]} if device else {}
+        )
 
     def _ask_the_rest(self):
         devices = [row["choice"].device for row in self.shown]

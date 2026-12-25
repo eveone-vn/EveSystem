@@ -59,6 +59,10 @@ INSTALLED_APPS = [
     "journal",
     "hardening",
     "shifts",
+    "wall",
+    "internet",
+    "robot",
+    "assess",
 ]
 
 MIDDLEWARE = [
@@ -171,6 +175,8 @@ BLACKBOX_URL = "http://blackbox_exporter:9115"
 VAULT_URL = os.environ.get("VAULT_URL", "http://openbao:8200")
 VAULT_ROLE = os.environ.get("VAULT_ROLE", "")
 VAULT_SECRET = os.environ.get("VAULT_SECRET", "")
+# Khoá mã hoá nội dung trò chuyện, chỉ web, tro-ly, khoi-tao có.
+CHAT_SECRET = os.environ.get("CHAT_SECRET", "")
 # "cong": chỉ phục vụ /cong/, đọc được kho. "web": mọi trang còn lại. Để trống khi kiểm thử.
 EVE_ROLE = os.environ.get("EVE_ROLE", "")
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
@@ -178,6 +184,8 @@ PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
 # Cổng AI nằm trong mạng Docker nội bộ, chỉ nó gọi ra hãng AI.
 AI_GATEWAY_URL = os.environ.get("AI_GATEWAY_URL", "http://cong-ai:8090")
 LOGS_URL = os.environ.get("LOGS_URL", "http://nhat-ky:9428")
+# Container đo tốc độ Internet, chỉ canh-bao gọi được.
+SPEED_URL = os.environ.get("SPEED_URL", "http://do-toc-do:8094")
 SCANNER_URL = os.environ.get("SCANNER_URL", "http://bo-quet:8091")
 ZALO_URL = os.environ.get("ZALO_URL", "https://bot-api.zaloplatforms.com")
 TELEGRAM_URL = os.environ.get("TELEGRAM_URL", "https://api.telegram.org")

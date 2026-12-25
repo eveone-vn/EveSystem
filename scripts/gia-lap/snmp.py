@@ -2,14 +2,15 @@
 
 Chạy: python snmp.py <file.txt> [cổng]
 Mỗi dòng của file: OID|kiểu|giá trị. Kiểu: i số nguyên, s chữ, o OID, c counter32, g gauge32,
-t thời gian (1/100 giây), q counter64. Bản ghi .snmprec của snmpsim cũng đọc được.
+t thời gian (1/100 giây), q counter64, f số lẻ (Opaque Float của net-snmp). Bản ghi .snmprec của snmpsim cũng đọc được.
 """
 
 import socket
+import struct
 import sys
 import time
 
-TAGS = {"i": 2, "s": 4, "o": 6, "c": 65, "g": 66, "t": 67, "q": 70}
+TAGS = {"i": 2, "s": 4, "o": 6, "c": 65, "g": 66, "t": 67, "f": 68, "q": 70}
 COUNTERS = (65, 70)
 GET, GET_NEXT, RESPONSE, GET_BULK = 0xA0, 0xA1, 0xA2, 0xA5
 NO_OBJECT, END_OF_VIEW = b"\x80\x00", b"\x82\x00"
@@ -82,6 +83,8 @@ def encode(tag, value):
         return pack_oid(parse(value))
     if tag == 64:
         return tlv(tag, bytes(parse(value)))
+    if tag == 68:
+        return tlv(tag, b"\x9f\x78\x04" + struct.pack(">f", float(value)))
     count = int(value or 0)
     if tag in COUNTERS and count:
         # Bộ đếm phải tăng thì mới tính ra băng thông: thêm 125.000 byte (1 Mbit) mỗi giây.

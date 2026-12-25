@@ -22,6 +22,11 @@ class User(AbstractUser):
         verbose_name = "người dùng"
         verbose_name_plural = "người dùng"
 
+    @property
+    def shown_name(self):
+        """Tên hiển thị do người dùng tự đặt, chưa đặt thì là tên đăng nhập."""
+        return self.first_name or self.get_username()
+
 
 class Avatar(models.Model):
     """Ảnh đại diện. Ảnh chỉ vài chục KB nên nằm trong cơ sở dữ liệu, đi cùng mọi bản backup.

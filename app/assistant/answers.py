@@ -10,12 +10,14 @@ import re
 from diagram import advice, graphs
 from inventory.models import Site
 from masking.mask import Masker
+from monitor import tuning
 from playbooks import content as contents
 from playbooks.inputs import InputType
 from playbooks.rules import tidy
 
+from . import picks
 from .gather import usable_playbooks
-from .models import Job
+from .models import AiCard, Job
 
 MOST_POINTS = 8
 # Con số, phiên bản, mã lỗi, mã CVE: từ nào có chữ số.
@@ -173,11 +175,47 @@ def _layout(ask, value, reveal):
     return {"note": note, "items": items, "dropped": dropped}
 
 
+def _pace(ask, value, reveal):
+    raws = value.get("goi_y")
+    if not isinstance(raws, list):
+        raise BadAnswer
+    items, dropped = tuning.read(
+        tuning.asked_in(ask.data), raws, lambda raw: reveal(_one_line(raw.get("ly_do"), 1500))
+    )
+    note = reveal(_text(value.get("nhan_xet"), 3000))
+    return {"note": note, "items": items, "dropped": dropped}
+
+
+BRIEF_PARTS = {
+    "what": "dien_bien",
+    "impact": "anh_huong",
+    "cause": "nguyen_nhan",
+    "fix": "xu_ly",
+    "prevent": "phong_ngua",
+}
+
+
+def _brief(ask, value, reveal):
+    result = {name: reveal(_text(value.get(key), 3000)) for name, key in BRIEF_PARTS.items()}
+    if not result["what"]:
+        raise BadAnswer
+    # Đổi nhãn về tên thật có thể dài hơn ô nhập.
+    return {name: text[:4000] for name, text in result.items()}
+
+
+def _pick(ask, value, reveal):
+    card = AiCard.objects.filter(way=ask.origin_id).first()
+    return picks.read(value, card.model_names if card else [])
+
+
 _READERS = {
     Job.TRANSLATE: _translate,
     Job.SUGGEST: _suggest,
     Job.DRAFT: _draft,
     Job.LAYOUT: _layout,
+    Job.PACE: _pace,
+    Job.PICK: _pick,
+    Job.BRIEF: _brief,
 }
 
 

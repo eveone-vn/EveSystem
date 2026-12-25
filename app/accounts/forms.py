@@ -100,6 +100,22 @@ class NewPasskeyForm(ConfirmForm):
         return nfc(self.cleaned_data["name"])
 
 
+class NameForm(forms.Form):
+    """Chỉ đổi tên hiển thị. Tên đăng nhập giữ nguyên vì nhật ký kiểm toán ghi theo tên đó."""
+
+    name = forms.CharField(
+        label="Tên hiển thị",
+        max_length=40,
+        error_messages={"required": "Nhập tên hiển thị", "max_length": "Tên tối đa 40 ký tự"},
+    )
+
+    def clean_name(self):
+        name = " ".join(nfc(self.cleaned_data["name"]).split())
+        if not name.isprintable():
+            raise forms.ValidationError("Tên có ký tự không hiện được")
+        return name
+
+
 class LookForm(forms.ModelForm):
     """Kiểm tra lựa chọn giao diện. Lưu ở đâu do core/look.py quyết định."""
 

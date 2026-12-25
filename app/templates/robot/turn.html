@@ -1,0 +1,8 @@
+{% extends "robot/row.html" %}{% load eve tro_chuyen %}
+{% block said %}<p class="rb-me">{{ turn.text }}</p>{% endblock %}
+{% block answer %}{% if turn.answer %}<div class="document-text">{% answer_text chat turn.answer %}</div>{% endif %}
+{% if turn.state == "held" %}<p>Cần xem, đồng ý trước thì trợ lý mới làm tiếp.</p><div class="buttons"><a class="btn btn-primary" href="{{ chat.get_absolute_url }}#cuoi">Xem, trả lời trong Trò chuyện</a></div>
+{% elif turn.is_busy %}<p class="rb-dots" data-busy="{% url 'robot-cau' turn.pk %}"><i></i><i></i><i></i><span class="muted">{% if turn.state == "waiting" %}Đang xếp hàng{% elif turn.answer %}Đang viết{% else %}Đang đọc, đang nghĩ{% endif %}</span></p>
+{% elif turn.state == "failed" %}<p>{{ turn.error }}</p>{% endif %}
+{% if not turn.is_busy %}{% pages_read turn as pages %}{% if pages %}<p class="muted">Đã đọc: {% for page in pages %}<a href="{{ page.url }}">{{ page.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if turn.state != "held" %}<p class="muted"><a href="{{ chat.get_absolute_url }}#cuoi">Mở trong Trò chuyện</a></p>{% endif %}{% endif %}{% endblock %}

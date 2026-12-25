@@ -7,15 +7,18 @@ Bước nào có thể làm gián đoạn dịch vụ thì nói rõ trong chính
 from datetime import timedelta
 
 from django.db.models import Q
+from django.utils.timezone import localtime
 
 from diagram.models import Link, ServerRole
 from inventory.models import Device
 from journal.models import Entry
-from monitor import status
+from monitor import infra, status
 from monitor.charts import readable
 from monitor.models import Monitor
 from monitor.prometheus import PrometheusDown, query
+from monitor.templatetags.so_lieu import bps, khoang
 
+from .flows import WAYS
 from .models import Kind
 
 # Thay đổi cấu hình trong chừng này trước lúc xảy ra sự cố thì đáng nghi.
@@ -100,6 +103,18 @@ STEPS = {
         "Còn bảo hành thì chụp màn hình, gửi hãng kèm serial.",
         "Bộ phận dự phòng còn chạy thì hẹn giờ bảo trì để thay, không cần tắt máy ngay.",
     ),
+    Kind.VPN: (
+        "Xem Internet ở cả hai đầu còn chạy không. Một đầu mất Internet thì VPN tự nối lại sau.",
+        "Trên FortiGate mở IPsec Monitor, chọn đúng đường hầm rồi bấm Bring Up.",
+        "Vẫn không lên thì so khoá, Phase 1, Phase 2 hai đầu, xem lần đổi cấu hình gần nhất.",
+    ),
+    Kind.FLOW: (
+        "Mở sự cố này xem các cổng cùng tăng, máy nào dùng nhiều nhất trong 10 phút đó.",
+        "Hỏi người dùng máy đó: đang chép dữ liệu, cập nhật, backup hay xem phim. "
+        "Đúng là việc bình thường thì bấm Bình thường.",
+        "Không ai biết vì sao thì có thể máy bị nhiễm mã độc: tắt cổng switch của máy đó, "
+        "quét virus trước khi cho nối lại.",
+    ),
     Kind.REBOOT: (
         "Hỏi người cùng quản trị có ai vừa khởi động lại không.",
         "Xem nhật ký thiết bị quanh lúc đó: mất điện, cập nhật tự động hay lỗi phần cứng.",
@@ -122,6 +137,50 @@ STEPS = {
         "Sửa xong thì chạy lại job ngay, không chờ tới lịch đêm.",
     ),
 }
+UPS = {
+    "power": (
+        "Hỏi người ở đó: mất điện cả khu hay chỉ nhảy aptomat của tủ này.",
+        "Xem thời gian pin còn lại ở trên. Còn dưới 15 phút mà chưa có điện thì tắt máy ảo, "
+        "máy chủ, sau cùng là NAS, theo đúng thứ tự đó.",
+        "Có điện lại thì bật ngược lại: mạng, NAS, máy chủ, máy ảo. Chờ pin sạc đầy mới bảo trì.",
+    ),
+    "load": (
+        "Xem thiết bị nào vừa cắm thêm vào UPS này.",
+        "Chuyển bớt thiết bị không quan trọng (màn hình, máy in) sang ổ điện thường.",
+        "Vẫn cao thì cần UPS lớn hơn. Quá 100% thì UPS có thể ngắt điện cả tủ khi mất điện lưới.",
+    ),
+}
+UPS_BATTERY = (
+    "Mở trang quản trị của UPS xem ngày thay pin gần nhất, tuổi pin. Pin thường dùng 3 tới 5 năm.",
+    "Đặt pin đúng model của hãng, hẹn giờ bảo trì để thay.",
+    "Trong lúc chờ thay, coi như UPS không giữ được điện: kiểm tra máy chủ đã tự tắt an toàn chưa.",
+)
+AD = {
+    "locked": (
+        "Xem tên các tài khoản bị khoá ở trang Active Directory, có tài khoản quản trị không.",
+        "Nhiều tài khoản bị khoá cùng lúc thường do dò mật khẩu: tìm Event 4740 trên DC để biết "
+        "máy nào gây ra, ngắt mạng máy đó nếu lạ.",
+        "Chỉ một hai người thì hay do mật khẩu cũ còn lưu trên điện thoại, ổ mạng. "
+        "Xoá mật khẩu cũ rồi mới mở khoá.",
+    ),
+    "sync": (
+        "Trên DC, mở PowerShell chạy repadmin /replsummary để xem lỗi ở chiều nào, mã lỗi gì.",
+        "Hay gặp: DC kia đang tắt, DNS trỏ sai, giờ hai máy lệch quá 5 phút, tường lửa chặn.",
+        "Sửa xong chạy repadmin /syncall /AdeP. Lỗi quá 60 ngày thì không đồng bộ lại được, "
+        "phải gỡ DC đó.",
+    ),
+    "check": (
+        "Trên DC, mở Task Scheduler xem tác vụ EveSystem AD còn bật, lần chạy cuối có lỗi không.",
+        "Bấm Run để chạy lại, chờ 5 phút.",
+        "Vẫn lỗi thì tải lại bộ cài agent ở trang Giám sát, chạy lại trên DC.",
+    ),
+}
+DHCP = (
+    "Xem dải nào gần hết, thiết bị nào đang giữ địa chỉ: có nhiều máy lạ, điện thoại khách không.",
+    "Rút ngắn thời gian cấp (lease) cho Wi-Fi khách, xoá các địa chỉ giữ chỗ không còn dùng.",
+    "Vẫn thiếu thì mở rộng dải địa chỉ hoặc tách thêm VLAN. Hết địa chỉ thì máy mới không vào "
+    "được mạng, máy đang dùng không bị ảnh hưởng.",
+)
 CPU_NETWORK = (
     "Xem tiến trình nào chiếm CPU cao nhất, ví dụ show processes cpu sorted trên Cisco.",
     "Kiểm tra vòng lặp mạng: số lần đổi topology trong show spanning-tree detail, "
@@ -159,6 +218,14 @@ def steps(incident):
         return CPU_NETWORK if kind in Device.NETWORK else CPU_SERVER
     if incident.kind == Kind.DISK:
         return {Type.SERVER: DISK_HOST, Type.STORAGE: DISK_NAS}.get(kind, DISK_OTHER)
+    if incident.kind == Kind.UPS:
+        return UPS.get(incident.item, UPS["power"])
+    if incident.kind == Kind.AD:
+        return AD.get(incident.item.partition(":")[0], AD["check"])
+    if incident.kind == Kind.DHCP:
+        return DHCP
+    if incident.kind == Kind.PART and incident.item.startswith("ups-battery"):
+        return UPS_BATTERY
     return STEPS[incident.kind]
 
 
@@ -171,6 +238,39 @@ def _names(rows):
 def _one(expression):
     rows = query(expression)
     return rows[0].value if rows else None
+
+
+def _infra(incident, found):
+    key = incident.device_id
+    if ups := found.ups.get(key) if incident.kind == Kind.UPS else None:
+        parts = ["Đang chạy bằng pin" if ups.on_battery else "Đang dùng điện lưới"]
+        if ups.battery is not None:
+            parts.append(f"pin {ups.battery:.0f}%")
+        if ups.minutes is not None:
+            parts.append(f"còn khoảng {khoang(ups.minutes * 60)}")
+        if ups.load is not None:
+            parts.append(f"tải {ups.load:.0f}%")
+        return ", ".join(parts)
+    if incident.kind == Kind.DHCP:
+        for scope in found.scopes.get(key, []):
+            if scope.key == incident.item:
+                text = f"{scope.name} đã cấp {scope.shown}%"
+                if scope.size:
+                    text += f", {scope.used:.0f} trên {scope.size:.0f} địa chỉ"
+                return text + (", dải tính theo cấu hình đã backup" if scope.is_guess else "")
+    if directory := found.ad.get(key) if incident.kind == Kind.AD else None:
+        if incident.item == "check":
+            when = directory.checked
+            return f"Lần kiểm tra cuối lúc {localtime(when):%H:%M, %d/%m}" if when else ""
+        if incident.item.startswith("locked"):
+            return f"{directory.locked} tài khoản đang bị khoá"
+        for partner in directory.partners:
+            if incident.item == f"sync:{partner.name}":
+                text = f"Lỗi {partner.failures} lần liền"
+                if partner.last:
+                    text += f", lần cuối đạt lúc {localtime(partner.last):%H:%M, %d/%m}"
+                return text
+    return ""
 
 
 def _seen(incident):
@@ -190,16 +290,26 @@ def _seen(incident):
             if disk.name == incident.item:
                 text = f"{readable(disk.name)} đã dùng {disk.shown}%"
                 return f"{text}. {disk.forecast.text}" if disk.forecast else text
+    if kind in (Kind.UPS, Kind.DHCP, Kind.AD) and key:
+        return _infra(incident, infra.read(f'device="{key}"'))
+    if incident.flows:
+        row = incident.flows[0]
+        text = f"Cổng {row['port']} đang {WAYS[row['way']]} {bps(row['bps'])}"
+        return f"{text}, thường {bps(row['usual'])}"
     if incident.parts:
         return ", ".join(incident.parts)
     return ""
 
 
-def _hurt(incident):
+def hurt(incident):
     """Thứ gì nằm sau thiết bị này."""
     device = incident.device
     if incident.behind:
         return f"{incident.behind} thiết bị phía sau không kiểm tra được"
+    if device and incident.kind == Kind.UPS and device.rack_id:
+        near = Device.objects.filter(rack=device.rack_id, is_active=True).exclude(pk=device.pk)
+        if names := list(near.order_by("name").values_list("name", flat=True)):
+            return f"Thiết bị cùng tủ rack: {_names(names)}"
     if not device or incident.kind not in (Kind.LOST, Kind.SITE):
         return ""
     guests = ServerRole.objects.filter(host=device, device__is_active=True)
@@ -219,6 +329,9 @@ def _hurt(incident):
 
 def _around(incident):
     """Lỗi nằm ở một thiết bị hay cả khu."""
+    if incident.flows[1:]:
+        ports = dict.fromkeys(f"{row['name']} cổng {row['port']}" for row in incident.flows[1:])
+        return f"Cùng tăng: {_names(ports)}"
     if incident.kind != Kind.LOST or not incident.device:
         return ""
     online = status.reachable()
@@ -254,9 +367,9 @@ def facts(incident):
     try:
         rows = [
             ("Đang thấy", _seen(incident)),
-            ("Ảnh hưởng", _hurt(incident)),
+            ("Ảnh hưởng", hurt(incident)),
             ("Khoanh vùng", _around(incident)),
         ]
     except PrometheusDown:
-        rows = [("Đang thấy", "Chưa đọc được số liệu lúc này"), ("Ảnh hưởng", _hurt(incident))]
+        rows = [("Đang thấy", "Chưa đọc được số liệu lúc này"), ("Ảnh hưởng", hurt(incident))]
     return [(label, text) for label, text in rows if text]

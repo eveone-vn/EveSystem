@@ -1,0 +1,5 @@
+<li>
+  <div class="result-head"><a class="row-link" href="{{ chat.url|default:chat.get_absolute_url }}"><strong>{{ chat.title }}</strong></a><span class="chip">Trò chuyện</span></div>
+  {% if chat.snippet %}<p>{% for part, hit in chat.snippet %}{% if hit %}<mark>{{ part }}</mark>{% else %}{{ part }}{% endif %}{% endfor %}</p>{% endif %}
+  <span class="muted">{{ chat.updated_at|date:"H:i d/m/Y" }}{% if chat.archived_at %}, đã lưu trữ{% endif %}</span>
+</li>

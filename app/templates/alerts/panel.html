@@ -12,6 +12,7 @@
   <div class="buttons">
     <a class="btn btn-primary" href="{% url 'su-co-cho-loi' chosen.pk %}">{% icon "locate" %}{{ spot }}</a>
     {% if chosen.needs_ack or chosen.acked_at %}<form method="post" action="{% url 'su-co-nhan' chosen.pk %}" data-ack>{% csrf_token %}{% if chosen.acked_at %}<input type="hidden" name="bo" value="1"><button class="btn" type="submit">Bỏ nhận</button>{% else %}<button class="btn" type="submit">{% icon "check" %}Nhận xử lý</button>{% endif %}</form>{% endif %}
+    {% if chosen.flows and request.user.is_superuser %}<form method="post" action="{% url 'su-co-binh-thuong' chosen.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="Lưu lượng này là bình thường?" data-ask-text="Các cổng này lên tới mức hiện tại thì EveSystem không báo nữa. Chỉ bấm khi đã biết máy nào dùng, vào việc gì." data-ask-yes="Bình thường">{% icon "check" %}Bình thường</button></form>{% endif %}
     {% if chosen.device and chosen.device.mgmt_ip and request.user.is_superuser %}<a class="btn" href="{% url 'ssh-mo' chosen.device_id %}">{% icon "session" %}Kết nối</a>{% endif %}
     <a class="btn" href="{% url 'ghi-nhanh' %}{% if chosen.device %}?thiet-bi={{ chosen.device_id }}{% endif %}">{% icon "work" %}Tạo việc</a>
     <a class="btn" href="{% url 'bao-tri' %}{% if chosen.device %}?thiet-bi={{ chosen.device_id }}{% endif %}">{% icon "clock" %}Đặt bảo trì</a>

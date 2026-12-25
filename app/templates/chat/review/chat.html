@@ -1,0 +1,23 @@
+{% extends "app.html" %}{% load eve static tro_ly tro_chuyen %}
+{% block heading_title %}{{ chat.title }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/tro-chuyen.css' %}">{% endblock %}
+{% block crumb %}<a class="crumb" href="{% if chat.deleted_at %}{% url 'tro-chuyen-thung-rac' %}{% else %}{% url 'kiem-tra-tro-chuyen' %}?tai-khoan={{ chat.user_id }}{% endif %}">Kiểm tra trò chuyện</a>{% endblock %}
+{% block heading %}{{ chat.title }}{% endblock %}
+{% block actions %}{% if chat.deleted_at %}<form method="post" action="{% url 'tro-chuyen-khoi-phuc' chat.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "undo" %}Khôi phục</button></form>{% endif %}{% endblock %}
+{% block content %}
+<div class="note">{% icon "eye" %}<span>Chỉ xem. Của {{ chat.user.shown_name }}{% if chat.deleted_at %}, đã xoá lúc {{ chat.deleted_at|date:"H:i d/m/Y" }}{% endif %}.{% if not is_mine %} Lần mở này đã ghi vào Nhật ký kiểm toán.{% endif %}</span></div>
+<section class="card tc-seen">{% for turn in turns %}
+  <article class="tc-msg"><span class="avatar" aria-hidden="true">{{ chat.user.shown_name|first|upper }}</span><div class="tc-body">
+    <header><strong>{{ chat.user.shown_name }}</strong><time>{{ turn.sent_at|date:"H:i d/m/Y" }}</time>{% if turn.deleted_at and not chat.deleted_at %}<span class="chip chip-warning">Câu đã bị thay</span>{% endif %}</header>
+    <p class="document-text">{{ turn.text }}</p>
+    {% if turn.has_image %}<a href="{% url 'kiem-tra-anh' turn.pk %}"><img src="{% url 'kiem-tra-anh' turn.pk %}" alt="Ảnh đã gửi kèm" loading="lazy"></a>{% endif %}
+    {% for file in turn.files.all %}<details class="more"><summary>File {{ file.name }}</summary><pre class="command scroll-tall" tabindex="0">{{ file.text }}</pre></details>{% endfor %}
+  </div></article>
+  <article class="tc-msg tc-msg-ai"><span class="tc-face">{% icon "ai" %}</span><div class="tc-body">
+    <header><strong>Trợ lý Eve</strong>{% if turn.model %}<span class="tc-tag">{{ turn.model }}</span>{% endif %}</header>
+    {% for step in turn.steps.all %}<p class="muted">{{ step|label_of }}{% if step.result.title %}: {{ step.result.title }}{% endif %} ({{ step.get_state_display|lower }})</p>{% endfor %}
+    <p class="document-text">{% if turn.answer %}{% answer_plain chat turn.answer %}{% else %}Không có câu trả lời.{% endif %}</p>
+    {% if turn.error %}<p class="muted">{{ turn.error }}</p>{% endif %}
+  </div></article>{% empty %}<p>Cuộc này chưa có câu nào.</p>{% endfor %}
+</section>
+{% endblock %}

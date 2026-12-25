@@ -1,8 +1,8 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve tro_ly %}
 {% block heading_title %}Giám sát {{ device.name }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{{ device.get_absolute_url }}">{{ device.name }}</a>{% endblock %}
 {% block heading %}{% if form.instance.pk and form.instance.is_on %}Khai báo giám sát{% else %}Bật giám sát{% endif %}{% endblock %}
-{% block content %}
+{% block content %}{% ai_is_on as has_ai %}
 <form class="columns monitor-form" method="post" novalidate>{% csrf_token %}
 <section class="card">
   <h2>Cách lấy số liệu</h2>
@@ -30,6 +30,12 @@
   <h2>Thử kết nối</h2>
   <div id="ket-qua-thu" role="status"><p class="muted">Bấm Thử kết nối trước khi lưu. Chỉ đọc số liệu, không thay đổi gì trên thiết bị.</p></div>
   <button class="btn" type="button" hx-post="{% url 'giam-sat-thu' device.pk %}" hx-include="closest form" hx-target="#ket-qua-thu" hx-disabled-elt="this" data-busy="Đang thử, tối đa 25 giây…">{% icon "link" %}<span>Thử kết nối</span></button>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Chu kỳ đọc</h2>{% if has_ai and form.instance.pk and form.instance.is_on %}<button class="btn" type="submit" formaction="{% url 'hoi-ai-tu' 'pace' 'device' device.pk %}">{% icon "ai" %}Nhờ AI đề xuất</button>{% endif %}</div>
+  {% include "parts/field.html" with field=form.ping_every %}
+  <div class="not-ping">{% include "parts/field.html" with field=form.pace %}</div>
+  {% include "parts/field.html" with field=form.lost_after %}
 </section>
 <section class="card">
   <h2>Cảnh báo</h2>
