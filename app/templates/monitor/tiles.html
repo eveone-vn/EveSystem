@@ -1,9 +1,2 @@
-{% load eve su_co %}{% open_incidents %}{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Không đọc được số liệu. Kiểm tra container prometheus.</span></div>
-{% elif not total %}<div class="note">{% icon "link" %}<span>Chưa giám sát thiết bị nào. <a href="{% url 'thiet-bi' %}">Mở một thiết bị</a> rồi bấm Bật giám sát.</span></div>
-{% else %}{% incident_count as count %}<div class="tiles">
-  <div class="tile tile-ok"><strong>{{ online }}/{{ total }}</strong><span>thiết bị đang kết nối</span></div>
-  <div class="tile{% if lost %} tile-danger{% endif %}"><strong>{{ lost }}</strong><span>thiết bị mất kết nối</span></div>
-  <a class="tile{% if count.critical %} tile-danger{% endif %}" href="{% url 'su-co' %}"><strong>{{ count.critical }}</strong><span>sự cố Khẩn cấp</span></a>
-  <a class="tile{% if count.warning %} tile-warning{% endif %}" href="{% url 'su-co' %}"><strong>{{ count.warning }}</strong><span>sự cố Cảnh báo</span></a>
-  {% if unknown %}<div class="tile"><strong>{{ unknown }}</strong><span>thiết bị chưa có số liệu</span></div>{% endif %}
-</div>{% endif %}
+{% load eve %}<div class="domains"{% if age is not None %} data-age="{{ age|floatformat:'0u' }}"{% endif %}>{% for tile in tiles %}<a class="domain is-{{ tile.level|default:'none' }}{% if tile.key == 'canh-bao' %} domain-alert{% endif %}" href="{{ tile.url }}"{% if tile.key == "canh-bao" %} data-alerts{% endif %}><span class="domain-head"><span class="domain-icon">{% icon tile.icon %}</span>{{ tile.title }}</span><span class="domain-value">{{ tile.value }}<small>{{ tile.unit }}</small></span><span class="domain-text">{% if tile.level == "ok" %}{% icon "ok" %}{% elif tile.level == "warning" %}{% icon "warn" %}{% elif tile.level == "danger" %}{% icon "bad" %}{% else %}{% icon "off" %}{% endif %}<span>{{ tile.text }}</span></span></a>{% endfor %}</div>{% if down %}
+<div class="note note-warning">{% icon "warning" %}<span>Không đọc được số liệu nên các ô khác chưa hiện. Kiểm tra container prometheus.</span></div>{% endif %}

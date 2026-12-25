@@ -15,7 +15,9 @@ from core.params import id_param
 from core.pdf import render as render_pdf
 from core.pictures import PhotoProblem, read_jpeg, to_jpeg
 from inventory.models import Device, Rack, Site
+from monitor import status
 from monitor.models import Monitor
+from monitor.prometheus import PrometheusDown
 from monitor.trial import NotReady
 
 from . import checks, graphs, lldp
@@ -38,7 +40,7 @@ MAX_SPOTS = 2000
 FAR = 100_000
 PDF_SIDE = 6000
 HINTS = 5
-SIGNS = ("check", "warning", "close")
+SIGNS = ("ok", "warn", "bad")
 TABS = [
     ("so-do", "Mạng"),
     ("so-do-dia-diem", "Liên địa điểm"),
@@ -92,6 +94,10 @@ def network_page(request):
     if site is None:
         return _page(request, "diagram/network.html", "so-do")
     net = graphs.network(site)
+    # Mở từ cảnh báo thì chọn sẵn đúng thiết bị đang lỗi.
+    chosen = id_param(request, "thiet-bi")
+    if chosen in net.states:
+        net.graph.start = graphs.device_key(chosen)
     known, strange = lldp.hints(site)
     ends = {}
     for link in net.links:
@@ -108,11 +114,16 @@ def network_page(request):
             "device_id", "account__name"
         )
     )
+    try:
+        loads = status.loads(net.health.watched & {device.pk for device in net.devices})
+    except PrometheusDown:
+        loads = {}
     panels = [
         {
             "key": graphs.device_key(device.pk),
             "device": device,
             "state": net.states[device.pk],
+            "load": loads.get(device.pk),
             "snmp": accounts.get(device.pk, ""),
             "ends": ends.get(device.pk, []),
             "lines": lines.get(device.pk, []),
@@ -223,7 +234,32 @@ def rack_page(request):
     return _page(request, "diagram/rack.html", "so-do-rack", rack.site if rack else None, **context)
 
 
-UNIT = 26
+UNIT = 30
+
+
+def _parts(kind, y, units):
+    """Cổng, khay ổ đĩa, màn hình vẽ trên mặt thiết bị cho dễ nhận ra loại máy."""
+    Kind = Device.Kind
+    parts = []
+    if kind in (Kind.SWITCH, Kind.ROUTER, Kind.FIREWALL):
+        count = 12 if kind == Kind.SWITCH else 6
+        for column in range(count):
+            for row in range(2):
+                parts.append(("port", 262 + column * 14, y + 5 + row * 10, 10, 7))
+        parts += [("fiber", 440 + side * 24, y + 8, 18, 11) for side in range(2)]
+    elif kind in (Kind.SERVER, Kind.STORAGE):
+        count, wide = (6, 34) if kind == Kind.SERVER else (4, 52)
+        for unit in range(units):
+            for column in range(count):
+                parts.append(
+                    ("bay", 262 + column * (wide + 3), y + 5 + unit * UNIT, wide, UNIT - 12)
+                )
+    elif kind == Kind.UPS:
+        parts.append(("screen", 262, y + 5, 56, units * UNIT - 12))
+        parts += [("vent", 340, y + 7 + row * 5, 140, 2) for row in range(units * 5)]
+    else:
+        parts += [("vent", 262, y + 7 + row * 5, 220, 2) for row in range(units * 5)]
+    return [dict(zip(("kind", "x", "y", "w", "h"), part, strict=True)) for part in parts]
 
 
 def _rack_picture(rack, devices):
@@ -242,6 +278,7 @@ def _rack_picture(rack, devices):
             "y": (rack.units - row.top_unit) * UNIT + 1,
             "h": row.rack_height * UNIT - 2,
             "middle": (rack.units - row.top_unit) * UNIT + row.rack_height * UNIT / 2,
+            "parts": _parts(row.kind, (rack.units - row.top_unit) * UNIT + 1, row.rack_height),
         }
         for row in devices
     ]
@@ -257,6 +294,8 @@ def _rack_picture(rack, devices):
         ],
         "height": rack.units * UNIT,
         "used": len(taken),
+        "used_percent": round(100 * len(taken) / rack.units),
+        "trouble": [row for row in devices if row.state.level in ("danger", "warning")],
         "free": free,
         "longest": max((top - low + 1 for low, top in free), default=0),
         "graph_key": f"rack-{rack.pk}",

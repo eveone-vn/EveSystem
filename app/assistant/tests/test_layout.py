@@ -18,7 +18,7 @@ class LayoutTests(AssistantTestCase):
         self.fw = self.add_device(mgmt_ip="10.77.0.1")
         self.core = self.add_device("SW-CORE", kind="switch")
         self.floor = self.add_device("SW-TANG1", kind="switch")
-        self.nas = self.add_device("NAS-01", kind="nas")
+        self.nas = self.add_device("NAS-01", kind="storage")
         self.up = Link.objects.create(a=self.fw, b=self.core, a_port="lan1")
         self.down = Link.objects.create(a=self.core, b=self.floor)
         self.wire = Link.objects.create(a=self.floor, b=self.nas, a_port="ge8", note="dây xám")
@@ -113,7 +113,7 @@ class LayoutTests(AssistantTestCase):
 
     def test_planned_wire_does_not_hide_a_weak_point(self):
         InternetLine.objects.create(device=self.fw, name="FTTH")
-        ap = self.add_device("AP-01", kind="ap")
+        ap = self.add_device("AP-01", kind="wifi")
         Link.objects.create(a=self.floor, b=ap)
 
         def weak():

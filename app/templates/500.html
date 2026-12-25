@@ -1,9 +1,16 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EveSystem gặp lỗi</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EveSystem gặp lỗi</title>
+<link rel="stylesheet" href="{% static 'css/mau.css' %}"><link rel="stylesheet" href="{% static 'css/eve.css' %}"></head>
 <body>
-<h1>EveSystem gặp lỗi</h1>
-<p>Tải lại trang. Nếu vẫn lỗi thì xem nhật ký container web.</p>
-<p><a href="/">Về trang chủ</a></p>
+<main class="center gate">
+  <section class="card login">
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <p class="muted">Mã lỗi 500</p>
+    <h1>EveSystem gặp lỗi</h1>
+    <p>Dữ liệu vừa nhập có thể chưa lưu. Tải lại trang, nếu vẫn lỗi thì trên VM chạy docker compose logs web để xem nguyên nhân.</p>
+    <a class="btn btn-primary btn-wide" href="/">Về Tổng quan</a>
+  </section>
+</main>
 </body>
 </html>

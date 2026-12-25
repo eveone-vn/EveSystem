@@ -17,7 +17,7 @@
       <h2>Đang, sắp bảo trì: {{ coming|length }}</h2>
       {% if coming %}<ul class="rows">{% for row in coming %}<li><span class="grow"><strong>{{ row.target }}</strong>{% if row.is_now %} <span class="chip chip-warning">Đang bảo trì</span>{% endif %}<span class="muted block">{{ row.starts_at|date:"H:i d/m" }} tới {{ row.ends_at|date:"H:i d/m" }}. {{ row.reason }}{% if row.silent %}. {{ row.silent }} cảnh báo chưa gửi{% endif %}</span></span>
         <form method="post" action="{% url 'bao-tri-dung' row.pk %}">{% csrf_token %}<button class="btn" type="submit">{% if row.is_now %}Kết thúc{% else %}Huỷ{% endif %}<span class="hidden-text"> {{ row.target }}</span></button></form></li>{% endfor %}</ul>
-      {% else %}<p>Chưa có. Đặt trước khi cập nhật, tắt máy có kế hoạch để không nhận tin báo giả.</p>{% endif %}
+      {% else %}{% trong "maintenance" "Chưa có lịch bảo trì nào" %}<p>Đặt trước khi cập nhật, tắt máy có kế hoạch để không nhận tin báo giả.</p>{% endtrong %}{% endif %}
     </section>
     {% if past %}<section class="card">
       <h2>Đã qua</h2>

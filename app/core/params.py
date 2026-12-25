@@ -26,7 +26,12 @@ def date_param(request, name):
         return None
 
 
-def query_without_page(request):
+def query_without(request, *names):
     query = request.GET.copy()
-    query.pop("trang", None)
+    for name in names:
+        query.pop(name, None)
     return query.urlencode()
+
+
+def query_without_page(request):
+    return query_without(request, "trang")

@@ -1,27 +1,38 @@
 {% extends "diagram/base.html" %}{% load eve l10n %}
+{% block heading_title %}Tủ rack{% endblock %}
+{% block heading %}{% if rack %}{{ rack.name }}, {{ rack.site.name }}{% else %}Tủ rack{% endif %}{% endblock %}
+{% block tools %}<a class="btn" href="{% url 'tu-rack' %}">{% icon "rack" %}Danh sách tủ</a>{% endblock %}
 {% block diagram %}
-{% if not rack %}<section class="card"><p>Chưa có tủ rack nào. <a href="{% url 'tu-rack-them' %}">Thêm tủ rack</a> rồi chọn tủ, vị trí U ở trang sửa thiết bị.</p></section>
+{% if not rack %}<section class="card empty"><h2>Chưa có tủ rack nào</h2><p>Thêm tủ rồi chọn tủ, vị trí U ở trang sửa thiết bị.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'tu-rack-them' %}">{% icon "plus" %}Thêm tủ rack</a></div></section>
 {% else %}
 {% if racks|length > 1 %}<form class="filters" method="get"><div class="field"><label for="tu">Tủ</label><select id="tu" name="tu" data-autosubmit>{% for item in racks %}<option value="{{ item.pk }}"{% if item.pk == rack.pk %} selected{% endif %}>{{ item.name }}, {{ item.site.name }}</option>{% endfor %}</select></div><noscript><button class="btn" type="submit">Xem</button></noscript></form>{% endif %}
 <div class="columns">
 <section class="card">
-  <div class="card-head"><h2>{{ rack.name }}, {% if rack.room %}{{ rack.room }}, {% endif %}{{ rack.site.name }}</h2><span class="chip">Dùng {{ used }}/{{ rack.units }} U</span></div>
-  <svg class="rack" id="so-do-rack" viewBox="0 0 484 {{ height }}" role="group" aria-label="Mặt trước tủ {{ rack.name }}">
-    {% for mark in marks %}<text class="rack-unit" x="34" y="{{ mark.text_y|unlocalize }}" text-anchor="end" dominant-baseline="central">{{ mark.unit }}</text><rect class="rack-slot" x="44" y="{{ mark.y }}" width="440" height="26"/>{% endfor %}
-    {% for box in boxes %}<a class="rack-box{% if box.device.state.level %} rack-{{ box.device.state.level }}{% endif %}" href="?tu={{ rack.pk }}&amp;thiet-bi={{ box.device.pk }}#dang-chon"{% if box.device.pk == chosen %} aria-current="true"{% endif %} aria-label="{{ box.device.name }}, {% if box.device.state.level and box.device.state.level != "ok" %}{{ box.device.state.text }}{% elif box.device.model %}{{ box.device.model|truncatechars:22 }}{% else %}{{ box.device.get_kind_display }}{% endif %}, {{ box.device.units_text }}{% if not box.device.state.level or box.device.state.level == "ok" %}, {{ box.device.state.text }}{% endif %}"><rect x="45" y="{{ box.y }}" width="438" height="{{ box.h }}" rx="4"/><text class="rack-name" x="56" y="{{ box.middle|unlocalize }}" dominant-baseline="central">{{ box.device.name|truncatechars:26 }}</text> <text class="rack-model" x="472" y="{{ box.middle|unlocalize }}" text-anchor="end" dominant-baseline="central">{% if box.device.state.level and box.device.state.level != "ok" %}{{ box.device.state.text }}{% elif box.device.model %}{{ box.device.model|truncatechars:22 }}{% else %}{{ box.device.get_kind_display }}{% endif %}</text></a>{% endfor %}
+  <div class="card-head"><h2>Mặt trước, {{ rack.units }} U{% if rack.room %}, {{ rack.room }}{% endif %}</h2>{% if trouble %}<span class="chip chip-warning chip-sign">{% icon "warn" %}{{ trouble|length }} thiết bị cần xem</span>{% endif %}</div>
+  <svg class="rack" id="so-do-rack" viewBox="0 0 640 {{ height|add:16 }}" role="group" aria-label="Mặt trước tủ {{ rack.name }}">
+    <rect class="rack-case" x="41" y="1" width="598" height="{{ height|add:14 }}" rx="6"/>
+    <g transform="translate(0 8)">
+    {% for mark in marks %}<text class="rack-unit" x="32" y="{{ mark.text_y|unlocalize }}" text-anchor="end" dominant-baseline="central">{{ mark.unit }}</text><rect class="rack-slot" x="62" y="{{ mark.y }}" width="556" height="30"/><rect class="rack-rail" x="48" y="{{ mark.y|add:9 }}" width="7" height="12" rx="1.500"/><rect class="rack-rail" x="625" y="{{ mark.y|add:9 }}" width="7" height="12" rx="1.500"/>{% endfor %}
+    {% for box in boxes %}<a class="rack-box rack-{{ box.device.state.level|default:"none" }}" href="?tu={{ rack.pk }}&amp;thiet-bi={{ box.device.pk }}#dang-chon"{% if box.device.pk == chosen %} aria-current="true"{% endif %} aria-label="{{ box.device.name }}, {% if box.device.state.level and box.device.state.level != "ok" %}{{ box.device.state.text }}{% elif box.device.model %}{{ box.device.model|truncatechars:22 }}{% else %}{{ box.device.get_kind_display }}{% endif %}, {{ box.device.units_text }}{% if not box.device.state.level or box.device.state.level == "ok" %}, {{ box.device.state.text }}{% endif %}"><rect class="rack-front" x="62" y="{{ box.y }}" width="556" height="{{ box.h }}" rx="3"/>{% for part in box.parts %}<rect class="rack-part rack-{{ part.kind }}" x="{{ part.x }}" y="{{ part.y }}" width="{{ part.w }}" height="{{ part.h }}" rx="1.500"/>{% endfor %}<circle class="rack-led" cx="76" cy="{{ box.middle|unlocalize }}" r="4.500"/><text class="rack-name" x="90" y="{{ box.middle|unlocalize }}" dominant-baseline="central">{{ box.device.name|truncatechars:19 }}</text> {% if box.device.state.level and box.device.state.level != "ok" %}<text class="rack-model" x="608" y="{{ box.middle|unlocalize }}" text-anchor="end" dominant-baseline="central">{{ box.device.state.text|truncatechars:17 }}</text>{% elif box.device.model %}<text class="rack-model" x="608" y="{{ box.middle|unlocalize }}" text-anchor="end" dominant-baseline="central">{{ box.device.model|truncatechars:15 }}</text>{% endif %}</a>{% endfor %}
+    </g>
   </svg>
 </section>
 <div class="stack">
-{% for box in boxes %}{% if box.device.pk == chosen or not chosen and forloop.first %}<section class="card" id="dang-chon">
-  <div class="card-head"><h2>{{ box.device.name }}</h2>{% include "diagram/state.html" with state=box.device.state %}</div>
+{% for box in boxes %}{% if box.device.pk == chosen %}<section class="card" id="dang-chon">
+  <div class="card-head"><h2>{{ box.device.name }}</h2>{% include "parts/state.html" with state=box.device.state %}</div>
   <dl class="facts"><div><dt>Vị trí</dt><dd>{{ box.device.units_text }}</dd></div><div><dt>Loại</dt><dd>{{ box.device.get_kind_display }}</dd></div><div><dt>Model</dt><dd>{{ box.device.vendor }} {{ box.device.model|default:"Chưa ghi" }}</dd></div><div><dt>Serial</dt><dd>{{ box.device.serial|default:"Chưa ghi" }}</dd></div></dl>
-  <div class="buttons"><a class="btn" href="{{ box.device.get_absolute_url }}">Mở hồ sơ</a><a class="btn" href="{% url 'thiet-bi-sua' box.device.pk %}">Đổi vị trí</a></div>
+  <div class="buttons"><a class="btn btn-primary" href="{{ box.device.get_absolute_url }}">Mở hồ sơ</a>{% if box.device.kind == "switch" %}<a class="btn" href="{% url 'cong-switch-xem' box.device.pk %}">{% icon "switch" %}Xem cổng</a>{% endif %}<a class="btn" href="{% url 'thiet-bi-sua' box.device.pk %}">Đổi vị trí</a></div>
 </section>{% endif %}{% endfor %}
 <section class="card">
-  <h2>Còn trống</h2>
-  {% if free %}<p>{% for low, top in free %}U{{ low }}{% if low != top %} tới U{{ top }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}. Khoảng trống liền dài nhất là {{ longest }} U.</p>{% else %}<p>Tủ đã kín chỗ.</p>{% endif %}
+  <h2>Sức chứa</h2>
+  <div class="rack-room">{% include "parts/ring.html" with name="Số U đã dùng" value=used_percent level="" unit="%" %}<dl class="facts"><div><dt>Đã dùng</dt><dd>{{ used }}/{{ rack.units }} U</dd></div><div><dt>Trống liền nhau</dt><dd>{{ longest }} U</dd></div></dl></div>
+  {% if free %}<p>Còn trống: {% for low, top in free %}U{{ low }}{% if low != top %} tới U{{ top }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% else %}<p>Tủ đã kín chỗ.</p>{% endif %}
   {% if loose %}<h3>Trong tủ nhưng chưa ghi vị trí U</h3><ul class="rows">{% for device in loose %}<li><a class="row-link" href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a><a class="btn" href="{% url 'thiet-bi-sua' device.pk %}" aria-label="Ghi vị trí U cho {{ device.name }}">Ghi vị trí</a></li>{% endfor %}</ul>{% endif %}
 </section>
+{% if trouble %}<section class="card">
+  <h2>Cần xem trong tủ này</h2>
+  <ul class="rows">{% for device in trouble %}<li><span class="device grow"><span class="device-icon lv-{{ device.state.level }}">{% icon device.icon %}</span><span><a class="row-link" href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a><small>{{ device.state.text }}, {{ device.units_text }}</small></span></span></li>{% endfor %}</ul>
+</section>{% endif %}
 </div>
 </div>
 {% endif %}

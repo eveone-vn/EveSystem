@@ -275,3 +275,10 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.5: chưa tự phát hiện thay đổi chưa `write memory`, chỉ nhắc rõ trong hướng dẫn của phiên SSH | Lệnh so sánh khác nhau theo từng dòng máy, phải có thiết bị thật mới thử được. Đã ghi vào BACKLOG.md |
 | 25/12/2026 | v0.1.5: giữ Django dòng 5.2 LTS, Prometheus dòng 3.13 | Hai dòng này còn nhận bản vá, đổi dòng lớn ngay trước nghiệm thu thì phải kiểm thử lại từ đầu |
 | 25/12/2026 | v0.1.5: phần cài đặt backup, kênh gửi tin, ngưỡng cảnh báo, tải nhật ký kiểm toán chỉ Super Admin dùng được | Chuẩn bị cho lúc có tài khoản thường, quyền tối thiểu |
+| 25/12/2026 | v0.1.6 chỉ làm giao diện, tiện ích. Số liệu mới (chất lượng Internet, UPS, Active Directory, DHCP), phát hiện lưu lượng lạ, màn hình lớn 24/24 để v0.1.7 | Anh Trung chọn "Giao diện, tiện ích trước" |
+| 25/12/2026 | v0.1.6: không dùng màu hồng, tím. Có bài kiểm thử tự động chặn hai màu này, kiểm tương phản 6 bảng màu trên nền sáng, tối | Anh Trung yêu cầu |
+| 25/12/2026 | v0.1.6: ô Cảnh báo luôn ở góc trên bên trái, bấm vào mới ra bảng chi tiết. Đang ở trang khác thì hộp cảnh báo hiện giữa màn hình | Anh Trung chốt sau khi xem demo |
+| 25/12/2026 | v0.1.6: giao diện lưu theo tài khoản, máy nào chọn riêng thì giữ trong cookie của máy đó | Anh Trung yêu cầu lưu theo thiết bị, người dùng |
+| 25/12/2026 | v0.1.6: không thêm thư viện, không nới Content-Security-Policy | Giao diện mới không làm tăng bề mặt tấn công |
+| 25/12/2026 | v0.1.6: âm báo tắt sẵn, bật riêng từng máy | Máy khác có thể đang ở phòng họp |
+| 25/12/2026 | v0.1.6: dòng bản quyền trên giao diện ghi "© 2026 Ngô Thành Trung", dòng dưới "Giữ toàn quyền" | Anh Trung yêu cầu. LICENSE, README giữ tên đầy đủ |

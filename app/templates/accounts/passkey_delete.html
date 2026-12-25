@@ -7,6 +7,6 @@
   <p>Sau khi gỡ, {{ passkey.name }} không dùng Face ID, vân tay để vào EveSystem được nữa. Mã MFA, mã dự phòng, các máy khác không ảnh hưởng.</p>
   {% if passkey.is_synced %}<p>Khoá này đồng bộ qua tài khoản hãng, nên mọi máy cùng tài khoản đó đều mất quyền xác minh.</p>{% endif %}
   {% if is_current %}<div class="note note-warning">{% icon "warning" %}<span>Phiên này đang mở bằng chính máy đó, gỡ xong phải đăng nhập lại bằng mã 6 số.</span></div>{% endif %}
-  <div class="buttons"><button class="btn btn-primary" type="submit">Gỡ máy</button><a class="btn" href="{% url 'xac-minh' %}">Giữ lại</a></div>
+  <div class="buttons"><button class="btn btn-risk" type="submit">Gỡ máy</button><a class="btn" href="{% url 'xac-minh' %}">Giữ lại</a></div>
 </form>
 {% endblock %}

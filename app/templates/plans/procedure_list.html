@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}{% if picked %}{{ chosen.name }}{% else %}Quy trình{% endif %}{% endblock %}
 {% block heading %}Quy trình{% endblock %}
-{% block actions %}<a class="btn" href="{% url 'quy-trinh-them' %}">{% icon "plus" %}Thêm quy trình</a>{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'quy-trinh-them' %}">{% icon "plus" %}Thêm quy trình</a>{% endblock %}
 {% block content %}
 <div class="columns columns-side{% if picked %} picked{% endif %}">
   <section class="card">

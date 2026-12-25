@@ -1,0 +1,113 @@
+/* 6 bảng màu, mỗi bảng một nền sáng, một nền tối. Tên biến theo công dụng, giống nhau ở mọi bảng.
+   Màu lấy từ thiết bị thật: vỏ cáp quang, đèn link, đèn ổ đĩa, lõi đồng, khung tủ rack.
+   Không dùng màu hồng, màu tím. core/tests/test_colors.py kiểm tra tương phản và hai màu cấm.
+   data-mau đặt trên <html> cho cả trang, đặt trên phần tử khác thì chỉ phần đó đổi màu. */
+
+/* Màu trạng thái giữ nguyên ý nghĩa ở mọi bảng: xanh lá là tốt, vàng là cần xem, đỏ là hỏng, xám là chưa có số liệu. */
+:root, [data-mau] {
+  color-scheme: light;
+  --ok: #0a7234; --ok-soft: #dcf4e3; --warn: #8f5a00; --warn-soft: #fff0c2; --warn-fill: #f2a900; --on-warn: #231705;
+  --danger: #c4161c; --danger-soft: #ffe6d5; --danger-fill: #c4161c; --on-danger: #ffffff;
+  --info: #0b63c5; --info-soft: #dcebfc; --neutral: #5d6875; --neutral-soft: var(--surface-2); --led: #12a150;
+  /* Mặt trước thiết bị: khung kim loại tối ở mọi bảng màu, đèn giống đèn thật. */
+  --case: #29333f; --case-edge: #55616e; --case-text: #e4e9ee; --case-hole: #0d1217; --case-plug: #4a5663;
+  --case-off: #1f2831; --case-led: #35e07f; --case-warn: #ffc21f; --case-bad: #ff4b33; --case-ink: #ff9b8a; --case-fiber: #12a5ad;
+  /* Vỏ dây: đồng xanh dương, quang aqua. */
+  --wire-copper: #2f6fd6; --wire-fiber: #0095a0;
+}
+[data-nen=toi] {
+  color-scheme: dark;
+  --ok: #4fe08a; --ok-soft: #123f27; --warn: #ffd24a; --warn-soft: #4a3a08; --warn-fill: #ffc21f; --on-warn: #231705;
+  --danger: #ff7a66; --danger-soft: #4a2012; --danger-fill: #d92d20; --on-danger: #ffffff; --wire-copper: #5b9cf5; --wire-fiber: #1fc4cc;
+  --info: #6cb8ff; --info-soft: #153c63; --neutral: #a3adb8; --neutral-soft: var(--surface-2); --led: #35e07f;
+}
+
+/* Eve Blue: phòng máy sáng */
+:root, [data-mau=eve-blue] {
+  --bg: #eef4fb; --surface: #ffffff; --surface-2: #e6eff9; --border: #cbdaea; --control: #6f86a3; --grid: #dfe8f3;
+  --text: #0b2447; --muted: #48607f; --link: #0862d0; --primary: #0862d0; --primary-soft: #dbeafd; --on-primary: #ffffff;
+  --nav: #0a2a5c; --nav-2: #123a78; --nav-text: #d3e3f8; --nav-on: #ffffff;
+  --chart-1: #1a73e0; --chart-2: #e8681a; --chart-3: #00a08a;
+}
+
+[data-mau=eve-blue][data-nen=toi] {
+  --bg: #0a1830; --surface: #10233f; --surface-2: #193052; --border: #28456d; --control: #6684ab; --grid: #1e3759;
+  --text: #e8f1fc; --muted: #a4bad6; --link: #56b4ff; --primary: #56b4ff; --primary-soft: #17406b; --on-primary: #04172c;
+  --nav: #081428; --nav-2: #163760; --nav-text: #b6cbe6; --nav-on: #ffffff;
+  --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888;
+}
+
+/* Fiber Aqua: vỏ cáp quang om3, om4 */
+[data-mau=fiber-aqua] {
+  --bg: #edf6f7; --surface: #ffffff; --surface-2: #e0eff1; --border: #c2dbdf; --control: #648389; --grid: #d9e9eb;
+  --text: #0a2b33; --muted: #436269; --link: #00707f; --primary: #00707f; --primary-soft: #d0eff2; --on-primary: #ffffff;
+  --nav: #063a45; --nav-2: #0b5361; --nav-text: #cbe9ed; --nav-on: #ffffff;
+  --chart-1: #0095a0; --chart-2: #e8681a; --chart-3: #1f5fd0;
+}
+
+[data-mau=fiber-aqua][data-nen=toi] {
+  --bg: #071d25; --surface: #0d2a34; --surface-2: #153a46; --border: #225261; --control: #5f929f; --grid: #19404c;
+  --text: #e4f6f8; --muted: #9cc0c8; --link: #2fdbe6; --primary: #2fdbe6; --primary-soft: #0d4b57; --on-primary: #03181d;
+  --nav: #05171e; --nav-2: #0f404c; --nav-text: #afd2d9; --nav-on: #ffffff;
+  --chart-1: #10b0b8; --chart-2: #e76624; --chart-3: #3f7be8;
+}
+
+/* Forest Mint: đèn link xanh */
+[data-mau=forest-mint] {
+  --bg: #eff7f2; --surface: #ffffff; --surface-2: #e1f0e7; --border: #c5dccf; --control: #65866f; --grid: #d9eae0;
+  --text: #0a2b1c; --muted: #446353; --link: #07704a; --primary: #07704a; --primary-soft: #d3f3e1; --on-primary: #ffffff;
+  --nav: #073322; --nav-2: #0d4c34; --nav-text: #c8e8d7; --nav-on: #ffffff;
+  --chart-1: #0b8f5c; --chart-2: #e07a10; --chart-3: #2f6fd6;
+}
+
+[data-mau=forest-mint][data-nen=toi] {
+  --bg: #041e14; --surface: #0b2b1e; --surface-2: #133b2a; --border: #23543d; --control: #5d957a; --grid: #17402d;
+  --text: #eafaf1; --muted: #a3c7b4; --link: #86ffc4; --primary: #86ffc4; --primary-soft: #125035; --on-primary: #032014;
+  --nav: #03180f; --nav-2: #0f412c; --nav-text: #b3d8c4; --nav-on: #ffffff;
+  --chart-1: #1fae74; --chart-2: #d28e05; --chart-3: #4b8df0;
+}
+
+/* Graphite Amber: đèn ổ đĩa hổ phách */
+[data-mau=graphite-amber] {
+  --bg: #f7f4ee; --surface: #ffffff; --surface-2: #f0eadd; --border: #ddd2bd; --control: #8a7a5c; --grid: #ebe3d4;
+  --text: #2a1f10; --muted: #665843; --link: #7d5200; --primary: #ffbe35; --primary-soft: #ffefc9; --on-primary: #231705;
+  --nav: #2a2019; --nav-2: #443323; --nav-text: #e6d9c4; --nav-on: #ffc94d;
+  --chart-1: #c98500; --chart-2: #2f6fd6; --chart-3: #0f9d8a;
+}
+
+[data-mau=graphite-amber][data-nen=toi] {
+  --bg: #1a1410; --surface: #261d16; --surface-2: #33281e; --border: #4e3d2a; --control: #947a55; --grid: #3b2d1f;
+  --text: #fdf6ea; --muted: #cdbb9f; --link: #ffbe35; --primary: #ffbe35; --primary-soft: #50390f; --on-primary: #231705;
+  --nav: #15100c; --nav-2: #3d2c17; --nav-text: #dccbb0; --nav-on: #ffc94d;
+  --chart-1: #d28e05; --chart-2: #4b8df0; --chart-3: #00a888;
+}
+
+/* Carbon Copper: lõi đồng, tủ rack than chì */
+[data-mau=carbon-copper] {
+  --bg: #f3f3f4; --surface: #ffffff; --surface-2: #e9eaed; --border: #d2d4d9; --control: #7b8088; --grid: #e2e3e7;
+  --text: #1b1e24; --muted: #555b65; --link: #b04a08; --primary: #b04a08; --primary-soft: #fde6d2; --on-primary: #ffffff;
+  --nav: #1f232a; --nav-2: #343a44; --nav-text: #d5d8de; --nav-on: #ffb877;
+  --chart-1: #d9600f; --chart-2: #2f6fd6; --chart-3: #0f9d8a;
+}
+
+[data-mau=carbon-copper][data-nen=toi] {
+  --bg: #16191e; --surface: #1f232a; --surface-2: #2a2f38; --border: #3f4651; --control: #7f8896; --grid: #2d333c;
+  --text: #f3f4f6; --muted: #b0b7c1; --link: #ffae66; --primary: #ffae66; --primary-soft: #54331a; --on-primary: #241204;
+  --nav: #121519; --nav-2: #3a2b20; --nav-text: #c3c8d0; --nav-on: #ffbd83;
+  --chart-1: #e76624; --chart-2: #4b8df0; --chart-3: #00a888;
+}
+
+/* Titan Steel: vỏ máy chủ, khung tủ thép */
+[data-mau=titan-steel] {
+  --bg: #eff1f3; --surface: #ffffff; --surface-2: #e4e8ec; --border: #c9d0d7; --control: #727e8b; --grid: #dde2e7;
+  --text: #17212b; --muted: #4c5966; --link: #2f4a63; --primary: #2f4a63; --primary-soft: #e0e8ef; --on-primary: #ffffff;
+  --nav: #d9dfe5; --nav-2: #ffffff; --nav-text: #2a3947; --nav-on: #14212d;
+  --chart-1: #3a74bd; --chart-2: #d9720c; --chart-3: #12a383;
+}
+
+[data-mau=titan-steel][data-nen=toi] {
+  --bg: #1b2229; --surface: #252d36; --surface-2: #303a45; --border: #46525f; --control: #8593a1; --grid: #35404b;
+  --text: #f0f4f7; --muted: #b4c0cb; --link: #b9d0e6; --primary: #b9d0e6; --primary-soft: #3a4d60; --on-primary: #13202c;
+  --nav: #151b21; --nav-2: #34414e; --nav-text: #c3ced8; --nav-on: #ffffff;
+  --chart-1: #4389ca; --chart-2: #d97a1c; --chart-3: #00a888;
+}

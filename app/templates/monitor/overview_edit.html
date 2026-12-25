@@ -8,10 +8,10 @@
 {% block heading %}Sửa bố cục{% endblock %}
 {% block content %}
 <form method="post" class="stack" id="form-bo-cuc" novalidate>{% csrf_token %}
-  <div class="note">{% icon "edit" %}<span>Kéo thanh tiêu đề để di chuyển, kéo góc dưới bên phải để đổi kích thước hoặc dùng các nút trên từng biểu đồ. Chưa bấm Lưu thì bố cục cũ vẫn giữ nguyên.</span></div>
+  <div class="note">{% icon "edit" %}<span>Kéo thanh tiêu đề để di chuyển, kéo góc dưới bên phải để đổi kích thước hoặc dùng các nút trên từng khối. Chưa bấm Lưu thì bố cục cũ vẫn giữ nguyên.</span></div>
   <div class="edit-bar">
     {% include "parts/field.html" with field=form.name %}
-    <div class="buttons"><a class="btn" href="{% url 'tong-quan-them-o' page.pk %}">{% icon "plus" %}Thêm biểu đồ</a><a class="btn" href="{{ page.get_absolute_url }}">Huỷ</a><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu bố cục</button></div>
+    <div class="buttons"><a class="btn" href="{% url 'tong-quan-them-o' page.pk %}">{% icon "plus" %}Thêm khối</a><a class="btn" href="{{ page.get_absolute_url }}">Huỷ</a><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu bố cục</button></div>
   </div>
   <input type="hidden" name="bo-cuc" value="">
   <p class="hidden-text" role="status" id="bo-cuc-bao"></p>
@@ -23,5 +23,5 @@
 <template id="dong-an">{% include "monitor/hidden_row.html" with item=None %}</template>
 <div class="grid-stack">{% for item in widgets %}{% include "monitor/edit_box.html" %}{% endfor %}</div>
 <div hidden id="kho-an">{% for item in hidden %}{% include "monitor/edit_box.html" %}{% endfor %}</div>
-{% if can_delete %}<form method="post" action="{% url 'tong-quan-xoa' page.pk %}">{% csrf_token %}<details><summary>Xoá trang này</summary><p>Bố cục của trang mất hẳn. Số liệu, thiết bị không bị ảnh hưởng.</p><button class="btn" type="submit">Xoá trang {{ name }}</button></details></form>{% endif %}
+{% if can_delete %}<form method="post" action="{% url 'tong-quan-xoa' page.pk %}">{% csrf_token %}<details><summary>Xoá trang này</summary><p>Bố cục của trang mất hẳn. Số liệu, thiết bị không bị ảnh hưởng.</p><button class="btn btn-risk" type="submit">Xoá trang {{ name }}</button></details></form>{% endif %}
 {% endblock %}

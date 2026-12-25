@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
-{% block heading_title %}Thêm biểu đồ{% endblock %}
+{% block heading_title %}Thêm khối{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'tong-quan-sua' page.pk %}">Sửa bố cục {{ page.name }}</a>{% endblock %}
-{% block heading %}Thêm biểu đồ{% endblock %}
+{% block heading %}Thêm khối{% endblock %}
 {% block content %}
 <form class="card wide-form widget-form" method="post" novalidate>{% csrf_token %}
   <fieldset class="choices">

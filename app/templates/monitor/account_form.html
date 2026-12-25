@@ -27,6 +27,6 @@
 {% if account %}<section class="card quick">
   <h2>Xoá bộ này</h2>
   <p>Chỉ xoá được khi không còn thiết bị nào dùng.</p>
-  <form method="post" action="{% url 'snmp-xoa' account.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá {{ name }}</button></form>
+  <form method="post" action="{% url 'snmp-xoa' account.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá {{ name }}?" data-ask-text="Mật khẩu của bộ này xoá khỏi kho, muốn dùng lại phải nhập lại." data-ask-yes="Xoá bộ này" type="submit">Xoá {{ name }}</button></form>
 </section>{% endif %}
 {% endblock %}

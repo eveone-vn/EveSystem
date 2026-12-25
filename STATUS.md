@@ -2,9 +2,9 @@
 
 Cập nhật: 25/12/2026
 
-- Phiên bản mới nhất trên `main`: v0.1.4 ngày 25/12/2026, [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4)
-- Phiên bản trước: v0.1.3, v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.5 (nghiệm thu tổng thể) đã xong tối ưu, kiểm thử lại toàn bộ, kiểm thử bảo mật, sửa lỗi, kiểm tra lại. Đang chờ anh Trung đồng ý cập nhật VM, gộp vào `main`, sau đó nghiệm thu tổng thể.
+- Phiên bản mới nhất trên `main`: v0.1.5 ngày 25/12/2026, [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5). VM đang chạy bản này.
+- Phiên bản trước: [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.6 (thiết kế lại giao diện) đã code xong, đã qua QA, Security. Chờ anh Trung đồng ý cập nhật VM, gộp vào `main`.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -121,11 +121,28 @@ Cập nhật: 25/12/2026
 - Bản nháp chờ anh Trung duyệt: [Kế hoạch chuyển sang hệ thống thật](https://claude.ai/artifact/8WwbN9m378JDEUJ5BFGgCb), [Thoả thuận dùng thử](https://claude.ai/artifact/HVxRpj34FZkcVKe1tETRw6).
 - Chưa làm được trong môi trường thử: cài Greenbone chính thức (không tải được image), khôi phục trên một VM thật khác. Hai việc này cần máy của anh Trung.
 
+## v0.1.6 Thiết kế lại giao diện
+
+- Anh Trung chốt phạm vi "Giao diện, tiện ích trước", duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/YSHeGPNGzXiozDJnEc7XMi) ngày 25/12/2026. 26 mục F601 tới F626.
+- Đợt 1: 6 bảng màu, nền sáng, nền tối, tự đổi theo giờ Việt Nam, bộ icon, menu theo việc, thu nhỏ menu.
+- Đợt 2: trang Tổng quan mới, ô Cảnh báo, bảng cảnh báo, hộp tự hiện ở mọi trang, đường kết nối, bố cục mẫu.
+- Đợt 3: danh sách thiết bị, cổng switch, sơ đồ, tủ rack, sự cố, tìm nhanh Ctrl + K, bàn giao ca, âm báo.
+- Đợt 4: ô tóm tắt đầu trang, trang trống, biểu đồ nhật ký, hộp hỏi lại, email, PDF.
+- Đợt 5: QA, Security, tài liệu.
+- Tương phản: đo trên 43 trang ở 1440 px, 390 px với 6 bảng màu, nền sáng, nền tối. Không tràn ngang, không có màu hồng, tím.
+- Quyền xem: mở mọi đường dẫn bằng Super Admin (325 trang) cùng tài khoản thường (217 trang), tìm được 1 lỗi Low, đã sửa.
+- Bảo mật theo OWASP Top 10 cho phần mới: quyền xem, CSRF, chèn mã script qua tên thiết bị, địa điểm, sự cố, việc, thời hạn phiên. Không tìm được lỗi. Không thêm thư viện, không nới Content-Security-Policy.
+- Tốc độ so với v0.1.5 trên cùng dữ liệu: tổng thời gian dựng 184 trang tăng khoảng 9%, mỗi trang vẫn dưới khoảng 60 ms.
+- 1.381 bài kiểm thử tự động đạt, OWASP ZAP quét 585 địa chỉ không có mục trượt. Xem [Báo cáo kiểm thử EveSystem v0.1.6](https://claude.ai/artifact/5Eo4pSjavjFV8Yc1UXLMGa).
+- Chạy thử cả hệ thống: 39 trên 39 bước đạt. Nâng cấp từ v0.1.5 rồi quay về giữ đủ dữ liệu.
+- Nghiệm thu tổng thể chuyển sang v0.1.8 theo yêu cầu của anh Trung.
+
 ## Bước tiếp theo
 
-1. Anh Trung đồng ý thì cập nhật VM lên v0.1.5, gộp vào `main`.
-2. Anh Trung duyệt kế hoạch chuyển sang hệ thống thật, thoả thuận dùng thử, nghiệm thu tổng thể.
-3. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. Anh Trung đồng ý thì backup, cập nhật VM lên v0.1.6, gộp vào `main`.
+2. v0.1.7: số liệu mới, lưu lượng lạ, màn hình lớn 24/24. Kế hoạch đã duyệt, bắt đầu code sau khi v0.1.6 vào `main`.
+3. v0.1.8: sửa đổi bổ sung, nghiệm thu tổng thể.
+4. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
@@ -161,7 +178,15 @@ Cập nhật: 25/12/2026
 
 Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đã sửa. Cách báo lỗ hổng xem ở [SECURITY.md](SECURITY.md).
 
-Không có lỗi chức năng nào đang mở.
+| Mã | Mức | Lỗi | Xử lý |
+| --- | --- | --- | --- |
+| QA-46 | Low | Bước "không giữ file đã bị thay ở nơi chép" của `scripts/chay-thu.sh` trượt một lần rồi chạy lại đạt | Tìm nguyên nhân, sửa ở v0.1.8 |
+
+## Lỗi đã đóng của v0.1.6
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-48 | Low | Tài khoản thường thấy nút, đường dẫn bấm vào chỉ báo thiếu quyền, 16 đường dẫn, 4 nút (`app/templates/`, `app/alerts/spots.py`) | Đạt 25/12/2026: bài thử tự động mở mọi đường dẫn trên khoảng 30 trang |
 
 ## Lỗi đã đóng của v0.1.5
 

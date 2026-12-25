@@ -15,7 +15,7 @@
       <td class="nowrap" data-label="Dòng cuối">{{ row.last|date:"H:i:s d/m" }}</td></tr>{% endfor %}</tbody>
   </table>
   <p class="muted">EveSystem nhận ra thiết bị nhờ IP quản trị hoặc IP đã gán trong mục IP, VLAN. Địa chỉ chưa biết của ai thì ghi vào hồ sơ thiết bị.</p>
-  {% elif not problem %}<p>Chưa có thiết bị nào gửi.</p>{% endif %}
+  {% elif not problem %}{% trong "syslog" "Chưa có thiết bị nào gửi" %}<p>Bật Syslog trên thiết bị theo hướng dẫn trong trang này, vài giây sau thiết bị tự hiện ra.</p>{% endtrong %}{% endif %}
 </section>
 {% if silent %}<section class="card">
   <h2>Chưa gửi: {{ silent|length }} thiết bị</h2>

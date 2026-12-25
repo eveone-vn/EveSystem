@@ -1,9 +1,9 @@
-<table class="table">
+{% load eve %}<table class="table">
   <thead><tr><th scope="col">Việc</th><th scope="col">Loại</th><th scope="col">Thiết bị</th><th scope="col">Ngày</th><th scope="col">Trạng thái</th></tr></thead>
   <tbody>
   {% for task in tasks %}
     <tr>
-      <td class="first"><a href="{{ task.get_absolute_url }}"><strong>{{ task.title }}</strong></a></td>
+      <td class="first"><span class="device"><span class="device-icon{% if task.state == 'qua-han' %} lv-danger{% endif %}">{% icon task.icon %}</span><a class="row-link" href="{{ task.get_absolute_url }}"><strong>{{ task.title }}</strong></a></span></td>
       <td data-label="Loại">{{ task.get_kind_display }}</td>
       <td data-label="Thiết bị">{% if task.device %}{{ task.device.name }}{% else %}Không gắn thiết bị{% endif %}{% if task.site %}, {{ task.site.name }}{% endif %}</td>
       <td data-label="Ngày" class="nowrap">{{ task.day|date:"d/m/Y" }}</td>

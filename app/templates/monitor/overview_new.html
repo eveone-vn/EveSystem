@@ -3,9 +3,13 @@
 {% block crumb %}<a class="crumb" href="{% url 'tong-quan' %}">Tổng quan</a>{% endblock %}
 {% block heading %}Thêm trang tổng quan{% endblock %}
 {% block content %}
-<form class="card narrow" method="post" novalidate>{% csrf_token %}
-  <p>Mỗi trang có bộ biểu đồ riêng, ví dụ “Máy chủ”, “Chi nhánh 1”.</p>
-  {% include "parts/form.html" %}
+<form class="card wide-form" method="post" novalidate>{% csrf_token %}
+  {% include "parts/field.html" with field=form.name %}
+  <fieldset class="choices">
+    <legend>Bắt đầu từ</legend>
+    <div class="choice-grid"><label class="choice option"><input type="radio" name="preset" value=""{% if not form.preset.value %} checked{% endif %}><span><strong>Trang trống</strong><span class="muted block">Tự thêm từng khối</span></span></label>{% for preset, is_chosen in form.presets %}<label class="choice option"><input type="radio" name="preset" value="{{ preset.key }}"{% if is_chosen %} checked{% endif %}><span><strong>{{ preset.name }}</strong><span class="muted block">{{ preset.help }}</span></span></label>{% endfor %}</div>
+  </fieldset>
+  <p class="muted">Mẫu chỉ xếp sẵn các khối, không cho thêm quyền xem. Tạo xong thì sửa, thêm, bớt khối thoải mái.</p>
   <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "plus" %}Tạo trang</button><a class="btn" href="{% url 'tong-quan' %}">Huỷ</a></div>
 </form>
 {% endblock %}

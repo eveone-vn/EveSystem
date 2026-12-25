@@ -32,11 +32,11 @@
       {% else %}<li>{% icon "check" %}<span>Hạn mức: hỏi một câu thì mới biết</span></li>{% endif %}
       <li class="sign-ok">{% icon "shield" %}<span>Mã đăng nhập đã mã hoá<span class="muted block">Không hiện trên trang, không ghi vào nhật ký, không nằm trong backup.</span></span></li>
     </ul>
-    <div class="buttons"><form method="post" action="{% url 'hoi-ai-ngat' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "close" %}Ngắt kết nối</button></form><form method="post" action="{% url 'hoi-ai-model' %}">{% csrf_token %}<button class="btn btn-link" type="submit">Lấy lại danh sách model</button></form></div>
+    <div class="buttons"><form method="post" action="{% url 'hoi-ai-ngat' %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Ngắt kết nối ChatGPT?" data-ask-text="Mã đăng nhập bị xoá, muốn dùng lại phải đăng nhập lại ở trang của OpenAI." data-ask-yes="Ngắt kết nối" type="submit">{% icon "close" %}Ngắt kết nối</button></form><form method="post" action="{% url 'hoi-ai-model' %}">{% csrf_token %}<button class="btn btn-link" type="submit">Lấy lại danh sách model</button></form></div>
     {% else %}
     {% if chatgpt.reason and not is_down %}<div class="note note-warning" role="alert">{% icon "warning" %}<span>{{ chatgpt.reason }}</span></div>{% endif %}
     <p>Dùng hạn mức của gói ChatGPT, không tính tiền theo câu hỏi. Bấm Kết nối để nhận một mã ngắn, rồi nhập mã đó ở trang của OpenAI.</p>
-    <div class="buttons"><form method="post" action="{% url 'hoi-ai-dang-nhap' %}">{% csrf_token %}<button class="btn btn-primary" type="submit"{% if is_down %} disabled{% endif %}>{% icon "link" %}Kết nối ChatGPT</button></form>{% if chatgpt.state == "refused" %}<form method="post" action="{% url 'hoi-ai-ngat' %}">{% csrf_token %}<button class="btn" type="submit">Xoá đăng nhập cũ</button></form>{% endif %}</div>
+    <div class="buttons"><form method="post" action="{% url 'hoi-ai-dang-nhap' %}">{% csrf_token %}<button class="btn btn-primary" type="submit"{% if is_down %} disabled{% endif %}>{% icon "link" %}Kết nối ChatGPT</button></form>{% if chatgpt.state == "refused" %}<form method="post" action="{% url 'hoi-ai-ngat' %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá đăng nhập cũ?" data-ask-text="Đăng nhập này đã bị từ chối, xoá xong thì kết nối lại từ đầu." data-ask-yes="Xoá đăng nhập" type="submit">Xoá đăng nhập cũ</button></form>{% endif %}</div>
     {% endif %}
   </section>
   <section class="card">
@@ -49,7 +49,7 @@
       <form class="stack" method="post" action="{% url 'hoi-ai-khoa' %}" novalidate autocomplete="off">{% csrf_token %}<input type="hidden" name="hang" value="{{ key.way }}">
         {% include "parts/field.html" with field=key.form.key %}
         {% if key.form.agreed %}<label class="check">{{ key.form.agreed }}<span>{{ key.form.agreed.label }}</span></label>{% for error in key.form.agreed.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}{% endif %}
-        <div class="buttons"><button class="btn" type="submit">{% icon "check" %}Lưu API key {{ key.name }}</button>{% if key.is_saved %}<button class="btn" type="submit" name="xoa" value="1">Xoá API key</button>{% endif %}</div>
+        <div class="buttons"><button class="btn" type="submit">{% icon "check" %}Lưu API key {{ key.name }}</button>{% if key.is_saved %}<button class="btn btn-risk" data-ask="Xoá API key {{ key.name }}?" data-ask-text="Muốn dùng lại phải nhập key mới." data-ask-yes="Xoá API key" type="submit" name="xoa" value="1">Xoá API key</button>{% endif %}</div>
       </form>
     </details>{% endfor %}
   </section>
@@ -58,7 +58,7 @@
     <p>Model chạy trên máy của anh. Nội dung không ra Internet, không tính tiền. Trả lời chậm hơn, kém hơn các hãng trên nếu máy không có card đồ hoạ mạnh.</p>
     <form class="stack" method="post" action="{% url 'hoi-ai-ollama' %}" novalidate>{% csrf_token %}
       {% include "parts/field.html" with field=ollama.url %}
-      <div class="buttons"><button class="btn" type="submit">{% icon "link" %}{% if setup.ollama_url %}Nối lại, lấy danh sách model{% else %}Nối thử{% endif %}</button>{% if setup.ollama_url %}<button class="btn" type="submit" name="xoa" value="1">Xoá địa chỉ</button>{% endif %}</div>
+      <div class="buttons"><button class="btn" type="submit">{% icon "link" %}{% if setup.ollama_url %}Nối lại, lấy danh sách model{% else %}Nối thử{% endif %}</button>{% if setup.ollama_url %}<button class="btn btn-risk" data-ask="Xoá địa chỉ Ollama?" data-ask-text="EveSystem không hỏi máy này nữa." data-ask-yes="Xoá địa chỉ" type="submit" name="xoa" value="1">Xoá địa chỉ</button>{% endif %}</div>
     </form>
   </section>
 </div>

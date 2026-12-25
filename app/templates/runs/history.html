@@ -12,6 +12,6 @@
   </form>
   {% if page.object_list %}<ul class="rows">{% for run in page %}{% include "runs/run_row.html" %}{% endfor %}</ul>
   {% include "parts/pager.html" with unit="lần chạy" %}
-  {% elif state or device %}<p>Không có lần chạy nào khớp.</p>{% else %}<p>Chưa chạy lần nào.</p>{% endif %}
+  {% elif state or device %}{% trong "filter" "Không có lần chạy nào khớp" %}<p>Thử bỏ bớt bộ lọc.</p><div class="buttons"><a class="btn" href="{% url 'lich-su-chay' %}">{% icon "undo" %}Bỏ lọc</a></div>{% endtrong %}{% else %}{% trong "run" "Chưa chạy lần nào" %}<p>Chọn một kịch bản đã duyệt, chọn thiết bị rồi chạy. Kết quả từng máy nằm lại ở đây.</p><div class="buttons"><a class="btn" href="{% url 'chay-lenh' %}">{% icon "run" %}Mở kịch bản</a></div>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

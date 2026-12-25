@@ -1,11 +1,12 @@
 {% load static %}<!doctype html>
-<html lang="vi"{% if look.nen %} data-nen="{{ look.nen }}"{% endif %}{% if look.chu %} data-chu="{{ look.chu }}"{% endif %}{% if look.menu %} data-menu="{{ look.menu }}"{% endif %}>
+<html lang="vi" data-mau="{{ look.palette }}" data-nen="{{ look.tone }}" data-luc="{{ look.stamp }}"{% if look.by_hour %} data-gio="{{ look.light_from|date:"H:i" }}-{{ look.dark_from|date:"H:i" }}"{% endif %}{% if look.size != "chuan" %} data-chu="{{ look.size }}"{% endif %}{% if look.rows != "chuan" %} data-hang="{{ look.rows }}"{% endif %}{% if look.menu %} data-menu="{{ look.menu }}"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "selfRequestsOnly": true}'>
 <title>{% block title %}EveSystem{% endblock %}</title>
 <link rel="icon" href="{% static 'eve.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'css/mau.css' %}">
 {% block styles %}{% endblock %}<link rel="stylesheet" href="{% static 'css/eve.css' %}">
 <script src="{% static 'js/htmx-2.0.11.min.js' %}" defer></script>
 <script src="{% static 'js/eve.js' %}" defer></script>

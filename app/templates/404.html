@@ -1,11 +1,14 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load eve static %}
 {% block title %}Không tìm thấy trang{% endblock %}
 {% block body %}
-<main class="center">
-  <section class="card narrow">
+<main class="center gate">
+  <section class="card login">
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <div class="problem">{% icon "search" %}<span class="muted">Mã lỗi 404</span></div>
     <h1>Không tìm thấy trang</h1>
-    <p>Địa chỉ này không có trong EveSystem.</p>
-    <a class="btn" href="/">Về trang chủ</a>
+    <p>Mục này đã bị xoá hoặc địa chỉ gõ chưa đúng. Tìm lại bằng tên, IP, số serial.</p>
+    <form class="stack" method="get" action="/tim"><label class="hidden-text" for="tim-lai">Tìm trong EveSystem</label><input id="tim-lai" name="tim" type="search" maxlength="200" placeholder="Tên thiết bị, IP, việc"><button class="btn btn-wide" type="submit">{% icon "search" %}Tìm</button></form>
+    <a class="btn btn-primary btn-wide" href="/">Về Tổng quan</a>
   </section>
 </main>
 {% endblock %}

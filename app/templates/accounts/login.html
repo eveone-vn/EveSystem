@@ -1,9 +1,9 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Đăng nhập | EveSystem{% endblock %}
 {% block body %}
-<main class="center">
+<main class="center gate">
   <form class="card login" method="post" action="{% url 'dang-nhap' %}" novalidate>{% csrf_token %}
-    <div class="logo">EveSystem</div>
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
     <h1>Đăng nhập</h1>
     {% include "parts/messages.html" %}
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}

@@ -73,14 +73,26 @@ Anh Trung chia lại ngày 24/12/2026: v0.1.4 sửa lỗi, xử lý phát sinh, 
 | 6 | P2 | Mở trang quản trị trong EveSystem (F515) | Xong |
 | 7 | P2 | Chấm câu trả lời của AI thật | Chờ anh Trung đăng nhập ChatGPT |
 
-## v0.1.5 Nghiệm thu tổng thể
+## v0.1.5, v0.1.6
 
-Đã xong phần của Claude ngày 25/12/2026, xem STATUS.md. Còn lại:
+Đã xong phần của Claude ngày 25/12/2026, xem STATUS.md.
 
-| Việc | Ai làm |
+## v0.1.7 Số liệu mới, màn hình lớn
+
+Anh Trung chuyển từ v0.1.6 sang ngày 25/12/2026.
+
+| Việc |
+| --- |
+| Thu thêm chất lượng Internet, UPS, Active Directory, DHCP |
+| Phát hiện lưu lượng lạ, dùng chung ô Cảnh báo, hộp tự hiện của v0.1.6 |
+| Trang chỉ xem cho màn hình lớn, chạy 24/24 |
+
+## v0.1.8 Sửa đổi bổ sung, nghiệm thu tổng thể
+
+| Việc | Ghi chú |
 | --- | --- |
-| Đồng ý cập nhật VM, gộp vào `main` | Anh Trung |
-| Duyệt kế hoạch chuyển sang hệ thống thật, thoả thuận dùng thử | Anh Trung |
+| Bước "không giữ file đã bị thay ở nơi chép" của `scripts/chay-thu.sh` không ổn định (QA-46, Low) | Trượt một lần trên GitHub, chạy lại đạt. Chưa rõ do bài thử hay do phần chép |
+| Duyệt kế hoạch chuyển sang hệ thống thật | Anh Trung |
 | Nghiệm thu tổng thể | Anh Trung |
 
 ## Sau nghiệm thu tổng thể: việc cần máy của anh Trung

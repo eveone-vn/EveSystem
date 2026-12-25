@@ -1,5 +1,12 @@
-{% load eve so_lieu %}{% if item.chart %}{% if item.device %}<div class="chart" data-chart="{% bieu_do item.device item.chart item.item %}">
-  <div class="card-head"><h2>{% if edit %}{{ item.title }}{% else %}<a href="{{ item.device.get_absolute_url }}">{{ item.title }}</a>{% endif %}</h2><span data-now></span></div>
-  {% include "monitor/chart_body.html" with title=item.title %}
-</div>{% else %}<h2>{{ item.title }}</h2><p class="muted">{% if item.kind == "gateway" %}Chưa có thiết bị cửa ngõ. Mở tường lửa hoặc router, bấm Bật giám sát rồi chọn “Đây là thiết bị cửa ngõ”.{% else %}Thiết bị này đã bị xoá. Bấm Sửa bố cục để bỏ ô này.{% endif %}</p>{% endif %}
-{% else %}<h2>{{ item.title }}</h2><div data-live="{% url 'tong-quan-o' page.pk item.id %}"><p class="muted">Đang tải số liệu…</p></div>{% endif %}
+{% load eve so_lieu %}{% if item.chart %}{% if item.device %}<div class="card-head"><h2>{% if edit %}{{ item.title }}{% else %}<a href="{{ item.device.get_absolute_url }}">{{ item.title }}</a>{% endif %}</h2>{% if periods %}<div class="segment small" role="group" aria-label="Khoảng thời gian"><div>{% for period in periods %}<button type="button" data-period="{{ period.key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ period.label }}</button>{% endfor %}</div></div>{% endif %}</div>
+<div class="chart" data-chart="{% bieu_do item.device item.chart item.item %}">
+  <div class="chart-top"><div class="legend" data-legend hidden></div><span data-now></span></div>
+  <div class="plot"><canvas role="img" aria-label="{{ item.title }}" hidden></canvas><p class="muted" data-note>Đang tải số liệu…</p></div>
+  <details class="numbers" hidden><summary>Bảng số liệu</summary><div class="scroll" tabindex="0" role="region" aria-label="Bảng số liệu {{ item.title }}"><table class="table"></table></div></details>
+</div>
+{% if item.latency %}<div class="chart chart-small" data-chart="{% bieu_do item.device item.latency %}">
+  <div class="chart-top"><span>Thời gian trả lời</span><span data-now></span></div><div class="legend" data-legend hidden></div>
+  <div class="plot"><canvas role="img" aria-label="Thời gian trả lời của {{ item.device.name }}" hidden></canvas><p class="muted" data-note>Đang tải số liệu…</p></div>
+  <details class="numbers" hidden><summary>Bảng số liệu</summary><div class="scroll" tabindex="0" role="region" aria-label="Bảng số liệu thời gian trả lời"><table class="table"></table></div></details>
+</div>{% endif %}{% else %}<h2>{{ item.title }}</h2><p class="muted">{% if item.kind == "gateway" %}Chưa có thiết bị cửa ngõ. Mở tường lửa hoặc router, bấm Bật giám sát rồi chọn “Đây là thiết bị cửa ngõ”.{% else %}Thiết bị này đã bị xoá. Bấm Sửa bố cục để bỏ ô này.{% endif %}</p>{% endif %}
+{% else %}<div class="card-head"><h2>{{ item.title }}</h2>{% if item.about.link and not edit %}<a href="{% url item.about.link.1 %}">{{ item.about.link.0 }}</a>{% endif %}</div><div class="block-body" data-live="{% url 'tong-quan-o' page.pk item.id %}{% if site %}?dia-diem={{ site.pk }}{% endif %}"><p class="muted">Đang tải số liệu…</p></div>{% endif %}

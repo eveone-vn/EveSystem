@@ -41,6 +41,6 @@
 {% if form.instance.pk and form.instance.is_on %}<section class="card wide-form">
   <h2>Ngừng giám sát</h2>
   <p>Không thu số liệu, không cảnh báo cho thiết bị này nữa. Khai báo, số liệu cũ vẫn giữ.</p>
-  <form method="post" action="{% url 'giam-sat-trang-thai' device.pk %}">{% csrf_token %}<input type="hidden" name="giam-sat" value="0"><button class="btn" type="submit">Ngừng giám sát</button></form>
+  <form method="post" action="{% url 'giam-sat-trang-thai' device.pk %}">{% csrf_token %}<input type="hidden" name="giam-sat" value="0"><button class="btn btn-risk" data-ask="Ngừng giám sát {{ device.name }}?" data-ask-text="Thiết bị mất kết nối, lỗi phần cứng sẽ không có cảnh báo." data-ask-yes="Ngừng giám sát" type="submit">Ngừng giám sát</button></form>
 </section>{% endif %}
 {% endblock %}

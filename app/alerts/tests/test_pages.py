@@ -57,7 +57,7 @@ class PageTests(AccountTestCase):
         self.assertIsNone(self.incident.acked_at)
 
     def test_incident_is_shown_everywhere(self):
-        for path in ("/", "/tong-quan/so-lieu", "/su-co", self.device.get_absolute_url()):
+        for path in ("/hom-nay", "/tong-quan/so-lieu", "/su-co", self.device.get_absolute_url()):
             with self.subTest(path):
                 self.assertContains(self.client.get(path), "SW-KHO mất kết nối")
 

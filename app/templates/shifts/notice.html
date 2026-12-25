@@ -1,0 +1,1 @@
+{% load eve %}{% if row %}<div class="note" role="status">{% icon "handover" %}<span>{{ row.giver.username }} đã giao ca lúc {{ row.given_at|date:"H:i d/m" }}, đang chờ nhận. <a href="{{ row.get_absolute_url }}">Xem rồi nhận ca</a></span></div>{% endif %}

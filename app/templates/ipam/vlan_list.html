@@ -11,8 +11,8 @@
       <td class="first"><strong>{{ vlan }}</strong></td>
       <td data-label="Địa điểm">{{ vlan.site.name }}</td>
       <td data-label="Dải IP">{% for subnet in vlan.subnets.all %}<a class="row-link mono block" href="{% url 'ip' %}?dai={{ subnet.pk }}">{{ subnet }}</a>{% empty %}Chưa có{% endfor %}</td>
-      <td class="action"><div class="buttons"><a class="btn" href="{% url 'vlan-sua' vlan.pk %}" aria-label="Sửa {{ vlan }}">Sửa</a>{% if not vlan.subnets.all %}<form method="post" action="{% url 'vlan-xoa' vlan.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Xoá {{ vlan }}">Xoá</button></form>{% endif %}</div></td>
+      <td class="action"><div class="buttons"><a class="btn" href="{% url 'vlan-sua' vlan.pk %}" aria-label="Sửa {{ vlan }}">Sửa</a>{% if not vlan.subnets.all %}<form method="post" action="{% url 'vlan-xoa' vlan.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá {{ vlan }}?" data-ask-text="Chỉ xoá trong EveSystem, VLAN trên switch giữ nguyên." data-ask-yes="Xoá VLAN" type="submit" aria-label="Xoá {{ vlan }}">Xoá</button></form>{% endif %}</div></td>
     </tr>{% endfor %}</tbody>
-  </table>{% else %}<p>Chưa có VLAN nào. Thêm ở đây hoặc ghi số VLAN ngay khi thêm dải IP.</p>{% endif %}
+  </table>{% else %}{% trong "ip" "Chưa có VLAN nào" %}<p>Thêm ở đây hoặc ghi số VLAN ngay khi thêm dải IP.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'vlan-them' %}">{% icon "plus" %}Thêm VLAN</a></div>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

@@ -1,0 +1,17 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Cổng switch{% endblock %}
+{% block heading %}Cổng switch{% endblock %}
+{% block actions %}{% if sites|length > 1 or site %}<div class="desk-bar"><form method="get"><label class="hidden-text" for="dia-diem">Địa điểm</label><select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Mọi địa điểm</option>{% for item in sites %}<option value="{{ item.pk }}"{% if item == site %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select><noscript><button class="btn" type="submit">Lọc</button></noscript></form></div>{% endif %}{% endblock %}
+{% block content %}
+{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Không đọc được số liệu cổng. Kiểm tra container prometheus.</span></div>{% endif %}
+{% if rows %}<section class="card">
+  <table class="table"><thead><tr><th scope="col">Thiết bị</th><th scope="col">Tình trạng</th><th scope="col">Cổng đang nối</th><th scope="col">Cổng cần chú ý</th></tr></thead><tbody>
+  {% for row in rows %}<tr>
+    <td class="first"><span class="device"><span class="device-icon{% if row.state.level %} lv-{{ row.state.level }}{% endif %}">{% icon row.device.icon %}</span><span><a class="row-link" href="{% url 'cong-switch-xem' row.device.pk %}"><strong>{{ row.device.name }}</strong></a><small>{{ row.device.vendor }} {{ row.device.model }}{% if row.device.vendor or row.device.model %}, {% endif %}{{ row.device.site.name }}</small></span></span></td>
+    <td data-label="Tình trạng">{% include "parts/state.html" with state=row.state %}</td>
+    <td data-label="Cổng đang nối" class="nowrap">{% if row.board %}<span class="load-bar"><progress max="{{ row.board.total }}" value="{{ row.board.up }}" aria-label="Cổng đang nối"></progress><strong>{{ row.board.up }}/{{ row.board.total }}</strong></span>{% else %}<span class="muted">Chưa có số liệu</span>{% endif %}</td>
+    <td{% if row.board.alerts %} data-label="Cổng cần chú ý"{% endif %}>{% with alerts=row.board.alerts %}{% for item in alerts|slice:":3" %}<span class="port-tag lv-{{ item.level }}" title="{{ item.text }}{% if item.to %}, {{ item.to }}{% endif %}">{{ item.port.name }}<small>{{ item.text }}</small></span>{% endfor %}{% if alerts|length > 3 %}<span class="muted">thêm {{ alerts|length|add:"-3" }}</span>{% endif %}{% if row.board and not alerts %}<span class="muted">Không có</span>{% endif %}{% endwith %}</td>
+  </tr>{% endfor %}
+  </tbody></table>
+</section>{% else %}<section class="card empty"><h2>Chưa có switch nào</h2><p>Thêm switch vào danh sách thiết bị rồi bật giám sát SNMP để xem từng cổng.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'thiet-bi-them' %}">{% icon "plus" %}Thêm thiết bị</a></div></section>{% endif %}
+{% endblock %}

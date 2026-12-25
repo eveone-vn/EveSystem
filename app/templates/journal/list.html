@@ -24,7 +24,7 @@
       <td data-label="Ai sửa">{% if entry.user %}{{ entry.user }}{% else %}{{ entry.who|default:"Chưa rõ" }}{% endif %}<span class="muted block">{{ entry.get_how_display }}{% if entry.via %}, {{ entry.via }}{% endif %}</span></td>
       <td data-label="Lý do">{% if entry.reason %}{{ entry.reason|truncatechars:120 }}{% else %}<span class="chip chip-warning">Chưa có lý do</span>{% endif %}</td></tr>{% endfor %}</tbody>
   </table>{% include "parts/pager.html" with unit="lần" %}
-  {% elif is_filtered %}<p>Không có thay đổi nào khớp. Thử bỏ bớt điều kiện lọc.</p>
-  {% else %}<p>Chưa có thay đổi nào. EveSystem tự ghi vào đây mỗi khi cấu hình thiết bị khác bản trước.</p>{% endif %}
+  {% elif is_filtered %}{% trong "filter" "Không có thay đổi nào khớp" %}<p>Thử bỏ bớt điều kiện lọc.</p>{% endtrong %}
+  {% else %}{% trong "history" "Chưa có thay đổi nào" %}<p>EveSystem tự ghi vào đây mỗi khi cấu hình thiết bị khác bản trước.</p>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

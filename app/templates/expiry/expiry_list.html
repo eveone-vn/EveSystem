@@ -1,8 +1,9 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Ngày hết hạn{% endblock %}
 {% block heading %}Ngày hết hạn{% endblock %}
-{% block actions %}<a class="btn" href="{% url 'het-han-them' %}">{% icon "plus" %}Thêm mục</a>{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'het-han-them' %}">{% icon "plus" %}Thêm mục</a>{% endblock %}
 {% block content %}
+{% if stats.4.value %}{% include "parts/stats.html" %}{% endif %}
 <section class="card">
   <form class="filters" method="get">
     <div class="field"><label for="loai">Loại</label>
@@ -29,8 +30,8 @@
     </tbody>
   </table>
   {% include "parts/pager.html" with unit="mục" %}
-  {% elif filtering %}<p>Không có mục nào khớp. Thử bỏ bớt bộ lọc.</p>
-  {% else %}<p>Chưa có mục nào. Thêm bản quyền, chứng chỉ SSL, tên miền, hợp đồng để được nhắc trước khi hết hạn.</p>{% endif %}
+  {% elif filtering %}{% trong "filter" "Không có mục nào khớp" %}<p>Thử bỏ bớt bộ lọc.</p><div class="buttons"><a class="btn" href="{% url 'het-han' %}">{% icon "undo" %}Bỏ lọc</a></div>{% endtrong %}
+  {% else %}{% trong "expiry" "Chưa có mục nào" %}<p>Thêm bản quyền, chứng chỉ SSL, tên miền, hợp đồng để được nhắc trước khi hết hạn.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'het-han-them' %}">{% icon "plus" %}Thêm mục</a></div>{% endtrong %}{% endif %}
   <p class="muted">Nhắc trên trang Hôm nay trước 60, 30, 7 ngày. Ngày bảo hành lấy từ trang thiết bị.</p>
 </section>
 {% endblock %}

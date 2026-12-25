@@ -11,8 +11,7 @@
       <select id="thiet-bi" name="thiet-bi" data-autosubmit><option value="">Tất cả thiết bị</option>{% for device in devices %}<option value="{{ device.pk }}"{% if device.pk == chosen.thiet_bi %} selected{% endif %}>{{ device.name }}</option>{% endfor %}</select></div>
     <div class="field fold"><label for="dia-diem">Địa điểm</label>
       <select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Tất cả địa điểm</option>{% for site in sites %}<option value="{{ site.pk }}"{% if site.pk == chosen.dia_diem %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
-    <div class="field fold"><label for="trang-thai">Trạng thái</label>
-      <select id="trang-thai" name="trang-thai" data-autosubmit><option value="">Tất cả</option>{% for value, label in states %}<option value="{{ value }}"{% if value == chosen.trang_thai %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    {% if chosen.trang_thai %}<input type="hidden" name="trang-thai" value="{{ chosen.trang_thai }}">{% endif %}
     <div class="field fold"><label for="thoi-gian">Thời gian</label>
       <select id="thoi-gian" name="thoi-gian" data-autosubmit><option value="">Mọi thời gian</option>{% for value, label in periods %}<option value="{{ value }}"{% if value == chosen.thoi_gian %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     {% if chosen.thoi_gian == "tu-chon" %}
@@ -21,11 +20,12 @@
     {% endif %}
     <div class="buttons"><button class="btn" type="submit">{% icon "search" %}Tìm</button><button class="btn phone" type="button" data-fold aria-expanded="{% if chosen.thoi_gian == 'tu-chon' %}true{% else %}false{% endif %}">Bộ lọc{% if filter_count %}: {{ filter_count }} đang dùng{% endif %}</button>{% if filtering %}<a class="btn btn-link" href="{% url 'viec-danh-sach' %}">Bỏ lọc</a>{% endif %}</div>
   </form>
+  <nav class="pills" aria-label="Lọc theo trạng thái"><a href="?{{ state_query }}"{% if not chosen.trang_thai %} aria-current="true"{% endif %}>Tất cả <span>{{ total }}</span></a>{% for key, label, count in states %}<a class="pill-{{ key }}" href="?{% if state_query %}{{ state_query }}&amp;{% endif %}trang-thai={{ key }}"{% if key == chosen.trang_thai %} aria-current="true"{% endif %}>{{ label }} <span>{{ count }}</span></a>{% endfor %}</nav>
   {% if backwards %}<div class="note note-warning">{% icon "warning" %}<span>Từ ngày đang sau Tới ngày nên không có việc nào.</span></div>{% endif %}
   {% if page.object_list %}
   {% include "work/task_table.html" with tasks=page %}
   {% include "parts/pager.html" with unit="việc" %}
-  {% elif filtering %}<p>Không có việc nào khớp. Thử bỏ bớt bộ lọc.</p>
-  {% else %}<p>Sổ việc còn trống. Bấm <a href="{% url 'ghi-nhanh' %}">Ghi nhanh việc</a> để ghi việc đầu tiên.</p>{% endif %}
+  {% elif filtering %}{% trong "filter" "Không có việc nào khớp" %}<p>Thử bỏ bớt bộ lọc.</p>{% endtrong %}
+  {% else %}{% trong "work" "Sổ việc còn trống" %}<p>Ghi việc đầu tiên, ai làm, thiết bị nào, bao giờ xong.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'ghi-nhanh' %}">{% icon "plus" %}Ghi nhanh việc</a></div>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

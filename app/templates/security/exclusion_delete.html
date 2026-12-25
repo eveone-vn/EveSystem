@@ -8,6 +8,6 @@
   {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
   {{ form.passkey }}{% include "parts/field.html" with field=form.code mark_required=True %}
   {% include "parts/passkey.html" %}
-  <div class="buttons"><button class="btn btn-primary" type="submit">Bỏ loại trừ</button><a class="btn" href="{% url 'pham-vi' %}">Huỷ</a></div>
+  <div class="buttons"><button class="btn btn-risk" type="submit">Bỏ loại trừ</button><a class="btn" href="{% url 'pham-vi' %}">Huỷ</a></div>
 </form>
 {% endblock %}

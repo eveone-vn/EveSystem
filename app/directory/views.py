@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
+from core.stats import stat
 from inventory.models import Device
 from monitor.pages import data_page
 from security.models import CLOSED, Source
@@ -42,6 +43,34 @@ def controller_list(request):
     return render(request, "directory/list.html", context)
 
 
+def _stats(counts, result):
+    idle, risky, sync = counts["idle"], counts.get("idle_admins"), counts["sync"]
+    text = "có tài khoản quản trị" if risky else "hỏi lại rồi khoá" if idle else "không có"
+    return [
+        stat(
+            "off",
+            "Lâu không dùng",
+            idle,
+            text,
+            "danger" if risky else "warning" if idle else "ok",
+            unit="tài khoản",
+        ),
+        stat(
+            "shield", "Có quyền quản trị", counts["admins"], "xem lại từng người", unit="tài khoản"
+        ),
+        stat("maintenance", "Lỗi đồng bộ", "Chưa rõ", "chưa đọc được", "warning")
+        if sync is None
+        else stat(
+            "maintenance",
+            "Lỗi đồng bộ",
+            sync,
+            "xem bảng bên dưới" if sync else "các DC khớp nhau",
+            "danger" if sync else "ok",
+        ),
+        stat("server", "Đang bật", result["users"], "trong domain", unit="tài khoản"),
+    ]
+
+
 @super_admin_only
 @data_page
 def controller_detail(request, device_pk):
@@ -60,6 +89,8 @@ def controller_detail(request, device_pk):
         "history": good[:OLD_CHECKS],
         "findings": device.findings.filter(source=Source.AD).exclude(state__in=CLOSED),
     }
+    if context["result"]:
+        context["stats"] = _stats(last.counts, context["result"])
     response = render(
         request,
         "directory/live.html" if request.headers.get("HX-Request") else "directory/detail.html",

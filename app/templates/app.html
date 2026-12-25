@@ -6,12 +6,16 @@
   {% include "parts/menu.html" %}
   <div class="column">
   {% url 'ghi-nhanh' as quick_url %}{% url 'tro-chuyen' as chat_url %}{% ai_is_on as with_ai %}<header class="top">
-    <form class="find" method="get" action="{% url 'tim' %}" role="search">{% icon "search" %}<input name="tim" type="search" aria-label="Tìm thiết bị, việc đã làm, IP" placeholder="Tìm thiết bị, việc đã làm, IP"></form>
+    <form class="find" method="get" action="{% url 'tim' %}" role="search" data-find="{% url 'tim-nhanh' %}">{% icon "search" %}<input name="tim" type="search" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Tìm thiết bị, IP, việc, mở trang, mở thao tác" aria-keyshortcuts="Control+K" placeholder="Tìm thiết bị, IP, việc, thao tác"><kbd class="desktop" aria-hidden="true">Ctrl K</kbd><div class="find-list" id="tim-nhanh" role="listbox" aria-label="Kết quả tìm nhanh" hidden></div></form>
     {% clock %}
     {% emergency_stop %}
-    {% if with_ai and chat_url not in request.path %}<a class="btn ask-top" href="{{ chat_url }}?tu={{ request.path|urlencode }}">{% icon "ai" %}<span>Hỏi trợ lý</span></a>{% endif %}
+    <button class="btn btn-icon" type="button" popovertarget="bang-giao-dien" title="Đổi giao diện">{% icon "palette" %}<span class="hidden-text">Đổi giao diện</span></button>
+    {% if with_ai and request.user.is_superuser and chat_url not in request.path %}<a class="btn ask-top" href="{{ chat_url }}?tu={{ request.path|urlencode }}">{% icon "ai" %}<span>Hỏi trợ lý</span></a>{% endif %}
     {% if request.path != quick_url %}<a class="btn btn-primary desktop" href="{{ quick_url }}">{% icon "plus" %}Ghi nhanh việc</a>{% endif %}
   </header>
+  {% include "parts/looks.html" %}
+  {% include "parts/alerts.html" %}
+  {% include "parts/ask.html" %}
   <main id="noi-dung" class="page" tabindex="-1">
     <div class="note note-error" id="loi-gui" role="alert" hidden></div>
     <div class="page-head">

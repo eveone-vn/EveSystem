@@ -1,0 +1,6 @@
+{% load eve %}<div class="shift-parts">{% for part in parts %}<section class="shift-part">
+  <h3>{% icon part.icon %}{{ part.title }}{% if part.total %}: {{ part.total }}{% endif %}</h3>
+  {% if part.rows %}<ul class="rows">{% for row in part.rows %}<li><span class="shift-row{% if row.level %} sign-{% if row.level == 'critical' or row.level == 'danger' %}bad{% else %}warn{% endif %}{% endif %}">{% if row.level == "critical" or row.level == "danger" %}{% icon "bad" %}{% elif row.level %}{% icon "warn" %}{% endif %}<span><a class="row-link" href="{{ row.url }}">{{ row.text }}</a>{% if row.note %}<span class="muted block">{{ row.note }}</span>{% endif %}</span></span></li>{% endfor %}</ul>
+  {% if part.more %}<p class="muted">Còn {{ part.more }} mục nữa.</p>{% endif %}
+  {% else %}<p class="sign-ok">{% icon "ok" %}{{ part.empty }}</p>{% endif %}
+</section>{% endfor %}</div>

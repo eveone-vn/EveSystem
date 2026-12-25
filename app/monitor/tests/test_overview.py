@@ -122,7 +122,7 @@ class StatusTests(TestCase):
 class ArrangeTests(TestCase):
     def setUp(self):
         user = get_user_model().objects.create_user("trung")
-        (self.page,) = dashboards.of_user(user)
+        self.page = dashboards.of_user(user)[0]
 
     def rows(self, **changes):
         rows = [
@@ -139,7 +139,7 @@ class ArrangeTests(TestCase):
         rows[1]["hidden"] = True
         rows[2] |= {"hidden": True, "removed": True}
         self.assertTrue(self.arrange(rows))
-        self.assertEqual([item["id"] for item in self.page.widgets], [1, 2, 4, 5])
+        self.assertEqual([item["id"] for item in self.page.widgets], [1, 2, *range(4, 14)])
         self.assertEqual([item["id"] for item in dashboards.hidden(self.page)], [2])
         self.assertEqual((self.page.widgets[0]["x"], self.page.widgets[0]["w"]), (1, 6))
 
@@ -155,7 +155,7 @@ class ArrangeTests(TestCase):
             self.rows(x=None),
             self.rows(id=77),
             self.rows()[1:],
-            [*self.rows(), {"id": 6, "x": 0, "y": 0, "w": 4, "h": 4}],
+            [*self.rows(), {"id": 14, "x": 0, "y": 0, "w": 4, "h": 4}],
             {"id": 1},
             [1],
             None,
@@ -177,14 +177,15 @@ class PageTests(AccountTestCase):
         self.site = Site.objects.create(name="Trụ sở")
         self.device = watch("FW-1", self.site, is_gateway=True)
 
-    def test_first_visit_makes_one_page_with_the_gateway(self):
-        for _ in range(2):
-            self.assertContains(self.client.get("/tong-quan"), "Băng thông Internet, Trụ sở")
-        self.assertEqual(Dashboard.objects.count(), 1)
+    def test_first_visit_makes_two_pages_with_the_gateway(self):
+        for path in ("/", "/tong-quan"):
+            self.assertContains(self.client.get(path), "Băng thông Internet, Trụ sở")
+        names = Dashboard.objects.order_by("position").values_list("name", flat=True)
+        self.assertEqual(list(names), ["Bàn điều hành", "Theo sơ đồ"])
 
     def test_pages_belong_to_one_account(self):
         other = get_user_model().objects.create_user("khac")
-        (page,) = dashboards.of_user(other)
+        page = dashboards.of_user(other)[0]
         for path in ("", "/sua", "/them", "/o/2"):
             with self.subTest(path):
                 url = f"/tong-quan/{page.pk}{path}"
@@ -195,7 +196,7 @@ class PageTests(AccountTestCase):
 
     def test_every_new_address_needs_login(self):
         self.client.get("/tong-quan")
-        page, device = Dashboard.objects.get().pk, self.device.pk
+        page, device = Dashboard.objects.first().pk, self.device.pk
         for path in (
             "/tong-quan",
             "/tong-quan/them",
@@ -225,23 +226,29 @@ class PageTests(AccountTestCase):
         self.device.delete()
         self.assertContains(self.client.get(url), "Thiết bị này đã bị xoá")
         self.client.post(f"{url}/xoa")
-        first = Dashboard.objects.get()
+        first, last = Dashboard.objects.order_by("position")
         self.client.post(f"/tong-quan/{first.pk}/xoa")
-        self.assertTrue(Dashboard.objects.filter(pk=first.pk).exists())
+        # Còn một trang thì không xoá được nữa.
+        self.client.post(f"/tong-quan/{last.pk}/xoa")
+        self.assertEqual(Dashboard.objects.get(), last)
 
     def test_prometheus_down_is_told_apart_from_lost_device(self):
         self.prometheus.is_down = True
         self.client.get("/tong-quan")
-        page = Dashboard.objects.get()
+        page = Dashboard.objects.first()
+        numbers = {item["kind"]: item["id"] for item in page.widgets}
         for path in (
             "/tong-quan/so-lieu",
-            f"/tong-quan/{page.pk}/o/2",
-            f"/tong-quan/{page.pk}/o/3",
+            *(f"/tong-quan/{page.pk}/o/{numbers[k]}" for k in ("day", "load", "disks")),
         ):
             with self.subTest(path):
                 answer = self.client.get(path)
-                self.assertContains(answer, "Không đọc được số liệu")
-                self.assertNotContains(answer, "Mất kết nối")
+                self.assertContains(answer, "Không đọc được số liệu", status_code=503)
+                self.assertNotContains(answer, "Mất kết nối", status_code=503)
+        # Sự cố lấy từ cơ sở dữ liệu nên ô Cảnh báo, khối Cần xử lý vẫn dùng được.
+        self.assertContains(self.client.get("/tong-quan/so-lieu"), "Cảnh báo", status_code=503)
+        queue = f"/tong-quan/{page.pk}/o/{numbers['queue']}"
+        self.assertContains(self.client.get(queue), "Không có sự cố nào đang mở")
         self.assertEqual(
             self.client.get(f"/thiet-bi/{self.device.pk}/bieu-do/cpu").status_code, 503
         )

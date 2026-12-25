@@ -1,0 +1,2 @@
+{% load eve %}{% if rows %}<table class="load"><thead><tr><th scope="col">Thiết bị</th><th scope="col">CPU</th><th scope="col">RAM</th></tr></thead><tbody>{% for row in rows %}<tr><th scope="row"><a href="{{ row.device.get_absolute_url }}">{{ row.device.name }}</a></th><td>{% include "monitor/blocks/load_bar.html" with number=row.cpu name="CPU" %}</td><td>{% include "monitor/blocks/load_bar.html" with number=row.ram name="RAM" %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="muted">Chưa có số liệu.</p>{% endif %}

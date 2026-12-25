@@ -362,10 +362,10 @@ class MailTests(ReportTestCase):
     def test_reminder(self):
         self.assertEqual(due_report(date(2026, 12, 1)), NOVEMBER)
         self.assertIsNone(due_report(date(2026, 12, 11)))
-        self.assertNotContains(self.client.get("/"), "chưa gửi")
+        self.assertNotContains(self.client.get("/hom-nay"), "chưa gửi")
         with mock.patch.object(timezone, "localdate", lambda *args: date(2026, 12, 2)):
-            self.assertContains(self.client.get("/"), "Báo cáo tháng 11/2026 chưa gửi")
+            self.assertContains(self.client.get("/hom-nay"), "Báo cáo tháng 11/2026 chưa gửi")
             self.send()
             loop.tick()
-            self.assertNotContains(self.client.get("/"), "Báo cáo tháng 11/2026 chưa gửi")
+            self.assertNotContains(self.client.get("/hom-nay"), "Báo cáo tháng 11/2026 chưa gửi")
             self.assertIsNone(due_report(date(2026, 12, 2)))

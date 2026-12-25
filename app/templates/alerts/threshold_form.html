@@ -20,5 +20,5 @@
   <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{% url 'nguong' %}">Huỷ</a></div>
 </form>
 {% if row %}<section class="card quick"><h2>Bỏ ngưỡng riêng</h2><p>Thiết bị dùng lại ngưỡng mặc định.</p>
-  <form method="post" action="{% url 'nguong-xoa' row.pk %}">{% csrf_token %}<button class="btn" type="submit">Bỏ ngưỡng riêng</button></form></section>{% endif %}
+  <form method="post" action="{% url 'nguong-xoa' row.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Bỏ ngưỡng riêng?" data-ask-text="Thiết bị quay về dùng ngưỡng mặc định." data-ask-yes="Bỏ ngưỡng riêng" type="submit">Bỏ ngưỡng riêng</button></form></section>{% endif %}
 {% endblock %}

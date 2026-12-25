@@ -1,9 +1,9 @@
-{% extends "base.html" %}{% load eve %}
+{% extends "base.html" %}{% load eve static %}
 {% block title %}Mã dự phòng | EveSystem{% endblock %}
 {% block body %}
-<main class="center">
+<main class="center gate">
   <section class="card login">
-    <div class="logo">EveSystem</div>
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
     <h1>8 mã dự phòng</h1>
     <div class="note note-warning">{% icon "warning" %}<span>Mã chỉ hiện một lần. Cất vào nơi an toàn trước khi rời trang này.</span></div>
     <p>Khi mất điện thoại, dùng một mã bên dưới thay cho mã 6 số. Mỗi mã dùng được một lần.</p>

@@ -1,0 +1,30 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Bàn giao ca{% endblock %}
+{% block heading %}Bàn giao ca{% endblock %}
+{% block actions %}{% if can_give %}<a class="btn btn-primary" href="{% url 'giao-ca-them' %}">{% icon "handover" %}Giao ca</a>{% endif %}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-head"><h2>Đang trực</h2>{% if can_take %}<form method="post" action="{% url 'giao-ca-tu-nhan' %}">{% csrf_token %}<button class="btn" type="submit">Tự nhận ca</button></form>{% endif %}</div>
+  {% if duty %}<div class="person">{% avatar duty.receiver %}<span><strong>{{ duty.receiver.username }}</strong><span class="muted block">Từ {{ duty.received_at|date:"H:i d/m/Y" }}</span></span></div>
+  {% else %}<p>Chưa ai nhận ca. Bấm Tự nhận ca để bắt đầu.</p>{% endif %}
+  {% if can_take and duty %}<p class="muted">Ca trước quên giao thì bấm Tự nhận ca. Phiếu sẽ ghi là không có người giao.</p>{% endif %}
+  {% if is_alone %}<p class="muted">Muốn giao ca thì EveSystem phải có tài khoản thứ hai.</p>{% endif %}
+</section>
+{% if wait %}<section class="card">
+  <div class="card-head"><h2>Đang chờ nhận</h2><a class="btn{% if wait.receiver == request.user %} btn-primary{% endif %}" href="{{ wait.get_absolute_url }}">{% if wait.receiver == request.user %}Xem rồi nhận ca{% else %}Xem phiếu{% endif %}</a></div>
+  <p>{{ wait.giver.username }} giao cho {{ wait.receiver.username }} lúc {{ wait.given_at|date:"H:i d/m/Y" }}</p>
+</section>{% endif %}
+<section class="card">
+  <h2>Các ca đã nhận</h2>
+  {% if page.object_list %}<table class="table">
+    <thead><tr><th scope="col">Nhận lúc</th><th scope="col">Người giao</th><th scope="col">Người nhận</th><th scope="col">Dặn ca sau</th></tr></thead>
+    <tbody>{% for row in page %}<tr>
+      <td class="first nowrap"><a href="{{ row.get_absolute_url }}"><strong>{{ row.received_at|date:"H:i d/m/Y" }}</strong></a></td>
+      <td data-label="Người giao">{% if row.giver %}{{ row.giver.username }}{% else %}Tự nhận ca{% endif %}</td>
+      <td data-label="Người nhận">{{ row.receiver.username }}</td>
+      <td data-label="Dặn ca sau">{{ row.note|truncatechars:120|default:"Không có" }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>{% include "parts/pager.html" with unit="phiếu" %}
+  {% else %}{% trong "handover" "Chưa có ca nào" %}<p>Ca đã nhận nằm lại ở đây để xem ai trực lúc nào, dặn lại việc gì.</p>{% endtrong %}{% endif %}
+</section>
+{% endblock %}

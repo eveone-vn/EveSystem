@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Tủ rack{% endblock %}
-{% block crumb %}<a class="crumb" href="{% url 'thiet-bi' %}">Thiết bị</a>{% endblock %}
-{% block heading %}Tủ rack{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'so-do-rack' %}">Tủ rack</a>{% endblock %}
+{% block heading %}Danh sách tủ rack{% endblock %}
 {% block actions %}<a class="btn btn-primary" href="{% url 'tu-rack-them' %}">{% icon "plus" %}Thêm tủ rack</a>{% endblock %}
 {% block content %}
 <section class="card">
@@ -11,17 +11,17 @@
     <tbody>
     {% for rack in racks %}
       <tr>
-        <td class="first"><strong>{{ rack.name }}</strong>{% if rack.room %}<span class="muted block">{{ rack.room }}</span>{% endif %}</td>
+        <td class="first"><a class="row-link" href="{% url 'so-do-rack' %}?tu={{ rack.pk }}"><strong>{{ rack.name }}</strong></a>{% if rack.room %}<span class="muted block">{{ rack.room }}</span>{% endif %}</td>
         <td data-label="Địa điểm">{{ rack.site.name }}</td>
         <td data-label="Thiết bị">{% if rack.active %}<a href="{% url 'thiet-bi' %}?tu-rack={{ rack.pk }}">{{ rack.active }} thiết bị</a>{% else %}Chưa có{% endif %}</td>
         <td data-label="Đã dùng">{{ rack.used }} trên {{ rack.units }}U</td>
         <td class="action"><div class="buttons"><a class="btn" href="{% url 'tu-rack-sua' rack.pk %}" aria-label="Sửa {{ rack.name }}">Sửa</a>
-          {% if not rack.total %}<form method="post" action="{% url 'tu-rack-xoa' rack.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Xoá {{ rack.name }}">Xoá</button></form>{% endif %}</div></td>
+          {% if not rack.total %}<form method="post" action="{% url 'tu-rack-xoa' rack.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá {{ rack.name }}?" data-ask-text="Chỉ xoá trong EveSystem." data-ask-yes="Xoá tủ rack" type="submit" aria-label="Xoá {{ rack.name }}">Xoá</button></form>{% endif %}</div></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   <p class="muted">Tủ còn thiết bị, kể cả thiết bị đã ngừng dùng thì không xoá được.</p>
-  {% else %}<p>Chưa có tủ nào. {% if has_site %}Thêm tủ rồi chọn tủ, vị trí U ở trang sửa thiết bị.{% else %}Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.{% endif %}</p>{% endif %}
+  {% else %}{% trong "rack" "Chưa có tủ nào" %}{% if has_site %}<p>Thêm tủ rồi chọn tủ, vị trí U ở trang sửa thiết bị.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'tu-rack-them' %}">{% icon "plus" %}Thêm tủ rack</a></div>{% else %}<p>Tủ rack nằm trong một địa điểm nên khai báo địa điểm trước.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'dia-diem-them' %}">{% icon "plus" %}Thêm địa điểm</a></div>{% endif %}{% endtrong %}{% endif %}
 </section>
 {% endblock %}

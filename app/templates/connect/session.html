@@ -11,7 +11,7 @@
     <button class="btn" type="button" data-live-stop>{% icon "close" %}Ngắt kết nối</button>
   </header>
   <div class="live-body">
-    <main class="live-main">
+    <main class="live-main" data-mau="{{ look.palette }}" data-nen="toi">
       <div class="live-screen" data-live-screen></div>
       <div class="live-ask" data-live-ask hidden>
         <form class="card narrow" data-live-key hidden>
@@ -46,4 +46,5 @@
     </aside>
   </div>
 </div>
+{% include "parts/alerts.html" %}
 {% endblock %}

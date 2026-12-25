@@ -97,6 +97,11 @@ CHARTS = {
 SCALES = ((1e9, "Gbps"), (1e6, "Mbps"), (1e3, "Kbps"), (1, "bps"))
 
 
+def scale_of(value):
+    """(số chia, đơn vị). 999,96 Kbps làm tròn thành 1 Mbps, không viết 1.000 Kbps."""
+    return next((scale for scale in SCALES if value >= scale[0] * 0.9995), SCALES[-1])
+
+
 def _selector(metric, device_id, chart, item):
     labels = f'device="{int(device_id)}"'
     if chart.by:
@@ -183,7 +188,7 @@ def read(device_id, chart, period, item="", now=None):
     unit, divide = chart.unit, 1
     highest = max((v for _, values in lines for v in values if _finite(v)), default=0)
     if chart.scaled:
-        divide, unit = next((s for s in SCALES if highest >= s[0]), SCALES[-1])
+        divide, unit = scale_of(highest)
     digits = chart.digits
     return {
         "times": times,

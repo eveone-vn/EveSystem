@@ -30,19 +30,20 @@
   remind(form.elements.text, "Nhập câu hỏi về ảnh");
   remind(form.elements.is_covered, "Đánh dấu ô này sau khi đã xem lại ảnh");
 
+  const shade = (name) => getComputedStyle(canvas).getPropertyValue(`--${name}`).trim();
   const paint = (preview) => {
     let view = { x: 0, y: 0, w: source.width, h: source.height };
     edits.filter((edit) => edit.mode === "cat").forEach((edit) => (view = edit));
     canvas.width = view.w;
     canvas.height = view.h;
     pen.drawImage(source, -view.x, -view.y);
-    pen.fillStyle = "#5b6b7f";
+    pen.fillStyle = shade("neutral");
     edits
       .filter((edit) => edit.mode === "boi")
       .forEach((edit) => pen.fillRect(edit.x - view.x, edit.y - view.y, edit.w, edit.h));
     if (preview) {
       pen.lineWidth = Math.max(2, canvas.width / 400);
-      pen.strokeStyle = "#0a5ce0";
+      pen.strokeStyle = shade("link");
       pen.setLineDash([pen.lineWidth * 3, pen.lineWidth * 2]);
       pen.strokeRect(preview.x - view.x, preview.y - view.y, preview.w, preview.h);
     }

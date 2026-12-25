@@ -1,0 +1,262 @@
+"""Bảng cảnh báo: đang thấy gì, ảnh hưởng tới đâu, nên làm gì trước.
+
+Các bước viết sẵn theo loại sự cố, loại thiết bị nên lúc mất Internet, tắt trợ lý vẫn dùng được.
+Bước nào có thể làm gián đoạn dịch vụ thì nói rõ trong chính bước đó.
+"""
+
+from datetime import timedelta
+
+from django.db.models import Q
+
+from diagram.models import Link, ServerRole
+from inventory.models import Device
+from journal.models import Entry
+from monitor import status
+from monitor.charts import readable
+from monitor.models import Monitor
+from monitor.prometheus import PrometheusDown, query
+
+from .models import Kind
+
+# Thay đổi cấu hình trong chừng này trước lúc xảy ra sự cố thì đáng nghi.
+NEARBY = timedelta(hours=3)
+SOME = 4
+
+Type = Device.Kind
+
+LOST = {
+    Type.FIREWALL: (
+        "Xem đèn nguồn, đèn cổng WAN, LAN. Không có người tại chỗ thì gọi người ở địa điểm đó.",
+        "Vào thử bằng cổng quản trị khác hoặc cáp console. Vào được thì xem CPU, RAM, session.",
+        "Vẫn không vào được mới khởi động lại. Cả địa điểm mất mạng trong lúc này, báo trước.",
+    ),
+    Type.ROUTER: (
+        "Xem đèn nguồn, đèn cổng nối ra Internet. Nhà mạng có đang báo sự cố không.",
+        "Vào thử bằng Winbox theo địa chỉ MAC hoặc cáp console từ máy cùng mạng.",
+        "Vẫn không vào được mới khởi động lại. Địa điểm này mất Internet, VPN trong lúc đó.",
+    ),
+    Type.SWITCH: (
+        "Xem cổng uplink trên switch phía trên còn sáng không, thử đổi dây, đổi cổng.",
+        "Tới tủ rack xem đèn nguồn, ổ cắm, UPS. Có nguồn mà không có đèn thì hỏng nguồn.",
+        "Có nguồn, có link mà vẫn không vào được thì cắm console xem log trước khi khởi động lại.",
+    ),
+    Type.WIFI: (
+        "Xem cổng PoE của switch đang cấp nguồn cho Access Point này.",
+        "Tắt rồi bật lại PoE đúng cổng đó. Chỉ người dùng Wi-Fi quanh đây bị ngắt khoảng 2 phút.",
+        "Vẫn mất thì đổi dây, đổi cổng rồi mới thay Access Point.",
+    ),
+    Type.SERVER: (
+        "Mở iDRAC, iLO hoặc màn hình tại chỗ xem máy có đang bật, có báo lỗi phần cứng không.",
+        "Máy vẫn chạy thì kiểm tra card mạng, cổng switch, VLAN của cổng đó.",
+        "Máy treo hẳn mới khởi động lại. Máy ảo, dịch vụ trên máy này đều dừng, nên báo trước.",
+    ),
+    Type.VM: (
+        "Mở console máy ảo trong vSphere Client, xem Windows có đang treo hoặc đang cập nhật.",
+        "Kiểm tra card mạng ảo: ô Connected còn được chọn, đúng port group.",
+        "Vẫn không trả lời thì Restart Guest OS. Reset chỉ dùng khi treo hẳn, "
+        "vì có thể mất dữ liệu chưa lưu.",
+    ),
+    Type.STORAGE: (
+        "Xem đèn trạng thái trên NAS, thử mở DSM từ máy cùng mạng.",
+        "Kiểm tra cổng switch, dây mạng, IP có bị trùng không.",
+        "Không tự rút nguồn khi đèn ổ cứng còn nháy, có thể hỏng volume. "
+        "Giữ nút nguồn để tắt đúng cách.",
+    ),
+    Type.UPS: (
+        "Xem đèn, màn hình của UPS: đang chạy bằng điện lưới hay bằng pin.",
+        "Kiểm tra dây mạng của card quản trị.",
+        "UPS chạy bằng pin thì chuẩn bị tắt máy chủ theo quy trình trước khi hết pin.",
+    ),
+}
+LOST_OTHER = (
+    "Kiểm tra nguồn, dây mạng của thiết bị.",
+    "Xem cổng switch nối tới thiết bị còn sáng không, đúng VLAN không.",
+    "Khởi động lại thiết bị rồi chờ 2 phút.",
+)
+SITE = (
+    "Gọi người tại địa điểm: có điện không, đèn trên router, tường lửa thế nào.",
+    "Hỏi nhà mạng về đường truyền. Có đường dự phòng thì chuyển sang.",
+    "Có điện, có Internet mà vẫn mất thì xem đường VPN trên tường lửa ở trụ sở.",
+)
+STEPS = {
+    Kind.ALL: (
+        "Kiểm tra máy đang chạy EveSystem: card mạng, cổng switch, tường lửa của máy chủ này.",
+        "Từ một máy khác trong mạng, ping thử vài thiết bị. Máy đó vào được thì lỗi ở EveSystem.",
+        "Máy khác cũng không vào được thì mất mạng trụ sở, xem core switch, tường lửa trước.",
+    ),
+    Kind.SITE: SITE,
+    Kind.RAM: (
+        "Xem tiến trình nào chiếm RAM nhiều nhất, có tăng dần theo ngày không.",
+        "Tăng dần thì ứng dụng bị rò bộ nhớ, hẹn giờ khởi động lại dịch vụ đó ngoài giờ làm việc.",
+        "Luôn cao thì cần thêm RAM hoặc chuyển bớt việc sang máy khác.",
+    ),
+    Kind.STORAGE: (
+        "Kiểm tra bản backup gần nhất có đạt không trước khi đụng vào ổ cứng.",
+        "Xác định đúng số khe của ổ hỏng trên giao diện quản trị, đối chiếu serial.",
+        "Thay ổ cùng loại, dung lượng bằng hoặc lớn hơn, chờ RAID dựng lại xong mới thay ổ khác.",
+    ),
+    Kind.PART: (
+        "Mở giao diện quản trị của máy (iDRAC, iLO, DSM), xem bộ phận nào báo lỗi, từ lúc nào.",
+        "Còn bảo hành thì chụp màn hình, gửi hãng kèm serial.",
+        "Bộ phận dự phòng còn chạy thì hẹn giờ bảo trì để thay, không cần tắt máy ngay.",
+    ),
+    Kind.REBOOT: (
+        "Hỏi người cùng quản trị có ai vừa khởi động lại không.",
+        "Xem nhật ký thiết bị quanh lúc đó: mất điện, cập nhật tự động hay lỗi phần cứng.",
+        "Kiểm tra dịch vụ, máy ảo đã tự chạy lại đủ chưa.",
+    ),
+    Kind.UNREAD: (
+        "Mở trang thiết bị, bấm Sửa khai báo rồi bấm Thử kết nối để biết chỗ cần sửa.",
+        "Kiểm tra SNMP hoặc agent trên thiết bị còn bật, IP của EveSystem còn được phép.",
+        "Vừa đổi mật khẩu SNMP thì nhập lại ở phần Giám sát.",
+    ),
+    Kind.NO_DATA: (
+        "Trên máy chủ EveSystem, chạy docker compose ps, xem prometheus, snmp_exporter, "
+        "blackbox_exporter phần nào đang dừng.",
+        "Chạy docker compose up -d để bật lại phần bị dừng. Lệnh này không xoá dữ liệu.",
+        "Chờ 2 phút. Trong lúc này số liệu trên trang là số cũ, chưa chắc còn đúng.",
+    ),
+    Kind.BACKUP: (
+        "Mở Active Backup for Business trên NAS, xem nguyên nhân ở mục Activities.",
+        "Hay gặp: volume NAS đầy, máy nguồn đang tắt, mật khẩu tài khoản backup đã đổi.",
+        "Sửa xong thì chạy lại job ngay, không chờ tới lịch đêm.",
+    ),
+}
+CPU_NETWORK = (
+    "Xem tiến trình nào chiếm CPU cao nhất, ví dụ show processes cpu sorted trên Cisco.",
+    "Kiểm tra vòng lặp mạng: số lần đổi topology trong show spanning-tree detail, "
+    "đèn cổng nháy cùng nhịp.",
+    "So cấu hình với bản backup trước lúc xảy ra, đưa về bản cũ nếu đúng do lần sửa đó.",
+)
+CPU_SERVER = (
+    "Mở Task Manager hoặc esxtop, xem tiến trình, máy ảo nào đang chiếm CPU.",
+    "Hay gặp: Windows Update, quét virus, backup chạy trong giờ làm việc.",
+    "Tiến trình lạ, không rõ nguồn gốc thì ngắt mạng máy đó, kiểm tra mã độc trước khi tắt.",
+)
+DISK_HOST = (
+    "Trong vSphere Client, xem Snapshots cũ của từng máy ảo, đây là nguyên nhân hay gặp.",
+    "Xoá snapshot không còn cần, sau khi chắc chắn đã có backup.",
+    "Vẫn thiếu thì chuyển bớt máy ảo sang datastore khác.",
+)
+DISK_NAS = (
+    "Mở Storage Manager, xem thư mục nào chiếm nhiều nhất, thùng rác đã dọn chưa.",
+    "Giảm số bản giữ lại của job backup, bản cũ được xoá ở lần chạy sau.",
+    "Vẫn thiếu thì thêm ổ cứng hoặc chuyển dữ liệu cũ sang nơi khác.",
+)
+DISK_OTHER = (
+    "Tìm thư mục chiếm nhiều nhất, ví dụ bằng WinDirStat hoặc TreeSize.",
+    "Dọn file tạm, log cũ, bản cập nhật Windows đã cài bằng Disk Cleanup.",
+    "Vẫn thiếu thì tăng dung lượng ổ đĩa. Máy ảo tăng được khi đang chạy.",
+)
+
+
+def steps(incident):
+    """Ba việc nên làm, theo đúng thứ tự."""
+    kind = incident.device.kind if incident.device else ""
+    if incident.kind == Kind.LOST:
+        return LOST.get(kind, LOST_OTHER)
+    if incident.kind == Kind.CPU:
+        return CPU_NETWORK if kind in Device.NETWORK else CPU_SERVER
+    if incident.kind == Kind.DISK:
+        return {Type.SERVER: DISK_HOST, Type.STORAGE: DISK_NAS}.get(kind, DISK_OTHER)
+    return STEPS[incident.kind]
+
+
+def _names(rows):
+    rows = list(rows)
+    text = ", ".join(rows[:SOME])
+    return f"{text}, còn {len(rows) - SOME} thiết bị nữa" if len(rows) > SOME else text
+
+
+def _one(expression):
+    rows = query(expression)
+    return rows[0].value if rows else None
+
+
+def _seen(incident):
+    """Số đo hiện tại, so với ngày thường."""
+    kind, key = incident.kind, incident.device_id
+    if kind in (Kind.LOST, Kind.SITE):
+        return "Không trả lời ping, cũng không đọc được số liệu"
+    if kind in (Kind.CPU, Kind.RAM) and key:
+        chosen = f'eve:{kind}:percent{{device="{key}"}}'
+        now, usual = _one(chosen), _one(f"avg_over_time({chosen}[7d])")
+        if now is None:
+            return ""
+        text = f"{kind.upper()} {now:.0f}%"
+        return f"{text}, trung bình 7 ngày qua {usual:.0f}%" if usual is not None else text
+    if kind == Kind.DISK and key:
+        for disk in status.fullest_disks(None, [key]):
+            if disk.name == incident.item:
+                text = f"{readable(disk.name)} đã dùng {disk.shown}%"
+                return f"{text}. {disk.forecast.text}" if disk.forecast else text
+    if incident.parts:
+        return ", ".join(incident.parts)
+    return ""
+
+
+def _hurt(incident):
+    """Thứ gì nằm sau thiết bị này."""
+    device = incident.device
+    if incident.behind:
+        return f"{incident.behind} thiết bị phía sau không kiểm tra được"
+    if not device or incident.kind not in (Kind.LOST, Kind.SITE):
+        return ""
+    guests = ServerRole.objects.filter(host=device, device__is_active=True)
+    if names := list(guests.values_list("device__name", flat=True)):
+        return f"Máy ảo chạy trên máy này: {_names(names)}"
+    if device.kind in (Type.SWITCH, Type.FIREWALL, Type.ROUTER):
+        links = Link.objects.shown().of_device(device).select_related("a", "b")
+        others = dict.fromkeys(link.other(device.pk)[1].name for link in links)
+        if others:
+            return f"Đang nối với {_names(others)}"
+    if role := ServerRole.objects.filter(device=device).exclude(role="").first():
+        return role.role
+    if saved := list(device.protects.values_list("device__name", flat=True)):
+        return f"Nơi giữ backup của {_names(saved)}"
+    return ""
+
+
+def _around(incident):
+    """Lỗi nằm ở một thiết bị hay cả khu."""
+    if incident.kind != Kind.LOST or not incident.device:
+        return ""
+    online = status.reachable()
+    role = ServerRole.objects.filter(device=incident.device).select_related("host").first()
+    if role and role.host and online.get(role.host_id) is not None:
+        if online[role.host_id]:
+            return f"{role.host.name} vẫn chạy, lỗi nằm ở máy ảo này"
+        return f"{role.host.name} cũng mất kết nối, xử lý máy đó trước"
+    rows = Monitor.objects.running().filter(device__site=incident.site_id)
+    others = [key for key in rows.values_list("device_id", flat=True) if key != incident.device_id]
+    fine = sum(bool(online.get(key)) for key in others)
+    if not others:
+        return ""
+    if fine == len(others):
+        return f"{fine} thiết bị khác cùng địa điểm vẫn kết nối, lỗi nằm ở thiết bị này"
+    return f"{fine} trên {len(others)} thiết bị khác cùng địa điểm vẫn kết nối"
+
+
+def nearby_changes(incident):
+    """Cấu hình vừa đổi trước lúc xảy ra, trên thiết bị này hoặc thiết bị nối thẳng với nó."""
+    if not incident.device_id:
+        return []
+    near = {incident.device_id}
+    for a, b in Link.objects.of_device(incident.device).values_list("a_id", "b_id"):
+        near |= {a, b}
+    start, end = incident.started_at - NEARBY, incident.started_at
+    rows = Entry.objects.filter(Q(device__in=near), ended_at__range=(start, end))
+    return list(rows.select_related("device", "change").defer("rows", "search")[:3])
+
+
+def facts(incident):
+    """[(nhãn, nội dung)] theo thứ tự đọc. Mục không có gì để nói thì bỏ."""
+    try:
+        rows = [
+            ("Đang thấy", _seen(incident)),
+            ("Ảnh hưởng", _hurt(incident)),
+            ("Khoanh vùng", _around(incident)),
+        ]
+    except PrometheusDown:
+        rows = [("Đang thấy", "Chưa đọc được số liệu lúc này"), ("Ảnh hưởng", _hurt(incident))]
+    return [(label, text) for label, text in rows if text]

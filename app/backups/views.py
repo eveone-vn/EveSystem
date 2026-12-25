@@ -1,5 +1,4 @@
 import logging
-from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
@@ -14,15 +13,16 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from core.net import client_ip
+from core.stats import stat
 
 from .forms import JobForm, SourceForm
 from .inbox import Refused, TooMany, receive
 from .models import BackupJob, BackupResult, BackupSource
+from .week import nights
 
 log = logging.getLogger("eve.backups")
 
 MAX_BODY = 64 * 1024
-NIGHTS = 7
 HISTORY = 30
 
 
@@ -56,32 +56,12 @@ def inbox(request, token):
     return _answer(204)
 
 
-def _nights(jobs, today):
-    """7 ngày gần nhất của từng job, cũ đứng trước. Một ngày chạy nhiều lần thì lấy lần cuối."""
-    days = [today - timedelta(days=back) for back in range(NIGHTS - 1, -1, -1)]
-    last = {}
-    rows = BackupResult.objects.filter(job__in=jobs, at__date__gte=days[0]).order_by("at", "pk")
-    for row in rows:
-        last[row.job_id, timezone.localdate(row.at)] = row
-    for job in jobs:
-        first = timezone.localdate(job.first_at)
-        job.nights = [
-            {
-                "day": day,
-                "row": last.get((job.pk, day)),
-                # Hôm nay có thể chưa tới giờ chạy, trước ngày đầu tiên thì chưa biết.
-                "is_blank": day < first or day == today,
-            }
-            for day in days
-        ]
-
-
 @never_cache
 @require_safe
 def backup_list(request):
     now = timezone.now()
     jobs = list(BackupJob.objects.select_related("source__device"))
-    _nights(jobs, timezone.localdate(now))
+    nights(jobs, timezone.localdate(now))
     for job in jobs:
         job.late = job.is_watched and job.is_late(now)
     sources = list(BackupSource.objects.select_related("device"))
@@ -93,12 +73,52 @@ def backup_list(request):
             kept.append(row)
     for source in sources:
         source.unread = unread.get(source.pk, [])
+    bad = [job for job in jobs if job.is_watched and (job.late or not job.is_ok)]
     context = {
+        "stats": _stats(jobs, bad),
         "jobs": sorted(jobs, key=lambda job: (not job.is_watched, job.is_ok and not job.late)),
-        "bad": [job for job in jobs if job.is_watched and (job.late or not job.is_ok)],
+        "bad": bad,
         "sources": sources,
     }
     return render(request, "backups/backup_list.html", context)
+
+
+def _stats(jobs, bad):
+    watched = [job for job in jobs if job.is_watched]
+    nightly = [night["row"] for job in watched for night in job.nights if night["row"]]
+    good = sum(row.state == BackupJob.State.OK for row in nightly)
+    late = sum(job.late for job in watched)
+    failed = len(bad) - late
+    return [
+        stat(
+            "backupsrv",
+            "Job đạt",
+            len(watched) - len(bad),
+            "lần chạy gần nhất",
+            unit=f"/ {len(watched)}",
+            level="warning" if bad else "ok",
+        ),
+        stat(
+            "bad",
+            "Job lỗi",
+            failed,
+            "xem ghi chú bên dưới" if failed else "không có",
+            "danger" if failed else "ok",
+        ),
+        stat(
+            "clock",
+            "Quá giờ",
+            late,
+            "không thấy kết quả" if late else "đúng giờ cả",
+            "warning" if late else "ok",
+        ),
+        stat(
+            "history",
+            "Đạt trong 7 ngày",
+            f"{good * 100 // len(nightly)}%" if nightly else "Chưa có",
+            f"{good} trên {len(nightly)} lần chạy",
+        ),
+    ]
 
 
 def _show_address(request, source, token):
