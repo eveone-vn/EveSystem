@@ -35,7 +35,7 @@ Cập nhật: 25/12/2026
 
 ## Đang chờ anh Trung
 
-- v0.1.7: duyệt [Kế hoạch kỹ thuật v0.1.7](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU). Chưa viết code, chờ v0.1.6 xong.
+- v0.1.7: [Kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) đã duyệt 25/12/2026. Chưa viết code, chờ v0.1.6 gộp vào `main`. Đợt 2 còn cần file mẫu báo cáo của công ty, model UPS.
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
 - v0.1.3: dùng thử khi tiện, đăng nhập ChatGPT để chấm model thật.
