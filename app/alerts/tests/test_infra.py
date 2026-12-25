@@ -74,7 +74,7 @@ class DhcpTests(EngineTestCase):
     def test_levels_and_no_address_in_the_message(self):
         row = Incident.objects.get()
         self.assertEqual((row.kind, row.item, row.is_critical), ("dhcp", "10.20.0.0", False))
-        self.assertEqual(row.title, "DHCP-1, Văn phòng (ẩn IP) đã cấp 86% địa chỉ")
+        self.assertEqual(row.title, "DHCP-1, Văn phòng đã cấp 86% địa chỉ")
         self.scope.percent = 96
         self.world.run(30)
         row.refresh_from_db()
