@@ -905,6 +905,8 @@ Vào **Trợ lý**, **Kết nối Model AI**. Trang có 13 cách kết nối, m�
 
 Trang sự cố, phát hiện bảo mật, Second Brain có nút hỏi thẳng về trang đang xem.
 
+Danh sách câu đã hỏi chỉ hiện với người hỏi. Super Admin xem được của mọi người.
+
 1. Nhập câu hỏi, bấm **Che rồi cho xem trước**. Chưa có gì được gửi đi ở bước này.
 2. Đọc **Bản sẽ gửi cho AI**. Chữ tô vàng là chỗ đã che. Còn tên riêng, thông tin nhạy cảm nào thì gõ vào **Che thêm**.
 3. Bấm **Gửi bản đã che**. Còn chỗ giống mật khẩu thì nút Gửi bị khoá tới khi che hoặc sửa xong.

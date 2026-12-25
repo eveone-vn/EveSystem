@@ -329,7 +329,7 @@ def look(request, pk):
 def photo(request):
     """Trình duyệt bôi kín, vẽ lại rồi mới gửi lên. Máy chủ vẽ lại lần nữa, bỏ mọi dữ liệu ẩn."""
     chat = _chat(request, pk) if (pk := id_param(request, "cuoc")) else None
-    form = PhotoForm(request.POST or None)
+    form = PhotoForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
         upload, image = request.FILES.get("anh"), None
         try:

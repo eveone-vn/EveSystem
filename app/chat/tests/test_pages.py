@@ -169,7 +169,7 @@ class PageTests(ChatTestCase):
         exif = Image.Exif()
         exif[0x010E] = "GHI-CHU-AN"
         data = {"text": "Lỗi này là gì?", "is_covered": "on"}
-        for bad in (data, {"text": "x", "anh": picture()}):
+        for bad in ({}, data, {"text": "x", "anh": picture()}):
             self.assertEqual(self.client.post(url, bad).status_code, 200)
         not_photo = SimpleUploadedFile("a.jpg", b"<svg onload=alert(1)>", "image/jpeg")
         self.assertContains(

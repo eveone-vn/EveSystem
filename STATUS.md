@@ -1,6 +1,6 @@
 # Trạng thái dự án EveSystem
 
-Cập nhật: 25/12/2026
+Cập nhật: 26/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.7 ngày 25/12/2026, [tag v0.1.7](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.7). VM đang chạy v0.1.7 đủ ba đợt (0c8efdc).
 - Phiên bản trước: [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6), [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
@@ -206,22 +206,34 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 | --- | --- | --- | --- |
 | SEC-33 | Low | Bộ cài agent Windows | Đã sửa, chờ thử trên Windows Server thật |
 
-## Lỗi đã sửa của v0.1.8, chờ kiểm tra lại
+## Lỗi đã đóng của v0.1.8
 
-| Mã | Mức | Lỗi |
-| --- | --- | --- |
-| QA-46 | Low | Bước kiểm nơi chép của `scripts/chay-thu.sh` lúc đạt lúc trượt: `find` nối vào `grep -q` bị ngắt sớm |
-| QA-47 | Low | Chân trang ghi sai phiên bản |
-| QA-52 | Low | Vòng CPU của thiết bị mất kết nối tô kín trên sơ đồ mạng |
-| QA-53 | Low | Ô Internet, VPN hiện độ trễ tới gateway thay vì ra Internet |
-| QA-54 | Low | Hai tường lửa chạy HA cùng báo một đường VPN thành hai cảnh báo |
-| QA-55 | Low | Ô Giao cho kiểm chi nhánh trước khi lấy địa điểm của thiết bị |
-| QA-60 | Medium | Máy ảo chạy dịch vụ chính chỉ được báo mức Cảnh báo |
-| QA-61 | Medium | Người làm luôn là người lập kế hoạch |
-| QA-62 | Low | Proxmox Backup Server bị nhận là Proxmox VE |
-| QA-63 | Low | Tài khoản thường thấy nút AI, bấm ra báo thiếu quyền |
-| QA-64 | Medium | Hai người cùng sửa một việc, người lưu sau ghi đè |
-| QA-65 | Medium | Gõ "mat mang" bị che nhầm là mật khẩu |
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-46 | Low | Bước kiểm nơi chép của `scripts/chay-thu.sh` lúc đạt lúc trượt: `find` nối vào `grep -q` bị ngắt sớm | Đạt 26/12/2026: dựng thử cả hệ thống 44 bước |
+| QA-47 | Low | Chân trang ghi sai phiên bản | Đạt 26/12/2026: xem trên trình duyệt |
+| QA-52 | Low | Vòng CPU của thiết bị mất kết nối tô kín trên sơ đồ mạng | Đạt 26/12/2026: xem trên trình duyệt |
+| QA-53 | Low | Ô Internet, VPN hiện độ trễ tới gateway thay vì ra Internet | Đạt 26/12/2026: xem trên trình duyệt |
+| QA-54 | Low | Hai tường lửa chạy HA cùng báo một đường VPN thành hai cảnh báo | Đạt 26/12/2026: phòng thử giả lập, tình huống B3 |
+| QA-55 | Low | Ô Giao cho kiểm chi nhánh trước khi lấy địa điểm của thiết bị | Đạt 26/12/2026: bài thử tự động |
+| QA-56 | Low | Gửi trang ảnh của Trò chuyện không kèm dữ liệu thì máy chủ báo lỗi 500 | Đạt 26/12/2026: bài thử tự động |
+| QA-60 | Medium | Máy ảo chạy dịch vụ chính chỉ được báo mức Cảnh báo | Đạt 26/12/2026: phòng thử giả lập, tình huống C5 |
+| QA-61 | Medium | Người làm luôn là người lập kế hoạch | Đạt 26/12/2026: phòng thử giả lập, tình huống D7 |
+| QA-62 | Low | Proxmox Backup Server bị nhận là Proxmox VE | Đạt 26/12/2026: bài thử tự động |
+| QA-63 | Low | Tài khoản thường thấy nút AI, bấm ra báo thiếu quyền | Đạt 26/12/2026: xem bằng tài khoản nhân viên |
+| QA-64 | Medium | Hai người cùng sửa một việc, người lưu sau ghi đè | Đạt 26/12/2026: phòng thử giả lập, tình huống E4 |
+| QA-65 | Medium | Gõ "mat mang" bị che nhầm là mật khẩu | Đạt 26/12/2026: phòng thử giả lập, tình huống E9 |
+| SEC-35 | Medium | Câu hỏi AI hiện với cả người khác chi nhánh (chưa phát hành) | Đạt 26/12/2026: dò 2.008 yêu cầu bằng tài khoản chi nhánh |
+| SEC-19 | Medium | Đếm số lần đăng nhập sai khi đổi địa chỉ | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-20 | Medium | Nguồn gửi nhật ký | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-21 | Medium | Quyền xoá, thu hồi | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-22 | Medium | Phiên đăng nhập bị chép | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-23 | Medium | Cảnh báo truy cập thiết bị | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-24 | Low | Cảnh báo cổng mạng | Đạt 26/12/2026: thử bằng số liệu giả, bài thử tự động |
+| SEC-25 | High | Khoá dùng chung giữa các container | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-26 | Medium | Nhật ký thay đổi bỏ sót thiết bị Cisco | Đạt 26/12/2026: đủ cả ba thiết bị trước đây bị sót, còn thử trên Cisco thật |
+| SEC-27 | Low | Giới hạn nhật ký mỗi nguồn | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-34 | Medium | Chọn bộ mật khẩu SNMP (chưa phát hành) | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
 
 ## Lỗi đã đóng của v0.1.7
 

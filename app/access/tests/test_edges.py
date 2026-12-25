@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from access import scope
 from access.rights import rights_of
+from assistant.models import AiSettings, Ask
 from core.tests import containers
 from inventory.models import Device, Site
 from inventory.tests.test_devices import InventoryTestCase
@@ -52,6 +53,17 @@ class NumbersTests(EdgeCase):
         chosen = store.Look(look.start, look.end, addresses=("10.2.0.2",))
         text = self.seen(lambda: chosen.query, hire("na", role_of(2), self.hq))
         self.assertIn('remote_ip:in("")', text)
+
+    def test_a_question_to_ai_is_seen_only_by_the_one_who_asked(self):
+        me, now = hire("ha", role_of(2), self.hq), timezone.now()
+        for user in (me, self.user):
+            Ask.objects.create(
+                job="explain", title="SW-XA mất kết nối", user=user, cost=1, started_at=now
+            )
+        owners = self.seen(lambda: list(Ask.objects.values_list("user", flat=True)), me)
+        self.assertEqual(owners, [me.pk])
+        # Trần tiền AI vẫn tính cả câu của người khác.
+        self.assertEqual(self.seen(AiSettings.spent, me), 2)
 
 
 class UnevenTests(EdgeCase):

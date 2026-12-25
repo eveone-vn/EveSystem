@@ -24,6 +24,7 @@ Tài khoản nhân viên, phân quyền theo vai trò, theo chi nhánh. Cảnh b
 - Đếm gộp lần đăng nhập sai từ nhiều địa chỉ (SEC-22)
 - Quyền xoá, thu hồi tách khỏi quyền sửa (SEC-21)
 - Kho nhật ký chỉ nhận từ các mạng đã khai, giới hạn số dòng mỗi nguồn (SEC-20, SEC-27)
+- Câu hỏi AI trước đây cả nhóm cùng thấy, nay chỉ người hỏi, Super Admin thấy. Trần tiền AI vẫn tính chung cả công ty (SEC-35)
 - Mọi container có giới hạn RAM, số tiến trình
 
 ### Sửa lỗi

@@ -191,6 +191,8 @@ TABLES = {
     # Ai đang trực thì cả nhóm cần biết. Lời dặn, việc trong ca của người khác thì trang tự ẩn.
     "shifts_handover": _anywhere("gc"),
     "wall_screen": f"site_id IS NULL OR {_here('site_id')}",
+    # Câu hỏi AI chép nguyên nội dung của trang gốc, nên chỉ người hỏi thấy.
+    "assistant_ask": f"user_id = {ME}",
     "assess_need": _allowed("sd", "site_id"),
     "assess_statement": _allowed("sd", "site_id"),
     "assess_score": _allowed("sd", "site_id"),
