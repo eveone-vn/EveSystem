@@ -428,8 +428,8 @@ dc up -d --wait --quiet-pull > /dev/null 2>&1 || fail "dựng lại với cấu 
 # Số liệu nằm trong Prometheus, không thuộc bản backup, vì vậy khôi phục xong vẫn còn.
 ask() { dc exec -T canh-bao python manage.py shell -v 0 -c "from monitor.prometheus import query; print(*(f'{s.value:g}' for s in query('$1')))"; }
 collected() { echo "$(ask 'count(probe_success{job!="internet"} == 0)') $(ask 'count(probe_success{job!="internet"} == 1)') $(ask 'count(up{job="he-thong"} == 1)')"; }
-for _ in $(seq 15); do [[ "$(collected)" == "1 16 3" ]] && break; sleep 3; done
-[[ "$(collected)" == "1 16 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
+for _ in $(seq 15); do [[ "$(collected)" == "1 17 3" ]] && break; sleep 3; done
+[[ "$(collected)" == "1 17 3" ]] || fail "Prometheus kiểm tra kết nối thiết bị, ba bộ thu số liệu: $(collected)"
 lost() { dc exec -T canh-bao python manage.py shell -v 0 -c "from alerts.models import Incident, Message; print(Incident.objects.open().filter(kind='lost').count(), Message.objects.exclude(released_at=None).filter(incidents__kind='lost').count())"; }
 for _ in $(seq 24); do [[ "$(lost)" == "1 1" ]] && break; sleep 5; done
 [[ "$(lost)" == "1 1" ]] || fail "một thiết bị mất kết nối thì có một sự cố, một tin: $(lost)"
