@@ -32,12 +32,17 @@ class Host:
     port: str = ""
 
 
-def _is_inside(text):
+def _address(text):
     try:
         address = ipaddress.ip_address(text)
     except ValueError:
-        return False
-    return any(address in network for network in INSIDE)
+        return None
+    return None if getattr(address, "scope_id", None) else address
+
+
+def _is_inside(text):
+    address = _address(text)
+    return address is not None and any(address in network for network in INSIDE)
 
 
 def _where(device):
@@ -72,6 +77,9 @@ def hosts(incident):
     for source, target, size in store.talkers(store.Look(start, end, addresses=addresses)):
         # Kết nối từ Internet vào thì máy trong mạng là đầu nhận.
         inside, outside = (source, target) if _is_inside(source) else (target, source)
+        # Dòng syslog có thể bị giả mạo, chỗ ghi IP lại là chữ khác.
+        if _address(inside) is None:
+            continue
         sizes[inside] += size
         peers[inside][outside] += size
     total = sum(sizes.values())

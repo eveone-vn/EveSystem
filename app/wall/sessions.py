@@ -58,7 +58,8 @@ def _wrong(viewer, ip, password, code):
         make_password(password)
         return "Màn hình giám sát, không phải tài khoản màn hình"
     if not viewer.allows(ip):
-        # Sai IP thì dừng ở đây, chưa động tới mật khẩu.
+        # Không xem mật khẩu đúng hay sai, chỉ băm một lần để mất đúng thời gian như trên.
+        make_password(password)
         return "Màn hình giám sát, máy không nằm trong IP được phép"
     user = viewer.user
     if not user.check_password(password) or not viewer.is_on:

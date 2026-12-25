@@ -210,6 +210,13 @@ class CulpritTests(AlertTestCase):
         self.assertContains(page, "PC-KT")
         self.assertContains(page, "SW-KHO, Gi0/5")
 
+    def test_forged_log_lines_do_not_break_the_page(self):
+        self.firewall()
+        forged = [(text, f"{text}2", 9e8) for text in ("abc", "1:2:zz", "<script>", "fe80::1%x")]
+        self.talk(*forged, ("10.0.0.50", "8.8.8.8", 3e8))
+        self.assertEqual([host.address for host in culprits.hosts(self.flow)], ["10.0.0.50"])
+        self.assertContains(self.client.get(self.url), "10.0.0.50")
+
     def test_says_why_nothing_is_found(self):
         self.talk()
         self.assertContains(self.client.get(self.url), "chưa có tường lửa")

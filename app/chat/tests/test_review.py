@@ -35,6 +35,20 @@ class ReviewTests(ManageTestCase):
             self.assertNotIn("Hỏi lương", str(vars(event)))
         self.assertEqual(self.client.post(f"{HOME}/{chat.pk}").status_code, 405)
 
+    def test_trash_and_photos_leave_a_trace_too(self):
+        chat = self.chat("Hỏi lương", user=self.other)
+        turn = chat.turns.get()
+        turn.image = b"\xff\xd8"
+        turn.save(update_fields=["image"])
+        self.client.get(f"{HOME}/anh/{turn.pk}")
+        self.assertEqual(self.views().count(), 1)
+        actions.throw_away(chat, self.other)
+        self.client.get(TRASH)
+        self.assertEqual(self.views().count(), 2)
+        for event in self.views():
+            self.assertIn("khac", event.summary)
+            self.assertNotIn("Hỏi lương", str(vars(event)))
+
     def test_other_super_admins_are_out_of_reach(self):
         chat = self.chat("Của sếp", user=self.boss)
         actions.throw_away(chat, self.boss)

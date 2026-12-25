@@ -1,6 +1,7 @@
 """Tài khoản chỉ xem, phiên chạy 24/24: vào được từ đâu, giữ tới lúc nào, mở được gì."""
 
 from datetime import timedelta
+from unittest import mock
 
 from django.utils import timezone
 
@@ -39,7 +40,10 @@ class LoginTests(WallTestCase):
     def test_only_from_the_allowed_addresses(self):
         self.viewer.networks = ["10.10.0.21", "10.20.0.0/24"]
         self.viewer.save()
-        self.assertContains(self.log_in(), WRONG)
+        # Vẫn băm mật khẩu một lần, nếu không đo thời gian là biết tên này có thật.
+        with mock.patch("wall.sessions.make_password") as hashed:
+            self.assertContains(self.log_in(), WRONG)
+        hashed.assert_called_once()
         for ip, status in (("10.10.0.22", 200), ("10.10.0.21", 302), ("10.20.0.9", 302)):
             self.code.refresh_from_db()
             self.code.last_t = -1

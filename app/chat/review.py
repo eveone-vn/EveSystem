@@ -87,6 +87,10 @@ def _trash(user):
 def trash(request):
     rows = _trash(request.user).select_related("user", "deleted_by").defer("labels")
     page = _paged(request, rows.order_by("-deleted_at"))
+    others = {chat.user.get_username() for chat in page if chat.user_id != request.user.pk}
+    if others:
+        # Tên cuộc cũng là nội dung trò chuyện, nên xem danh sách này cũng phải để lại dấu.
+        record(VIEW, f"Thùng rác trò chuyện của {', '.join(sorted(others))}"[:200])
     for chat in page:
         chat.gone_on = chat.deleted_at + KEEP_DELETED
         chat.days_left = max(0, (chat.gone_on - timezone.now()).days)
@@ -113,9 +117,13 @@ def chat_view(request, pk):
 @never_cache
 @require_safe
 def photo_view(request, pk):
-    turn = get_object_or_404(Turn.every, pk=pk, chat__in=_reachable(request.user))
+    turns = Turn.every.select_related("chat__user")
+    turn = get_object_or_404(turns, pk=pk, chat__in=_reachable(request.user))
     if not turn.image:
         raise Http404
+    if turn.chat.user_id != request.user.pk:
+        name = turn.chat.user.get_username()
+        record(VIEW, f"Ảnh trong trò chuyện số {turn.chat_id} của {name}")
     return HttpResponse(turn.image, content_type="image/jpeg")
 
 
