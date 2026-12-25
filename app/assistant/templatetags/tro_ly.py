@@ -20,7 +20,7 @@ def ask_ai(context, kind, pk, *jobs):
     """Nút hỏi AI đặt ở trang khác. Tắt AI hoặc không phải Super Admin thì không hiện gì."""
     labels = {Job.EXPLAIN: "Nhờ AI giải thích", Job.FINDING: "Nhờ AI giải thích"}
     labels |= {Job.SUGGEST: "Gợi ý kịch bản", Job.LAYOUT: "AI gợi ý bố trí"}
-    labels |= {Job.PACE: "Nhờ AI đề xuất"}
+    labels |= {Job.PACE: "Nhờ AI đề xuất", Job.BRIEF: "Nhờ AI viết"}
     is_on = context["request"].user.is_superuser and AiSettings.load().is_on
     return {
         "buttons": [(job, labels[job]) for job in jobs] if is_on else [],

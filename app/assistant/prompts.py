@@ -95,6 +95,17 @@ Quy tắc: ping đều mà đọc số liệu hay lỗi thì đổi nhip, đừn
 PACE_SHAPE = """{"nhan_xet": "nhận xét chung, 1 tới 3 câu", "goi_y": [{"thiet_bi": "tb-12", "ping": 30, "nhip": "kien-nhan", "bao_mat": 180, "ly_do": "vì sao"}]}
 Mỗi thiết bị nhiều nhất một đề xuất, mức nào giữ nguyên thì bỏ ra. Trong nhan_xet, ly_do thì gọi thiết bị bằng nhãn tên đã che, không ghi mã tb-12."""  # noqa: E501
 
+BRIEF = """
+Việc cần làm: viết bản tóm tắt sự cố để gửi quản lý, gồm năm phần. Người trực sẽ đọc lại, sửa rồi mới lưu.
+- dien_bien: kể theo thời gian, mỗi mốc một dòng, bắt đầu bằng giờ chép đúng từ dữ liệu.
+- anh_huong: thiết bị nào, địa điểm nào, kéo dài bao lâu. Chỉ ghi điều có trong dữ liệu.
+- nguyen_nhan: chỉ khẳng định khi dữ liệu có ghi. Chưa có thì viết "Chưa xác định" rồi nêu khả năng, nói rõ đó là phỏng đoán.
+- xu_ly: việc đã làm có ghi trong dữ liệu. Không có thì viết "Chưa ghi việc đã làm".
+- phong_ngua: 1 tới 3 việc nên làm để không lặp lại, vừa sức một doanh nghiệp nhỏ.
+Giữ lại điều người trực đã ghi trong Bản đang có. Văn phong báo cáo, không gọi "anh", không xưng "em". Mỗi phần không quá 120 từ, chữ thường, không Markdown."""  # noqa: E501
+BRIEF_SHAPE = """{"dien_bien": "...", "anh_huong": "...", "nguyen_nhan": "...", "xu_ly": "...", "phong_ngua": "..."}
+Trong mỗi phần, xuống dòng bằng \\n."""  # noqa: E501
+
 TEST = """
 Việc cần làm: đây là câu thử kết nối, trả lời đúng một câu ngắn."""
 
@@ -108,6 +119,7 @@ _RULES = {
     Job.SUGGEST: SUGGEST + ONLY_JSON + SUGGEST_SHAPE,
     Job.LAYOUT: LAYOUT + ONLY_JSON + LAYOUT_SHAPE,
     Job.PACE: PACE + ONLY_JSON + PACE_SHAPE,
+    Job.BRIEF: BRIEF + ONLY_JSON + BRIEF_SHAPE,
 }
 
 

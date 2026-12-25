@@ -301,7 +301,7 @@ def _seen(incident):
     return ""
 
 
-def _hurt(incident):
+def hurt(incident):
     """Thứ gì nằm sau thiết bị này."""
     device = incident.device
     if incident.behind:
@@ -367,9 +367,9 @@ def facts(incident):
     try:
         rows = [
             ("Đang thấy", _seen(incident)),
-            ("Ảnh hưởng", _hurt(incident)),
+            ("Ảnh hưởng", hurt(incident)),
             ("Khoanh vùng", _around(incident)),
         ]
     except PrometheusDown:
-        rows = [("Đang thấy", "Chưa đọc được số liệu lúc này"), ("Ảnh hưởng", _hurt(incident))]
+        rows = [("Đang thấy", "Chưa đọc được số liệu lúc này"), ("Ảnh hưởng", hurt(incident))]
     return [(label, text) for label, text in rows if text]

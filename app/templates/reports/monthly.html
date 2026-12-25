@@ -29,6 +29,11 @@
     <ul class="rows">{% for row in report.incidents|slice:":5" %}
       <li><span class="grow"><a class="row-link" href="{{ row.get_absolute_url }}"><strong>{{ row.title }}</strong></a><span class="muted block">{{ row.started_at|date:"H:i d/m/Y" }}, kéo dài {{ row.inside.total_seconds|khoang }}</span></span><span class="chip {{ row.chip }}">{{ row.get_level_display }}</span></li>
     {% endfor %}</ul>{% endif %}
+    {% if report.briefs or report.unwritten %}<h3 id="tom-tat">Tóm tắt sự cố: {{ report.briefs|length }} bản đưa vào báo cáo</h3>
+    <ul class="rows">{% for row in report.briefs %}
+      <li><span class="grow"><a class="row-link" href="{% url 'su-co-tom-tat' row.incident_id %}"><strong>{{ row.incident.title }}</strong></a><span class="muted block">{% if row.cause %}{{ row.cause|truncatechars:160 }}{% else %}Chưa ghi nguyên nhân{% endif %}</span></span><span class="muted nowrap">{{ row.author.shown_name }}</span></li>{% endfor %}
+    {% for row in report.unwritten %}
+      <li><span class="grow"><strong>{{ row.title }}</strong><span class="muted block">{{ row.started_at|date:"H:i d/m/Y" }}, chưa có bản tóm tắt</span></span><a class="btn" href="{% url 'su-co-tom-tat' row.pk %}">Viết tóm tắt</a></li>{% endfor %}</ul>{% endif %}
     {% if report.backups %}<h3>Kết quả từng job backup</h3>
     <table class="table">
       <thead><tr><th scope="col">Job</th><th scope="col">Số lần đạt</th><th scope="col">Lần đạt cuối</th></tr></thead>
@@ -78,6 +83,8 @@
     <button class="btn" type="submit" name="tep" value="xem" formtarget="_blank">{% icon "eye" %}Xem trước PDF</button>
     <button class="btn btn-primary" type="submit" name="tep" value="pdf">{% icon "download" %}Tải PDF cho quản lý</button>
     <button class="btn" type="submit" name="tep" value="excel">{% icon "download" %}Tải Excel chi tiết</button>
+    <button class="btn" type="submit" name="tep" value="mau">{% icon "download" %}Tải theo mẫu {% if template %}công ty{% else %}Word có sẵn{% endif %}</button>
+    {% if request.user.is_superuser and not template %}<p class="muted">Muốn dùng mẫu của công ty thì tải lên ở <a href="{% url 'mau-bao-cao' %}">Mẫu báo cáo</a>.</p>{% endif %}
   </form>
   <section class="card" id="gui">
     <h2>Gửi báo cáo qua email</h2>

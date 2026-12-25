@@ -186,6 +186,23 @@ def _pace(ask, value, reveal):
     return {"note": note, "items": items, "dropped": dropped}
 
 
+BRIEF_PARTS = {
+    "what": "dien_bien",
+    "impact": "anh_huong",
+    "cause": "nguyen_nhan",
+    "fix": "xu_ly",
+    "prevent": "phong_ngua",
+}
+
+
+def _brief(ask, value, reveal):
+    result = {name: reveal(_text(value.get(key), 3000)) for name, key in BRIEF_PARTS.items()}
+    if not result["what"]:
+        raise BadAnswer
+    # Đổi nhãn về tên thật có thể dài hơn ô nhập.
+    return {name: text[:4000] for name, text in result.items()}
+
+
 def _pick(ask, value, reveal):
     card = AiCard.objects.filter(way=ask.origin_id).first()
     return picks.read(value, card.model_names if card else [])
@@ -198,6 +215,7 @@ _READERS = {
     Job.LAYOUT: _layout,
     Job.PACE: _pace,
     Job.PICK: _pick,
+    Job.BRIEF: _brief,
 }
 
 

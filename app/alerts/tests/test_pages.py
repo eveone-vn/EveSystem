@@ -85,6 +85,7 @@ class PageTests(AccountTestCase):
     def test_default_limits(self):
         data = {"main_seconds": 90, "minor_minutes": 5, "cpu": 95, "ram": 90}
         disk = {"disk_warning": 85, "disk_critical": 95, "flow_times": 4, "flow_floor": 50}
+        disk |= {"ups_load": 80, "dhcp_warning": 85, "dhcp_critical": 95, "ad_locked": 5}
         self.client.post("/cai-dat/nguong", data | disk)
         self.assertEqual((AlertSettings.load().cpu, AlertSettings.load().flow_times), (95, 4))
         self.assertFalse(AlertSettings.load().has_flow)

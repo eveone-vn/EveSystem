@@ -42,6 +42,7 @@ PAGES = [
     ("kiem-toan", "history", "Nhật ký kiểm toán", "audit ai lam gi"),
     ("gioi-thieu", "info", "Giới thiệu", "phien ban ban quyen ma nguon mo"),
     ("nguong", "filter", "Ngưỡng cảnh báo", "cpu ram"),
+    ("mau-bao-cao", "report", "Mẫu báo cáo", "file mau cong ty word excel"),
     ("bao-tri", "maintenance", "Lịch bảo trì", "tat canh bao tam dung"),
     ("kenh-gui", "send", "Kênh gửi cảnh báo", "zalo telegram email"),
 ]

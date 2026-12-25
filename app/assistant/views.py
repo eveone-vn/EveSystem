@@ -54,7 +54,7 @@ ABOUT = {
 }
 # Việc nào hỏi được thẳng từ trang nào.
 FROM = {
-    Kind.INCIDENT: (Job.EXPLAIN, Job.SUGGEST),
+    Kind.INCIDENT: (Job.EXPLAIN, Job.SUGGEST, Job.BRIEF),
     Kind.FINDING: (Job.FINDING,),
     Kind.DIAGRAM: (Job.LAYOUT,),
     Kind.DEVICE: (Job.PACE,),
@@ -140,6 +140,8 @@ def ask_from(request, job, kind, pk):
     back = redirect(BY_KIND[kind].url, pk)
     if job == Job.LAYOUT:
         back = redirect(reverse("so-do", query={"dia-diem": pk}))
+    elif job == Job.BRIEF:
+        back = redirect("su-co-tom-tat", pk)
     elif job == Job.PACE:
         get_object_or_404(Device, pk=pk)
         back = redirect("giam-sat", pk)
@@ -151,6 +153,8 @@ def ask_from(request, job, kind, pk):
             return _stored(gather.diagram(pk), request)
         if job == Job.PACE:
             return _stored(gather.pace(int(pk)), request)
+        if job == Job.BRIEF:
+            return _stored(gather.brief(pk, request.user), request)
         return _stored(gather.from_source(Job(job), Kind(kind), pk), request)
     except gather.NotAllowed as problem:
         messages.warning(request, str(problem))

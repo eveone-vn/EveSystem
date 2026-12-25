@@ -20,6 +20,9 @@ from inventory.models import Device, Site
 from work.models import Task
 from work.views import period_range
 
+from . import briefs
+from .models import IncidentBrief
+
 MOST_REPAIRED = 10
 MAX_MONTHS = 60
 LOST = (Kind.ALL, Kind.SITE, Kind.LOST)
@@ -155,6 +158,18 @@ class Report:
         for row in rows:
             row.inside = min(row.ended_at or end, end) - max(row.started_at, start)
         return sorted(rows, key=lambda row: (row.level != Level.CRITICAL, -row.inside))
+
+    @cached_property
+    def briefs(self):
+        """Bản tóm tắt được đưa vào báo cáo, theo thứ tự xảy ra."""
+        found = IncidentBrief.objects.filter(incident__in=self.incidents, in_monthly=True)
+        found = found.select_related("incident__site", "author")
+        return list(found.order_by("incident__started_at", "pk"))
+
+    @cached_property
+    def unwritten(self):
+        """Sự cố Khẩn cấp đã hết mà chưa có bản tóm tắt."""
+        return briefs.missing(self.incidents)
 
     @cached_property
     def outage(self):

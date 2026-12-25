@@ -18,6 +18,8 @@ from monitor.prometheus import PrometheusDown
 from playbooks import content as contents
 from playbooks.inputs import InputType
 from playbooks.models import PlaybookVersion
+from reports import briefs
+from reports.models import IncidentBrief
 from work.models import Task
 
 from . import prompts
@@ -162,6 +164,31 @@ def from_source(job, kind, pk):
     if job == Job.SUGGEST:
         data = _catalogue() + "\n\nTình huống:\n" + data
     return _new(job, title, question, data, origin_kind=kind, origin_id=str(pk), sources=sources)
+
+
+def brief(pk, user):
+    """Viết bản tóm tắt sự cố từ dòng thời gian, bản đang có, lịch sử của thiết bị."""
+    row, title, text = source(Kind.INCIDENT, pk)
+    saved = IncidentBrief.objects.filter(incident=row).first()
+    texts = briefs.first_draft(row, user)
+    if saved:
+        texts |= {name: getattr(saved, name) for name in texts}
+    draft = [f"{label}:\n{texts[name] or '(chưa ghi)'}" for name, label in IncidentBrief.PARTS]
+    parts = [_page(Kind.INCIDENT, title, text), "Bản đang có:\n" + "\n\n".join(draft)]
+    sources = [_link(Kind.INCIDENT, pk, title)]
+    if row.device_id:
+        for entry in _history(row.device_id, (Kind.INCIDENT, pk)):
+            parts.append(_page(entry.kind, entry.title, cut(entry.body, MOST_PER_PAGE)))
+            sources.append(_link(entry.kind, entry.object_id, entry.title))
+    return _new(
+        Job.BRIEF,
+        f"Tóm tắt: {title}",
+        "Viết giúp anh bản tóm tắt cho sự cố ở trang đầu tiên.",
+        "\n\n".join(parts),
+        origin_kind=Kind.INCIDENT,
+        origin_id=str(pk),
+        sources=sources,
+    )
 
 
 def diagram(site_id):

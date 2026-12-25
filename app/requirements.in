@@ -21,3 +21,4 @@ netmiko==4.8.0
 pypsrp==0.10.0
 pyvmomi==9.1.2.0
 py7zr==1.1.4
+lxml==6.2.1

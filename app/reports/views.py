@@ -1,13 +1,17 @@
 from datetime import date, timedelta
+from io import BytesIO
 
 from django.contrib import messages
 from django.db import transaction
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.roles import super_admin_only
+from alerts.models import Incident
+from assistant.models import Ask, Job, State
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import id_param
@@ -15,12 +19,12 @@ from delivery.models import DeliverySettings
 from inventory.models import Site
 from monitor.pages import data_page
 
-from . import export, mail
+from . import briefs, export, fields, mail, package, samples
 from .figures import Report, month_name, months
-from .forms import NoteForm, SendForm
-from .models import ReportMail, ReportNote
+from .forms import BriefForm, NoteForm, SendForm, TemplateForm
+from .models import IncidentBrief, ReportMail, ReportNote, ReportTemplate
 
-FILES = {"xem": "xem trước PDF", "pdf": "PDF", "excel": "Excel"}
+FILES = {"xem": "xem trước PDF", "pdf": "PDF", "excel": "Excel", "mau": "theo mẫu công ty"}
 SENT_SHOWN = 6
 # Vừa bấm gửi thì hiện kết quả ngay trong khung Gửi báo cáo.
 JUST_NOW = timedelta(minutes=10)
@@ -37,7 +41,11 @@ def _month(request, choices):
 
 def _download(request, report, note, kind):
     name = export.file_name(report)
-    if kind in ("xem", "pdf"):
+    if kind == "mau":
+        values = fields.of_month(report, note, request.user)
+        form, content = fields.render(ReportTemplate.Kind.MONTHLY, values)
+        file, name = BytesIO(content), f"{name}-mau.{form}"
+    elif kind in ("xem", "pdf"):
         file, name = export.pdf(report, note, request.user.get_username()), f"{name}.pdf"
     else:
         file, name = export.excel(report, note), f"{name}.xlsx"
@@ -92,6 +100,7 @@ def monthly(request):
             "asking": asking,
             "can_mail": setup.can_mail,
             "file": export.file_name(report),
+            "template": _templates().get(ReportTemplate.Kind.MONTHLY),
             "sent": ReportMail.objects.sent().select_related("site")[:SENT_SHOWN],
             **_result(sent.filter(created_at__gt=timezone.now() - JUST_NOW).first()),
         },
@@ -116,3 +125,122 @@ def _result(row):
 def mail_result(request, pk):
     row = get_object_or_404(ReportMail, pk=pk)
     return render(request, "delivery/result.html", _result(row))
+
+
+# Tóm tắt sự cố
+
+
+def _from_ai(request, incident):
+    """Bản AI vừa viết cho đúng sự cố này. Chỉ điền vào ô, người trực đọc lại rồi mới lưu."""
+    pk = id_param(request, "tu-ai")
+    if pk is None or not request.user.is_superuser:
+        return None
+    found = Ask.objects.filter(
+        pk=pk, job=Job.BRIEF, state=State.DONE, origin_id=str(incident.pk)
+    ).first()
+    return found and found.result
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def brief_edit(request, pk):
+    incident = get_object_or_404(
+        Incident.objects.select_related("site", "device", "task", "acked_by"), pk=pk
+    )
+    with transaction.atomic():
+        # Khoá sự cố chứ không khoá bản tóm tắt, vì lần đầu chưa có bản nào.
+        Incident.objects.select_for_update().get(pk=pk)
+        brief = IncidentBrief.objects.select_related("author").filter(incident=incident).first()
+        made = None
+        if request.method == "GET":
+            made = _from_ai(request, incident)
+        first = made or (None if brief else briefs.first_draft(incident, request.user))
+        form = BriefForm(
+            request.POST or None,
+            instance=brief or IncidentBrief(incident=incident),
+            initial=first,
+        )
+        if request.method == "POST" and form.is_valid():
+            row = form.save(commit=False)
+            row.author, row.saved_at = request.user, timezone.now()
+            row.save()
+            messages.success(request, "Đã lưu bản tóm tắt")
+            return redirect("su-co-tom-tat", pk)
+    context = {"incident": incident, "brief": brief, "form": form, "by_ai": bool(made)}
+    return render(request, "reports/brief.html", context)
+
+
+@never_cache
+@require_safe
+def brief_file(request, pk):
+    rows = IncidentBrief.objects.select_related(
+        "author", "incident__site", "incident__device", "incident__acked_by"
+    )
+    brief = get_object_or_404(rows, incident=pk)
+    values = fields.of_brief(brief, request.user)
+    form, content = fields.render(ReportTemplate.Kind.BRIEF, values)
+    record(AuditEvent.Action.EXPORT, f"Tóm tắt sự cố {pk}: {brief}"[:255], obj=brief.incident)
+    name = f"su-co-{pk}-{timezone.localdate(brief.incident.started_at):%Y-%m-%d}.{form}"
+    return FileResponse(BytesIO(content), as_attachment=True, filename=name)
+
+
+# File mẫu của công ty
+
+
+def _templates():
+    rows = ReportTemplate.objects.defer("content").select_related("by")
+    return {row.kind: row for row in rows}
+
+
+@never_cache
+@super_admin_only
+@require_http_methods(["GET", "POST"])
+def template_list(request):
+    form = TemplateForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        with transaction.atomic():
+            row = ReportTemplate.objects.select_for_update().filter(kind=data["kind"]).first()
+            row = row or ReportTemplate(kind=data["kind"])
+            row.name, row.format, row.content = data["file"].name, data["format"], data["content"]
+            row.at, row.by = timezone.now(), request.user
+            row.save()
+        messages.success(request, f"Đã nhận mẫu {row.get_kind_display()}, dùng cho lần xuất sau.")
+        return redirect("mau-bao-cao")
+    rows, sent = _templates(), request.POST.get("kind")
+    kinds = [
+        {
+            "kind": kind,
+            "label": label,
+            "row": rows.get(kind),
+            "form": form if sent == kind else TemplateForm(initial={"kind": kind}),
+            "plain": fields.FIELDS[kind][0],
+            "groups": fields.FIELDS[kind][1],
+        }
+        for kind, label in ReportTemplate.Kind.choices
+    ]
+    return render(request, "reports/templates.html", {"kinds": kinds})
+
+
+@never_cache
+@super_admin_only
+@require_safe
+def template_file(request, kind, which):
+    """Tải mẫu đang dùng, hoặc mẫu có sẵn để sửa lại."""
+    if kind not in ReportTemplate.Kind.values or which not in ("co-san", "dang-dung"):
+        raise Http404
+    if which == "co-san":
+        content, name = samples.build(kind), f"mau-{kind}.{package.WORD}"
+    else:
+        row = get_object_or_404(ReportTemplate, kind=kind)
+        content, name = bytes(row.content), f"mau-{kind}.{row.format}"
+    return FileResponse(BytesIO(content), as_attachment=True, filename=name)
+
+
+@super_admin_only
+@require_POST
+def template_drop(request, kind):
+    row = get_object_or_404(ReportTemplate, kind=kind)
+    row.delete()
+    messages.success(request, f"Đã bỏ mẫu {row.get_kind_display()}, dùng lại mẫu có sẵn.")
+    return redirect("mau-bao-cao")

@@ -104,6 +104,7 @@ SETTINGS = [
             ("snmp", "vault", "Mật khẩu SNMP"),
             ("cai-dat-ket-noi", "session", "Kết nối thiết bị"),
             ("sao-luu", "backupsrv", "Sao lưu"),
+            ("mau-bao-cao", "report", "Mẫu báo cáo"),
             ("kiem-toan", "history", "Nhật ký kiểm toán"),
         ],
     ),

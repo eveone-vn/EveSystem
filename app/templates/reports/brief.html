@@ -1,0 +1,43 @@
+{% extends "app.html" %}{% load eve so_lieu tro_ly %}
+{% block heading_title %}Tóm tắt: {{ incident.title }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ incident.get_absolute_url }}">{{ incident.title|truncatechars:60 }}</a>{% endblock %}
+{% block heading %}Tóm tắt sự cố{% endblock %}
+{% block actions %}{% if brief %}<a class="btn" href="{% url 'su-co-tom-tat-tai' incident.pk %}">{% icon "download" %}Tải file</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="columns">
+<form class="card" method="post" action="{% url 'su-co-tom-tat' incident.pk %}" novalidate>{% csrf_token %}
+  {% if by_ai %}<div class="note note-warning">{% icon "ai" %}<span>AI viết, chưa lưu. Đọc lại từng phần, sửa chỗ sai rồi bấm Lưu.</span></div>
+  {% elif not brief %}<div class="note">{% icon "info" %}<span>EveSystem điền sẵn từ dòng thời gian, chưa lưu. Sửa lại rồi bấm Lưu.</span></div>{% endif %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  {{ form.seen }}
+  {% include "parts/field.html" with field=form.what %}
+  {% include "parts/field.html" with field=form.impact %}
+  {% include "parts/field.html" with field=form.cause %}
+  {% include "parts/field.html" with field=form.fix %}
+  {% include "parts/field.html" with field=form.prevent %}
+  <label class="check">{{ form.in_monthly }}<span>Đưa vào báo cáo tháng</span></label>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "check" %}Lưu</button><a class="btn" href="{{ incident.get_absolute_url }}">Về sự cố</a></div>
+</form>
+<div class="stack">
+  <section class="card">
+    <div class="card-head"><h2>Sự cố</h2><span class="chip {{ incident.chip }}">{{ incident.get_level_display }}</span></div>
+    <dl class="facts">
+      <div><dt>Tên</dt><dd>{{ incident.title }}</dd></div>
+      {% if incident.site %}<div><dt>Địa điểm</dt><dd>{{ incident.site.name }}</dd></div>{% endif %}
+      <div><dt>Bắt đầu</dt><dd>{{ incident.started_at|date:"H:i d/m/Y" }}</dd></div>
+      <div><dt>Hết lúc</dt><dd>{% if incident.ended_at %}{{ incident.ended_at|date:"H:i d/m/Y" }}{% else %}Chưa hết{% endif %}</dd></div>
+      <div><dt>Kéo dài</dt><dd>{{ incident.lasted|khoang }}</dd></div>
+      {% if incident.acked_by %}<div><dt>Người nhận</dt><dd>{{ incident.acked_by.shown_name }}</dd></div>{% endif %}
+      {% if brief %}<div><dt>Lưu lần cuối</dt><dd>{{ brief.author.shown_name }}, {{ brief.saved_at|date:"H:i d/m/Y" }}</dd></div>{% endif %}
+    </dl>
+    <p class="muted">Các dòng này tự có trong file xuất ra.</p>
+  </section>
+  {% ai_is_on as has_ai %}{% if has_ai and request.user.is_superuser %}<section class="card">
+    <h2>Nhờ AI viết</h2>
+    <p>AI đọc dòng thời gian, bản đã lưu, lịch sử của thiết bị. Anh xem bản đã che trước khi gửi.</p>
+    {% ask_ai "incident" incident.pk "brief" %}
+    <p class="muted">Phần đang gõ thì bấm Lưu trước.</p>
+  </section>{% endif %}
+</div>
+</div>
+{% endblock %}
