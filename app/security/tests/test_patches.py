@@ -85,11 +85,16 @@ class ProductTests(SimpleTestCase):
             ("windows", {"vendor": "Dell", "firmware": "Windows Server 2019"}),
             ("ubuntu", {"vendor": "Dell", "firmware": "Ubuntu 24.04.5"}),
             ("dsm", {"vendor": "Synology", "model": "DS923+", "firmware": "DSM 7.2"}),
+            ("proxmox", {"vendor": "Proxmox", "model": "VE", "firmware": "8.4.1"}),
+            ("proxmox", {"vendor": "Dell", "model": "R740", "firmware": "Proxmox VE 9"}),
+            ("proxmox-backup", {"vendor": "Proxmox", "model": "Proxmox Backup Server"}),
+            ("proxmox-backup", {"vendor": "Proxmox", "model": "PBS", "firmware": "3.2"}),
         ):
             with self.subTest(values=values):
                 self.assertEqual(self.product(**values).key, key)
         self.assertIsNone(self.product(vendor="Fortinet", model="FortiSwitch 124F", kind="switch"))
         self.assertIsNone(self.product(vendor="Cisco", model="CBS350"))
+        self.assertIsNone(self.product(vendor="Proxmox", model="Mail Gateway"))
 
     def cycle(self, releases, **values):
         device = Device(**({"kind": "other"} | values))

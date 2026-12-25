@@ -481,6 +481,20 @@ class MaskTests(SimpleTestCase):
         )
         self.assertEqual(Masker(KNOWN).mask(text).text, text)
 
+    def test_lost_network_typed_without_accents_is_not_a_password(self):
+        """QA-65: "mat mang" bắt đầu giống "mat ma", bản không dấu của "mật mã"."""
+        for text in (
+            "Chi nhanh dang mat mang, SW-KHO khong tra loi",
+            "mat mang roi, xem SW-KHO giup",
+            "mat may chu nao vay, SW-KHO con chay khong",
+        ):
+            with self.subTest(text=text):
+                result = Masker(KNOWN).mask(text).text
+                self.assertIn("[THIETBI-", result)
+                self.assertNotIn("BIMAT", result)
+        self.assertNotIn("Kho@99", Masker(KNOWN).mask("mat ma tu Kho@99").text)
+        self.assertNotIn("246810", Masker(KNOWN).mask("mat ma: 246810").text)
+
     def test_random_looking_string_is_hidden(self):
         self.assertNotIn("Zx9", Masker().mask("chuỗi lạ Zx9kQ2vLm8Rt4Wp7Yb3Nc6Hd").text)
 

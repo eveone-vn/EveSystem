@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.7 ngày 25/12/2026, [tag v0.1.7](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.7). VM đang chạy v0.1.7 đủ ba đợt (0c8efdc).
 - Phiên bản trước: [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6), [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.7 xong đủ ba đợt, gộp vào `main` ngày 25/12/2026 theo yêu cầu của anh Trung, đang chạy trên VM. Góp ý sau đó ghi vào v0.1.8. Tiếp theo là v0.1.8.
+- Giai đoạn hiện tại: v0.1.8 đã code đủ bốn đợt trên nhánh `claude/project-thread-zxc4m5`, chờ anh Trung đồng ý gộp vào `main`, cập nhật VM. VM vẫn chạy v0.1.7.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -153,9 +153,19 @@ Cập nhật: 25/12/2026
 - Đợt 2 chưa thử được trên thiết bị thật: UPS, DHCP Server, Domain Controller, bộ cài agent Windows bản mới.
 - Chưa thử được trong môi trường giả lập: Edge kiosk trên hai màn hình thật, trình duyệt Smart TV, speed test với gói cước thật, forward traffic của FortiGate thật, đăng nhập Claude Code, ChatGPT thật.
 
+## v0.1.8 Bổ sung, nghiệm thu tổng thể
+
+- Anh Trung chọn làm đủ, chia bốn đợt, duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/VbC2QhHqroCg8KaakUP9ke) ngày 25/12/2026.
+- Đợt 1: mỗi container có tài khoản cơ sở dữ liệu, khoá mã hoá riêng.
+- Đợt 2 (F719): tài khoản nhân viên, vai trò, quyền riêng, chi nhánh, xin duyệt việc rủi ro, phiên gắn với máy.
+- Đợt 3: cảnh báo đăng nhập từ máy lạ, dò mật khẩu, nguồn nhật ký lạ, cổng gần đầy, nhiều lỗi; mức quan trọng của từng thiết bị.
+- Đợt 4: sửa các lỗi còn lại của hai đợt kiểm thử giả lập, giới hạn RAM, số tiến trình, tài liệu.
+- Nâng cấp từ v0.1.7 rồi quay về giữ đủ dữ liệu.
+- Chưa thử được trong môi trường giả lập: email kích hoạt qua Gmail thật, nhật ký của FortiGate, Cisco, Ruijie, Aruba thật, băng thông của cổng thật.
+
 ## Bước tiếp theo
 
-1. v0.1.8: sửa đổi bổ sung, nghiệm thu tổng thể.
+1. v0.1.8: anh Trung đồng ý gộp, cập nhật VM, nghiệm thu tổng thể.
 2. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
@@ -194,7 +204,24 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 
 | Mã | Mức | Lỗi | Xử lý |
 | --- | --- | --- | --- |
-| QA-46 | Low | Bước "không giữ file đã bị thay ở nơi chép" của `scripts/chay-thu.sh` trượt một lần rồi chạy lại đạt | Tìm nguyên nhân, sửa ở v0.1.8 |
+| SEC-33 | Low | Bộ cài agent Windows | Đã sửa, chờ thử trên Windows Server thật |
+
+## Lỗi đã sửa của v0.1.8, chờ kiểm tra lại
+
+| Mã | Mức | Lỗi |
+| --- | --- | --- |
+| QA-46 | Low | Bước kiểm nơi chép của `scripts/chay-thu.sh` lúc đạt lúc trượt: `find` nối vào `grep -q` bị ngắt sớm |
+| QA-47 | Low | Chân trang ghi sai phiên bản |
+| QA-52 | Low | Vòng CPU của thiết bị mất kết nối tô kín trên sơ đồ mạng |
+| QA-53 | Low | Ô Internet, VPN hiện độ trễ tới gateway thay vì ra Internet |
+| QA-54 | Low | Hai tường lửa chạy HA cùng báo một đường VPN thành hai cảnh báo |
+| QA-55 | Low | Ô Giao cho kiểm chi nhánh trước khi lấy địa điểm của thiết bị |
+| QA-60 | Medium | Máy ảo chạy dịch vụ chính chỉ được báo mức Cảnh báo |
+| QA-61 | Medium | Người làm luôn là người lập kế hoạch |
+| QA-62 | Low | Proxmox Backup Server bị nhận là Proxmox VE |
+| QA-63 | Low | Tài khoản thường thấy nút AI, bấm ra báo thiếu quyền |
+| QA-64 | Medium | Hai người cùng sửa một việc, người lưu sau ghi đè |
+| QA-65 | Medium | Gõ "mat mang" bị che nhầm là mật khẩu |
 
 ## Lỗi đã đóng của v0.1.7
 

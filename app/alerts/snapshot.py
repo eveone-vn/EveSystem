@@ -82,6 +82,7 @@ class Snapshot:
             )
         )
         self.ups_load = _by_device(f"min_over_time(eve:ups:load_percent[{UPS_LOAD_WINDOW}])")
+        self.ports = {"full": _full_ports(), "errors": _bad_ports()}
         self.booted = _booted()
         self.unread = _unread()
         self.read = _by_device(f"max by (device) (max_over_time({DATA}[2m]))")
@@ -97,6 +98,21 @@ class Snapshot:
 
     def is_steady(self, device_id):
         return self.steady.get(device_id, 0) > 0
+
+
+def _full_ports():
+    """{mã thiết bị: {cổng: phần trăm}}, tính chiều nhiều hơn, mức mà 8 phần 10 phút qua đều đạt."""
+    way = "quantile_over_time(0.2, eve:port:{}_bps[10m]) / (eve:port:speed_bps > 0) * 100"
+    return _by_item(
+        f"max by (device, port) ({way.format('in')} or"
+        f" label_replace({way.format('out')}, 'way', 'out', '', ''))",
+        "port",
+    )
+
+
+def _bad_ports():
+    """{mã thiết bị: {cổng: số gói lỗi mỗi giây}}, lỗi suốt 10 phút chứ không phải một đợt."""
+    return _by_item("quantile_over_time(0.2, eve:port:errors_per_second[10m]) > 0", "port")
 
 
 def _cut():

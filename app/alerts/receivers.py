@@ -19,7 +19,7 @@ from rescue.signals import copy_failed
 from vault.signals import host_key_changed, secret_revealed
 from wall.signals import wall_moved
 
-from .models import Message
+from .models import AlertSettings, Message
 from .words import link
 
 log = logging.getLogger("eve.alerts")
@@ -153,6 +153,8 @@ def on_config_failed(run, **_):
 @receiver(config_changed)
 def on_config_changed(entry, **_):
     """Hỏi lý do. Tin không có tên tài khoản, địa chỉ IP, nội dung cấu hình."""
+    if not AlertSettings.load().has_edit:
+        return
     now, kind = timezone.now(), Message.Kind.CHANGE
     recent = Message.objects.filter(kind=kind, released_at__gt=now - timedelta(hours=1)).count()
     if recent >= MAX_CHANGES:

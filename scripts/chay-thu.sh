@@ -101,6 +101,10 @@ done
 ok "gọi bằng tên máy lạ thì bị ngắt"
 [[ "$(docker ps --filter label=com.docker.compose.project=evesystem-thu --format '{{.Names}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1 | sort | xargs)" == "evesystem-thu-caddy-1 evesystem-thu-nhat-ky-1" ]] || fail "có container khác mở cổng"
 ok "chỉ caddy, nhat-ky mở cổng"
+no_limit="$(dc ps -q | xargs docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' \
+  | grep -vE -- '-gia | [1-9][0-9]* [1-9][0-9]*$' || true)"
+[[ -z "$no_limit" ]] || fail "container chưa giới hạn RAM, số tiến trình: $no_limit"
+ok "mọi container có giới hạn RAM, số tiến trình"
 
 echo "<187>Dec 24 10:00:00 SW-THU link: UDP-thu ether5 down" > "/dev/udp/$IP/514"
 printf '<187>Dec 24 10:00:00 SW-THU link: TCP-thu ether6 down\n' > "/dev/tcp/$IP/514"
@@ -150,7 +154,7 @@ for role in RUN CONG DOC THEO_DOI CHEP NEN CANH_BAO GUI_TIN TRO_LY; do
   if sql "$name" "${!secret}" "SELECT password FROM public.accounts_user" 2> /dev/null; then fail "$name đọc được mật khẩu băm"; fi
 done
 for service in doc-cau-hinh theo-doi chay-lenh chep-nas chep-drive worker canh-bao gui-tin tro-ly; do
-  if dc exec -T "$service" sh -c 'tr "\0" "\n" < /proc/1/environ; env' | grep -qE "^(DJANGO_SECRET_KEY|DB_(APP|OWNER|SUPERUSER)_PASSWORD)="; then fail "$service giữ khoá ký phiên đăng nhập"; fi
+  if dc exec -T "$service" sh -c 'tr "\0" "\n" < /proc/1/environ; env' | grep -E "^(DJANGO_SECRET_KEY|DB_(APP|OWNER|SUPERUSER)_PASSWORD)=" > /dev/null; then fail "$service giữ khoá ký phiên đăng nhập"; fi
 done
 ok "tài khoản cơ sở dữ liệu đúng quyền, container nền không có khoá ký phiên, nhật ký kiểm toán không sửa được"
 
@@ -383,7 +387,8 @@ print(trip.started_at > place.asked_at and (trip.error or bool(trip.done_at)))")
   done
   [[ "$again" == True ]] || fail "chép ra $kind lượt sau: $again"
 done
-dc exec -T synology-gia find /home/eve-backup/EveBackup/da-xoa -type f | grep -q . || fail "không giữ file đã bị thay ở nơi chép"
+# Không nối vào grep -q: grep thoát sớm thì find bị ngắt giữa chừng, pipefail tính là lỗi (QA-46).
+[[ -n "$(dc exec -T synology-gia find /home/eve-backup/EveBackup/da-xoa -type f)" ]] || fail "không giữ file đã bị thay ở nơi chép"
 ok "chép lượt sau: file bị thay còn giữ ở nơi chép"
 
 restore() { EVE_PROJECT="$PROJECT" EVE_ENV_FILE="$ENV" scripts/khoi-phuc.sh "$@"; }
@@ -601,7 +606,7 @@ done
 ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
 
-docker run --rm --network none --entrypoint promtool -v "$PWD/docker/prometheus/thu:/thu:ro" "$(docker inspect "$(dc ps -q prometheus)" --format '{{.Image}}')" test rules /thu/luu-luong.yml /thu/ups-dhcp.yml > /dev/null || fail "tính mức thường của lưu lượng, số liệu UPS, DHCP"
+docker run --rm --network none --entrypoint promtool -v "$PWD/docker/prometheus/thu:/thu:ro" "$(docker inspect "$(dc ps -q prometheus)" --format '{{.Image}}')" test rules /thu/luu-luong.yml /thu/ups-dhcp.yml /thu/cong.yml > /dev/null || fail "tính mức thường của lưu lượng, cổng gần đầy, số liệu UPS, DHCP"
 ok "lưu lượng lạ: gấp 3 lần thì báo, gấp 2 lần, tăng ngắn, việc hằng tuần, cổng đang học thì không"
 
 # Container đo tốc độ: chỉ canh-bao gọi vào được, không có gì để lộ. Không đo thật khi chạy thử.

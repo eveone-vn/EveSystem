@@ -1,8 +1,11 @@
 import re
+from dataclasses import replace
+from datetime import UTC, datetime
 from unittest import TestCase
 
 from connect.models import DeviceAccount
 from journal.parse import WANTED, Found, can_read, read
+from logs import store
 
 Platform = DeviceAccount.Platform
 MIKROTIK, FORTI = Platform.MIKROTIK, Platform.FORTIGATE
@@ -159,3 +162,32 @@ class ParseTests(TestCase):
         for platform, *_ in LINES:
             for text in ("user " * 2000, "Configured from " * 500, "a=" * 5000, "' User '" * 900):
                 read(platform, text)
+
+
+class WrongPasswordTests(TestCase):
+    def test_failed_logins_of_each_vendor(self):
+        for line in (
+            "system,error,critical login failure for user admin from 10.0.0.9 via winbox",
+            'logdesc="Admin login failed" action="login" ui="https(10.0.0.9)" status="failed"',
+            "%SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: admin] [Source: 10.0.0.9]",
+            "%AAA-W-REJECT: New http connection, source 10.0.0.9 REJECTED",
+            "Failed password for invalid user root from 10.0.0.9 port 51000 ssh2",
+        ):
+            with self.subTest(line=line):
+                self.assertRegex(line, store.WRONG)
+
+    def test_good_logins_are_not_counted(self):
+        for line in (
+            "system,info,account user admin logged in from 10.0.0.9 via winbox",
+            'logdesc="Admin login successful" action="login" status="success"',
+            "%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: admin] [Source: 10.0.0.9]",
+            "Accepted password for root from 10.0.0.9 port 51000 ssh2",
+        ):
+            with self.subTest(line=line):
+                self.assertNotRegex(line, store.WRONG)
+
+    def test_head_that_the_store_cut_off_is_put_back(self):
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        line = store.Line("", at, "10.0.0.1", "Configured from console", "%SYS-5-CONFIG_I")
+        self.assertEqual(line.whole, "%SYS-5-CONFIG_I: Configured from console")
+        self.assertEqual(replace(line, app="sshd").whole, "Configured from console")

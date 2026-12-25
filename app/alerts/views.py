@@ -48,6 +48,7 @@ from .spots import spot
 PER_PAGE = 50
 DAYS = {"7": "7 ngày qua", "30": "30 ngày qua", "90": "90 ngày qua", "tat-ca": "Từ trước tới nay"}
 HALF_HOUR = 1800
+HOUR = timedelta(hours=1)
 Event = IncidentEvent.Kind
 
 
@@ -226,6 +227,13 @@ def _around(incident):
     }
 
 
+def _entered(incident):
+    """Ai đã vào, đã sửa quanh lúc đó. Việc do chính EveSystem làm thì không kể."""
+    end = (incident.ended_at or timezone.now()) + HOUR
+    rows = incident.device.seen.filter(at__range=(incident.started_at - HOUR, end), is_own=False)
+    return rows.order_by("-at", "-id")[:10]
+
+
 def _live(incident):
     context = {"incident": incident, "events": incident.events.select_related("user")}
     if incident.kind in (Kind.LOST, Kind.SITE) and incident.device:
@@ -238,6 +246,8 @@ def _live(incident):
     if incident.device:
         tasks = incident.device.tasks.with_day().kept().filter(closed_at__isnull=False)
         context["log_url"] = logs.around(incident.device_id, incident.started_at)
+        if incident.kind == Kind.ACCESS:
+            context["entered"] = _entered(incident)
         context["last_task"] = tasks.order_by("-day", "-id").first()
     return context
 

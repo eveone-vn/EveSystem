@@ -5,7 +5,7 @@ from django.utils import timezone
 from access.catalog import FULL
 from access.people import can_work, workers
 from access.rights import rights_of
-from core.forms import NfcMixin
+from core.forms import FreshMixin, NfcMixin
 from inventory.models import Device
 
 from .models import Task, TaskNote
@@ -228,7 +228,7 @@ class QuickForm(TaskForm):
         return task
 
 
-class EditForm(TaskForm):
+class EditForm(FreshMixin, TaskForm):
     due_on = date_field("Hạn")
     worked_on = date_field("Ngày làm", required=False)
 

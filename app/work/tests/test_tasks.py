@@ -100,6 +100,45 @@ class TaskTests(WorkTestCase):
         task.refresh_from_db()
         self.assertEqual((task.is_closed, task.worked_on), (True, self.today))
 
+    def seen(self, task):
+        return self.client.get(task.get_absolute_url()).context["form"]["seen"].value()
+
+    def test_second_person_is_told_what_the_first_wrote(self):
+        """QA-64."""
+        task = self.add_task()
+        url, mark = task.get_absolute_url(), self.seen(task)
+        self.client.post(url, self.edit(seen=mark, result="Hà Nội: đã thay dây"))
+        late = self.edit(seen=mark, result="Đà Nẵng: đã gọi hãng")
+        page = self.client.post(url, late | {"chot": "1"})
+        self.assertContains(page, "Người khác vừa đổi ô này thành: Hà Nội: đã thay dây")
+        self.assertContains(page, "Đà Nẵng: đã gọi hãng</textarea>")
+        task.refresh_from_db()
+        self.assertEqual((task.result, task.is_closed), ("Hà Nội: đã thay dây", False))
+        self.client.post(url, late | {"seen": page.context["form"]["seen"].value()})
+        task.refresh_from_db()
+        self.assertEqual(task.result, "Đà Nẵng: đã gọi hãng")
+
+    def test_box_only_the_first_person_changed_is_kept(self):
+        task = self.add_task()
+        url, mark = task.get_absolute_url(), self.seen(task)
+        day = (self.today + timedelta(days=3)).isoformat()
+        first = {"due_on": day, "device": "0", "site": self.branch.pk, "start_time": "08:00"}
+        self.client.post(url, self.edit(seen=mark, **first))
+        body = {"site": self.hq.pk, "result": "Dòng một\r\nDòng hai"}
+        self.client.post(url, self.edit(seen=mark, **body))
+        task.refresh_from_db()
+        self.assertEqual((task.due_on.isoformat(), task.device), (day, None))
+        self.assertEqual((task.site, task.start_time), (self.branch, time(8)))
+        self.assertEqual(task.result.splitlines(), ["Dòng một", "Dòng hai"])
+
+    def test_broken_mark_is_ignored(self):
+        task = self.add_task()
+        for mark in ("", "la", "[1]", '{"result": 5}', "null"):
+            with self.subTest(mark=mark):
+                self.client.post(task.get_absolute_url(), self.edit(seen=mark, result=f"x{mark}"))
+                task.refresh_from_db()
+                self.assertTrue(task.result.startswith("x"))
+
     def test_error_does_not_change_title_or_data(self):
         task = self.add_task()
         page = self.client.post(task.get_absolute_url(), self.edit(title="Tên khác", due_on=""))

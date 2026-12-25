@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from monitor import infra, pace
-from monitor.charts import readable
+from monitor.charts import natural, readable
 from monitor.models import Monitor
 from monitor.status import PARTS
 from monitor.templatetags.so_lieu import bps, khoang
@@ -23,6 +23,8 @@ STORAGE_PARTS = {"disk", "disk-health", "raid"}
 DISK_MARGIN = 2
 # Dự báo đầy trong chừng này ngày thì báo, xa hơn FULL_CALM mới tính là hết.
 UPS_MARGIN = 5
+# Còn chừng này của ngưỡng mới tính là hết.
+PORT_CALM = 0.8
 FULL_SOON = 14
 FULL_CALM = 21
 BROKEN = 2
@@ -82,6 +84,8 @@ class Review:
         self._connections()
         self._numbers()
         self._flows()
+        self._vpns()
+        self._ports()
         self._ad()
 
     def _add(self, **fields):
@@ -183,9 +187,6 @@ class Review:
             for disk, percent in self.data.disks.get(key, {}).items():
                 self._disk(monitor.device, disk, percent)
             self._hardware(monitor.device, self.data.parts.get(key, {}))
-            for name in sorted(self.data.vpns.get(key, {})):
-                if (key, name) in self.data.cut:
-                    self._vpn(monitor.device, name)
             if ups := self.data.infra.ups.get(key):
                 self._ups(monitor.device, ups)
             for scope in self.data.infra.scopes.get(key, []):
@@ -246,11 +247,24 @@ class Review:
             item=disk,
         )
 
-    def _vpn(self, device, name):
+    def _vpns(self):
+        """Hai tường lửa chạy HA cùng khai một đường hầm, cùng báo thì chỉ là một sự cố."""
+        cut = defaultdict(list)
+        for key, monitor in self.monitors.items():
+            for name in self.data.vpns.get(key, {}):
+                if (key, name) in self.data.cut:
+                    cut[monitor.device.site_id, name].append(monitor.device)
+        for (site, name), devices in sorted(cut.items()):
+            devices.sort(
+                key=lambda row: ((Kind.VPN, row.pk, site, name[:255]) not in self.open, row.name)
+            )
+            self._vpn(devices[0], name, ", ".join(row.name for row in devices))
+
+    def _vpn(self, device, name, who):
         self._add(
             kind=Kind.VPN,
             level=Level.WARNING,
-            title=f"{device.name}, đường VPN {name} bị ngắt",
+            title=f"{who}, đường VPN {name} bị ngắt"[:300],
             device=device,
             site=device.site,
             item=name[:255],
@@ -460,6 +474,38 @@ class Review:
                 ),
             )
 
+    # Cổng gần đầy, nhiều lỗi
+
+    def _ports(self):
+        """Mỗi thiết bị một sự cố cho mỗi loại, thêm cổng khác thì báo lại."""
+        setup = self.thresholds.default
+        limits = {
+            "full": (setup.has_port_full, setup.port_full, "gần đầy băng thông"),
+            "errors": (setup.has_port_errors, setup.port_errors / 60, "có nhiều gói lỗi"),
+        }
+        for item, (is_on, limit, words) in limits.items():
+            for key, ports in self.data.ports[item].items() if is_on else ():
+                monitor = self.monitors.get(key)
+                if not monitor or monitor.device.kind not in flows.KINDS:
+                    continue
+                device = monitor.device
+                old = self.open.get((Kind.PORT, key, device.site_id, item))
+                bar = limit * PORT_CALM if old else limit
+                high = sorted((name for name, value in ports.items() if value >= bar), key=natural)
+                if not high:
+                    continue
+                more = f", {len(high) - 1} cổng khác" if len(high) > 1 else ""
+                self._add(
+                    kind=Kind.PORT,
+                    level=Level.WARNING,
+                    title=f"{device.name}, cổng {high[0]}{more} {words}",
+                    device=device,
+                    site=device.site,
+                    item=item,
+                    parts=tuple(high),
+                    since=timedelta(minutes=0 if old else 10),
+                )
+
     # Sự cố cũ không còn trong findings
 
     def is_over(self, incident):
@@ -487,6 +533,8 @@ class Review:
         if incident.kind == Kind.FLOW:
             is_read = any(row.device_id == key for row in self.flows)
             return is_read or not self.thresholds.default.has_flow
+        if incident.kind == Kind.PORT:
+            return self.data.read.get(key, 0) > 0
         if incident.kind == Kind.AD:
             # Tác vụ trên DC ngừng thì các sự cố khác chưa biết đã hết chưa.
             found = self.data.infra.ad.get(key)

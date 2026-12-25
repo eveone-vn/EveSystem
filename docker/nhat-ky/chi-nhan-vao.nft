@@ -1,7 +1,28 @@
+# Syslog không có mật khẩu, nên chỉ nghe các mạng đã khai (EVE_LOG_NETS), mỗi nguồn một mức vừa phải
+# (EVE_LOG_RATE gói mỗi giây) để một máy hỏng hay một kẻ phá không lấp đầy kho.
+#
 # Kho nhật ký chỉ nhận vào, chỉ trả lời. Không tự mở kết nối tới đâu, dù chương trình bên trong bị chiếm.
 # "flush ruleset" bỏ luôn luật DNS của Docker trong container này, nên cũng không hỏi tên miền được.
 flush ruleset
 table inet eve {
+  set nguon {
+    type ipv4_addr
+    size 8192
+    flags dynamic,timeout
+    timeout 1m
+  }
+  chain vao {
+    type filter hook input priority filter; policy accept;
+    iif "lo" accept
+    meta l4proto { tcp, udp } th dport 5514 jump nhat_ky
+  }
+  chain nhat_ky {
+    meta nfproto ipv6 counter drop
+    ip saddr != { @MANG@ } counter drop
+    update @nguon { ip saddr limit rate over @MUC@/second burst 5000 packets } counter drop
+    # Giả nhiều địa chỉ cùng lúc thì mức chung chặn lại.
+    limit rate over 20000/second burst 20000 packets counter drop
+  }
   chain ra {
     type filter hook output priority filter; policy drop;
     oif "lo" accept

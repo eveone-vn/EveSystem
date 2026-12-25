@@ -86,9 +86,11 @@ class PageTests(AccountTestCase):
         data = {"main_seconds": 90, "minor_minutes": 5, "cpu": 95, "ram": 90}
         disk = {"disk_warning": 85, "disk_critical": 95, "flow_times": 4, "flow_floor": 50}
         disk |= {"ups_load": 80, "dhcp_warning": 85, "dhcp_critical": 95, "ad_locked": 5}
+        disk |= {"port_full": 90, "port_errors": 60, "has_guess": "on"}
         self.client.post("/cai-dat/nguong", data | disk)
         self.assertEqual((AlertSettings.load().cpu, AlertSettings.load().flow_times), (95, 4))
-        self.assertFalse(AlertSettings.load().has_flow)
+        setup = AlertSettings.load()
+        self.assertEqual((setup.has_flow, setup.has_login, setup.has_guess), (False, False, True))
         answer = self.client.post(
             "/cai-dat/nguong", data | disk | {"disk_warning": 95, "disk_critical": 90}
         )

@@ -8,7 +8,7 @@
 <div class="columns">
   <div class="stack">
   {% if steps %}{% include "work/steps.html" %}{% endif %}
-  <form class="card" method="post" novalidate>{% csrf_token %}
+  <form class="card" method="post" novalidate>{% csrf_token %}{{ form.seen }}
     {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
     {% include "work/kind.html" %}
     {% include "parts/field.html" with field=form.device mark_required=True %}

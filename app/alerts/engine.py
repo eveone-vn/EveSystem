@@ -10,7 +10,7 @@ from backups.models import BackupJob
 from monitor import forecast
 from monitor.prometheus import PrometheusDown
 
-from . import backup_rules, notify
+from . import access_rules, backup_rules, notify
 from .models import TOLD_ONCE, Incident, IncidentEvent, Kind, Level
 from .rules import Finding, Review
 from .snapshot import broken_collectors
@@ -56,6 +56,7 @@ class Engine:
             if review:
                 _sync(review, now)
             _sync_backups(now)
+            _sync_access(now)
             notify.release(now)
 
 
@@ -95,6 +96,23 @@ def _sync_backups(now):
         for incident in old.values():
             gone = "" if incident.item in watched else "Job không còn được theo dõi"
             _close(incident, now, gone)
+
+
+def _sync_access(now):
+    """Truy cập đáng ngờ thì để mở tới khi có người nhận, dù người đó đã thoát ra."""
+    found = access_rules.findings(now)
+    for incident in Incident.objects.open().filter(kind__in=access_rules.KINDS):
+        finding = found.pop(incident.key, None)
+        if finding:
+            _update(incident, finding, now)
+        elif access_rules.is_off(incident):
+            _close(incident, now, "Đã tắt loại cảnh báo này")
+        elif incident.kind == Kind.LOGS:
+            _close(incident, now)
+        elif incident.acked_at:
+            _close(incident, now, "Đã có người nhận, không thấy thêm")
+    for finding in found.values():
+        _open(finding, now)
 
 
 def _sync(review, now):
@@ -172,6 +190,8 @@ def _close(incident, now, reason=""):
     usual = "Đã hoạt động bình thường trở lại"
     if incident.kind == Kind.FLOW:
         usual = "Lưu lượng đã về mức thường"
+    if incident.kind == Kind.LOGS:
+        usual = "Nhật ký đã về mức thường"
     if incident.kind in TOLD_ONCE:
         usual = "Đã chạy đủ 1 giờ từ lúc khởi động lại"
     incident.tell(Event.ENDED, reason or usual, at=now)

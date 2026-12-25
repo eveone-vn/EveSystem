@@ -163,6 +163,35 @@ class Ear(models.Model):
         return self.state == self.State.GOOD
 
 
+class Alarm(models.Model):
+    """Một chuyện đáng ngờ đọc được từ nhật ký, còn hiệu lực tới until. Xem journal/alarm.py."""
+
+    class Kind(models.TextChoices):
+        LOGIN = "login", "Đăng nhập từ máy lạ"
+        GUESS = "guess", "Thử sai mật khẩu liên tục"
+        SOURCE = "source", "Nguồn lạ gửi nhật ký"
+        BURST = "burst", "Nhật ký tăng vọt"
+
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    # Trống là địa chỉ không của thiết bị nào.
+    device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="+", null=True)
+    is_urgent = models.BooleanField(default=False)
+    began_at = models.DateTimeField()
+    until = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "chuyện đáng ngờ"
+        verbose_name_plural = "chuyện đáng ngờ"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "device"], nulls_distinct=False, name="journal_alarm_once"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.device or 'nguồn lạ'}"
+
+
 class Mark(models.Model):
     """Đã đọc nhật ký tới lúc nào, chỉ có một dòng."""
 

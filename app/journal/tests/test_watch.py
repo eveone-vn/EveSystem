@@ -24,6 +24,8 @@ class WatchTestCase(ConfigTestCase):
         self.lines, self.total = [], 0
         self.enterContext(mock.patch.object(store, "follow", self.follow))
         self.enterContext(mock.patch.object(store, "count", lambda look: self.total))
+        self.enterContext(mock.patch.object(store, "failures", lambda look: []))
+        self.enterContext(mock.patch.object(store, "loudest", lambda look, limit: []))
         self.watcher = watch.Watcher()
 
     def follow(self, look, pattern, limit):

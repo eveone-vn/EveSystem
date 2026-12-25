@@ -9,6 +9,8 @@ x-chung: &chung
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
+  # Một container lỗi sinh tiến trình liên tục không làm cả VM treo.
+  pids_limit: 512
   logging:
     driver: json-file
     options: {max-size: 10m, max-file: "3"}
@@ -368,6 +370,7 @@ services:
     image: evesystem-postgres:${EVE_TAG:-dev}
     user: "999:999"
     shm_size: 128m
+    mem_limit: 1536m
     stop_grace_period: 60s
     tmpfs: [/tmp, "/var/run/postgresql:uid=999,gid=999"]
     environment:
@@ -393,6 +396,7 @@ services:
     image: evesystem-backup:${EVE_TAG:-dev}
     user: "${EVE_UID:-1000}:${EVE_GID:-1000}"
     tmpfs: [/tmp]
+    mem_limit: 1g
     environment:
       TZ: Asia/Ho_Chi_Minh
       PGHOST: postgres
@@ -607,6 +611,9 @@ services:
     <<: [*hang-rao, *chung]
     build: docker/nhat-ky
     image: evesystem-nhat-ky:${EVE_TAG:-dev}
+    environment:
+      EVE_LOG_NETS: ${EVE_LOG_NETS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+      EVE_LOG_RATE: ${EVE_LOG_RATE:-500}
     command:
       - -storageDataPath=/nhat-ky
       - -retentionPeriod=365d

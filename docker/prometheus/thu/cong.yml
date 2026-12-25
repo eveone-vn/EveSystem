@@ -1,0 +1,22 @@
+# Kiểm tra câu hỏi cổng gần đầy của app/alerts/snapshot.py (chạy trong scripts/chay-thu.sh).
+rule_files: [/etc/prometheus/rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      # Chiều ra đầy, chỉ đầy trong 2 phút, cổng không rõ tốc độ.
+      - {series: 'eve:port:in_bps{device="1", port="day"}', values: "10+0x20"}
+      - {series: 'eve:port:out_bps{device="1", port="day"}', values: "95+0x20"}
+      - {series: 'eve:port:speed_bps{device="1", port="day"}', values: "100+0x20"}
+      - {series: 'eve:port:in_bps{device="1", port="ngan"}', values: "10+0x17 95+0x2"}
+      - {series: 'eve:port:speed_bps{device="1", port="ngan"}', values: "100+0x20"}
+      - {series: 'eve:port:in_bps{device="1", port="la"}', values: "95+0x20"}
+      - {series: 'eve:port:speed_bps{device="1", port="la"}', values: "0+0x20"}
+    promql_expr_test:
+      - expr: >-
+          max by (device, port) (quantile_over_time(0.2, eve:port:in_bps[10m]) / (eve:port:speed_bps > 0) * 100
+          or label_replace(quantile_over_time(0.2, eve:port:out_bps[10m]) / (eve:port:speed_bps > 0) * 100, 'way', 'out', '', ''))
+        eval_time: 19m
+        exp_samples:
+          - {labels: '{device="1", port="day"}', value: 95}
+          - {labels: '{device="1", port="ngan"}', value: 10}

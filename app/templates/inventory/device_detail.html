@@ -25,7 +25,7 @@
 <section class="card">
   <h2>Thông tin</h2>
   <dl class="facts">
-    <div><dt>Loại</dt><dd>{{ device.get_kind_display }}</dd></div>
+    <div><dt>Loại</dt><dd>{{ device.get_kind_display }}{% if device.importance %}, mức {{ device.get_importance_display|lower }}{% endif %}</dd></div>
     <div><dt>Hãng, model</dt><dd>{{ device.vendor }} {{ device.model }}{% if not device.vendor and not device.model %}Chưa ghi{% endif %}</dd></div>
     <div><dt>Serial</dt><dd>{{ device.serial|default:"Chưa ghi" }}</dd></div>
     <div><dt>Firmware</dt><dd>{{ device.firmware|default:"Chưa ghi" }}</dd></div>

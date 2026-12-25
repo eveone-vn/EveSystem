@@ -115,6 +115,7 @@ class DeviceForm(NfcMixin, forms.ModelForm):
             "rack_unit",
             "rack_height",
             "holder",
+            "importance",
             "vendor",
             "model",
             "serial",
@@ -132,6 +133,7 @@ class DeviceForm(NfcMixin, forms.ModelForm):
             "asset_code": "Để trống thì EveSystem tự đặt, ví dụ TB-0042.",
             "rack_unit": "Vạch U dưới cùng mà thiết bị chiếm. Để trống nếu chưa xếp chỗ.",
             "place": "Ghi khi không nằm trong tủ, ví dụ Trần tầng 1.",
+            "importance": "Quan trọng: mất kết nối là Khẩn cấp, gửi tin cả ngoài giờ.",
             "holder": "Người hoặc bộ phận chịu trách nhiệm.",
             "mgmt_url": "Để trống thì mở https cùng IP quản trị.",
             "note": "Không ghi mật khẩu vào đây.",
@@ -150,6 +152,10 @@ class DeviceForm(NfcMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         self.fields["kind"].choices = [("", "Chọn loại"), *Device.Kind.choices]
+        self.fields["importance"].choices = [
+            ("", "Tự chọn theo loại thiết bị"),
+            *Device.Importance.choices,
+        ]
         self.fields["site"].empty_label = "Chọn địa điểm"
         self.fields["rack"].widget.choices = CallableChoiceIterator(rack_choices)
         self.fields["rack_height"].required = False

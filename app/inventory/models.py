@@ -169,6 +169,10 @@ class Device(models.Model):
     # Sửa cấu hình sai thì mất mạng, nên trước khi vào phải có bản backup.
     NETWORK = (Kind.FIREWALL, Kind.ROUTER, Kind.SWITCH, Kind.WIFI)
 
+    class Importance(models.TextChoices):
+        HIGH = "cao", "Quan trọng"
+        LOW = "thuong", "Thường"
+
     name = models.CharField("tên thiết bị", max_length=100)
     asset_code = models.CharField("mã tài sản", max_length=30, blank=True)
     kind = models.CharField("loại", max_length=20, choices=Kind.choices)
@@ -200,6 +204,10 @@ class Device(models.Model):
         related_name="modules",
         null=True,
         blank=True,
+    )
+    # Trống là theo loại thiết bị, xem alerts/thresholds.py.
+    importance = models.CharField(
+        "mức quan trọng", max_length=10, choices=Importance.choices, blank=True, db_default=""
     )
     holder = models.CharField("người giữ", max_length=100, blank=True)
     vendor = models.CharField("hãng", max_length=100, blank=True)

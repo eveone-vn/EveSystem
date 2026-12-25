@@ -186,6 +186,7 @@ TABLES = {
     "journal_entry": _device("nt"),
     "journal_seen": _device("nt"),
     "journal_ear": _device("nt"),
+    "journal_alarm": _device("nt"),
     "hardening_check": _device("at"),
     # Ai đang trực thì cả nhóm cần biết. Lời dặn, việc trong ca của người khác thì trang tự ẩn.
     "shifts_handover": _anywhere("gc"),

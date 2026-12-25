@@ -36,6 +36,8 @@ def spot(incident, user):
         number = incident.item.removeprefix("job-")
         if number.isdecimal() and BackupJob.objects.filter(pk=number).exists():
             return reverse("backup-job", args=[number]), "Mở job backup"
+    if kind == Kind.LOGS and allows(user, "nk", 4):
+        return reverse("nhat-ky-nguon"), "Xem nguồn gửi nhật ký"
     if not device:
         return incident.get_absolute_url(), "Mở sự cố"
     if kind == Kind.FLOW:
@@ -66,6 +68,8 @@ def spot(incident, user):
         return at(page, "ad"), "Mở Active Directory"
     if kind == Kind.UNREAD and allows(user, "tb", 2):
         return reverse("giam-sat", args=[device.pk]), "Mở khai báo giám sát"
-    if kind == Kind.REBOOT and allows(user, "nk"):
+    if kind == Kind.PORT:
+        return at(reverse("cong-switch-xem", args=[device.pk]), "port", *incident.parts), "Mở cổng"
+    if kind in (Kind.REBOOT, Kind.ACCESS) and allows(user, "nk"):
         return around(device.pk, incident.started_at), "Mở nhật ký quanh lúc đó"
     return page, "Mở thiết bị"

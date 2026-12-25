@@ -15,7 +15,9 @@ HIDDEN = "[đã ẩn]"
 KEY = (
     r"(?:pass(?:word|wd|phrase|code)?|pwd|pw|psk(?:secret)?|secret|community"
     r"|(?:wpa[23]?-)?pre-?shared-key|private-key|auth-pwd|priv-pwd|api[ _-]?key|token"
-    r"|key-string|passphrase|mật khẩu|mat khau|matkhau|mật mã|mat ma|mk"
+    r"|key-string|passphrase|mật khẩu|mat khau|matkhau|mật mã"
+    # "mat ma" không được khớp phần đầu của "mat mang", "mat may".
+    r"|mat ma(?![^\W\d_])|mk"
     r"|(?:mã|ma) (?:(?:otp|mfa|2fa) )?(?:khôi phục|khoi phuc|dự phòng|du phong)"
     r"|(?:recovery|backup)[ _-](?:code|key)s?"
     # "pin" viết thường thường là cục pin.

@@ -8,7 +8,8 @@ Cài đặt, backup, khôi phục, xử lý lỗi xem ở [Cài đặt, vận h�
 2. Nhập tên đăng nhập, mật khẩu, mã 6 số từ ứng dụng xác thực trên điện thoại.
 3. Lần đầu đăng nhập, màn hình hướng dẫn quét mã QR rồi hiện 8 mã dự phòng. Cất mã ở nơi an toàn, mỗi mã dùng được một lần khi không có điện thoại.
 
-- Sai mật khẩu hoặc mã 5 lần từ cùng một máy thì khoá 15 phút.
+- Sai mật khẩu hoặc mã 5 lần từ cùng một máy thì khoá 15 phút. Từ v0.1.8, sai gộp từ nhiều máy lạ cũng bị khoá, máy từng đăng nhập trong 90 ngày vẫn vào được.
+- Từ v0.1.8, đang dùng mà đổi mạng hoặc đổi trình duyệt thì nhập lại mã 6 số.
 - Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập.
 - Hết phiên khi đang gõ dở thì nội dung vẫn còn trên màn hình: bấm **Đăng nhập ở tab mới** rồi quay lại bấm lưu.
 - Từ lần đăng nhập trước có từ 5 lần nhập sai hoặc có lần bị tạm khoá thì trang **Hôm nay** hiện cảnh báo kèm đường dẫn tới nhật ký.
@@ -27,6 +28,51 @@ Dùng khuôn mặt, vân tay hoặc Windows Hello thay cho mã 6 số. Mật kh�
 - Máy ghi "Đồng bộ sang các máy khác cùng tài khoản hãng": khoá nằm trong iCloud Keychain hoặc Google Password Manager, máy nào dùng chung tài khoản đó cũng xác minh được.
 - Ảnh khuôn mặt, dấu vân tay không rời khỏi máy. EveSystem chỉ giữ khoá công khai, tối đa 10 máy cho mỗi tài khoản.
 - Lệnh `dat_lai_mfa` trên VM gỡ luôn mọi máy đã đăng ký.
+
+## Nhân sự, phân quyền (từ v0.1.8)
+
+Menu **Cài đặt**, mục **Nhân sự, phân quyền**. Chỉ Super Admin mở được. Super Admin luôn toàn quyền nên không nằm trong các bảng ở đây.
+
+### Tạo tài khoản cho nhân viên
+
+1. Bấm **Tạo tài khoản**, nhập họ tên, email, chọn vai trò, chi nhánh.
+2. Bấm **Tạo tài khoản, gửi email**. EveSystem gửi một email gồm tên đăng nhập, mật khẩu tạm, link kích hoạt qua hộp thư Gmail đã khai ở **Kênh gửi**.
+3. Nhân viên mở link khi đang ở mạng công ty hoặc đã bật VPN, đặt mật khẩu mới, quét mã QR cài MFA, cất 8 mã dự phòng.
+4. Super Admin nhận tin khi tài khoản được kích hoạt.
+
+- Link dùng một lần, hết hạn sau 24 giờ. Quá hạn thì mở tài khoản đó, bấm **Gửi lại email kích hoạt**.
+- Nhận tin kích hoạt mà nhân viên nói chưa mở link thì bấm **Khoá tài khoản** ngay.
+
+### Vai trò, mức quyền
+
+Có sẵn 4 vai trò: **Admin**, **IT Helpdesk**, **IT Support**, **Thực tập sinh**. Tab **Vai trò** để sửa, thêm vai trò mới, so các vai trò với nhau. Sửa vai trò thì mọi người giữ vai trò đó đổi theo.
+
+Mỗi chức năng có một mức: Không thấy, Chỉ xem, Xem sửa, Xem sửa xoá, Toàn quyền. Không thấy thì menu, nút, đường dẫn của chức năng đó không hiện.
+
+- **Quyền riêng một người:** mở nhân viên, tab **Quyền**, đánh dấu lại ô cần đổi rồi bấm **Lưu**. Đặt ngày ở **Quyền riêng tự thu về ngày** thì hết ngày đó tự trở lại đúng vai trò.
+- **Quyền riêng ở một chi nhánh:** chọn chi nhánh phía trên bảng trước khi đánh dấu.
+- **Chép quyền từ người khác:** lấy vai trò, quyền riêng, việc rủi ro. Không lấy chi nhánh.
+- **Xem thử menu:** cho biết người đó nhìn thấy những mục nào.
+
+### Chi nhánh
+
+Nhân viên chỉ thấy, chỉ làm được với thiết bị, việc, sự cố, nhật ký của chi nhánh được giao. Cơ sở dữ liệu tự chặn phần còn lại, không chỉ ẩn trên trang. Ô **Giao cho** của công việc, kế hoạch cũng chỉ có người được giao chi nhánh đó.
+
+### Việc rủi ro, xin duyệt
+
+Sáu việc đặt riêng khỏi bảng quyền: xem mật khẩu thiết bị; chạy lệnh làm thay đổi thiết bị; khôi phục cấu hình; tắt giám sát, tắt cảnh báo; chép dán qua phiên RDP, trang quản trị; xuất dữ liệu ra file. Mỗi việc chọn **Không được**, **Phải xin duyệt** hoặc **Tự làm**.
+
+1. Việc phải xin duyệt thì bấm vào sẽ mở trang ghi lý do. Admin của chi nhánh đó, Super Admin nhận được yêu cầu ở tab **Chờ duyệt**.
+2. Duyệt xong, người xin bấm **Làm tiếp**. Mỗi lần duyệt chỉ dùng cho đúng việc, đúng thiết bị đó, trong 30 phút.
+3. Không ai duyệt được yêu cầu của chính mình.
+
+### Nghỉ việc, mất điện thoại, nghi lộ tài khoản
+
+Mở nhân viên, tab **Tài khoản, MFA**:
+
+- **Khoá tài khoản:** vào lại không được nữa, phiên đang mở bị ngắt. Lịch sử việc đã làm còn nguyên.
+- **Đặt lại MFA:** dùng khi mất điện thoại, lần đăng nhập sau phải cài lại.
+- **Kết thúc mọi phiên**, **Gửi email đặt lại mật khẩu:** dùng khi nghi lộ mật khẩu.
 
 ## Giờ hiển thị
 
@@ -576,6 +622,28 @@ Dùng để lưu lại hoặc gửi quản lý sau khi xử lý xong.
 
 - Bản nháp chỉ ghi điều có trong dữ liệu, phần nguyên nhân chưa rõ thì để anh tự viết.
 - Hai người cùng sửa thì người lưu sau được báo, không ghi đè bản của người trước.
+
+### Đăng nhập lạ, dò mật khẩu, cổng gần đầy (từ v0.1.8)
+
+EveSystem đọc nhật ký thiết bị gửi về, số liệu của cổng mạng để báo thêm các việc dưới đây. Thiết bị phải gửi nhật ký về EveSystem thì bốn dòng về nhật ký mới có.
+
+| Báo khi | Mức | Tự đóng khi |
+| --- | --- | --- |
+| Có người vào thẳng thiết bị từ địa chỉ lạ | Cảnh báo trong giờ làm việc, Khẩn cấp ngoài giờ | Có người bấm Đã nhận, 1 giờ không thấy thêm |
+| Người đó sửa cấu hình | Khẩn cấp | Như trên |
+| Sai mật khẩu từ 5 lần trong 10 phút trên một thiết bị | Cảnh báo, đăng nhập được sau đó thì Khẩn cấp | Có người bấm Đã nhận, 15 phút không thấy thêm |
+| Địa chỉ không thuộc thiết bị nào gửi nhật ký vào | Cảnh báo | 15 phút không thấy thêm |
+| Một nguồn gửi nhật ký gấp 10 lần thường ngày, từ 50.000 dòng trong 10 phút | Cảnh báo | 15 phút không vượt nữa |
+| Cổng switch, router, tường lửa dùng từ 90% băng thông liên tục 10 phút | Cảnh báo | Xuống dưới 72% |
+| Cổng có từ 60 gói lỗi mỗi phút liên tục 10 phút | Cảnh báo | Xuống dưới 48 gói |
+
+- **Địa chỉ lạ** là địa chỉ chưa đăng nhập EveSystem trong 90 ngày qua, cũng chưa từng vào thiết bị nào từ hơn 7 ngày trước. Việc do EveSystem tự làm, phiên mở từ EveSystem thì không báo.
+- Tin gửi đi chỉ có tên thiết bị. Địa chỉ, tài khoản xem ở trang sự cố, mục **Ai đã vào thiết bị**.
+- Tắt từng loại ở **Cài đặt**, **Ngưỡng cảnh báo**, bỏ đánh dấu **Báo khi có**. Tin khoá SSH của thiết bị bị đổi thì không tắt được.
+
+### Đặt mức quan trọng cho một thiết bị (từ v0.1.8)
+
+Mở thiết bị, bấm **Sửa thông tin**, ô **Mức quan trọng**. Để **Tự chọn theo loại thiết bị** thì tường lửa, router, switch, máy chủ, NAS được báo sau 90 giây ở mức Khẩn cấp, loại khác sau 5 phút ở mức Cảnh báo. Máy ảo chạy phần mềm kế toán, ERP thì chọn **Quan trọng** để được báo như máy chủ, kể cả ngoài giờ.
 
 ### Bảng cảnh báo, hộp cảnh báo tự hiện (từ v0.1.6)
 

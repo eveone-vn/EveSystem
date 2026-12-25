@@ -24,6 +24,8 @@ class SettingsForm(forms.ModelForm):
         fields = ["main_seconds", "minor_minutes", "cpu", "ram", "disk_warning", "disk_critical"]
         fields += ["has_flow", "flow_times", "flow_floor"]
         fields += ["ups_load", "dhcp_warning", "dhcp_critical", "ad_locked"]
+        fields += ["has_port_full", "port_full", "has_port_errors", "port_errors"]
+        fields += ["has_login", "has_guess", "has_edit", "has_source", "has_burst"]
 
     def clean(self):
         data = super().clean()

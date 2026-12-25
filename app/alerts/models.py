@@ -36,10 +36,13 @@ class Kind(models.TextChoices):
     UPS = "ups", "Bộ lưu điện"
     DHCP = "dhcp", "DHCP gần đầy"
     AD = "ad", "Active Directory"
+    PORT = "port", "Cổng mạng"
+    ACCESS = "access", "Truy cập thiết bị"
+    LOGS = "logs", "Nguồn gửi nhật ký"
 
 
 # Không xét từ số liệu của thiết bị.
-OWN_RULES = (Kind.NO_DATA, Kind.BACKUP)
+OWN_RULES = (Kind.NO_DATA, Kind.BACKUP, Kind.ACCESS, Kind.LOGS)
 # Chuyện đã xảy ra xong: báo một tin, không nhắc lại, không báo đã hết.
 TOLD_ONCE = (Kind.REBOOT,)
 
@@ -363,6 +366,19 @@ class AlertSettings(models.Model):
     ad_locked = models.PositiveIntegerField(
         "số tài khoản AD bị khoá", default=5, db_default=5, validators=between(1, 1000)
     )
+    has_port_full = models.BooleanField("báo cổng gần đầy", default=True, db_default=True)
+    port_full = models.PositiveIntegerField(
+        "cổng gần đầy (%)", default=90, db_default=90, validators=between(10, 100)
+    )
+    has_port_errors = models.BooleanField("báo cổng nhiều lỗi", default=True, db_default=True)
+    port_errors = models.PositiveIntegerField(
+        "gói lỗi mỗi phút", default=60, db_default=60, validators=between(1, 100_000)
+    )
+    has_login = models.BooleanField("báo đăng nhập từ máy lạ", default=True, db_default=True)
+    has_guess = models.BooleanField("báo thử sai mật khẩu", default=True, db_default=True)
+    has_edit = models.BooleanField("báo đổi cấu hình", default=True, db_default=True)
+    has_source = models.BooleanField("báo nguồn lạ gửi nhật ký", default=True, db_default=True)
+    has_burst = models.BooleanField("báo nhật ký tăng vọt", default=True, db_default=True)
 
     class Meta:
         verbose_name = "ngưỡng cảnh báo"

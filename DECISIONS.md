@@ -333,4 +333,7 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.8: việc rủi ro có ba mức Không được, Phải xin duyệt, Tự làm. Duyệt một lần chỉ dùng cho đúng việc đó trong 30 phút, không ai duyệt được yêu cầu của chính mình | Người trực vẫn làm được việc gấp, có người thứ hai kiểm tra |
 | 25/12/2026 | v0.1.8: mục "Chép file qua phiên" trong demo đổi thành "Chép, dán qua phiên RDP, trang quản trị" | EveSystem chưa có chức năng chép file, chỉ có chép dán nội dung |
 | 25/12/2026 | v0.1.8: phiên đăng nhập gắn với địa chỉ IP, loại trình duyệt. Đổi một trong hai thì nhập lại mã MFA, phiên gốc vẫn chạy | Cookie bị chép sang máy khác thì không dùng được |
+| 25/12/2026 | v0.1.8: tin cảnh báo đăng nhập lạ, dò mật khẩu chỉ ghi tên thiết bị, địa chỉ xem ở trang sự cố | Nhật ký thiết bị giả mạo được, tin đi qua dịch vụ ngoài |
+| 25/12/2026 | v0.1.8: cảnh báo an ninh chỉ đóng khi đã có người nhận | Người lạ thoát ra rồi vẫn phải có người xem lại |
+| 25/12/2026 | v0.1.8: kho nhật ký mặc định nhận từ mọi dải IP nội bộ, 500 gói mỗi giây mỗi nguồn, thu hẹp bằng `EVE_LOG_NETS` | Cập nhật xong không mất nhật ký của thiết bị đang gửi |
 | 25/12/2026 | v0.1.8: đếm chung số lần đăng nhập sai của một tài khoản từ mọi địa chỉ. Máy đã từng đăng nhập trong 90 ngày thì không bị khoá theo | Chặn được dò mật khẩu từ nhiều máy, người dò không khoá được chính chủ tài khoản |

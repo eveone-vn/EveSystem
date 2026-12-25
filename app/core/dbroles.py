@@ -42,6 +42,8 @@ class Role:
     drops: tuple = ()
     reads: tuple | None = WIDE
     more: tuple = ()
+    # Chỉ đọc vài cột của bảng: {bảng: các cột}.
+    peeks: dict = field(default_factory=dict)
     # Nhìn tài khoản người dùng qua view đã che mật khẩu băm.
     is_veiled: bool = True
 
@@ -173,6 +175,7 @@ ROLES = {
     "eve_theo_doi": Role(
         "DB_THEO_DOI_PASSWORD",
         reads=(
+            "alerts_alertsettings",
             "alerts_message",
             "changes_change",
             "configs_configcopy",
@@ -182,6 +185,7 @@ ROLES = {
             "delivery_deliverysettings",
             "inventory_device",
             "ipam_ipaddress",
+            "journal_alarm",
             "journal_ear",
             "journal_entry",
             "journal_mark",
@@ -193,9 +197,12 @@ ROLES = {
             "runs_target",
             "work_task",
         ),
+        # Địa chỉ nào từng đăng nhập EveSystem, không cần biết của ai.
+        peeks={"accounts_knownplace": "ip, seen_at"},
         adds=(
             *TELL,
             "configs_configrun",
+            "journal_alarm",
             "journal_ear",
             "journal_entry",
             "journal_mark",
@@ -203,6 +210,7 @@ ROLES = {
         ),
         changes={
             "inventory_device": LOCK,
+            "journal_alarm": ALL,
             "journal_ear": ALL,
             "journal_entry": ALL,
             "journal_mark": ALL,
@@ -452,6 +460,8 @@ def _role(name, role, tables):
         reads = [table for table in tables if not table.startswith(PRIVATE)]
     shown = {*reads, *role.more}
     yield f"GRANT SELECT ON {', '.join(f'public.{table}' for table in sorted(shown))} TO {name}"
+    for table, columns in role.peeks.items():
+        yield f"GRANT SELECT ({columns}) ON public.{table} TO {name}"
     for table in role.adds:
         # Django đọc lại khoá chính của dòng vừa thêm.
         what = "INSERT" if table in shown else "INSERT, SELECT (id)"

@@ -22,7 +22,7 @@ from logs import store
 from rollback.models import Rollback
 from runs.models import Target
 
-from . import parse, write
+from . import alarm, parse, write
 from .models import Ear, Mark, Seen
 from .signals import devices_silent
 
@@ -124,7 +124,7 @@ def collect(now):
     own, rows = Own(start), []
     for line in lines:
         device = places.get(line.address)
-        if device is None or not (found := parse.read(platforms[device], line.text)):
+        if device is None or not (found := parse.read(platforms[device], line.whole)):
             continue
         rows.append(
             Seen(
@@ -144,6 +144,7 @@ def collect(now):
     )
     new = [row for row in rows if (row.device_id, row.mark) not in known]
     Seen.objects.bulk_create(new, ignore_conflicts=True)
+    alarm.answer_logins([row for row in new if now - row.at < alarm.LOGIN_LASTS], now)
     # Nhiều quá một lượt thì lượt sau đọc tiếp từ dòng cuối. Cả lượt cùng một mốc giờ thì bước qua.
     is_full = len(lines) >= MOST
     mark.seen_to = max(lines[-1].at + OVERLAP, mark.seen_to) if is_full else now
@@ -270,13 +271,26 @@ class Watcher:
     def __init__(self):
         self.is_down = False
         self.cleaned_at = None
+        # Lần tới được phép đếm lại. Đếm cả kho nên không làm ở mọi lượt.
+        self.next = {}
+
+    def _is_time(self, name, now, every):
+        if now < self.next.get(name, now):
+            return False
+        self.next[name] = now + every
+        return True
 
     def tick(self):
         now = timezone.now()
         readers = set(accounts().values_list("device_id", flat=True))
         try:
             collect(now)
-            listen(now, readers, addresses(watched()))
+            places = addresses(watched())
+            listen(now, readers, places)
+            if places and self._is_time("guesses", now, alarm.GUESS_EVERY):
+                alarm.watch_guesses(places, now)
+            if self._is_time("volume", now, alarm.VOLUME_EVERY):
+                alarm.watch_volume(now)
             self.is_down = False
         except (store.StoreDown, store.TooWide) as problem:
             if not self.is_down:

@@ -24,6 +24,7 @@ from core import backup
 from core.jobs import worker_alive
 from diagram.models import InternetLine, Link, port_key
 from expiry.items import due_soon
+from internet import quality
 from inventory.models import Device
 from journal.models import Entry
 from logs import store
@@ -205,11 +206,11 @@ class Desk:
             text = f"{name} đang ngắt" if len(cut) == 1 else f"{len(cut)} VPN đang ngắt"
             tile.level, tile.text = "danger", text
         else:
-            delay = next(
-                (r.value for r in self._mine("eve:latency:ms") if r.device_id == main.pk), 0
-            )
             parts = [f"{len(vpns)} VPN đều nối" if vpns else ""]
-            parts.append(f"trả lời {delay:.0f} ms" if delay else "")
+            # Đo từ chỗ đặt EveSystem, nên không nói thay được cho riêng một chi nhánh.
+            outside = None if self.site else quality.best(quality.targets())
+            if outside and outside.ms:
+                parts.append(f"Internet trả lời {outside.ms:.0f} ms")
             tile.level = "ok"
             text = ", ".join(part for part in parts if part) or "Đang kết nối"
             tile.text = text[0].upper() + text[1:]

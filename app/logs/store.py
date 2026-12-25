@@ -32,6 +32,17 @@ LEVELS = {
 # Xếp đúng số mức của syslog.
 NAMES = ("emergency", "alert", "critical", "error", "warning", "notice", "info", "debug")
 FORTI = re.compile(r'\blevel="?([a-z]+)')
+# Đăng nhập sai: MikroTik, FortiGate, Cisco IOS, Ruijie, Cisco SB, Aruba, máy chạy OpenSSH.
+WRONG = "|".join(
+    (
+        r"login failure for user ",
+        r'\baction="login" (?:.* )?status="failed"',
+        r"LOGIN_FAIL",
+        r"AAA-W-REJECT",
+        r"Invalid user name/password",
+        r"Failed (?:password|publickey) for ",
+    )
+)
 TOPICS = re.compile(r"[a-z0-9-]+(?:,[a-z0-9-]+)+(?= )", re.ASCII)
 
 
@@ -113,6 +124,11 @@ class Line:
     host: str = ""
     severity: int | None = None
 
+    @property
+    def whole(self):
+        """Kèm phần đầu %SYS-5-CONFIG_I mà kho đã tách ra."""
+        return f"{self.app}: {self.text}" if self.app.startswith("%") else self.text
+
 
 def stamp(moment):
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
@@ -169,8 +185,20 @@ def lines(look, limit):
 
 def follow(look, pattern, limit):
     """Các dòng khớp mẫu viết sẵn trong code, cũ trước mới sau, để đọc tiếp từ chỗ đang dở."""
-    query = f"{look.query} _msg:~{_quote(pattern)} | sort by (_time) limit {limit}"
+    query = f"{look.query} {_matches(pattern)} | sort by (_time) limit {limit}"
     return [_line(row) for row in _ask(query, limit)]
+
+
+def _matches(pattern):
+    """Dòng đúng RFC 3164 của Cisco có phần %SYS-5-CONFIG_I nằm ở app_name, không ở nội dung."""
+    quoted = _quote(pattern)
+    return f"(_msg:~{quoted} or app_name:~{quoted})"
+
+
+def failures(look):
+    """Mỗi địa chỉ báo bao nhiêu lần đăng nhập sai: [(địa chỉ, số lần)]."""
+    query = f"{look.query} {_matches(WRONG)} | stats by (remote_ip) count() so"
+    return [(row["remote_ip"], int(row["so"])) for row in _ask(query, 1000)]
 
 
 def count(look):

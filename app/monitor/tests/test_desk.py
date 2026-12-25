@@ -13,6 +13,7 @@ from alerts.models import Incident, Maintenance
 from backups.models import BackupJob, BackupResult, BackupSource
 from backups.week import nights
 from diagram.models import InternetLine, Link
+from internet.models import NetSettings
 from inventory.models import Device, Site
 from journal.models import Entry
 from monitor import dashboards, pathmap
@@ -105,6 +106,20 @@ class TileTests(World):
         self.assertEqual(self.tile("internet").text, "VPN-CN đang ngắt")
         ports[0] = (ports[0][0], 0)
         self.assertEqual(self.tile("internet").text, "Đường FTTH đang đứt")
+
+    def test_internet_tile_tells_the_delay_of_the_internet_not_of_the_gateway(self):
+        """QA-53."""
+        address = NetSettings.load().targets[0]
+        target = [({"target": address}, 0)], [({"target": address}, 8.4)]
+        self.numbers(
+            **{
+                "eve:latency:ms": [({"device": self.fw.pk}, 0.3)],
+                "eve:net:loss_percent": target[0],
+                "eve:net:ms": target[1],
+            }
+        )
+        self.assertEqual(self.tile("internet").text, "Internet trả lời 8 ms")
+        self.assertEqual(self.tile("internet", self.head).text, "Đang kết nối")
 
     def test_security_is_for_super_admin_only(self):
         now = timezone.now()
