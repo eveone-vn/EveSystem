@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.6 ngày 25/12/2026, [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6). VM đang chạy bản này.
 - Phiên bản trước: [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.7 đợt 1 (màn hình giám sát 24/24, Internet, lưu lượng lạ, robot) đang viết code. v0.1.6 đã lên VM, đã gộp vào `main` ngày 25/12/2026, chờ anh Trung dùng thử.
+- Giai đoạn hiện tại: v0.1.7 đợt 1 đã code xong, QA cùng Security đạt, chờ anh Trung cho phép đưa lên VM. Tiếp theo là đợt 2. v0.1.6 đã nghiệm thu ngày 25/12/2026.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -35,7 +35,7 @@ Cập nhật: 25/12/2026
 
 ## Đang chờ anh Trung
 
-- v0.1.7: [Kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) đã duyệt 25/12/2026. Đang viết code đợt 1. Đợt 2 còn cần file mẫu báo cáo của công ty, model UPS.
+- v0.1.7: [Kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) đã duyệt 25/12/2026. Đợt 1 chờ anh cho phép đưa lên VM. Đợt 2 còn cần file mẫu báo cáo của công ty, model UPS.
 - v0.1.1 không còn việc chờ anh.
 - v0.1.2: cất khoá mở kho mật khẩu ở ngoài VM trước khi nhập mật khẩu thiết bị, dùng thử khi tiện.
 - v0.1.3: dùng thử khi tiện, đăng nhập ChatGPT để chấm model thật.
@@ -138,10 +138,19 @@ Cập nhật: 25/12/2026
 - Chạy thử cả hệ thống: 39 trên 39 bước đạt. Nâng cấp từ v0.1.5 rồi quay về giữ đủ dữ liệu.
 - Nghiệm thu tổng thể chuyển sang v0.1.8 theo yêu cầu của anh Trung.
 
+## v0.1.7 Màn hình giám sát, chức năng bổ sung
+
+- Anh Trung duyệt cả ba đợt của [kế hoạch kỹ thuật](https://claude.ai/artifact/BQY5bBM3pxQ97TLSEi7vwU) ngày 25/12/2026. Gộp vào `main` khi cả ba đợt đạt.
+- Đợt 1 (F701 tới F718, F720) đã code xong trên nhánh `claude/project-thread-dqkdf2`, chưa lên VM. F719 (tài khoản nhân viên, phân quyền) chuyển sang v0.1.8.
+- QA đợt 1: màn hình giả lập mở liền 24 giờ không lỗi, bộ nhớ không tăng. Với 100 thiết bị SNMP giả lập, 4 cửa sổ màn hình trong 5 phút, 232 lượt tải không lỗi, 95% dưới 218 ms, cả hệ thống dùng khoảng 29% một nhân CPU, 2,1 GB RAM.
+- Nâng cấp từ v0.1.6, quay về v0.1.6, nâng cấp lại: đủ dữ liệu, không trang nào lỗi.
+- Security đợt 1 tìm được 3 lỗi Low, đã sửa, kiểm tra lại đạt.
+- Chưa thử được trong môi trường giả lập: Edge kiosk trên hai màn hình thật, trình duyệt Smart TV, speed test với gói cước thật, forward traffic của FortiGate thật, đăng nhập Claude Code, ChatGPT thật.
+
 ## Bước tiếp theo
 
-1. Anh Trung dùng thử v0.1.6 trên VM, góp ý, nghiệm thu giao diện.
-2. v0.1.7: số liệu mới, lưu lượng lạ, màn hình lớn 24/24. Kế hoạch đã duyệt, đang code đợt 1 trong 3 đợt.
+1. v0.1.7 đợt 1: đưa lên VM khi anh Trung cho phép.
+2. v0.1.7 đợt 2 (UPS, Active Directory, DHCP, báo cáo), đợt 3 (đánh giá hệ thống, đề xuất thiết kế).
 3. v0.1.8: sửa đổi bổ sung, nghiệm thu tổng thể.
 4. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
@@ -182,6 +191,14 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 | Mã | Mức | Lỗi | Xử lý |
 | --- | --- | --- | --- |
 | QA-46 | Low | Bước "không giữ file đã bị thay ở nơi chép" của `scripts/chay-thu.sh` trượt một lần rồi chạy lại đạt | Tìm nguyên nhân, sửa ở v0.1.8 |
+
+## Lỗi đã đóng của v0.1.7
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| SEC-28 | Low | Dòng nhật ký giả mạo có địa chỉ sai làm trang sự cố báo lỗi (`app/alerts/culprits.py`) | Đạt 25/12/2026: bài thử tự động |
+| SEC-29 | Low | Xem danh sách thùng rác, ảnh trò chuyện không ghi nhật ký kiểm toán (`app/chat/review.py`) | Đạt 25/12/2026: bài thử tự động |
+| SEC-30 | Low | Thời gian từ chối đăng nhập làm lộ tên tài khoản màn hình giám sát (`app/wall/sessions.py`) | Đạt 25/12/2026: bài thử tự động |
 
 ## Lỗi đã đóng của v0.1.6
 
