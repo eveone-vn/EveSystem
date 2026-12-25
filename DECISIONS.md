@@ -323,3 +323,4 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: bảng vòng đời chỉ có dòng tra được thông báo của hãng, có link nguồn. MikroTik, Synology, Ruijie, UniFi, vài dòng FortiGate chưa có nên ghi Chưa rõ | Không ghi ngày chưa xác minh |
 | 25/12/2026 | v0.1.7: đề xuất chỉ nêu thông số tối thiểu kèm công thức, không ghi model, giá | Giá, model thay đổi, người mua điền theo báo giá |
 | 25/12/2026 | Gộp v0.1.7 đủ ba đợt vào `main` | Anh Trung nói "gộp đi" sau khi cả ba đợt chạy trên VM |
+| 25/12/2026 | 30 chức năng QA đề xuất sau đợt kiểm thử doanh nghiệp giả lập chia làm ba bản v0.1.9, v0.1.10, v0.1.11, bắt đầu sau khi phát hành xong v0.1.8. Danh sách từng bản nằm trong `BACKLOG.md`, là đề xuất của Claude, chốt lại ở bước chốt yêu cầu của từng bản | Anh Trung quyết định để lên lịch xử lý. Không chen vào v0.1.7, v0.1.8 đang làm |
