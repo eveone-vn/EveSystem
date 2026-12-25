@@ -45,9 +45,13 @@ def _end_of_support(device, product, cycle, today):
         "4. Sửa ô Firmware của thiết bị trong EveSystem. Lần kiểm tra sau mục này chuyển sang "
         "Chờ xác nhận.\n"
         "Quay về: cài lại bản cũ, khôi phục cấu hình vừa backup.",
-        link=f"https://endoflife.date/{product.cycle_list}",
+        link=_cycle_link(product),
         mark=f"{cycle['name']} {cycle['end']}",
     )
+
+
+def _cycle_link(product):
+    return f"https://endoflife.date/{product.cycle_list}"
 
 
 def _newer(device, product, cycle):
@@ -63,7 +67,7 @@ def _newer(device, product, cycle):
         evidence=f"Firmware trong danh mục: {device.firmware}\nBản mới nhất của nhánh: {latest}",
         fix="1. Đọc ghi chú phát hành của hãng.\n2. Backup cấu hình.\n"
         "3. Cập nhật trong giờ bảo trì.\n4. Sửa ô Firmware của thiết bị trong EveSystem.",
-        link=f"https://endoflife.date/{product.cycle_list}",
+        link=_cycle_link(product),
         mark=f"{device.firmware} {latest}",
     )
 
@@ -110,6 +114,7 @@ def compare(now=None):
     since = (today - KEV_SPAN).isoformat()
     recent = [row for row in feeds.get(KEV, ()) if row["added"] >= since]
     seen, by_cycle, by_kev = [], [], []
+    renamed = Q(pk__in=[])
     for device in Device.objects.all():
         product = products.of_device(device) if device.is_active else None
         cycles = feeds.get(product.cycle_list) if product else None
@@ -117,6 +122,9 @@ def compare(now=None):
         # Đổi hãng, ngừng dùng thì phát hiện cũ cũng hết. Đọc không ra phiên bản thì để nguyên.
         if cycle or product is None or not product.cycle_list:
             by_cycle.append(device.pk)
+        else:
+            # Nay nhận ra là sản phẩm khác thì phát hiện của sản phẩm cũ hết, dù chưa có danh sách.
+            renamed |= Q(device=device.pk) & ~Q(link=_cycle_link(product))
         if KEV in feeds:
             by_kev.append(device.pk)
         if cycle:
@@ -124,7 +132,7 @@ def compare(now=None):
         if product and recent:
             seen.append(_exploited(device, product, recent))
     covered = Q(key__startswith="patch:kev:", device__in=by_kev) | (
-        ~Q(key__startswith="patch:kev:") & Q(device__in=by_cycle)
+        ~Q(key__startswith="patch:kev:") & (Q(device__in=by_cycle) | renamed)
     )
     findings.report(Source.PATCH, filter(None, seen), covered, now)
 

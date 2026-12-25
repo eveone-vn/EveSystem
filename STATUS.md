@@ -217,9 +217,11 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 | QA-54 | Low | Hai tường lửa chạy HA cùng báo một đường VPN thành hai cảnh báo | Đạt 26/12/2026: phòng thử giả lập, tình huống B3 |
 | QA-55 | Low | Ô Giao cho kiểm chi nhánh trước khi lấy địa điểm của thiết bị | Đạt 26/12/2026: bài thử tự động |
 | QA-56 | Low | Gửi trang ảnh của Trò chuyện không kèm dữ liệu thì máy chủ báo lỗi 500 | Đạt 26/12/2026: bài thử tự động |
+| QA-57 | Low | Tên địa điểm gõ không dấu không được che trước khi gửi AI | Đạt 26/12/2026: bài thử tự động |
+| QA-58 | Low | Phát hiện của sản phẩm nhận nhầm trước đây còn nằm ở Cần xử lý | Đạt 26/12/2026: bài thử tự động |
 | QA-60 | Medium | Máy ảo chạy dịch vụ chính chỉ được báo mức Cảnh báo | Đạt 26/12/2026: phòng thử giả lập, tình huống C5 |
 | QA-61 | Medium | Người làm luôn là người lập kế hoạch | Đạt 26/12/2026: phòng thử giả lập, tình huống D7 |
-| QA-62 | Low | Proxmox Backup Server bị nhận là Proxmox VE | Đạt 26/12/2026: bài thử tự động |
+| QA-62 | Low | Proxmox Backup Server bị nhận là Proxmox VE | Đạt 26/12/2026: phòng thử giả lập |
 | QA-63 | Low | Tài khoản thường thấy nút AI, bấm ra báo thiếu quyền | Đạt 26/12/2026: xem bằng tài khoản nhân viên |
 | QA-64 | Medium | Hai người cùng sửa một việc, người lưu sau ghi đè | Đạt 26/12/2026: phòng thử giả lập, tình huống E4 |
 | QA-65 | Medium | Gõ "mat mang" bị che nhầm là mật khẩu | Đạt 26/12/2026: phòng thử giả lập, tình huống E9 |

@@ -33,6 +33,8 @@ Tài khoản nhân viên, phân quyền theo vai trò, theo chi nhánh. Cảnh b
 - Chọn được người làm khi giao việc, lập kế hoạch (QA-61)
 - Tài khoản không có quyền thì không thấy nút AI (QA-63)
 - Gõ không dấu "mat mang" không còn bị che nhầm là mật khẩu (QA-65)
+- Tên địa điểm, tên người gõ không dấu cũng được che trước khi gửi AI (QA-57)
+- Thiết bị nay nhận ra là sản phẩm khác thì mục hết hỗ trợ của sản phẩm cũ không còn nằm ở Cần xử lý (QA-58)
 - Ô Internet hiện độ trễ ra Internet, không phải tới gateway (QA-53). Vòng CPU của thiết bị mất kết nối không còn tô kín (QA-52)
 - Hai tường lửa chạy HA cùng báo một đường VPN thì chỉ còn một cảnh báo (QA-54)
 

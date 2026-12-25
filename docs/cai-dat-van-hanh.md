@@ -358,6 +358,7 @@ scripts/khoa-kho.sh tao
 - Lệnh thêm vào `.env` mật khẩu cơ sở dữ liệu riêng của từng container, khoá riêng của từng loại dữ liệu đã mã hoá. Mọi khoá, mật khẩu đang có giữ nguyên, dữ liệu cũ không phải mã hoá lại. Quên lệnh này thì `docker compose` báo thiếu khoá, không thay đổi gì.
 - Các phiên cấp quyền chạy lệnh đang mở sẽ đóng lại, cần chạy tiếp thì cấp quyền lại.
 - Super Admin dùng như cũ. Tài khoản không phải Super Admin tạo từ bản trước được gán vai trò **Thực tập sinh** ở mọi chi nhánh, chỉ còn xem. Vào **Nhân sự, phân quyền** gán lại vai trò, chi nhánh cho từng người.
+- Máy ảo khai từ bản trước vẫn chỉ được báo mức Cảnh báo. Máy nào chạy phần mềm chính thì mở **Sửa thông tin**, chọn **Mức quan trọng** cho máy đó.
 - Kho nhật ký chỉ còn nhận từ dải IP nội bộ. Thiết bị gửi nhật ký từ IP công cộng thì thêm IP đó vào `EVE_LOG_NETS`, xem mục [Nhật ký tập trung](#nhật-ký-tập-trung).
 - Trong tuần đầu, người quản trị vào thẳng thiết bị từ máy chưa từng đăng nhập EveSystem sẽ bị báo là máy lạ. Đăng nhập EveSystem một lần từ máy đó là hết.
 - Mọi container có giới hạn RAM, số tiến trình. PostgreSQL tối đa 1,5 GB, `backup` tối đa 1 GB.

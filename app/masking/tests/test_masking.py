@@ -495,6 +495,12 @@ class MaskTests(SimpleTestCase):
         self.assertNotIn("Kho@99", Masker(KNOWN).mask("mat ma tu Kho@99").text)
         self.assertNotIn("246810", Masker(KNOWN).mask("mat ma: 246810").text)
 
+    def test_names_typed_without_accents_are_hidden(self):
+        masker = Masker({"DIADIEM": ["Chi nhánh Đà Nẵng"], "NGUOI": ["Hà"]})
+        result = masker.mask("chi nhanh da nang mat mang, Chi nhánh Đà Nẵng ha tang on").text
+        self.assertEqual(result, "[DIADIEM-1] mat mang, [DIADIEM-1] ha tang on")
+        self.assertEqual(masker.labels, {"DIADIEM-1": "Chi nhánh Đà Nẵng"})
+
     def test_random_looking_string_is_hidden(self):
         self.assertNotIn("Zx9", Masker().mask("chuỗi lạ Zx9kQ2vLm8Rt4Wp7Yb3Nc6Hd").text)
 
