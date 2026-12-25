@@ -161,16 +161,11 @@ def boxes(rows):
     """Hình thu nhỏ của bố cục, mỗi ô lưới rộng 200, cao 150."""
     return [
         {
-            "title": KINDS[row["id"]].title,
             "is_alert": row["id"] == ALERTS,
-            # Ô hẹp không đủ chỗ cho tên khối.
-            "is_wide": row["w"] > 1,
             "x": row["x"] * 200 + 6,
             "y": row["y"] * 150 + 6,
             "w": row["w"] * 200 - 12,
             "h": row["h"] * 150 - 12,
-            "middle": row["x"] * 200 + row["w"] * 100,
-            "center": row["y"] * 150 + row["h"] * 75,
         }
         for row in rows
         if row["id"] in KINDS

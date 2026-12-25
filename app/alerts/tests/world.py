@@ -21,6 +21,8 @@ class World:
         self.probes = {}
         self.disks, self.parts, self.booted = {}, {}, {}
         self.forecasts = {}
+        # {mã thiết bị: {tên đường VPN: đang nối}}, đường ngắt đủ lâu nằm trong cut.
+        self.vpns, self.cut = {}, set()
         self.load = {"cpu": {}, "ram": {}}
         # Thiết bị còn kết nối mà không đọc được số liệu.
         self.unread = set()
@@ -74,6 +76,7 @@ class FakeSnapshot:
     def __init__(self, world):
         self.world = world
         self.disks, self.parts = world.disks, world.parts
+        self.vpns, self.cut = world.vpns, world.cut
         self.lowest = self.highest = world.load
         self.unread = world.unread
         self.read = {key: float(key not in world.unread | world.down) for key in world.probes}

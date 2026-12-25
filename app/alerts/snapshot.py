@@ -16,6 +16,8 @@ UPTIME = "eve:uptime:seconds"
 UNREAD_AFTER = 600
 # Chạy chưa tới mức này là vừa khởi động lại.
 JUST_BOOTED = 3600
+# Đường VPN ngắt lâu hơn mức này thì mới báo, đổi khoá định kỳ cũng làm ngắt vài giây.
+VPN_DOWN = "2m"
 # Nhiều thiết bị đếm thời gian chạy bằng số 32 bit, quay về 0 sau 497 ngày dù không tắt.
 COUNTER_LIMIT = 490 * 86400
 
@@ -66,6 +68,8 @@ class Snapshot:
         for row in query("eve:hardware:state"):
             name = (row.labels["part"], row.labels.get("name", ""))
             self.parts[row.device_id][name] = int(row.value)
+        self.vpns = _by_item("eve:vpn:up", "name")
+        self.cut = _cut()
         self.booted = _booted()
         self.unread = _unread()
         self.read = _by_device(f"max by (device) (max_over_time({DATA}[2m]))")
@@ -81,6 +85,14 @@ class Snapshot:
 
     def is_steady(self, device_id):
         return self.steady.get(device_id, 0) > 0
+
+
+def _cut():
+    """Các đường VPN đang ngắt mà trong 7 ngày qua có lúc nối: {(mã thiết bị, tên)}."""
+    rows = query(
+        f"max_over_time(eve:vpn:up[{VPN_DOWN}]) == 0 and max_over_time(eve:vpn:up[7d]) > 0"
+    )
+    return {(row.device_id, row.labels["name"]) for row in rows}
 
 
 def _booted():

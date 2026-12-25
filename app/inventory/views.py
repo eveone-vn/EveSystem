@@ -10,6 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.roles import super_admin_only
+from alerts.fixes import PARAM as FROM_INCIDENT
 from audit.log import record
 from audit.models import AuditEvent
 from brain.index import together
@@ -137,7 +138,10 @@ def device_detail(request, pk):
             "changes": device.changes.all()[:HISTORY],
             "host_keys": device.host_keys.select_related("confirmed_by"),
             "monitor": monitor,
-            "open_incidents": device.incidents.open().select_related("site", "acked_by"),
+            # Sự cố mở trang này đã có dải hướng dẫn ở đầu trang, không nhắc lại lần nữa.
+            "open_incidents": device.incidents.open()
+            .exclude(pk=id_param(request, FROM_INCIDENT) or 0)
+            .select_related("site", "acked_by"),
             "incidents": device.incidents.all()[:HISTORY],
             "incident_total": device.incidents.count(),
             "agent_problem": agent.problem(device) if monitor and monitor.uses_agent else "",

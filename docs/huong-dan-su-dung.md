@@ -502,11 +502,12 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 | Mức | Khi nào |
 | --- | --- |
 | Khẩn cấp | Tường lửa, router, switch, máy chủ, thiết bị lưu trữ không trả lời đủ 90 giây; ổ đĩa từ 90%; ổ cứng hỏng, RAID suy giảm; cả địa điểm mất kết nối; không thu được số liệu |
-| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80% hoặc dự báo đầy trong 14 ngày; nguồn, quạt, HA cần kiểm tra; thiết bị khởi động lại ngoài giờ bảo trì; thiết bị còn kết nối nhưng 10 phút không đọc được số liệu |
+| Cảnh báo | Wi-Fi, camera, máy in không trả lời đủ 5 phút; đường hầm VPN của tường lửa bị ngắt đủ 2 phút; CPU, RAM trên 90% liên tục 10 phút; ổ đĩa từ 80% hoặc dự báo đầy trong 14 ngày; nguồn, quạt, HA cần kiểm tra; thiết bị khởi động lại ngoài giờ bảo trì; thiết bị còn kết nối nhưng 10 phút không đọc được số liệu |
 
 - **Mất đường mạng của một địa điểm:** chỉ có một sự cố cho cả địa điểm, thiết bị phía sau không báo riêng. Muốn vậy phải đánh dấu "cửa ngõ" cho router hoặc tường lửa trong phần khai báo giám sát.
 - **Đã nhận:** bấm khi bắt đầu xử lý để ngừng nhắc. Chưa ai nhận thì nhắc lại sau 30 phút, sau đó 2 giờ, rồi mỗi 4 giờ.
 - **Tự hết:** thiết bị trả lời đều trong 1 phút thì sự cố tự đóng. Ổ đĩa phải xuống thấp hơn ngưỡng 2% mới đóng, để không báo đi báo lại quanh một con số.
+- **VPN bị ngắt (từ v0.1.7):** chỉ báo đường hầm từng kết nối trong 7 ngày gần nhất, nên đường đã bỏ, đường mới khai chưa dùng không báo.
 - **Khởi động lại:** chỉ báo một tin, không nhắc lại, không cần bấm Đã nhận, tự đóng sau 1 giờ. Khởi động lại có kế hoạch thì đặt giờ bảo trì trước. Thiết bị chỉ có SNMP thì dịch vụ SNMP khởi động lại cũng có thể bị tính là khởi động lại. Thiết bị chạy liên tục trên 490 ngày thì lần khởi động lại đầu tiên không báo, vì bộ đếm của nhiều hãng tự quay về 0 ở ngày 497.
 - **Ngoài giờ làm việc:** mức Khẩn cấp vẫn gửi ngay, mức Cảnh báo để tới tin sáng. Giờ làm việc đặt ở Cài đặt, mục Kênh gửi, mặc định 08:00 tới 17:30, thứ Hai tới thứ Bảy.
 - **Tin sáng:** gửi khi bắt đầu giờ làm việc, gồm cảnh báo ngoài giờ, việc hôm nay, mục sắp hết hạn. Ngày nghỉ không gửi. Tin có tên việc, tên mục hết hạn nên không ghi mật khẩu, IP vào các tên đó.
@@ -518,6 +519,9 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 
 - **Bảng cảnh báo** mở bằng ô Cảnh báo ở trang Tổng quan. Bên trái là các cảnh báo đang mở, bên phải là chi tiết: đang thấy gì, ảnh hưởng tới đâu, lỗi nằm ở một thiết bị hay cả khu, cấu hình nào vừa đổi trong 3 giờ trước đó, ba bước nên làm.
 - **Mở chỗ lỗi:** bấm tên cảnh báo hoặc nút có hình tâm ngắm thì mở đúng trang, đúng dòng đang lỗi, ví dụ đúng ổ đĩa, đúng thiết bị trên sơ đồ.
+- **Dải hướng dẫn (từ v0.1.7):** trang mở từ một cảnh báo có dải ở đầu trang, gồm tên lỗi, đã bao lâu, nút **Nhận xử lý**, các nút sửa nhanh hợp với loại lỗi, các bước nên làm. Dải đi theo khi bấm sang trang khác bằng các nút đó. Mở trang không tính là đã nhận, phải bấm **Nhận xử lý**.
+- **Nút sửa nhanh** chỉ mở chức năng đã có, ví dụ Mở SSH, Mở trang quản trị, So cấu hình, Đưa về bản cũ, Nhật ký lúc đó. Việc làm thay đổi thiết bị vẫn phải xem trước, xác minh như bình thường. EveSystem không mở được Winbox, MikroTik thì dùng trang quản trị hoặc SSH.
+- **Link trong tin Zalo, Telegram, email** cũng mở đúng chỗ lỗi, chưa đăng nhập thì đăng nhập xong sẽ tới đó.
 - **Hộp cảnh báo tự hiện** giữa màn hình khi đang ở trang khác, chậm nhất khoảng 15 giây sau khi có cảnh báo. Đang gõ chữ, đang trong phiên SSH, Remote Desktop thì hộp vẫn hiện nhưng không giành bàn phím. Chưa ai nhận thì hiện lại sau 5 phút. Có người nhận hoặc sự cố đã hết thì hộp tự đóng ở mọi máy.
 - **Chỉ hiện mức Khẩn cấp:** đánh dấu ở cuối bảng cảnh báo, áp dụng cho tài khoản của anh.
 - **Âm báo:** đánh dấu ở cuối bảng cảnh báo, áp dụng cho riêng máy đang dùng, chỉ kêu với mức Khẩn cấp. Trình duyệt chỉ cho kêu sau khi đã bấm vào trang ít nhất một lần.
@@ -527,6 +531,42 @@ EveSystem xét số liệu mỗi 15 giây. Có vấn đề thì tạo một sự
 **Giờ bảo trì:** đặt ở Cài đặt, mục Bảo trì, hoặc nút "Đặt giờ bảo trì" ở trang thiết bị. Trong giờ này sự cố vẫn được ghi, không gửi tin, không tạo việc. Hết giờ mà chưa hoạt động lại thì gửi tin ngay. Xong sớm thì bấm Kết thúc. Tắt máy chủ ảo hoá thì chọn cả địa điểm vì máy ảo cũng mất kết nối theo.
 
 Đổi ngưỡng ở **Cài đặt**, mục **Ngưỡng cảnh báo**. Một thiết bị vượt ngưỡng mà vẫn bình thường thì thêm ngưỡng riêng cho thiết bị đó, có ô ghi lý do để sau này xem lại.
+
+## Màn hình giám sát (từ v0.1.7)
+
+Hai màn hình chạy liên tục 24/24 cho tivi, màn hình lớn. Chỉ xem, không có thanh cuộn, tự phóng vừa Full HD, 4K, 1366 x 768, màn hình 21:9. Chỉ Super Admin dùng được, nằm trong nhóm **Giám sát** của menu.
+
+### Mở màn hình
+
+1. Vào menu **Giám sát**, mục **Màn hình giám sát**, bấm **Mở Màn hình 1** hoặc **Mở Màn hình 2**. Màn hình chạy ở tab mới.
+2. Kéo tab đó sang màn hình lớn, bấm **Toàn màn hình**.
+
+Trang quản trị vẫn tự đăng xuất sau 30 phút, màn hình giám sát thì không. Muốn ngắt một màn hình thì bấm **Ngắt** ở bảng Đang chạy.
+
+### Sắp xếp khối
+
+Bấm **Sắp xếp khối**. Kéo khối để đổi chỗ, kéo góc dưới bên phải để đổi cỡ, bấm khối ở danh sách để thêm. Dùng được bàn phím: Tab để chọn, phím mũi tên để dời, Shift kèm phím mũi tên để đổi cỡ, Delete để bỏ, Ctrl + Z để hoàn tác. Xong bấm **Lưu**, màn hình đang chạy tự đổi theo.
+
+Cùng trang này có tên màn hình, địa điểm được hiện, giờ kêu khi có cảnh báo Khẩn cấp, giờ giảm sáng ban đêm.
+
+### Tài khoản chỉ xem cho máy phát
+
+Dùng khi tivi, mini PC đặt cố định, không có quản trị viên ngồi cạnh.
+
+1. Bấm **Thêm tài khoản chỉ xem**, đặt tên, mật khẩu, IP của máy phát, quét mã MFA.
+2. Trên máy phát mở `https://<tên EveSystem>/man-hinh/vao` rồi đăng nhập.
+
+- Tài khoản này chỉ mở được màn hình giám sát, không vào được trang nào khác. IP, tên tài khoản không hiện trên màn hình.
+- **Tắt MFA:** chỉ tắt được khi đã giới hạn IP, dải IP không rộng hơn /24. Người tắt phải nhập mã MFA của mình, có ghi nhật ký.
+- **Tải lại trang** trong khoảng 15 giây thì không phải đăng nhập lại. Đóng trình duyệt, khởi động lại máy thì phải đăng nhập.
+- **Mất mạng** thì màn hình tự nối lại. Mất liên lạc quá 2 giờ thì phải đăng nhập lại.
+
+### Khi có cảnh báo
+
+- Bảng cảnh báo hiện giữa màn hình tới khi có người nhận xử lý hoặc sự cố đã hết.
+- Bấm vào cảnh báo thì mở trang đăng nhập quản trị, đăng nhập xong tới thẳng chỗ lỗi. Bấm trên màn hình chỉ xem không tính là đã nhận.
+- Màn hình đang giảm sáng thì tự sáng lại khi có cảnh báo mới.
+- **Người đang trực** lấy từ phần Bàn giao ca.
 
 ## Cổng switch (từ v0.1.6)
 
@@ -986,7 +1026,7 @@ Từ v0.1.6 menu chia theo việc, bấm tên nhóm để mở, đóng. Nhóm đ
 
 | Nhóm | Mục |
 | --- | --- |
-| Giám sát | Tổng quan, Sự cố, Nhật ký thiết bị |
+| Giám sát | Tổng quan, Sự cố, Nhật ký thiết bị, Màn hình giám sát |
 | Công việc | Hôm nay, Bàn giao ca, Công việc, Kế hoạch, Quy trình, Báo cáo, Ngày hết hạn |
 | Hạ tầng | Thiết bị, Cổng switch, Sơ đồ mạng, Tủ rack, IP, VLAN, Phiên kết nối, Kho vật tư |
 | Thay đổi, backup | Phiếu thay đổi, Nhật ký thay đổi, Backup thiết bị, Backup máy chủ |

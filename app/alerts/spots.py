@@ -48,6 +48,8 @@ def spot(incident, user):
     if kind in (Kind.PART, Kind.STORAGE):
         names = [incident.item] if incident.item else []
         return _at(page, "part", *names), "Mở phần cứng đang lỗi"
+    if kind == Kind.VPN:
+        return _at(page, "vpn", incident.item), "Mở đúng đường VPN"
     if kind == Kind.UNREAD and user.is_superuser:
         return reverse("giam-sat", args=[device.pk]), "Mở khai báo giám sát"
     if kind == Kind.REBOOT and user.is_superuser:

@@ -9,6 +9,7 @@ from django.db.models import Count
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -27,6 +28,7 @@ from monitor.prometheus import PrometheusDown, query_range
 from monitor.templatetags.so_lieu import khoang
 
 from . import advice, notify
+from .fixes import carry
 from .forms import MaintenanceForm, SettingsForm, ThresholdForm
 from .models import (
     AlertSettings,
@@ -253,7 +255,9 @@ def incident_detail(request, pk):
 @require_safe
 def incident_spot(request, pk):
     """Bấm vào cảnh báo: mở đúng trang, đúng dòng đang lỗi."""
-    return redirect(spot(_incident(pk), request.user)[0])
+    incident = _incident(pk)
+    url = spot(incident, request.user)[0]
+    return redirect(url if url == incident.get_absolute_url() else carry(url, incident))
 
 
 @data_page
@@ -287,6 +291,9 @@ def incident_ack(request, pk):
         # Bấm trong bảng cảnh báo: trang tự làm mới, không tải lại nên không cần dòng thông báo.
         list(messages.get_messages(request))
         return HttpResponse(status=204)
+    back = request.POST.get("ve-trang", "")
+    if back.startswith("/") and url_has_allowed_host_and_scheme(back, allowed_hosts=None):
+        return redirect(back)
     if request.POST.get("ve") == "danh-sach":
         return redirect("su-co")
     return redirect(incident)

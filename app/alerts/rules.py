@@ -21,6 +21,7 @@ DISK_MARGIN = 2
 FULL_SOON = 14
 FULL_CALM = 21
 BROKEN = 2
+VPN_SINCE = timedelta(minutes=2)
 # Ngưỡng mất kết nối dài nhất đặt được, cộng thêm một ít.
 LONGEST = timedelta(hours=1, minutes=5)
 
@@ -170,6 +171,9 @@ class Review:
             for disk, percent in self.data.disks.get(key, {}).items():
                 self._disk(monitor.device, disk, percent)
             self._hardware(monitor.device, self.data.parts.get(key, {}))
+            for name in sorted(self.data.vpns.get(key, {})):
+                if (key, name) in self.data.cut:
+                    self._vpn(monitor.device, name)
             if key in self.data.booted:
                 self._reboot(monitor.device, self.data.booted[key])
             # Thiết bị tắt báo mất kết nối, ví dụ máy trạm, thì cũng không báo việc này.
@@ -224,6 +228,17 @@ class Review:
             device=device,
             site=device.site,
             item=disk,
+        )
+
+    def _vpn(self, device, name):
+        self._add(
+            kind=Kind.VPN,
+            level=Level.WARNING,
+            title=f"{device.name}, đường VPN {name} bị ngắt",
+            device=device,
+            site=device.site,
+            item=name[:255],
+            since=VPN_SINCE,
         )
 
     def _reboot(self, device, seconds):
@@ -287,6 +302,10 @@ class Review:
             return key in self.data.highest[incident.kind]
         if incident.kind == Kind.DISK:
             return key in self.data.disks
+        if incident.kind == Kind.VPN:
+            # Đường hầm đã xoá khỏi tường lửa thì cũng coi là hết.
+            is_read = self.data.read.get(key, 0) > 0
+            return is_read and self.data.vpns.get(key, {}).get(incident.item, 1) > 0
         if incident.kind == Kind.UNREAD:
             return self.data.read.get(key, 0) > 0
         if incident.kind == Kind.REBOOT:

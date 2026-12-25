@@ -27,6 +27,7 @@ class Kind(models.TextChoices):
     DISK = "disk", "Ổ đĩa gần đầy"
     STORAGE = "storage", "Ổ cứng, RAID"
     PART = "part", "Phần cứng"
+    VPN = "vpn", "VPN bị ngắt"
     REBOOT = "reboot", "Khởi động lại"
     UNREAD = "unread", "Không đọc được số liệu"
     NO_DATA = "no-data", "Không thu được số liệu"

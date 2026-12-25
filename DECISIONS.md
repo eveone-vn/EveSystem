@@ -295,3 +295,7 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: ghi chú lưu từ trò chuyện là trang riêng của tài khoản đó, bấm **Chia sẻ cho mọi người** thì mới thành trang chung. Thiết bị, quy trình, tài liệu vẫn dùng chung | Anh Trung yêu cầu dữ liệu của các tài khoản lưu riêng |
 | 25/12/2026 | v0.1.7: cuộc đã chọn một model cụ thể mà model đó mất kết nối thì báo lỗi, không tự chuyển sang hãng khác | Người dùng có thể đã chọn máy trong nhà để dữ liệu không ra Internet |
 | 25/12/2026 | v0.1.7: "tài khoản dưới quyền" là tài khoản không phải Super Admin. Super Admin này không xem được trò chuyện của Super Admin khác | Claude hiểu từ yêu cầu của anh Trung, đã báo lại |
+| 25/12/2026 | v0.1.7: màn hình giám sát có phiên riêng, không dùng phiên đăng nhập quản trị. Tài khoản chỉ xem ở trạng thái ngừng dùng đối với trang quản trị | Màn hình chạy 24/24 bị người khác dùng cũng không vào được EveSystem. Quay về v0.1.6 thì tài khoản này không đăng nhập được |
+| 25/12/2026 | v0.1.7: tắt MFA của tài khoản chỉ xem thì phải giới hạn IP trước, người tắt nhập mã MFA của mình | Anh Trung muốn bật, tắt được, đã đồng ý kèm điều kiện này |
+| 25/12/2026 | v0.1.7: nút sửa nhanh chỉ mở chức năng đã có, không tự chạy lệnh. Mở chỗ lỗi chưa tính là đã nhận | Việc đụng tới thiết bị vẫn qua bước xem trước, xác minh, backup |
+| 25/12/2026 | v0.1.7: thêm cảnh báo VPN bị ngắt, mức Cảnh báo, sau 2 phút, chỉ với đường hầm từng kết nối trong 7 ngày | Cần có để mở đúng đường hầm đang lỗi. Đường đã bỏ thì không báo |

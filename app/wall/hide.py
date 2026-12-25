@@ -11,14 +11,18 @@ IPV6 = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]*:[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*(
 
 def _if_address(found):
     text = found[0]
+    # Địa chỉ IPv6 đứng cuối câu thì dính cả dấu chấm.
+    address = text.rstrip(".")
     try:
-        ipaddress.ip_interface(text)
+        ipaddress.ip_interface(address)
     except ValueError:
         # Giờ phút giây, số phiên bản cũng có dấu chấm, dấu hai chấm.
         return text
-    return HIDDEN
+    return HIDDEN + text[len(address) :]
 
 
 def hide_addresses(text):
     text = MAC.sub("(ẩn MAC)", text)
-    return IPV6.sub(_if_address, IPV4.sub(_if_address, text))
+    text = IPV6.sub(_if_address, IPV4.sub(_if_address, text))
+    # "FW-01 (10.0.0.1) mất kết nối" thành "FW-01 mất kết nối".
+    return text.replace(f" ({HIDDEN})", "")

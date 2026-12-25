@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load eve tro_ly chay_lenh %}
+{% extends "base.html" %}{% load eve tro_ly chay_lenh su_co %}
 {% block title %}{% block heading_title %}{% endblock %} | EveSystem{% endblock %}
 {% block body %}
 <a class="skip" href="#noi-dung">Tới nội dung chính</a>
@@ -22,6 +22,7 @@
       {% block actions %}{% endblock %}
     </div>
     {% include "parts/messages.html" %}
+    {% incident_guide %}
     {% block content %}{% endblock %}
   </main>
   </div>

@@ -779,6 +779,14 @@ a:hover > .path-node > circle { stroke-width: 4; }
 .alert-one h3 { margin: 0; font-size: 18px; line-height: 25px; }
 .alert-one h4 { margin: 4px 0 0; font-size: 15px; }
 .alert-one .facts dt { flex-basis: 118px; }
+.guide { display: grid; gap: 12px; padding: 14px 18px; border: 1px solid var(--warn); border-left-width: 5px; border-radius: var(--r-s); background: var(--surface); }
+.guide.is-critical { border-color: var(--danger); }
+.guide.is-over { border-color: var(--ok); }
+.guide-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; }
+.guide-head small { display: block; font-size: inherit; color: var(--muted); }
+.guide.is-over .guide-head > .icon { color: var(--ok); }
+@media (max-width: 600px) { .guide-head form { grid-column: 1 / -1; } }
+.guide ol { display: grid; gap: 4px; margin: 6px 0 0; padding-left: 22px; }
 .alert-steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding-left: 22px; }
 .alert-steps li::marker { color: var(--link); font-weight: 700; }
 .alert-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-top: 12px; border-top: 1px solid var(--border); }

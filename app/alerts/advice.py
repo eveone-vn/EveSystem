@@ -100,6 +100,11 @@ STEPS = {
         "Còn bảo hành thì chụp màn hình, gửi hãng kèm serial.",
         "Bộ phận dự phòng còn chạy thì hẹn giờ bảo trì để thay, không cần tắt máy ngay.",
     ),
+    Kind.VPN: (
+        "Xem Internet ở cả hai đầu còn chạy không. Một đầu mất Internet thì VPN tự nối lại sau.",
+        "Trên FortiGate mở IPsec Monitor, chọn đúng đường hầm rồi bấm Bring Up.",
+        "Vẫn không lên thì so khoá, Phase 1, Phase 2 hai đầu, xem lần đổi cấu hình gần nhất.",
+    ),
     Kind.REBOOT: (
         "Hỏi người cùng quản trị có ai vừa khởi động lại không.",
         "Xem nhật ký thiết bị quanh lúc đó: mất điện, cập nhật tự động hay lỗi phần cứng.",
