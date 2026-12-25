@@ -73,8 +73,10 @@ ok "bộ chạy nền"
 password="$(openssl rand -hex 16)"
 printf '%s\n%s\n' "$password" "$password" | dc exec -T web python manage.py tao_tai_khoan trung 2> /dev/null | grep "Đã tạo" > /dev/null || fail "tạo tài khoản"
 ok "tạo tài khoản bằng lệnh trên VM"
-css="$(page "$LOGIN" | grep -o '/static/css/[^"]*')"
-[[ "$(page -o /dev/null -w '%{http_code}' "https://eve.internal$css")" == 200 ]] || fail "file giao diện"
+css_files="$(page "$LOGIN" | grep -o '/static/css/[^"]*')" || fail "trang đăng nhập không có file giao diện"
+for css in $css_files; do
+  [[ "$(page -o /dev/null -w '%{http_code}' "https://eve.internal$css")" == 200 ]] || fail "file giao diện $css"
+done
 ok "file giao diện"
 [[ "$(page -o /dev/null -w '%{http_code}' http://eve.internal/)" == 308 ]] || fail "chuyển HTTP sang HTTPS"
 ok "HTTP tự chuyển sang HTTPS"
