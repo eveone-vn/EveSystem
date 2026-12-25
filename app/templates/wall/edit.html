@@ -1,0 +1,48 @@
+{% extends "app.html" %}{% load static eve %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/man-hinh.css' %}">
+{% endblock %}
+{% block head %}<script src="{% static 'js/man-hinh-sap-xep.js' %}" defer></script>{% endblock %}
+{% block heading_title %}Sắp xếp {{ screen }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'man-hinh-ds' %}">Màn hình giám sát</a>{% endblock %}
+{% block heading %}Sắp xếp khối{% endblock %}
+{% block actions %}<form method="post" action="{% url 'man-hinh-mo' screen.number %}" target="_blank">{% csrf_token %}<button class="btn" type="submit">{% icon "open" %}Mở {{ screen }}</button></form>{% endblock %}
+{% block content %}
+{{ kinds|json_script:"khoi-loai" }}{{ presets|json_script:"khoi-mau" }}
+<nav class="tabs" aria-label="Chọn màn hình">{% for number in numbers %}<a href="{% url 'man-hinh-xem' number %}"{% if number == screen.number %} aria-current="page"{% endif %}>Màn hình {{ number }}</a>{% endfor %}</nav>
+<form class="stack" id="man-hinh-form" method="post">{% csrf_token %}{{ form.layout }}
+{% for error in form.layout.errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+<div class="wall-edit">
+  <div class="wall-main">
+    <div class="wall-bar">
+      <label class="hidden-text" for="chon-mau">Dùng mẫu có sẵn</label><select id="chon-mau" data-edit="preset"><option value="">Dùng mẫu có sẵn</option>{% for preset in presets %}<option value="{{ preset.id }}">{{ preset.title }}</option>{% endfor %}</select>
+      <button class="btn" type="button" data-edit="fill">Lấp chỗ trống</button>
+      <button class="btn" type="button" data-edit="undo" disabled>{% icon "undo" %}Hoàn tác</button>
+      <span class="chip chip-warning" data-edit="state" hidden>Chưa lưu</span>
+      <button class="btn btn-primary" type="submit">{% icon "check" %}Lưu {{ screen }}</button>
+    </div>
+    <div class="wall-holder" data-block="{% url 'man-hinh-khoi' 'KHOI' %}"><div class="wall is-edit" data-mau="eve-blue" data-nen="toi">
+      <header class="w-top"><img src="{% static 'eve.svg' %}" alt="" width="40" height="41"><div><p class="w-name"><strong>{{ screen.title }}</strong></p><p>{{ screen }}</p></div></header>
+      <div class="w-grid-area"></div>
+    </div></div>
+    <div class="wall-bar wall-one" data-edit="bar" data-none><strong data-edit="name"></strong>
+      <span class="buttons"><button class="btn" type="button" data-size="w:-1" aria-label="Hẹp lại">Hẹp</button><button class="btn" type="button" data-size="w:1" aria-label="Rộng thêm">Rộng</button><button class="btn" type="button" data-size="h:-1" aria-label="Thấp xuống">Thấp</button><button class="btn" type="button" data-size="h:1" aria-label="Cao thêm">Cao</button></span>
+      <span class="buttons"><button class="btn" type="button" data-move="x:-1" aria-label="Sang trái">←</button><button class="btn" type="button" data-move="x:1" aria-label="Sang phải">→</button><button class="btn" type="button" data-move="y:-1" aria-label="Lên trên">↑</button><button class="btn" type="button" data-move="y:1" aria-label="Xuống dưới">↓</button></span>
+      <button class="btn" type="button" data-edit="remove">Bỏ khối</button>
+      <span class="muted" data-edit="left"></span>
+    </div>
+    <p class="muted" data-edit="say" role="status"></p>
+  </div>
+  <aside class="card" aria-labelledby="ten-khoi"><h2 id="ten-khoi">Các khối</h2><p class="muted">Bấm để thêm hoặc kéo vào khung.</p>
+    {% regroup icons by group as groups %}<div class="wall-kinds">{% for group in groups %}<section><h3>{{ group.grouper }}</h3><div>{% for kind in group.list %}<button type="button" data-add="{{ kind.key }}">{% icon kind.icon %}<span>{{ kind.title }}</span><small class="muted"><span class="when-free">{{ kind.size.0 }} x {{ kind.size.1 }}</span><span class="when-used">Đang dùng</span></small></button>{% endfor %}</div></section>{% endfor %}</div>
+  </aside>
+</div>
+<section class="card"><h2>Tuỳ chọn của {{ screen }}</h2>
+  <div class="settings">
+    <div>{% include "parts/field.html" with field=form.title %}{% include "parts/field.html" with field=form.site %}</div>
+    <div class="stack"><label class="check">{{ form.has_sound }}<span>Kêu khi có cảnh báo Khẩn cấp</span></label><div class="hours"><label for="{{ form.sound_from.id_for_label }}">Từ</label>{{ form.sound_from }}<label for="{{ form.sound_to.id_for_label }}">tới</label>{{ form.sound_to }}</div><p class="muted">Hai giờ bằng nhau là cả ngày. Chưa ai nhận thì 5 phút kêu lại một lần.</p></div>
+    <div class="stack"><label class="check">{{ form.is_dim }}<span>Giảm sáng ban đêm</span></label><div class="hours"><label for="{{ form.dim_from.id_for_label }}">Từ</label>{{ form.dim_from }}<label for="{{ form.dim_to.id_for_label }}">tới</label>{{ form.dim_to }}</div><p class="muted">Có cảnh báo mới thì màn hình tự sáng lại.</p><label class="check">{{ form.has_robot }}<span>Hiện Trợ lý Eve</span></label></div>
+  </div>
+</section>
+</form>
+<details class="card"><summary>Cách dùng bàn phím</summary><ul><li>Phím Tab để chọn khối, phím mũi tên để dời chỗ.</li><li>Giữ Shift kèm phím mũi tên để đổi cỡ, phím Delete để bỏ khối.</li><li>Ctrl + Z để hoàn tác.</li></ul></details>
+{% endblock %}

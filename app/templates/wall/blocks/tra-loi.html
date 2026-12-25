@@ -1,0 +1,2 @@
+{% extends "wall/blocks/frame.html" %}{% load so_lieu %}{% block body %}{% if plot and not plot.is_empty %}<p class="w-keys">{% if now is not None %}<span>Bây giờ <strong>{{ now|so }} ms</strong></span>{% endif %}<span class="w-muted">cao nhất {{ most|so }} ms, 24 giờ qua</span></p>{% include "wall/blocks/plot.html" %}
+{% else %}<p class="w-none">Chưa có số liệu thời gian trả lời của thiết bị cửa ngõ.</p>{% endif %}{% endblock %}

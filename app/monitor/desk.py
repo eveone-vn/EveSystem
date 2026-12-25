@@ -305,6 +305,17 @@ class Desk:
 
     def queue(self):
         """Sự cố cần xử lý, sự cố vừa hết, bảo trì sắp tới, việc của chính EveSystem."""
+        return self.lately() | {
+            "rows": self.incidents[:ROWS],
+            "total": len(self.incidents),
+            "more": len(self.incidents) - ROWS,
+            "worker": worker_alive(),
+            "login_alert": login_alert(self.user),
+            "backup": backup.status(),
+        }
+
+    def lately(self):
+        """Sự cố vừa hết hôm nay, lần bảo trì trong 24 giờ tới."""
         ended = Incident.objects.filter(ended_at__date=self.today).order_by("-ended_at")
         coming = Maintenance.objects.filter(
             ends_at__gt=self.now, starts_at__lt=self.now + timedelta(days=1)
@@ -313,16 +324,10 @@ class Desk:
             ended = ended.filter(Q(site=self.site) | Q(site=None))
             coming = coming.filter(Q(site=self.site) | Q(device__site=self.site))
         return {
-            "rows": self.incidents[:ROWS],
-            "total": len(self.incidents),
-            "more": len(self.incidents) - ROWS,
             "ended": ended.first(),
             "ended_count": ended.count(),
             "coming": coming.select_related("device", "site").order_by("starts_at").first(),
             "now": self.now,
-            "worker": worker_alive(),
-            "login_alert": login_alert(self.user),
-            "backup": backup.status(),
         }
 
     def path(self):

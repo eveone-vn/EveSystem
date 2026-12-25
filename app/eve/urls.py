@@ -38,6 +38,8 @@ from scans import views as scans
 from security import views as security
 from shifts import views as shifts
 from stock import views as stock
+from wall import pages as wall_pages
+from wall import views as wall
 from work import views as work
 
 urlpatterns = [
@@ -431,6 +433,33 @@ urlpatterns = [
     path("cai-dat/anh-dai-dien/xoa", accounts.avatar_delete, name="anh-dai-dien-xoa"),
     path("cai-dat/nhat-ky.xlsx", audit.export_view, name="xuat-nhat-ky"),
     path("cai-dat/backup", core.backup_now, name="backup-ngay"),
+    path("man-hinh/vao", wall.wall_login, name="man-hinh-vao"),
+    path("man-hinh/thoat", wall.wall_logout, name="man-hinh-thoat"),
+    path("man-hinh/so-lieu", wall.wall_feed, name="man-hinh-so"),
+    path("man-hinh/<int:number>", wall.wall_page, name="man-hinh"),
+    path("cai-dat/man-hinh", wall_pages.screen_list, name="man-hinh-ds"),
+    path("cai-dat/man-hinh/<int:number>", wall_pages.screen_edit, name="man-hinh-xem"),
+    path("cai-dat/man-hinh/<int:number>/mo", wall_pages.screen_open, name="man-hinh-mo"),
+    path("cai-dat/man-hinh/khoi/<slug:key>", wall_pages.block_view, name="man-hinh-khoi"),
+    path("cai-dat/man-hinh/phien/<int:pk>/ngat", wall_pages.session_end, name="man-hinh-ngat"),
+    path("cai-dat/man-hinh/tai-khoan/them", wall_pages.viewer_new, name="man-hinh-tk-them"),
+    path("cai-dat/man-hinh/tai-khoan/<int:pk>", wall_pages.viewer_edit, name="man-hinh-tai-khoan"),
+    path(
+        "cai-dat/man-hinh/tai-khoan/<int:pk>/mat-khau",
+        wall_pages.viewer_password,
+        name="man-hinh-mat-khau",
+    ),
+    path("cai-dat/man-hinh/tai-khoan/<int:pk>/mfa", wall_pages.viewer_mfa, name="man-hinh-mfa"),
+    path(
+        "cai-dat/man-hinh/tai-khoan/<int:pk>/mfa/tat",
+        wall_pages.viewer_mfa_off,
+        name="man-hinh-mfa-tat",
+    ),
+    path(
+        "cai-dat/man-hinh/tai-khoan/<int:pk>/trang-thai",
+        wall_pages.viewer_toggle,
+        name="man-hinh-trang-thai",
+    ),
     path("cai-dat/giao-dien", core.look_page, name="giao-dien"),
     path("phien", core.session_check, name="phien"),
     path("healthz", core.healthz, name="healthz"),
@@ -444,6 +473,7 @@ SUPER_ADMIN = (
     "bao-mat",
     "cai-dat/backup",
     "cai-dat/kenh-gui",
+    "cai-dat/man-hinh",
     "cai-dat/nguong",
     "cai-dat/nhat-ky.xlsx",
     "chay-lenh",

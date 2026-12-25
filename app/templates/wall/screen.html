@@ -1,0 +1,28 @@
+{% load static eve %}<!doctype html>
+<html lang="vi" data-mau="eve-blue" data-nen="toi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Màn hình {{ number }} | EveSystem</title>
+<link rel="icon" href="{% static 'eve.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'css/mau.css' %}">
+<link rel="stylesheet" href="{% static 'css/eve.css' %}">
+<link rel="stylesheet" href="{% static 'css/man-hinh.css' %}">
+<script src="{% static 'js/am-bao.js' %}" defer></script>
+<script src="{% static 'js/man-hinh.js' %}" defer></script>
+</head>
+<body class="wall-page" data-number="{{ number }}" data-key="{{ key }}" data-feed="{% url 'man-hinh-so' %}" data-login="{% url 'man-hinh-vao' %}" data-logout="{% url 'man-hinh-thoat' %}">
+<main class="wall" data-mau="eve-blue" data-nen="toi">
+  <header class="w-top"><img src="{% static 'eve.svg' %}" alt="" width="40" height="41"><div><h1 data-wall="title">Trung tâm điều hành</h1><p data-wall="place">Màn hình {{ number }}</p></div><div class="w-duty"><p data-wall="duty"></p><p data-wall="date"></p></div><time data-wall="clock"></time></header>
+  <div class="w-grid-area"></div>
+  <p class="w-old" data-wall="old" role="status" hidden>{% icon "warn" %}<span></span></p>
+  <div class="w-alert" data-wall="alerts" role="alertdialog" aria-label="Cảnh báo" hidden><div><button class="ma-close" type="button" data-wall="close">{% icon "close" %}Đóng</button><div data-wall="alert-body"></div></div></div>
+</main>
+<nav class="wall-tools" data-nen="sang" data-mau="eve-blue" aria-label="Màn hình">
+  <button class="btn btn-primary" type="button" data-wall="full">{% icon "wide" %}<span>Toàn màn hình</span></button>
+  <button class="btn" type="button" data-wall="logout">{% icon "logout" %}<span>Thoát</span></button>
+</nav>
+<button class="btn wall-sound" type="button" data-wall="sound" data-nen="sang" data-mau="eve-blue" hidden>{% icon "sound" %}<span>Bật âm báo</span></button>
+<noscript><p>Màn hình này cần JavaScript.</p></noscript>
+</body>
+</html>

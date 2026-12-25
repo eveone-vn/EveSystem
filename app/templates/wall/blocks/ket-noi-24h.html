@@ -1,0 +1,3 @@
+{% extends "wall/blocks/frame.html" %}{% load so_lieu %}{% block body %}{% if rows %}<ul class="uplist">{% for row in rows %}<li><span>{{ row.name }}</span><span class="uplist-spots" role="img" aria-label="{{ row.name }}{% if row.percent is not None %}, có kết nối {{ row.percent|phan_tram }}% thời gian{% endif %}">{% for spot in row.spots %}<i class="spot-{{ spot.look }}"></i>{% endfor %}</span><strong>{% if row.percent is not None %}{{ row.percent|phan_tram }}%{% endif %}</strong></li>{% endfor %}</ul>
+<p class="w-keys w-small"><span><i class="spot-good"></i>Tốt</span><span><i class="spot-part"></i>Chập chờn</span><span><i class="spot-bad"></i>Mất kết nối</span></p>
+{% else %}<p class="w-none">Chưa có số liệu.</p>{% endif %}{% endblock %}

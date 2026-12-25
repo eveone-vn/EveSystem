@@ -1,0 +1,190 @@
+"""Nội dung từng khối trên màn hình giám sát. Số liệu lấy từ Bàn điều hành của trang Tổng quan."""
+
+from types import SimpleNamespace
+
+from django.template.loader import render_to_string
+
+from expiry.items import due_soon
+from monitor import status
+from monitor.charts import busiest_port, scale_of
+from monitor.desk import Desk
+from monitor.prometheus import query, query_range, quote
+
+from . import plot
+from .hide import hide_addresses
+from .layout import ALERTS, KINDS, pixels
+
+# Phần tên khối, lề trong khung chiếm chừng này, còn lại dành cho nội dung.
+FRAME = 62
+SIDES = 34
+# Chiều cao một dòng của từng kiểu danh sách.
+LINE, SHORT_LINE = 64, 46
+
+
+class Source:
+    """Số liệu của một lượt tính. Khối nào cũng dùng chung một Desk nên mỗi câu chỉ hỏi một lần."""
+
+    def __init__(self, site=None):
+        # Quản trị viên đã chọn khối nào được hiện, nên ở đây đọc đủ mọi phần.
+        self.desk = Desk(SimpleNamespace(is_superuser=True), site)
+        self._tiles = None
+
+    def tile(self, key):
+        if self._tiles is None:
+            self._tiles = {row.key: row for row in self.desk.tiles()}
+        return self._tiles[key]
+
+    def alerts(self):
+        return self.desk.blind_tiles()[0]
+
+
+def _fit(room, line):
+    return max(1, int(room // line))
+
+
+def _tile(key):
+    def build(source, width, room):
+        return {"tile": source.alerts() if key == ALERTS else source.tile(key)}
+
+    return build
+
+
+def incidents(source, width, room):
+    late = source.desk.lately()
+    foot = [late["ended"], late["coming"]]
+    # Đủ chỗ mới hiện phần sự cố vừa hết, giờ bảo trì.
+    with_foot = room > 260 and any(foot)
+    count = _fit(room - (76 if with_foot else 0), 66)
+    rows = source.desk.incidents
+    return late | {
+        "title": f"Sự cố đang mở: {len(rows)}",
+        "rows": rows[:count],
+        "more": len(rows) - count,
+        "with_foot": with_foot,
+    }
+
+
+def path(source, width, room):
+    return source.desk.path()
+
+
+def _busiest(device):
+    port = busiest_port(device.pk)
+    return f'device="{device.pk}", port={quote(port)}' if port else ""
+
+
+def bandwidth(source, width, room):
+    gateways = source.desk.gateways
+    chosen = _busiest(gateways[0]) if gateways else ""
+    if not chosen:
+        return {"plot": None}
+    start, end = plot.window(3 * 3600, 60)
+    lines = []
+    for way in ("in", "out"):
+        rows = query_range(f"eve:port:{way}_bps{{{chosen}}}", start, end, 60)
+        lines.append(rows[0][1] if rows else {})
+    divide, unit = scale_of(max((v for row in lines for v in row.values()), default=0))
+    lines = [{at: value / divide for at, value in row.items()} for row in lines]
+    names = zip(("Vào", "Ra"), lines, strict=True)
+    return {
+        "title": f"Băng thông {gateways[0].name}, {unit}",
+        "names": [(name, row[max(row)] if row else None) for name, row in names],
+        "plot": plot.draw(lines, start, end, 60, width - SIDES, room - 34),
+    }
+
+
+def day(source, width, room):
+    rows = source.desk.day()["rows"]
+    return {"rows": rows[: _fit(room - 30, 34)]}
+
+
+def delay(source, width, room):
+    gateways = source.desk.gateways
+    if not gateways:
+        return {"plot": None}
+    start, end = plot.window(24 * 3600, 600)
+    chosen = f'eve:latency:ms{{device="{gateways[0].pk}"}}'
+    rows = query_range(f"avg_over_time({chosen}[10m])", start, end, 600)
+    values = rows[0][1] if rows else {}
+    now = query(chosen)
+    return {
+        "title": f"Thời gian trả lời {gateways[0].name}, ms",
+        "now": now[0].value if now else None,
+        "most": max(values.values(), default=None),
+        "plot": plot.draw([values], start, end, 600, width - SIDES, room - 34),
+    }
+
+
+def load(source, width, room):
+    return {"rows": source.desk.load()["rows"][: _fit(room - 32, 40)]}
+
+
+def disks(source, width, room):
+    return {"rows": status.fullest_disks(_fit(room, 62), source.desk.devices)}
+
+
+def week(source, width, room):
+    found = source.desk.week()
+    return found | {"jobs": found["jobs"][: _fit(room - 60 - 44 * bool(found["configs"]), 46)]}
+
+
+def hardware(source, width, room):
+    found = source.desk.hardware()
+    left = room - (76 if found["warm"] else 0)
+    return found | {"rows": found["rows"][: _fit(left - LINE * bool(found["fine"]), LINE)]}
+
+
+def findings(source, width, room):
+    rows = source.desk._findings.select_related("device").by_level()
+    count = _fit(room, LINE)
+    rows = list(rows.order_by("weight", "due_on")[: count + 1])
+    return {"rows": rows[:count]}
+
+
+def expiries(source, width, room):
+    site = source.desk.site
+    rows = [
+        row for row in due_soon(source.desk.today) if not (site and row.site not in (None, site))
+    ]
+    coming = [row for row in rows if row.left >= 0] + [row for row in rows if row.left < 0]
+    return {"rows": coming[: _fit(room, LINE)]}
+
+
+def changes(source, width, room):
+    found = source.desk.changes()
+    count = _fit(room, LINE)
+    coming = found["coming"][:count]
+    return found | {"coming": coming, "rows": list(found["rows"])[: count - len(coming)]}
+
+
+BUILDERS = {
+    "su-co": incidents,
+    "duong": path,
+    "bang-thong": bandwidth,
+    "ket-noi-24h": day,
+    "tra-loi": delay,
+    "tai": load,
+    "dung-luong": disks,
+    "backup-7-ngay": week,
+    "phan-cung": hardware,
+    "can-va": findings,
+    "het-han": expiries,
+    "thay-doi": changes,
+}
+# Khối vẫn hiện được khi Prometheus dừng.
+WITHOUT_METRICS = {ALERTS, "su-co", "can-va", "het-han", "thay-doi"}
+
+
+def render(source, key, w, h):
+    """HTML của một khối, đã bỏ mọi địa chỉ IP."""
+    kind = KINDS[key]
+    width, height = pixels(w, h)
+    context = {"kind": kind, "title": kind.title, "w": w, "h": h}
+    if kind.is_number:
+        name = "so"
+        context |= _tile(key)(source, width, height)
+        context["is_big"] = w > 1 and h > 1
+    else:
+        name = key
+        context |= BUILDERS[key](source, width, height - FRAME)
+    return hide_addresses(render_to_string(f"wall/blocks/{name}.html", context))

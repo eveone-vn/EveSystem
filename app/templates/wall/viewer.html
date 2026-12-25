@@ -1,0 +1,22 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}{{ viewer }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{% url 'man-hinh-ds' %}">Màn hình giám sát</a>{% endblock %}
+{% block heading %}{{ viewer }}{% endblock %}
+{% block content %}
+<div class="settings">
+<form class="card" method="post" novalidate>{% csrf_token %}<h2>Dùng ở đâu, từ IP nào</h2>
+  {% include "parts/form.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button></div>
+</form>
+<section class="card"><h2>Mã MFA</h2>
+  {% if not viewer.needs_code %}<p><span class="chip chip-warning">Đã tắt</span></p><p>Chỉ các IP đã khai mới đăng nhập được, không hỏi mã 6 số.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'man-hinh-mfa' viewer.pk %}">Bật lại MFA</a></div>
+  {% elif has_code %}<p><span class="chip chip-ok">Đang dùng</span></p><p>Mỗi lần đăng nhập phải nhập mã 6 số.</p><div class="buttons"><a class="btn" href="{% url 'man-hinh-mfa' viewer.pk %}">Cài lại</a>{% if viewer.is_narrow %}<a class="btn" href="{% url 'man-hinh-mfa-tat' viewer.pk %}">Tắt MFA</a>{% endif %}</div>{% if not viewer.is_narrow %}<p class="muted">Muốn tắt MFA thì giới hạn IP trước, dải rộng nhất là /24.</p>{% endif %}
+  {% else %}<p><span class="chip chip-warning">Chưa cài</span></p><p>Chưa cài MFA thì tài khoản này chưa đăng nhập được.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'man-hinh-mfa' viewer.pk %}">Quét mã QR</a></div>{% endif %}
+</section>
+<section class="card"><h2>Mật khẩu, trạng thái</h2>
+  <p>{% if viewer.is_on %}<span class="chip chip-ok">Đang dùng</span>{% else %}<span class="chip">Ngừng dùng</span>{% endif %}</p>
+  <p>{{ running|length }} màn hình đang chạy bằng tài khoản này.</p>
+  <div class="buttons"><a class="btn" href="{% url 'man-hinh-mat-khau' viewer.pk %}">Đổi mật khẩu</a><form method="post" action="{% url 'man-hinh-trang-thai' viewer.pk %}">{% csrf_token %}<button class="btn" type="submit"{% if viewer.is_on %} data-ask="Ngừng dùng {{ viewer }}? Màn hình đang mở bằng tài khoản này bị ngắt ngay."{% endif %}>{% if viewer.is_on %}Ngừng dùng{% else %}Dùng lại{% endif %}</button></form></div>
+</section>
+</div>
+{% endblock %}

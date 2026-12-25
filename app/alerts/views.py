@@ -38,7 +38,7 @@ from .models import (
     Maintenance,
     PopUp,
 )
-from .quiet import Quiet
+from .quiet import unclaimed
 from .spots import spot
 
 PER_PAGE = 50
@@ -328,15 +328,8 @@ def alert_panel(request):
 def alert_feed(request):
     """Trang nào cũng hỏi địa chỉ này 15 giây một lần để biết có cảnh báo mới."""
     rows = list(Incident.objects.open().urgent_first().select_related("site", "device"))
-    quiet = Quiet(timezone.now())
     only_critical = PopUp.objects.filter(user=request.user, only_critical=True).exists()
-    waiting = [
-        row
-        for row in rows
-        if not row.acked_at
-        and (row.is_critical or not only_critical)
-        and not quiet.maintenance_of(row)
-    ]
+    waiting = [row for row in unclaimed(rows) if row.is_critical or not only_critical]
     return JsonResponse(
         {
             "open": len(rows),

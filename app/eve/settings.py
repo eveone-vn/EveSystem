@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "journal",
     "hardening",
     "shifts",
+    "wall",
 ]
 
 MIDDLEWARE = [

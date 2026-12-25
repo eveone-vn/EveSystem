@@ -1,0 +1,2 @@
+{% extends "wall/blocks/frame.html" %}{% block body %}{% if rows %}<ul class="w-disks">{% for disk in rows %}<li class="{% if disk.level %}meter-{{ disk.level }}{% endif %}"><p><strong>{{ disk.device.name }}, {{ disk.title }}</strong><strong>{{ disk.shown }}%</strong></p><progress max="100" value="{{ disk.shown }}" aria-label="{{ disk.device.name }}, {{ disk.title }}"></progress>{% if disk.forecast.day %}<small>{{ disk.forecast.text }}</small>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p class="w-none">Chưa có số liệu.</p>{% endif %}{% endblock %}

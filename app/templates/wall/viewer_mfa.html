@@ -1,0 +1,14 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Cài MFA cho {{ viewer }}{% endblock %}
+{% block crumb %}<a class="crumb" href="{{ viewer.get_absolute_url }}">{{ viewer }}</a>{% endblock %}
+{% block heading %}Cài MFA{% endblock %}
+{% block content %}
+<form class="card quick" method="post" novalidate>{% csrf_token %}
+  {% if again %}<div class="note note-warning">{% icon "warning" %}<span>Cài xong thì mã cũ hết hiệu lực. Màn hình đang chạy không bị ngắt.</span></div>{% endif %}
+  <ol class="steps"><li>Mở ứng dụng xác thực trên điện thoại của người quản lý màn hình.</li><li>Thêm tài khoản mới, quét mã QR này.</li><li>Nhập mã 6 số đang hiện trên điện thoại.</li></ol>
+  <img class="qr" src="{{ qr }}" alt="Mã QR để thêm {{ viewer }} vào ứng dụng xác thực" width="240" height="240">
+  <details><summary>Không quét được mã QR?</summary><p>Chọn nhập khoá thủ công trong ứng dụng rồi gõ khoá này:</p><p class="code">{{ key }}</p></details>
+  {% include "parts/form.html" %}
+  <div class="buttons"><button class="btn btn-primary" type="submit">Bật MFA</button><a class="btn" href="{{ viewer.get_absolute_url }}">Để sau</a></div>
+</form>
+{% endblock %}

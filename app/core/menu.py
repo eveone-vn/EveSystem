@@ -16,6 +16,7 @@ GROUPS = [
             ("tong-quan", "overview", "Tổng quan", ("home",)),
             ("su-co", "incident", "Sự cố", ()),
             ("nhat-ky", "syslog", "Nhật ký thiết bị", ()),
+            ("man-hinh-ds", "wall", "Màn hình giám sát", ()),
         ],
     ),
     (
