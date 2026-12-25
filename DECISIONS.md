@@ -270,3 +270,8 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | Không lấy riêng `startup-config` của Cisco, Aruba, Ruijie, chỉ lưu `running-config` | Hai file gần như trùng nhau, khôi phục cần bản đang chạy. Chưa cảnh báo được khi quên `write memory`, để v0.1.5 xem lại |
 | 25/12/2026 | Mỗi lần mở phiên đều đọc cấu hình mới, không dùng lại bản vừa đọc | Mở phiên thứ hai liền sau phải chờ thêm vài giây, đổi lại nhật ký thay đổi không quy nhầm người sửa |
 | 25/12/2026 | Khai báo, kết nối lại nơi chép ra ngoài, tải bản cứu hộ phải xác minh bằng mật khẩu kèm MFA hoặc Face ID | Phiên đăng nhập bị chiếm thì không chuyển được backup sang chỗ khác |
+| 25/12/2026 | v0.1.5: xác nhận khoá máy chủ Synology, ngắt nơi chép backup phải có mã MFA hoặc Face ID, vân tay | Hai nút này quyết định backup được gửi tới máy nào, có tiếp tục được chép ra ngoài hay không |
+| 25/12/2026 | v0.1.5: gỡ máy xác minh Face ID, vân tay không hỏi lại MFA | Gỡ bớt một cách xác minh không làm việc đăng nhập dễ hơn, mã 6 số vẫn còn. Máy bị mất cần gỡ được ngay |
+| 25/12/2026 | v0.1.5: chưa tự phát hiện thay đổi chưa `write memory`, chỉ nhắc rõ trong hướng dẫn của phiên SSH | Lệnh so sánh khác nhau theo từng dòng máy, phải có thiết bị thật mới thử được. Đã ghi vào BACKLOG.md |
+| 25/12/2026 | v0.1.5: giữ Django dòng 5.2 LTS, Prometheus dòng 3.13 | Hai dòng này còn nhận bản vá, đổi dòng lớn ngay trước nghiệm thu thì phải kiểm thử lại từ đầu |
+| 25/12/2026 | v0.1.5: phần cài đặt backup, kênh gửi tin, ngưỡng cảnh báo, tải nhật ký kiểm toán chỉ Super Admin dùng được | Chuẩn bị cho lúc có tài khoản thường, quyền tối thiểu |

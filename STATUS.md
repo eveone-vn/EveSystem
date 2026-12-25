@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.4 ngày 25/12/2026, [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4)
 - Phiên bản trước: v0.1.3, v0.1.2, v0.1.1 cùng ngày 24/12/2026, [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.4 (sửa lỗi, bổ sung chức năng) đã qua QA, Security, hai vòng kiểm thử độc lập, đang chạy trên VM, đã gộp vào `main` theo đồng ý của anh Trung. Tiếp theo là v0.1.5 (nghiệm thu tổng thể), chờ anh Trung báo bắt đầu. Thử trên hệ thống thật làm sau khi nghiệm thu tổng thể
+- Giai đoạn hiện tại: v0.1.5 (nghiệm thu tổng thể) đã xong tối ưu, kiểm thử lại toàn bộ, kiểm thử bảo mật, sửa lỗi, kiểm tra lại. Đang chờ anh Trung đồng ý cập nhật VM, gộp vào `main`, sau đó nghiệm thu tổng thể.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -110,9 +110,21 @@ Cập nhật: 25/12/2026
 - Đã thử trên máy thử: từ v0.1.3 có sẵn thiết bị, mật khẩu trong kho lên v0.1.4 rồi quay về v0.1.3, dữ liệu còn nguyên cả hai chiều.
 - Lên VM ngày 25/12/2026: đủ 22 container, dữ liệu giữ nguyên, trang web ngừng khoảng 26 giây. Gộp vào `main` cùng ngày.
 
+## v0.1.5 Nghiệm thu tổng thể
+
+- Anh Trung báo bắt đầu ngày 25/12/2026. Không thêm chức năng mới.
+- Tối ưu: đo 145 trang với dữ liệu lớn, sửa 5 trang chậm nhất, tổng thời gian dựng trang giảm 20%, số truy vấn giảm từ 2.325 còn 2.078.
+- Kiểm thử lại toàn bộ: 1.269 bài tự động đạt, 39 trên 39 bước chạy thử cả hệ thống đạt (có khôi phục trên máy trống), 140 trang mở bằng trình duyệt trên máy tính, điện thoại không có lỗi, 30 luồng thêm, sửa đạt.
+- Bảo mật theo OWASP Top 10: rà quyền 347 địa chỉ với người chưa đăng nhập, tài khoản thường; quét mã nguồn bằng bandit; quét hệ thống đang chạy bằng OWASP ZAP (166 địa chỉ, không có mục trượt); rà cấu hình 22 container; rà mọi thao tác cần xác minh lại.
+- Thư viện, image: mọi thư viện Python, image đã ở bản mới nhất của dòng đang dùng, nâng psycopg 3.3.11. Django giữ dòng 5.2 LTS, Prometheus giữ dòng 3.13.
+- Tìm được 6 lỗi Low, đã sửa, kiểm tra lại đạt, xem bảng "Lỗi đã đóng của v0.1.5".
+- Chưa làm được trong môi trường thử: cài Greenbone chính thức (không tải được image), khôi phục trên một VM thật khác. Hai việc này cần máy của anh Trung.
+
 ## Bước tiếp theo
 
-1. Anh Trung báo bắt đầu thì làm v0.1.5. Việc thử trên hệ thống thật nằm ở các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
+1. Anh Trung đồng ý thì cập nhật VM lên v0.1.5, gộp vào `main`.
+2. Anh Trung duyệt kế hoạch chuyển sang hệ thống thật, thoả thuận dùng thử, nghiệm thu tổng thể.
+3. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
 
@@ -149,6 +161,17 @@ Cập nhật: 25/12/2026
 Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đã sửa. Cách báo lỗ hổng xem ở [SECURITY.md](SECURITY.md).
 
 Không có lỗi chức năng nào đang mở.
+
+## Lỗi đã đóng của v0.1.5
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-42 | Low | Bài kiểm thử gửi tin trượt nếu chạy trong 3 giờ đầu giờ làm (`app/delivery/tests/test_outbox.py`) | Đạt 25/12/2026: chạy lại trong khung giờ đó |
+| QA-43 | Low | Trang lịch sử quét tràn ngang trên điện thoại vì nhãn dài không xuống dòng (`app/static/css/eve.css`) | Đạt 25/12/2026: mở lại bằng trình duyệt rộng 390 px |
+| QA-44 | Low | Hướng dẫn trong phiên SSH tới Cisco, Aruba, Ruijie không nhắc lưu cấu hình sau khi huỷ hẹn giờ khởi động lại (`app/connect/tips.py`) | Đạt 25/12/2026: đọc lại hướng dẫn từng hãng |
+| QA-45 | Low | Chữ ký hồ sơ thử lệnh có ký tự lạ làm bộ chạy lệnh báo lỗi liên tục (`app/runs/seal.py`) | Đạt 25/12/2026: bộ chạy lệnh bỏ qua hồ sơ hỏng, chạy tiếp |
+| SEC-17 | Low | Tài khoản không phải Super Admin gửi được yêu cầu sửa cài đặt backup, kênh gửi tin, ngưỡng cảnh báo, xem cùng tải được toàn bộ nhật ký kiểm toán. Hiện chưa có cách tạo tài khoản như vậy trên giao diện (`app/eve/urls.py`, `app/audit/views.py`) | Đạt 25/12/2026: bài thử tự động với tài khoản thường |
+| SEC-18 | Low | Nút xác nhận khoá máy chủ Synology, nút Ngắt nơi chép backup không hỏi lại MFA (`app/rescue/views.py`) | Đạt 25/12/2026: thử bằng trình duyệt, thiếu mã hoặc sai mã thì không đổi gì |
 
 ## Lỗi đã đóng của v0.1.4
 

@@ -75,18 +75,21 @@ Anh Trung chia lại ngày 24/12/2026: v0.1.4 sửa lỗi, xử lý phát sinh, 
 
 ## v0.1.5 Nghiệm thu tổng thể
 
-Chưa bắt đầu, chờ anh Trung báo.
+Đã xong phần của Claude ngày 25/12/2026, xem STATUS.md. Còn lại:
 
-1. Tối ưu mã nguồn, làm trước kiểm thử.
-2. Kiểm thử lại toàn bộ chức năng.
-3. Kiểm thử bảo mật tổng thể theo OWASP Top 10, rà thư viện, rà quyền của tài khoản thường, các thao tác cần xác minh lại trên từng trang.
-4. Khôi phục EveSystem từ backup trên máy mới.
-5. Hoàn thiện tài liệu, kế hoạch chuyển sang hệ thống thật.
-6. Sửa các lỗi anh Trung gặp khi dùng thử, tổng hợp ở bảng dưới.
+| Việc | Ai làm |
+| --- | --- |
+| Đồng ý cập nhật VM, gộp vào `main` | Anh Trung |
+| Duyệt kế hoạch chuyển sang hệ thống thật, thoả thuận dùng thử | Anh Trung |
+| Nghiệm thu tổng thể | Anh Trung |
 
-| Mã | Mức | Lỗi gặp khi dùng thử | Ngày báo |
-| --- | --- | --- | --- |
-| | | Chưa có | |
+## Sau nghiệm thu tổng thể: việc cần máy của anh Trung
+
+| Việc | Anh Trung chuẩn bị |
+| --- | --- |
+| Cài Greenbone Community Edition chính thức, nối vào EveSystem | Một VM riêng, tối thiểu 2 CPU, 4 GB RAM, 20 GB đĩa (nên 4 CPU, 8 GB RAM, 60 GB đĩa) |
+| Khôi phục EveSystem từ backup trên một VM mới | Một VM Ubuntu 24.04 trống, khoá backup, khoá mở kho mật khẩu |
+| Cảnh báo khi switch Cisco, Aruba, Ruijie có thay đổi chưa lưu (`write memory`) | Mỗi hãng một thiết bị thật để xem lệnh so sánh của từng dòng máy |
 
 ## Sau nghiệm thu tổng thể: thử backup thiết bị của v0.1.4
 
