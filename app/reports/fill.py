@@ -9,7 +9,7 @@ import re
 
 from core.xlsx import fit
 
-from .package import EXCEL, WORD, Refused, S, W, dump, parse, write
+from .package import EXCEL, WORD, Refused, S, W, clean, dump, parse, write
 
 MARK = re.compile(r"\{\{\s*([a-z0-9_]+(?:\.[a-z0-9_]+)?)\s*\}\}", re.IGNORECASE)
 NOTHING = "Không có"
@@ -19,13 +19,7 @@ MOST_REPEATED = 5000
 SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 _WORD_PART = re.compile(r"word/(document|header\d*|footer\d*|footnotes|endnotes)\.xml")
 _SHEET_PART = re.compile(r"xl/worksheets/[^/]+\.xml")
-# Ký tự XML không chứa được.
-_UNUSABLE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 _CELL = re.compile(r"(\$?[A-Z]{1,3}\$?)(\d+)")
-
-
-def _clean(value):
-    return _UNUSABLE.sub("", str(value))
 
 
 def _names(text):
@@ -52,7 +46,7 @@ def _replace(text, values, used=None):
         if values is None:
             first, used[:] = not used, [True]
             return NOTHING if first and "." in name else ""
-        return _clean(values.get(name, match[0]))
+        return clean(values.get(name, match[0]))
 
     return MARK.sub(one, text)
 

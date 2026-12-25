@@ -57,6 +57,8 @@ _GOOD_LINK = re.compile(
 _OUTSIDE = re.compile(r"[a-z][a-z0-9+.-]*:|[\\/]{2}", re.IGNORECASE)
 _BAD_FORMULA = re.compile(r"\||\b(?:CALL|REGISTER|EXEC|RTD|WEBSERVICE|DDE|IMAGE)\b", re.IGNORECASE)
 _FORMULAS = "f definedName formula formula1 formula2 calculatedColumnFormula".split()
+# Ký tự XML không chứa được.
+_UNUSABLE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 _BAD_TYPE = re.compile(r"macro|vba|activex|oleobject|addin|template", re.IGNORECASE)
 
 
@@ -108,6 +110,11 @@ def read(data):
             return {item.filename: box.read(item) for item in items if not item.is_dir()}
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, OSError, ValueError):
         raise Refused("Đây không phải file Word .docx, Excel .xlsx") from None
+
+
+def clean(value):
+    """Bỏ ký tự điều khiển, còn sót thì Word, Excel báo file hỏng."""
+    return _UNUSABLE.sub("", str(value))
 
 
 def write(parts):

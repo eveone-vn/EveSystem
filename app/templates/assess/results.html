@@ -2,7 +2,7 @@
 {% block tools %}{% ask_ai "diagram" site.pk "assess" %}{% endblock %}
 {% block assess %}
 {% for group, rows in groups %}<details class="card assess-group"{% if forloop.first %} open{% endif %}>
-  <summary>{% icon group.icon %}<h2>{{ group.name }}</h2><progress max="100" value="{{ group.percent }}" aria-label="{{ group.name }}, đạt {{ group.percent }}%"></progress><span class="nowrap">{{ group.good }}/{{ group.total }} đạt</span></summary>
+  <summary>{% icon group.icon %}<h2>{{ group.name }}</h2><progress max="{{ group.total }}" value="{{ group.good }}" aria-label="{{ group.name }}, đạt {{ group.good }} trên {{ group.total }}"></progress><span class="nowrap">{{ group.good }}/{{ group.total }} đạt</span></summary>
   <ul class="assess-rows">{% for row, item in rows %}<li>
     <div>{% include "parts/state.html" with state=row.sign %}</div>
     <div><strong>{{ row.criterion.title }}</strong>{% if row.is_must %} <span class="chip">Bắt buộc</span>{% endif %}<p>{{ row.found.text }}</p></div>

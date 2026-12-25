@@ -285,7 +285,12 @@
     if (cy.zoom() >= READABLE) return;
     cy.zoom(READABLE);
     cy.center(cy.getElementById(first));
-    cy.panBy({ x: 0, y: -cy.height() / 4 });
+    // Còn hình khuất ở bên này thì không để trống ở bên kia.
+    const { x1, x2 } = cy.elements().renderedBoundingBox();
+    const right = cy.width() - 24 - x2;
+    const left = 24 - x1;
+    const x = right > 0 ? Math.max(0, Math.min(right, left)) : Math.min(0, Math.max(right, left));
+    cy.panBy({ x, y: -cy.height() / 4 });
   }
 
   async function post(url, data) {

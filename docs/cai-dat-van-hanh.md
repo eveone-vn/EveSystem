@@ -345,6 +345,8 @@ Muốn có số liệu Active Directory, DHCP của Windows: trên từng Domain
 
 Đã lên bản có UPS, DHCP, tóm tắt sự cố rồi muốn quay về bản trước đó: các sự cố loại UPS, DHCP, Active Directory vẫn nằm trong cơ sở dữ liệu, bản cũ chỉ không hiện tên loại. Bảng mới không ảnh hưởng tới bản cũ.
 
+Phần **Đánh giá** không cần khai báo, không có container mới. Lên bản này rồi quay về bản trước thì phiếu nhu cầu, điểm đã chấm vẫn nằm trong cơ sở dữ liệu, bản trước chỉ không hiện. Việc, phiếu thay đổi đã tạo vẫn dùng bình thường.
+
 ### Quay về v0.1.0 từ v0.1.1
 
 v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:

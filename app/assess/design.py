@@ -94,7 +94,7 @@ SHORT = {
 def _new_node(item):
     name = SHORT.get(item.key) or item.title.removeprefix("Thêm ")
     title = name[:1].upper() + name[1:]
-    about = f"{item.count} {item.unit}, {item.stage_name.lower()}"
+    about = f"{item.count} {item.unit}, {item.stage_name.lower().removeprefix('trong ')}"
     return node(item_key(item), item.icon, title, [about], State("Thêm", NEW))
 
 

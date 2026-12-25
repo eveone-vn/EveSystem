@@ -316,3 +316,9 @@ Do Developer chọn khi thực hiện kế hoạch đã duyệt.
 | 25/12/2026 | v0.1.7: số tài khoản AD bị khoá lấy qua agent trên DC, chỉ có con số, không có tên. Phần cần mật khẩu vẫn chỉ chạy khi anh bấm Kiểm tra ngay | Không phải giữ mật khẩu AD trong EveSystem |
 | 25/12/2026 | v0.1.7: tổng số địa chỉ DHCP của MikroTik đọc từ bản backup cấu hình, nhiều dải thì ghi chung một con số ước tính | SNMP của MikroTik chỉ cho biết tổng số địa chỉ đã cấp |
 | 25/12/2026 | v0.1.7: AI viết tóm tắt sự cố chỉ điền vào ô, người viết đọc lại rồi mới lưu | AI có thể viết sai, bản này gửi cho quản lý |
+| 25/12/2026 | v0.1.7: điểm đánh giá hệ thống tính bằng quy tắc cố định trong `app/assess`, AI chỉ viết tóm tắt | Cùng dữ liệu thì ra cùng điểm, giải thích được từng điểm. Anh Trung chốt trong yêu cầu đợt 3 |
+| 25/12/2026 | v0.1.7: thiếu dữ liệu thì ghi Chưa rõ, không tính là đạt, không cộng vào điểm. Tự khai có hạn 1 năm, riêng thử khôi phục 3 tháng | Không tạo cảm giác an toàn giả |
+| 25/12/2026 | v0.1.7: còn mục bắt buộc chưa đạt thì xếp loại cao nhất là Cần cải thiện, dù điểm cao | Điểm trung bình không che được một lỗ hổng nặng |
+| 25/12/2026 | v0.1.7: căn cứ đánh giá là TCVN 14423:2026, ISO/IEC 27001:2022, CIS Controls, hướng dẫn của NSA, Cisco. Mục TCVN đã đối chiếu với bản gốc | TCVN 14423:2026 thay TCVN 11930:2017 |
+| 25/12/2026 | v0.1.7: bảng vòng đời chỉ có dòng tra được thông báo của hãng, có link nguồn. MikroTik, Synology, Ruijie, UniFi, vài dòng FortiGate chưa có nên ghi Chưa rõ | Không ghi ngày chưa xác minh |
+| 25/12/2026 | v0.1.7: đề xuất chỉ nêu thông số tối thiểu kèm công thức, không ghi model, giá | Giá, model thay đổi, người mua điền theo báo giá |

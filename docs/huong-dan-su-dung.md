@@ -293,7 +293,7 @@ Dùng cho việc có thể làm gián đoạn: đổi policy, nâng firmware, đ
 
 ## Sơ đồ
 
-Menu **Hạ tầng**, mục **Sơ đồ mạng** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy chủ**, **Vùng an ninh**, **Tủ rack**. Trang Tủ rack có mục riêng trên menu. Màu, chữ tình trạng trên từng ô lấy từ phần giám sát.
+Menu **Hạ tầng**, mục **Sơ đồ mạng** có 5 trang: **Mạng**, **Liên địa điểm**, **Máy chủ**, **Vùng an ninh**, **Tủ rack**. Super Admin có thêm trang **Đánh giá**. Trang Tủ rack có mục riêng trên menu. Màu, chữ tình trạng trên từng ô lấy từ phần giám sát.
 
 ### Khai đường nối
 
@@ -340,6 +340,25 @@ EveSystem tự chỉ ra: thiết bị chưa có đường nối, một cổng kh
 1. **Thêm vùng**: WAN, DMZ, LAN, Wi-Fi khách, Máy chủ quản trị.
 2. **Thêm quy định**: vùng nào được mở kết nối tới vùng nào, vùng nào phải chặn.
 3. **Thêm policy**: khai lại policy đang mở trên tường lửa. Policy khác quy định thì trang chỉ ra, sửa trên tường lửa hoặc ghi lý do giữ.
+
+### Đánh giá hệ thống (từ v0.1.7)
+
+Chấm từng địa điểm theo 31 tiêu chí, đề xuất thiết bị nên thêm, nên thay kèm lộ trình. Chỉ Super Admin mở được. EveSystem chỉ đọc, không sửa gì trên thiết bị.
+
+1. Mở **Sơ đồ mạng**, **Đánh giá**, chọn địa điểm. Bấm **Điền phiếu nhu cầu**: số người dùng, camera, tốc độ Internet, chịu ngừng được bao lâu, cấp độ muốn đạt. Các ô lấy được từ danh mục thiết bị thì đã điền sẵn.
+2. Trang **Kết quả chấm** xếp tiêu chí theo 7 nhóm. Mỗi dòng ghi bằng chứng, nơi lấy số liệu, căn cứ theo tiêu chuẩn nào.
+3. Dòng **Chưa rõ** nghĩa là thiếu dữ liệu, không tính là đạt. Bấm nút ở cuối dòng để bổ sung: mở đúng trang cần khai hoặc **Tự khai** kèm bằng chứng. Phần tự khai có hạn, hết hạn thì trở về **Chưa rõ**.
+4. Chọn một trong ba phương án **Tiết kiệm**, **Cân bằng**, **Đầy đủ**. Ở trang **Thiết bị, việc cần làm**, bỏ dấu hoặc thêm từng hạng mục thì điểm, sơ đồ đổi ngay. Bấm **Thông số, cách tính** để xem công thức.
+5. Trang **Sơ đồ đề xuất** so **Hiện tại** với **Đề xuất**: ô mới ghi **Thêm**, ô cần đổi máy ghi **Thay**, dây nối thêm màu xanh lá. Bấm từng ô để xem lý do.
+6. Trang **Lộ trình** chia ba chặng 30 ngày, 3 tháng, 12 tháng. Bấm **Tạo việc cho ... hạng mục** thì mỗi hạng mục thành một việc trong Sổ việc. Hạng mục đụng tới thiết bị đang chạy có thêm phiếu thay đổi nháp, phải duyệt trước khi làm. Bấm lại không tạo trùng.
+7. Bấm **Tải đề xuất** để lấy bản Word, Excel, PDF trình quản lý. File ghi nhãn **Nội bộ** vì nêu điểm yếu của hệ thống, không gửi ra ngoài công ty.
+
+- EveSystem không tự ghi model, giá. Ô **Đơn giá** điền theo báo giá của nhà cung cấp, tổng tiền tự cộng.
+- **Nhờ AI tóm tắt** gửi điểm, tiêu chí đã che tên thiết bị. AI chỉ viết lại bằng lời dễ hiểu, không chấm điểm.
+- **Thiết lập**, **Bộ tiêu chí**: đổi tỉ trọng từng nhóm, hệ số trong công thức, tắt tiêu chí không dùng. Đổi thì điểm của mọi địa điểm đổi theo.
+- **Thiết lập**, **Bảng vòng đời thiết bị**: ngày hãng ngừng hỗ trợ, mỗi dòng có link nguồn. Model chưa có trong bảng thì ghi **Chưa rõ**, bấm **Thêm dòng** để bổ sung theo thông báo của hãng.
+- EveSystem tự chấm lại mỗi tháng hoặc sau khi sơ đồ, nhu cầu thay đổi. Trang **Lộ trình** vẽ điểm theo thời gian.
+- Đây là bản tự đánh giá để lên kế hoạch, không thay cho chứng nhận ISO hay hồ sơ đề xuất cấp độ.
 
 ## IP, VLAN
 

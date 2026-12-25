@@ -3,6 +3,7 @@ from datetime import timedelta
 from io import BytesIO
 
 from django.utils import timezone
+from lxml import etree
 
 from audit.models import AuditEvent
 from changes.models import Change
@@ -84,8 +85,17 @@ class PageTests(AssessTestCase):
         page = self.client.get(self.url("thiet-bi"))
         self.assertContains(page, 'value="12.500.000"')
         self.assertContains(page, "Tổng: 12.500.000 đồng, còn")
-        self.choose(**{"hang-muc": "internet-2", "gia": "9" * 40})
+        self.choose(**{"hang-muc": "internet-2", "gia": "9" * 15})
         self.assertEqual(self.study().choice.prices["internet-2"], 10**12)
+        for text in ("1500000.00", "1.500.000,5", "1,500,000 VND", " 1 500 000 "):
+            self.choose(**{"hang-muc": "internet-2", "gia": text})
+            self.assertEqual(self.study().choice.prices["internet-2"], 1_500_000, text)
+        for text in ("1,5 triệu", "-5", "9" * 40, "1.50.000"):
+            page = self.client.post(
+                f"{HOME}/chon/{self.hq.pk}", {"hang-muc": "internet-2", "gia": text}, follow=True
+            )
+            self.assertContains(page, "Đơn giá chưa lưu")
+            self.assertEqual(self.study().choice.prices["internet-2"], 1_500_000, text)
         self.choose(**{"hang-muc": "internet-2", "gia": ""})
         self.assertEqual(self.study().choice.prices, {})
 
@@ -242,6 +252,16 @@ class PageTests(AssessTestCase):
         self.assertEqual([dot["x"] for dot in line], [30, 570])
 
     # ---- File xuất
+
+    def test_odd_names_do_not_break_the_files(self):
+        self.core.name = "SW\x0b<b>&CORE"
+        self.core.save()
+        for kind in ("docx", "xlsx"):
+            answer = self.client.get(self.url(f"tai/{self.hq.pk}/{kind}"))
+            with zipfile.ZipFile(BytesIO(b"".join(answer.streaming_content))) as box:
+                for name in box.namelist():
+                    etree.fromstring(box.read(name))
+        self.assertNotContains(self.client.get(HOME), "<b>&CORE")
 
     def test_exports(self):
         self.choose(**{"hang-muc": "internet-2", "gia": "12500000"})

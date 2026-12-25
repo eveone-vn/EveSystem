@@ -2,7 +2,7 @@
 
 from xml.sax.saxutils import escape
 
-from .package import CONTENT_TYPES, write
+from .package import CONTENT_TYPES, clean, write
 
 _HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
 _OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -54,7 +54,7 @@ STYLES = (
 
 def _text(text, bold=False):
     look = "<w:rPr><w:b/></w:rPr>" if bold else ""
-    return f'<w:r>{look}<w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
+    return f'<w:r>{look}<w:t xml:space="preserve">{escape(clean(text))}</w:t></w:r>'
 
 
 def line(text, style="Normal", bold=False):

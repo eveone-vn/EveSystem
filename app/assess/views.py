@@ -1,3 +1,5 @@
+import re
+
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404
@@ -151,8 +153,12 @@ def _back(request, site):
 
 
 def _price(text):
-    digits = "".join(letter for letter in text if letter.isascii() and letter.isdigit())
-    return min(int(digits[:15] or 0), MAX_PRICE)
+    """1.500.000, 1500000.00, 1.500.000 đ đều là 1500000. Không đọc chắc được thì trả về None."""
+    text = re.sub(r"\s|đồng|vnđ|vnd|đ|₫", "", text.lower())
+    text = re.sub(r"(?<=\d)[.,]\d{1,2}$", "", text)
+    if not re.fullmatch(r"[0-9]{0,15}|[0-9]{1,3}([.,][0-9]{3}){1,4}", text):
+        return None
+    return min(int(re.sub(r"\D", "", text) or 0), MAX_PRICE)
 
 
 def _switch(request, found, key):
@@ -183,7 +189,10 @@ def choose(request, pk):
             if item is None:
                 messages.info(request, "Hạng mục này không còn trong đề xuất.")
             elif "gia" in request.POST:
-                if price := _price(request.POST["gia"]):
+                price = _price(request.POST["gia"])
+                if price is None:
+                    messages.error(request, "Đơn giá chưa lưu. Chỉ ghi số tiền, ví dụ 1.500.000.")
+                elif price:
                     choice.prices[key] = price
                 else:
                     choice.prices.pop(key, None)

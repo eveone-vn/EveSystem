@@ -4,7 +4,7 @@ Mục đầu tiên là phiên bản mới nhất. Khi nhánh `main` có mục m�
 
 ## v0.1.7 - 25/12/2026
 
-Màn hình giám sát chạy liền 24/24, Internet, lưu lượng lạ, robot trợ giúp, kết nối Model AI mới. Xem mục "Từ v0.1.6 lên v0.1.7" trong hướng dẫn cài đặt trước khi cập nhật.
+Màn hình giám sát chạy liền 24/24, Internet, lưu lượng lạ, robot trợ giúp, kết nối Model AI mới, đánh giá hệ thống. Xem mục "Từ v0.1.6 lên v0.1.7" trong hướng dẫn cài đặt trước khi cập nhật.
 
 ### Chức năng
 
@@ -22,6 +22,9 @@ Màn hình giám sát chạy liền 24/24, Internet, lưu lượng lạ, robot t
 - Tóm tắt sự cố điền sẵn nội dung, có nút nhờ AI viết, tải file Word
 - Mẫu báo cáo Word, Excel của công ty cho tóm tắt sự cố, báo cáo tháng
 - Báo cáo tháng gom các bản tóm tắt sự cố
+- Đánh giá hệ thống theo 31 tiêu chí, mỗi tiêu chí có bằng chứng, căn cứ. Phần thiếu dữ liệu ghi Chưa rõ
+- Đề xuất thiết bị nên thêm, nên thay theo ba phương án, sơ đồ đề xuất so với hiện tại, lộ trình 30 ngày, 3 tháng, 12 tháng tạo việc bằng một nút
+- Tải đề xuất mua sắm Word, Excel, PDF. Tự chấm lại hằng tháng, có đường điểm theo thời gian
 
 ### Bảo mật
 

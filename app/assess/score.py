@@ -116,10 +116,6 @@ class Group:
         full = sum(weight for weight, state in rows if state in (GOOD, BAD))
         return sum(weight for weight, state in rows if state == GOOD) / full if full else None
 
-    @property
-    def percent(self):
-        return round(100 * (self.share or 0))
-
 
 @dataclass
 class Card:

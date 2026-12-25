@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.6 ngày 25/12/2026, [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6). VM đang chạy v0.1.7 đợt 1 (c3ef7c1).
 - Phiên bản trước: [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.7 đợt 1 đã xong, đang chạy trên VM từ 19:26 ngày 25/12/2026. Đợt 2 (UPS, DHCP, Active Directory, tóm tắt sự cố, mẫu báo cáo) đã code xong, QA cùng Security đạt trên hệ thống giả lập. Đang làm đợt 3. v0.1.6 đã nghiệm thu ngày 25/12/2026.
+- Giai đoạn hiện tại: v0.1.7 đợt 1 đã xong, đang chạy trên VM từ 19:26 ngày 25/12/2026. Đợt 2 (UPS, DHCP, Active Directory, tóm tắt sự cố, mẫu báo cáo) đã code xong, QA cùng Security đạt trên hệ thống giả lập. Đợt 3 (đánh giá hệ thống, đề xuất thiết kế) đã code xong, QA cùng Security đạt trên hệ thống giả lập. v0.1.6 đã nghiệm thu ngày 25/12/2026.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -147,13 +147,16 @@ Cập nhật: 25/12/2026
 - Security đợt 1 tìm được 3 lỗi Low, đã sửa, kiểm tra lại đạt.
 - Đợt 2 (F721 tới F727) đã code xong, chưa lên VM: UPS, Active Directory, DHCP, tóm tắt sự cố, mẫu báo cáo của công ty, gom vào báo cáo tháng.
 - QA đợt 2: nâng cấp từ đợt 1, quay về đợt 1, lên lại đều mở được trang, đủ dữ liệu. Security đợt 2 tìm được 1 lỗi Medium, 2 lỗi Low, đã sửa.
+- Đợt 3 (F731 tới F738) đã code xong, chưa lên VM: chấm 31 tiêu chí, phiếu nhu cầu, bảng vòng đời, ba phương án, sơ đồ đề xuất, lộ trình tạo việc, xuất Word, Excel, PDF, tự chấm lại.
+- QA đợt 3: 1.759 bài thử tự động, địa điểm 301 thiết bị mở trong khoảng 1 giây, nâng cấp từ đợt 2, quay về, lên lại đều đủ dữ liệu. Tìm được 3 lỗi, đã sửa. Security đợt 3 không tìm thấy lỗi mới.
+- Đợt 3 chưa chấm trên số liệu thật của công ty, cần khai sơ đồ, thiết bị trước.
 - Đợt 2 chưa thử được trên thiết bị thật: UPS, DHCP Server, Domain Controller, bộ cài agent Windows bản mới.
 - Chưa thử được trong môi trường giả lập: Edge kiosk trên hai màn hình thật, trình duyệt Smart TV, speed test với gói cước thật, forward traffic của FortiGate thật, đăng nhập Claude Code, ChatGPT thật.
 
 ## Bước tiếp theo
 
-1. v0.1.7 đợt 2: đưa lên VM khi anh Trung cho phép.
-2. v0.1.7 đợt 3 (đánh giá hệ thống, đề xuất thiết kế).
+1. v0.1.7 đợt 2, đợt 3: đưa lên VM khi anh Trung cho phép.
+2. v0.1.7: anh Trung dùng thử, nghiệm thu rồi gộp vào `main`.
 3. v0.1.8: sửa đổi bổ sung, nghiệm thu tổng thể.
 4. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
@@ -204,6 +207,9 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 | SEC-30 | Low | Thời gian từ chối đăng nhập làm lộ tên tài khoản màn hình giám sát (`app/wall/sessions.py`) | Đạt 25/12/2026: bài thử tự động |
 | SEC-31 | Medium | File mẫu báo cáo có lệnh trường, đường dẫn ra ngoài giấu ở phần đuôi lạ vẫn được nhận (`app/reports/package.py`) | Đạt 25/12/2026: bài thử tự động, 7 mẫu tấn công đều bị từ chối |
 | SEC-32 | Low | File mẫu nén rất nhỏ làm đầy bộ nhớ (`app/reports/package.py`, `app/reports/fill.py`) | Đạt 25/12/2026: bài thử tự động |
+| QA-49 | Low | Tên thiết bị có ký tự điều khiển làm file Word đề xuất không mở được (`app/reports/word.py`) | Đạt 25/12/2026: bài thử tự động |
+| QA-50 | Medium | Nút Nhờ AI tóm tắt ở trang Đánh giá báo lỗi máy chủ (`app/assistant/gather.py`) | Đạt 25/12/2026: bài thử tự động |
+| QA-51 | Medium | Dán đơn giá có phần lẻ như 1500000.00 thì bị lưu gấp 100 lần (`app/assess/views.py`) | Đạt 25/12/2026: bài thử tự động |
 
 ## Lỗi đã đóng của v0.1.6
 
