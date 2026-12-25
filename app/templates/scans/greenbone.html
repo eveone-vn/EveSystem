@@ -37,7 +37,7 @@
   {% if row %}<section class="card">
     <h2>Bỏ kết nối</h2>
     <p>Xoá khai báo, mật khẩu. Các dải đang đặt quét sâu chuyển về quét thường.</p>
-    <form method="post" action="{% url 'greenbone-bo' %}">{% csrf_token %}<button class="btn" type="submit">Bỏ kết nối</button></form>
+    <form method="post" action="{% url 'greenbone-bo' %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Bỏ kết nối Greenbone?" data-ask-text="EveSystem không lấy được kết quả quét sâu nữa cho tới khi khai báo lại." data-ask-yes="Bỏ kết nối" type="submit">Bỏ kết nối</button></form>
   </section>{% endif %}
 </div>
 </div>

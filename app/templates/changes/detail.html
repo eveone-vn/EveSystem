@@ -58,7 +58,7 @@
     {% if not change.approved_at %}<form method="post" action="{% url 'thay-doi-duyet' change.pk %}">{% csrf_token %}<button class="btn{% if not change.is_urgent %} btn-primary{% endif %}" type="submit"{% if ready < checks|length %} disabled{% endif %}>{% icon "check" %}{% if change.requester_id == request.user.pk %}Tự duyệt{% else %}Duyệt{% endif %}</button></form>{% endif %}
     {% if change.approved_at or change.is_urgent %}<form method="post" action="{% url 'thay-doi-bat-dau' change.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Bắt đầu làm</button></form>{% endif %}
   </div>
-  <details{% if cancel_form.errors %} open{% endif %}><summary>Huỷ phiếu này</summary><form class="stack" method="post" action="{% url 'thay-doi-huy' change.pk %}" novalidate>{% csrf_token %}{% include "parts/form.html" with form=cancel_form %}<button class="btn" type="submit">Huỷ phiếu</button></form></details>
+  <details{% if cancel_form.errors %} open{% endif %}><summary>Huỷ phiếu này</summary><form class="stack" method="post" action="{% url 'thay-doi-huy' change.pk %}" novalidate>{% csrf_token %}{% include "parts/form.html" with form=cancel_form %}<button class="btn btn-risk" type="submit">Huỷ phiếu</button></form></details>
   {% endif %}
 </section>{% elif change.closed_at %}<section class="card">
   <div class="card-head"><h2>Kết quả</h2><span class="chip chip-{{ change.state.0 }}">{{ change.get_outcome_display }}</span></div>

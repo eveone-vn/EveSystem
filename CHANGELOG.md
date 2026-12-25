@@ -2,6 +2,35 @@
 
 Mục đầu tiên là phiên bản mới nhất. Khi nhánh `main` có mục mới, GitHub tự gắn tag, tạo release bằng nội dung của mục đó.
 
+## v0.1.6 - 25/12/2026
+
+Thiết kế lại toàn bộ giao diện, thêm các tiện ích cho người trực. Không cần khai báo lại gì sau khi cập nhật, địa chỉ các trang cũ vẫn dùng được.
+
+### Giao diện
+
+- 6 bảng màu lấy theo màu của hạ tầng thật, mỗi bảng có nền sáng, nền tối, tự đổi theo giờ Việt Nam. Lưu theo tài khoản hoặc riêng từng máy
+- Menu chia 6 nhóm theo việc, thu nhỏ được. Mỗi loại thiết bị, mỗi chức năng có icon riêng
+- Trang Tổng quan mới là trang mở đầu: 7 ô tóm tắt, việc cần xử lý, đường kết nối, tải, dung lượng, backup 7 ngày. Có 6 bố cục mẫu
+- Số liệu cũ quá 3 phút chuyển vàng, quá 10 phút chuyển đỏ, không còn hiện màu xanh
+- Danh sách thiết bị có CPU, RAM, đường biểu đồ 24 giờ. Sơ đồ, tủ rack, biểu đồ vẽ lại
+- Ô số liệu tóm tắt ở đầu các trang IP, Bảo mật, Backup, Kho, Ngày hết hạn, Active Directory
+- Email có bản định dạng, PDF báo cáo kiểu mới. Trang trống có hướng dẫn việc cần làm
+
+### Chức năng
+
+- Bảng cảnh báo: đang thấy gì, ảnh hưởng tới đâu, cấu hình nào vừa đổi, ba bước nên làm
+- Hộp cảnh báo tự hiện ở mọi trang, tự đóng khi có người nhận. Âm báo cho mức Khẩn cấp, bật riêng từng máy
+- Bấm cảnh báo thì mở đúng trang, đúng dòng đang lỗi
+- Ctrl + K tìm thiết bị, IP, việc, mở trang, mở thao tác
+- Bàn giao ca: tự gom việc trong ca, người nhận xác nhận
+- Trang Cổng switch: mặt trước, cổng nào đang nối, có lỗi
+- Biểu đồ số dòng nhật ký theo thời gian
+- Hỏi lại một lần trước khi xoá, thu hồi, ngắt kết nối
+
+### Sửa lỗi
+
+- Tài khoản thường không còn thấy nút, đường dẫn bấm vào chỉ báo thiếu quyền (QA-48)
+
 ## v0.1.5 - 25/12/2026
 
 Nghiệm thu tổng thể: tối ưu, kiểm thử lại toàn bộ chức năng, kiểm thử bảo mật theo OWASP Top 10. Không thêm chức năng mới.

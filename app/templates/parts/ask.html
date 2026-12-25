@@ -1,0 +1,6 @@
+{% load eve %}{# Hỏi lại trước thao tác khó lấy lại. Nút nào có data-ask thì eve.js mở hộp này. #}
+<dialog class="ask" id="hoi-lai" aria-labelledby="hoi-lai-dau" aria-describedby="hoi-lai-chu">
+  <span class="ask-icon">{% icon "warning" %}</span>
+  <div><h2 id="hoi-lai-dau"></h2><p id="hoi-lai-chu"></p></div>
+  <div class="buttons"><button class="btn" type="button" data-ask-no autofocus>Giữ lại</button><button class="btn btn-danger" type="button" data-ask-go></button></div>
+</dialog>

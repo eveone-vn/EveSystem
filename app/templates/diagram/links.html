@@ -15,4 +15,4 @@
     <td class="action"><div class="buttons">{% if link.needs_check %}<form method="post" action="{% url 'duong-noi-dung' link.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Vẫn đúng: {{ link }}">Vẫn đúng</button></form>{% endif %}<a class="btn" href="{% url 'duong-noi-sua' link.pk %}" aria-label="Sửa {{ link }}">Sửa</a></div></td>
   </tr>{% endfor %}
   </tbody>
-</table>{% else %}<p>Chưa khai đường nối nào.</p>{% endif %}
+</table>{% else %}{% trong "link" "Chưa khai đường nối nào" %}<p>Khai dây giữa hai thiết bị để sơ đồ, trang Cổng switch hiện đúng cổng nào nối tới đâu.</p>{% endtrong %}{% endif %}

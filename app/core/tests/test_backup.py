@@ -80,7 +80,7 @@ class StatusTests(BackupTestCase):
 
     def test_pages(self):
         self.state()
-        self.assertContains(self.client.get("/"), "Backup EveSystem")
+        self.assertContains(self.client.get("/hom-nay"), "Backup EveSystem")
         self.assertContains(self.client.get("/cai-dat"), "Chưa thử khôi phục lần nào")
         call_command("ghi_khoi_phuc", "ab12cd34", "23/12/2026 02:00", "--thu")
         self.assertContains(self.client.get("/cai-dat"), "Lần thử khôi phục gần nhất")
@@ -104,14 +104,3 @@ class CheckTests(BackupTestCase):
     def test_everyone_is_signed_out(self):
         call_command("sau_khoi_phuc", "--xoa-phien", stdout=StringIO())
         self.assertEqual(self.client.get("/").status_code, 302)
-
-
-class LookTests(WorkTestCase):
-    def test_choice_is_kept_in_this_browser(self):
-        self.assertNotContains(self.client.get("/"), "data-nen")
-        page = self.client.post("/cai-dat/giao-dien", {"nen": "toi", "chu": "lon"}, follow=True)
-        self.assertContains(page, '<html lang="vi" data-nen="toi" data-chu="lon">')
-        self.client.post("/cai-dat/giao-dien", {"nen": '"><script>', "chu": ""})
-        self.assertContains(self.client.get("/"), '<html lang="vi" data-nen="toi">')
-        self.client.cookies["eve_nen"] = '"><script>'
-        self.assertContains(self.client.get("/"), '<html lang="vi">')

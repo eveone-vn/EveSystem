@@ -1,14 +1,29 @@
-{% extends "app.html" %}{% load eve kenh %}
+{% extends "app.html" %}{% load eve kenh so_lieu %}
 {% block heading_title %}Sự cố{% endblock %}
 {% block heading %}Sự cố{% endblock %}
 {% block actions %}<div class="buttons"><a class="btn" href="{% url 'su-co-xuat' %}?{{ query }}">{% icon "download" %}Xuất Excel</a></div>{% endblock %}
 {% block content %}
 {% delivery_notice %}
+{% include "parts/stats.html" %}
+<div class="columns">
 <section class="card">
-  <h2>Đang mở: {{ open|length }}</h2>
-  {% if open %}{% include "alerts/incident_table.html" with rows=open %}
-  {% else %}<p class="sign-ok">{% icon "check" %} {% if filtering %}Không có sự cố nào đang mở khớp bộ lọc{% else %}Không có sự cố nào đang mở{% endif %}</p>{% endif %}
+  <div class="card-head"><h2>Đang mở: {{ open|length }}</h2></div>
+  {% if open %}<ul class="queue">{% for row in open %}<li>{% include "alerts/level_icon.html" %}
+    <div><a class="row-link" href="{% url 'su-co-cho-loi' row.pk %}" title="Mở đúng chỗ đang lỗi"><strong>{{ row.title }}</strong></a><small>{% if row.site and row.kind != "site" %}{{ row.site.name }}, {% endif %}{% if row.behind %}{{ row.behind }} thiết bị phía sau, {% endif %}{% if row.acked_at %}{{ row.acked_by.username }} nhận lúc {{ row.acked_at|date:"H:i d/m" }}{% elif row.needs_ack %}chưa ai nhận{% else %}không cần nhận{% endif %}</small></div>
+    <span class="queue-time"><strong>{{ row.lasted|khoang }}</strong><small>từ {{ row.started_at|date:"H:i d/m" }}</small></span>
+    <span class="buttons">{% if row.needs_ack %}<form method="post" action="{% url 'su-co-nhan' row.pk %}">{% csrf_token %}<input type="hidden" name="ve" value="danh-sach"><button class="btn btn-small btn-primary" type="submit" aria-label="Đã nhận {{ row.title }}">Nhận</button></form>{% endif %}<button class="btn btn-small" type="button" data-alerts="{{ row.pk }}" aria-label="Hướng xử lý {{ row.title }}">Xử lý</button><a class="btn btn-small btn-icon" href="{{ row.get_absolute_url }}" title="Diễn biến">{% icon "history" %}<span class="hidden-text">Diễn biến {{ row.title }}</span></a></span></li>{% endfor %}</ul>
+  {% else %}<p class="calm">{% icon "ok" %}<strong>{% if filtering %}Không có sự cố nào đang mở khớp bộ lọc{% else %}Không có sự cố nào đang mở{% endif %}</strong></p>{% endif %}
 </section>
+<section class="card">
+  <div class="card-head"><h2>30 ngày qua: {{ chart.total }} sự cố</h2></div>
+  {% if chart.total %}<svg class="bars" viewBox="0 0 496 128" role="img" aria-label="Số sự cố mỗi ngày trong 30 ngày, nhiều nhất {{ chart.top }} sự cố một ngày">
+    <line class="bars-grid" x1="28" x2="482" y1="8" y2="8"/><line class="bars-grid" x1="28" x2="482" y1="104" y2="104"/><text x="22" y="12" text-anchor="end">{{ chart.top }}</text><text x="22" y="108" text-anchor="end">0</text>
+    {% for bar in chart.bars %}<g><title>{{ bar.day|date:"d/m" }}: {{ bar.critical }} khẩn cấp, {{ bar.warning }} cảnh báo</title><rect class="bars-hit" x="{{ bar.x }}" y="8" width="15" height="96"/>{% if bar.low %}<rect class="bars-danger" x="{{ bar.x|add:2 }}" y="{{ bar.low_y }}" width="11" height="{{ bar.low }}" rx="2"/>{% endif %}{% if bar.high %}<rect class="bars-warning" x="{{ bar.x|add:2 }}" y="{{ bar.high_y }}" width="11" height="{{ bar.high }}" rx="2"/>{% endif %}{% if bar.is_marked %}<text x="{{ bar.x|add:7 }}" y="122" text-anchor="middle">{{ bar.day|date:"d/m" }}</text>{% endif %}</g>{% endfor %}
+  </svg>
+  <ul class="face-legend"><li class="lv-danger">Khẩn cấp</li><li class="lv-warning">Cảnh báo</li></ul>
+  {% else %}<p class="calm">{% icon "ok" %}<strong>Không có sự cố nào trong 30 ngày</strong></p>{% endif %}
+</section>
+</div>
 <section class="card">
   <form class="filters" method="get">
     <div class="field"><label for="dia-diem">Địa điểm</label>
@@ -22,6 +37,6 @@
   <h2>Đã hết, {{ days_label|lower }}: {{ page.paginator.count }}</h2>
   {% if page.object_list %}{% include "alerts/incident_table.html" with rows=page.object_list %}
   {% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="sự cố" %}{% endif %}
-  {% else %}<p>Không có sự cố nào trong thời gian này.</p>{% endif %}
+  {% else %}{% trong "ok" "Không có sự cố nào trong thời gian này" %}<p>Có sự cố thì ô cảnh báo ở góc trên bên trái báo ngay.</p>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

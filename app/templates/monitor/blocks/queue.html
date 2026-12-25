@@ -1,0 +1,13 @@
+{% load eve so_lieu %}{% if not worker %}<p class="sign-warn queue-note">{% icon "warn" %}<span>Bộ chạy nền chưa sẵn sàng, việc định kỳ có thể chưa xuất hiện.</span></p>{% endif %}
+{% if login_alert %}<p class="sign-warn queue-note">{% icon "security" %}<span>Có {{ login_alert.failed }} lần đăng nhập sai{% if login_alert.locked %}, {{ login_alert.locked }} lần tạm khoá{% endif %} từ lần vào trước. <a href="{% url 'cai-dat' %}#nhat-ky">Xem từ đâu</a></span></p>{% endif %}
+{% if backup.problem %}<p class="sign-warn queue-note">{% icon "backup" %}<span>Backup của EveSystem: {{ backup.problem }} <a href="{% url 'hom-nay' %}">Xem</a></span></p>{% endif %}
+{% if rows %}<ul class="queue">{% for row in rows %}<li>{% include "alerts/level_icon.html" %}
+  <div><button class="link-like" type="button" data-alerts="{{ row.pk }}"><strong>{{ row.title }}</strong></button><small>{% if row.acked_at %}{{ row.acked_by.username }} đang xử lý{% else %}{% if row.site and row.kind != "site" %}{{ row.site.name }}, {% endif %}{% if row.needs_ack %}chưa ai nhận{% else %}{{ row.get_kind_display|lower }}{% endif %}{% endif %}</small></div>
+  <span class="queue-time"><strong>{{ row.lasted|khoang }}</strong><small>từ {{ row.started_at|date:"H:i" }}</small></span>
+  <span class="buttons">{% if row.needs_ack %}<form method="post" action="{% url 'su-co-nhan' row.pk %}" data-ack>{% csrf_token %}<button class="btn btn-small{% if row.is_critical %} btn-primary{% endif %}" type="submit" aria-label="Nhận xử lý {{ row.title }}">Nhận</button></form>{% endif %}<button class="btn btn-small" type="button" data-alerts="{{ row.pk }}" aria-label="Hướng xử lý {{ row.title }}">Xử lý</button></span></li>{% endfor %}</ul>
+{% if more > 0 %}<a class="more-link" href="{% url 'su-co' %}">Còn {{ more }} sự cố nữa</a>{% endif %}
+{% else %}<p class="calm">{% icon "ok" %}<strong>Không có sự cố nào đang mở</strong></p>{% endif %}
+{% if ended or coming %}<ul class="queue-done">
+{% if ended %}<li>{% icon "ok" %}<span><strong>Đã hết:</strong> <a href="{{ ended.get_absolute_url }}">{{ ended.title }}</a>, lúc {{ ended.ended_at|date:"H:i" }}, kéo dài {{ ended.lasted|khoang }}{% if ended_count > 1 %}. Hôm nay đã hết {{ ended_count }} sự cố{% endif %}</span></li>{% endif %}
+{% if coming %}<li>{% icon "clock" %}<span><strong>{% if coming.starts_at <= now %}Đang bảo trì:{% else %}Sắp bảo trì:{% endif %}</strong> <a href="{% url 'bao-tri' %}">{{ coming.device|default:coming.site }}</a>, {{ coming.starts_at|date:"H:i" }} tới {{ coming.ends_at|date:"H:i" }}, {{ coming.reason }}</span></li>{% endif %}
+</ul>{% endif %}

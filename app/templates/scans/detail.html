@@ -2,7 +2,7 @@
 {% block heading_title %}Quét {{ scan.network }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'quet' %}">Quét lỗ hổng</a>{% endblock %}
 {% block heading %}{% if scan.depth == "deep" %}Quét sâu{% else %}Quét{% endif %} {{ scan.network }}{% endblock %}
-{% block actions %}{% if scan.state == "waiting" or scan.state == "running" %}<form method="post" action="{% url 'lan-quet-dung' scan.pk %}">{% csrf_token %}<button class="btn" type="submit">Dừng quét</button></form>{% endif %}{% endblock %}
+{% block actions %}{% if scan.state == "waiting" or scan.state == "running" %}<form method="post" action="{% url 'lan-quet-dung' scan.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Dừng lần quét này?" data-ask-text="Kết quả đang quét dở không được tính, lần tới quét lại từ đầu." data-ask-yes="Dừng quét" type="submit">Dừng quét</button></form>{% endif %}{% endblock %}
 {% block content %}
 <section class="card">
   {% include "scans/live.html" %}

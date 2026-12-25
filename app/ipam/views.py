@@ -19,6 +19,7 @@ from configs import runner
 from configs.models import ConfigRun
 from core.params import id_param, text_param
 from core.sheets import FileProblem
+from core.stats import stat
 from inventory.forms import UploadForm
 from inventory.models import ImportDraft, Site
 
@@ -50,6 +51,48 @@ def _panel(request, subnet, rows):
         "block": block,
         "next_free": rules.next_free(subnet, {row.address for row in rows}),
     }
+
+
+def _stats(site, subnets, clashes, advice):
+    counted = [item.usage for item in subnets if item.usage["total"]]
+    used, size = sum(row["used"] for row in counted), sum(row["total"] for row in counted)
+    tight = sum(bool(row["level"]) for row in counted)
+    full = any(row["level"] == "danger" for row in counted)
+    vlans = Vlan.objects.filter(site=site).count()
+    found = [
+        stat("ip", "Dải IP", len(subnets), f"{vlans} VLAN ở {site.name}", url=reverse("vlan")),
+        stat(
+            "device",
+            "IP đã dùng",
+            used,
+            f"{used * 100 // size}% của các dải" if size else "",
+            unit=f"/ {size}",
+        ),
+        stat(
+            "warn",
+            "Dải gần hết IP",
+            tight,
+            "còn dưới 15%" if tight else "dải nào cũng còn chỗ",
+            "danger" if full else "warning" if tight else "ok",
+        ),
+        stat(
+            "bad",
+            "Trùng IP",
+            clashes,
+            "sửa một trong hai thiết bị" if clashes else "không có",
+            "danger" if clashes else "ok",
+        ),
+    ]
+    if advice:
+        found.append(stat("search", "Khuyến nghị", advice, "xem So với bảng ARP", "warning"))
+    elif advice == 0:
+        found.append(stat("search", "Khuyến nghị", 0, "khớp với bảng ARP", "ok"))
+    return found
+
+
+def _advice_count(context):
+    """None khi chưa đọc được bảng ARP nào, lúc đó chưa nói được là khớp hay không."""
+    return context["advice_total"] if context.get("arp_covers") else None
 
 
 def _arp(site, subnets):
@@ -96,6 +139,8 @@ def ip_home(request):
     }
     if site and request.user.is_superuser:
         context |= _arp(site, subnets)
+    if subnets:
+        context["stats"] = _stats(site, subnets, len(context["clashes"]), _advice_count(context))
     if current:
         rows = list(current.addresses.select_related("device"))
         text = text_param(request, "tim")

@@ -15,6 +15,8 @@ from urllib.request import Request, urlopen
 
 from django.conf import settings
 
+from . import letter
+
 TIMEOUT = 15
 FIND_SECONDS = 10
 ZALO_LIMIT = 2000
@@ -125,6 +127,7 @@ def send_mail(channel, subject, text, files=(), to=None):
     mail["Date"] = formatdate(localtime=True)
     mail["Message-ID"] = make_msgid(domain="evesystem.invalid")
     mail.set_content(text)
+    mail.add_alternative(letter.html(subject, text), subtype="html")
     for name, content, kind in files:
         main, sub = kind.split("/")
         mail.add_attachment(content, maintype=main, subtype=sub, filename=name)

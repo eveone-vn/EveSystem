@@ -1,9 +1,9 @@
-{% extends "base.html" %}{% load eve %}
+{% extends "base.html" %}{% load eve static %}
 {% block title %}Nhập mã xác thực | EveSystem{% endblock %}
 {% block body %}
-<main class="center">
+<main class="center gate">
   <form class="card login" method="post" action="{% url 'nhap-ma' %}" novalidate>{% csrf_token %}
-    <div class="logo">EveSystem</div>
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
     <h1>{% if backup %}Nhập mã dự phòng{% elif form.passkey_first %}Xác minh là anh{% else %}Nhập mã xác thực{% endif %}</h1>
     {% if backup %}<input type="hidden" name="cach" value="du-phong">{% endif %}
     {% if form.passkey_first %}{% include "parts/passkey.html" %}{% endif %}

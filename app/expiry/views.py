@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from core.params import choice_param, query_without_page
+from core.stats import stat
 from inventory.models import Device
 
 from .forms import ExpiryForm, RenewForm
@@ -19,6 +20,40 @@ PERIODS = [
     ("qua-han", "Đã quá hạn"),
     ("ngung", "Đã ngừng theo dõi"),
 ]
+
+
+def _stats(found):
+    past = sum(item.left < 0 for item in found)
+    week = sum(0 <= item.left <= 7 for item in found)
+    month = sum(7 < item.left <= 30 for item in found)
+    later = sum(30 < item.left <= 60 for item in found)
+    none = "không có mục nào"
+    return [
+        stat(
+            "bad",
+            "Đã quá hạn",
+            past,
+            "gia hạn hoặc ngừng theo dõi" if past else none,
+            "danger" if past else "ok",
+            "?thoi-gian=qua-han" if past else "",
+        ),
+        stat("warn", "Còn 7 ngày", week, "làm ngay" if week else none, "danger" if week else "ok"),
+        stat(
+            "clock",
+            "Còn 30 ngày",
+            month,
+            "lên kế hoạch" if month else none,
+            "warning" if month else "ok",
+        ),
+        stat(
+            "today",
+            "Còn 60 ngày",
+            later,
+            "chuẩn bị ngân sách" if later else none,
+            url="?thoi-gian=60-ngay",
+        ),
+        stat("expiry", "Đang theo dõi", len(found), "tính cả bảo hành thiết bị"),
+    ]
 
 
 @never_cache
@@ -35,6 +70,7 @@ def expiry_list(request):
         request,
         "expiry/expiry_list.html",
         {
+            "stats": _stats(items()),
             "page": Paginator(found, PER_PAGE).get_page(request.GET.get("trang")),
             "kinds": KINDS,
             "periods": PERIODS,

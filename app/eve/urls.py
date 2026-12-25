@@ -36,11 +36,13 @@ from runs import pages as run_pages
 from runs import views as runs
 from scans import views as scans
 from security import views as security
+from shifts import views as shifts
 from stock import views as stock
 from work import views as work
 
 urlpatterns = [
-    path("", core.home, name="home"),
+    path("", pages.overview, name="home"),
+    path("hom-nay", core.home, name="hom-nay"),
     path("dang-nhap", accounts.login_view, name="dang-nhap"),
     path("dang-nhap/ma", accounts.code_view, name="nhap-ma"),
     path("dang-nhap/cai-mfa", accounts.setup_view, name="cai-mfa"),
@@ -58,10 +60,15 @@ urlpatterns = [
     path("tong-quan/<int:pk>/o/<int:number>", pages.widget, name="tong-quan-o"),
     path("su-co", alerts.incident_list, name="su-co"),
     path("su-co/xuat.xlsx", alerts.incident_export, name="su-co-xuat"),
+    path("su-co/bang", alerts.alert_panel, name="canh-bao-bang"),
+    path("su-co/tin", alerts.alert_feed, name="canh-bao-tin"),
+    path("su-co/tuy-chon", alerts.alert_choice, name="canh-bao-chon"),
     path("su-co/<int:pk>", alerts.incident_detail, name="su-co-xem"),
+    path("su-co/<int:pk>/cho-loi", alerts.incident_spot, name="su-co-cho-loi"),
     path("su-co/<int:pk>/dien-bien", alerts.incident_live, name="su-co-song"),
     path("su-co/<int:pk>/nhan", alerts.incident_ack, name="su-co-nhan"),
     path("tim", work.search, name="tim"),
+    path("tim/nhanh", work.quick_find, name="tim-nhanh"),
     path("ghi-nhanh", work.quick, name="ghi-nhanh"),
     path("cong-viec", work.task_list, name="viec-danh-sach"),
     path("cong-viec/<int:pk>", work.task_detail, name="viec"),
@@ -91,6 +98,9 @@ urlpatterns = [
     path("thiet-bi/nhap/<uuid:pk>/luu", inventory.import_confirm, name="nhap-excel-luu"),
     path("thiet-bi/<int:pk>/module", inventory.module_attach, name="module-gan"),
     path("thiet-bi/<int:pk>/module/thao", inventory.module_detach, name="module-thao"),
+    path("cong-switch", pages.port_list, name="cong-switch"),
+    path("cong-switch/<int:pk>", pages.port_page, name="cong-switch-xem"),
+    path("cong-switch/<int:pk>/so-lieu", pages.port_now, name="cong-switch-so"),
     path("tu-rack", inventory.rack_list, name="tu-rack"),
     path("tu-rack/them", inventory.rack_edit, name="tu-rack-them"),
     path("tu-rack/<int:pk>/sua", inventory.rack_edit, name="tu-rack-sua"),
@@ -248,6 +258,13 @@ urlpatterns = [
     path("quy-trinh/<int:pk>", plans.procedure_list, name="quy-trinh-xem"),
     path("quy-trinh/<int:pk>/sua", plans.procedure_edit, name="quy-trinh-sua"),
     path("quy-trinh/<int:pk>/trang-thai", plans.procedure_toggle, name="quy-trinh-trang-thai"),
+    path("giao-ca", shifts.shift_list, name="giao-ca"),
+    path("giao-ca/them", shifts.shift_give, name="giao-ca-them"),
+    path("giao-ca/tu-nhan", shifts.shift_take, name="giao-ca-tu-nhan"),
+    path("giao-ca/<int:pk>", shifts.shift_page, name="giao-ca-xem"),
+    path("giao-ca/<int:pk>/sua", shifts.shift_give, name="giao-ca-sua"),
+    path("giao-ca/<int:pk>/nhan", shifts.shift_receive, name="giao-ca-nhan"),
+    path("giao-ca/<int:pk>/thu-hoi", shifts.shift_withdraw, name="giao-ca-thu-hoi"),
     path("het-han", expiry.expiry_list, name="het-han"),
     path("het-han/them", expiry.expiry_edit, name="het-han-them"),
     path("het-han/<int:pk>/sua", expiry.expiry_edit, name="het-han-sua"),
@@ -414,7 +431,7 @@ urlpatterns = [
     path("cai-dat/anh-dai-dien/xoa", accounts.avatar_delete, name="anh-dai-dien-xoa"),
     path("cai-dat/nhat-ky.xlsx", audit.export_view, name="xuat-nhat-ky"),
     path("cai-dat/backup", core.backup_now, name="backup-ngay"),
-    path("cai-dat/giao-dien", core.look_save, name="giao-dien"),
+    path("cai-dat/giao-dien", core.look_page, name="giao-dien"),
     path("phien", core.session_check, name="phien"),
     path("healthz", core.healthz, name="healthz"),
 ]

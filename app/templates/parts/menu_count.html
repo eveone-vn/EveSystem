@@ -1,1 +1,1 @@
-{% if still_open.total %}<strong class="count{% if still_open.critical %} count-danger{% endif %}"><span class="hidden-text">đang mở </span>{{ still_open.total }}</strong>{% endif %}
+<strong class="count{% if still_open.critical %} count-danger{% endif %}" data-count{% if not still_open.total %} hidden{% endif %}><span>{{ still_open.total }}</span><span class="hidden-text"> đang mở</span></strong>

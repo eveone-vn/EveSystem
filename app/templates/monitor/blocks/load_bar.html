@@ -1,0 +1,1 @@
+{% if number %}<span class="load-bar{% if number.level %} meter-{{ number.level }}{% endif %}"><progress max="100" value="{{ number.value|floatformat:0 }}" aria-label="{{ name }}"></progress><strong>{{ number.value|floatformat:0 }}%</strong></span>{% else %}<span class="muted">Không có</span>{% endif %}

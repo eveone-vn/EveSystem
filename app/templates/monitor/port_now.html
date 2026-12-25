@@ -1,0 +1,40 @@
+{% load eve so_lieu %}
+{% if down %}<div class="note note-warning">{% icon "warning" %}<span>Không đọc được số liệu cổng. Kiểm tra container prometheus.</span></div>
+{% elif not board %}
+<section class="card">
+  <h2>Chưa có số liệu cổng</h2>
+  <p>{% if not is_watched %}Thiết bị này chưa bật giám sát nên không vẽ được mặt trước.{% elif state.level == "danger" %}Thiết bị đang mất kết nối nên không đọc được cổng.{% else %}Thiết bị chưa trả lời về cổng nào. Cổng chỉ đọc được qua SNMP hoặc agent, không đọc được khi chỉ ping.{% endif %}</p>
+  {% if request.user.is_superuser %}<div class="buttons"><a class="btn" href="{% url 'giam-sat' device.pk %}">{% icon "settings" %}{% if is_watched %}Sửa khai báo giám sát{% else %}Bật giám sát{% endif %}</a></div>{% endif %}
+</section>
+{% else %}
+<section class="card">
+  <div class="card-head"><h2>Mặt trước, {{ board.up }}/{{ board.total }} cổng đang nối</h2>{% include "parts/state.html" %}</div>
+  {% if board.faces %}<div class="face-scroll" tabindex="0" role="region" aria-label="Mặt trước, cuộn ngang nếu không đủ chỗ">{% for face in board.faces %}{% include "monitor/face.html" %}{% endfor %}</div>
+  <ul class="face-legend"><li class="lv-ok">Đang nối</li><li class="lv-warning">Nối chậm, có gói lỗi</li><li class="lv-danger">Mất tín hiệu, nhiều gói lỗi</li><li class="lv-down">Chưa cắm dây</li><li class="lv-off">Không có số liệu, thường là cổng đã tắt</li></ul>
+  <p class="muted fine">Vẽ theo số cổng và loại cổng đọc được, không phải hình chụp của từng model. Bấm vào cổng để xem chi tiết ở bảng dưới.</p>
+  {% else %}<p class="muted">Tên cổng của thiết bị này đã đổi nên không xếp được mặt trước. Xem bảng bên dưới.</p>{% endif %}
+</section>
+<div class="ports-columns">
+  <section class="card">
+    <h2>Sức khoẻ</h2>
+    {% if load or heat is not None %}<div class="rings">{% include "parts/ring.html" with name="CPU" value=load.cpu.value level=load.cpu.level unit="%" %}{% include "parts/ring.html" with name="RAM" value=load.ram.value level=load.ram.level unit="%" %}{% include "parts/ring.html" with name="Nhiệt độ" value=heat level="" unit="°C" %}</div>{% else %}<p class="muted">Thiết bị này không trả lời về CPU, RAM, nhiệt độ.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Cổng cần chú ý</h2>
+    {% if board.alerts %}<table class="table"><thead><tr><th scope="col">Cổng</th><th scope="col">Tình trạng</th><th scope="col">Nối tới</th></tr></thead><tbody>{% for row in board.alerts %}
+      <tr><td class="first mono nowrap"><strong>{{ row.port.name }}</strong></td><td data-label="Tình trạng">{% include "parts/state.html" with state=row %}{% if row.port.errors %}<span class="muted block">{{ row.port.errors|so }} gói mỗi giây</span>{% endif %}</td><td data-label="Nối tới">{% if row.link %}<a href="{{ row.link.get_absolute_url }}">{{ row.to }}</a>{% else %}{{ row.to|default:"Chưa khai" }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<p class="calm">{% icon "ok" %}<span>Không có cổng nào nối chậm, có gói lỗi hoặc mất tín hiệu.</span></p>{% endif %}
+  </section>
+</div>
+<section class="card">
+  <h2>Tất cả cổng</h2>
+  <table class="table"><thead><tr><th scope="col">Cổng</th><th scope="col">Tình trạng</th><th scope="col">Nối tới</th><th scope="col">Tốc độ</th><th scope="col">Chiều vào</th><th scope="col">Chiều ra</th></tr></thead><tbody>{% for row in board.rows %}
+    <tr id="cong-{{ row.port.name|slugify }}"><td class="first mono nowrap"><strong>{{ row.port.name }}</strong></td><td data-label="Tình trạng">{% include "parts/state.html" with state=row %}</td><td{% if row.to %} data-label="Nối tới"{% endif %}>{% if row.link %}<a href="{{ row.link.get_absolute_url }}">{{ row.to }}</a>{% else %}{{ row.to }}{% endif %}</td><td{% if row.port.is_up is not False %} data-label="Tốc độ"{% endif %}>{% if row.port.is_up is not False %}{{ row.port.speed_bps|bps }}{% endif %}</td><td{% if row.port.is_up is not False %} data-label="Chiều vào"{% endif %}>{% if row.port.is_up is not False %}{{ row.port.in_bps|bps }}{% endif %}</td><td{% if row.port.is_up is not False %} data-label="Chiều ra"{% endif %}>{% if row.port.is_up is not False %}{{ row.port.out_bps|bps }}{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endif %}
+{% if not board and not down %}<section class="card">
+  <h2>Dây đã khai trên sơ đồ</h2>
+  {% if declared %}<table class="table"><thead><tr><th scope="col">Cổng</th><th scope="col">Nối tới</th></tr></thead><tbody>{% for name, other in declared %}<tr><td class="first mono nowrap"><strong>{{ name }}</strong></td><td data-label="Nối tới"><a href="{{ other.get_absolute_url }}">{{ other.name }}</a></td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">Chưa khai dây nào có tên cổng. <a href="{% url 'so-do' %}">Mở sơ đồ mạng</a></p>{% endif %}
+</section>{% endif %}

@@ -16,12 +16,14 @@ from brain.index import together
 from configs.views import device_context as config_context
 from core.look import ONE_YEAR
 from core.net import host_is_ip
-from core.params import choice_param, id_param, query_without_page, text_param
+from core.params import choice_param, id_param, query_without, query_without_page, text_param
 from core.sheets import FileProblem
+from diagram.health import GROUPS, Health
 from expiry.items import of_device
-from monitor import agent
+from monitor import agent, status
 from monitor.models import Monitor
 from monitor.pages import device_context
+from monitor.prometheus import PrometheusDown
 from stock.models import Handover
 
 from . import excel, labels
@@ -56,22 +58,53 @@ def _filtered(request):
     return devices, chosen, text
 
 
+def _numbers(rows, wants_trend):
+    """Gắn CPU, RAM hiện tại, đường CPU 24 giờ vào từng thiết bị của trang đang xem."""
+    keys = [row.pk for row in rows]
+    try:
+        loads = status.loads(keys)
+        trends = status.cpu_trends(loads) if wants_trend else {}
+    except PrometheusDown:
+        return
+    for row in rows:
+        row.load, row.trend = loads.get(row.pk), trends.get(row.pk)
+
+
 @never_cache
 @require_safe
 def device_list(request):
     devices, chosen, text = _filtered(request)
+    health = Health()
+    state = "" if chosen["ngung"] else choice_param(request, "tinh-trang", GROUPS)
+    groups = (
+        health.split(devices.select_related(None).only("is_active")) if not chosen["ngung"] else {}
+    )
+    if state:
+        devices = devices.filter(pk__in=groups[state])
+    page = Paginator(devices, PER_PAGE).get_page(request.GET.get("trang"))
+    rows = list(page.object_list)
+    for row in rows:
+        row.state = health.of(row)
+    if health.watched and not health.is_down:
+        _numbers([row for row in rows if row.pk in health.watched], not chosen["bao_hanh"])
+    page.object_list = rows
     filter_count = sum(value not in ("", None, False) for value in chosen.values())
     return render(
         request,
         "inventory/device_list.html",
         {
-            "page": Paginator(devices, PER_PAGE).get_page(request.GET.get("trang")),
+            "page": page,
+            "groups": [(key, label, len(groups[key])) for key, label in GROUPS.items() if groups],
+            "group_total": sum(map(len, groups.values())),
+            "group_query": query_without(request, "trang", "tinh-trang"),
+            "state": state,
+            "is_down": health.is_down,
             "sites": Site.objects.all(),
             "racks": Rack.objects.select_related("site"),
             "kinds": Device.Kind.choices,
             "text": text,
             "chosen": chosen,
-            "filtering": bool(text) or filter_count > 0,
+            "filtering": bool(text or state) or filter_count > 0,
             "filter_count": filter_count,
             "query": query_without_page(request),
         },

@@ -3,6 +3,9 @@
 // Màn hình SSH. Phím bấm đi thẳng tới container cong, phần chung của phiên nằm ở session.js.
 {
   allowOwnStyles();
+  // Màn hình lệnh luôn nền tối, lấy theo bảng màu đang chọn.
+  const shades = getComputedStyle(document.querySelector(".live-main"));
+  const shade = (name) => shades.getPropertyValue(`--${name}`).trim();
   const term = new Terminal({
     cursorBlink: true,
     fontFamily: 'ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace',
@@ -10,7 +13,7 @@
     minimumContrastRatio: 4.5,
     screenReaderMode: false,
     scrollback: 5000,
-    theme: { background: "#1c2740", foreground: "#e8edf6", cursor: "#6fdc8c", selectionBackground: "#3d5a8c" },
+    theme: { background: shade("bg"), foreground: shade("text"), cursor: shade("led"), selectionBackground: shade("nav-2") },
   });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);

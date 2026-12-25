@@ -136,20 +136,20 @@ class LoginAlertTests(AccountTestCase):
     def test_a_few_typos_are_not_reported(self):
         self.fail(4)
         self.sign_in()
-        self.assertNotContains(self.client.get("/"), self.NOTE)
+        self.assertNotContains(self.client.get("/hom-nay"), self.NOTE)
 
     def test_many_failures_are_reported_until_the_next_login(self):
         self.fail(5)
         self.sign_in()
-        self.assertContains(self.client.get("/"), "5 lần đăng nhập sai")
+        self.assertContains(self.client.get("/hom-nay"), "5 lần đăng nhập sai")
         self.client.post("/dang-xuat")
         self.sign_in()
-        self.assertNotContains(self.client.get("/"), self.NOTE)
+        self.assertNotContains(self.client.get("/hom-nay"), self.NOTE)
 
     def test_lockout_is_reported_with_a_working_link(self):
         record(AuditEvent.Action.LOCKED, "Tạm khoá")
         self.sign_in()
-        page = self.client.get("/")
+        page = self.client.get("/hom-nay")
         self.assertContains(page, "1 lần tạm khoá")
         self.assertContains(page, "/cai-dat?hanh-dong=locked#nhat-ky")
         self.assertContains(self.client.get("/cai-dat?hanh-dong=locked"), "Tạm khoá")

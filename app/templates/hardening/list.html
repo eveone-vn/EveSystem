@@ -15,7 +15,7 @@
       <td class="nowrap" data-label="Đạt">{{ row.good }}</td>
       <td data-label="Kiểm tra lúc">{{ row.check.checked_at|date:"H:i d/m/Y" }}{% if row.is_old %}<span class="ink-warning block">Đã cũ, nên kiểm tra lại</span>{% endif %}{% if row.error %}<span class="ink-warning block">Lần đọc sau đó bị lỗi: {{ row.error }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
-  {% else %}<p>Chưa có thiết bị nào. EveSystem tự kiểm tra sau mỗi lần đọc cấu hình lúc 02:10, cần có tài khoản Backup hoặc Đọc cấu hình trong hồ sơ thiết bị.</p>{% endif %}
+  {% else %}{% trong "security" "Chưa có thiết bị nào" %}<p>EveSystem tự kiểm tra sau mỗi lần đọc cấu hình lúc 02:10, cần có tài khoản Backup hoặc Đọc cấu hình trong hồ sơ thiết bị.</p><div class="buttons"><a class="btn" href="{% url 'thiet-bi' %}">{% icon "device" %}Mở danh sách thiết bị</a></div>{% endtrong %}{% endif %}
 </section>
 <section class="card">
   <h2>Chưa kiểm tra được: {{ missing|length }} thiết bị</h2>

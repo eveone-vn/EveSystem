@@ -1,0 +1,1 @@
+{% load eve %}<td><span class="week-{{ state }}" role="img" aria-label="{{ day|date:'d/m' }}: {{ text }}" title="{{ day|date:'d/m' }}: {{ text }}">{% if state == "ok" %}{% icon "check" %}{% elif state == "partial" %}!{% elif state == "failed" %}{% icon "close" %}{% elif state == "none" %}?{% endif %}</span></td>

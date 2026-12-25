@@ -4,14 +4,15 @@ from django import template
 from django.urls import reverse
 from django.utils.formats import number_format
 
-from monitor.charts import DAY, SCALES, readable
+from monitor.charts import DAY, readable, scale_of
 
 register = template.Library()
 
 
 def _number(value, digits=1):
     """2,0 viết thành 2, 2,5 giữ nguyên."""
-    text = number_format(value, digits, force_grouping=True)
+    # number_format chỉ cắt bớt số lẻ, không làm tròn.
+    text = number_format(round(value, digits), digits, force_grouping=True)
     return text.rstrip("0").rstrip(",") if "," in text else text
 
 
@@ -19,7 +20,7 @@ def _number(value, digits=1):
 def bps(value):
     if value is None:
         return ""
-    divide, unit = next((s for s in SCALES if value >= s[0]), SCALES[-1])
+    divide, unit = scale_of(value)
     return f"{_number(value / divide)} {unit}"
 
 
@@ -65,3 +66,17 @@ def bieu_do(device, chart, item="", period=DAY):
     """Địa chỉ lấy số liệu của một biểu đồ."""
     query = {"khoang": period.key} | ({"muc": item} if item else {})
     return f"{reverse('bieu-do', args=[device.pk, chart.key])}?{urlencode(query)}"
+
+
+@register.filter
+def duong_nho(values):
+    """Các đoạn đường gấp khúc trong khung 96 x 28, thang 0 tới 100. Giờ thiếu số liệu để trống."""
+    parts, run = [], []
+    for index, value in enumerate(values):
+        if value is None:
+            parts.append(run)
+            run = []
+        else:
+            spot = 27 - min(max(value, 0), 100) * 0.26
+            run.append(f"{index * 96 / max(len(values) - 1, 1):.1f},{spot:.1f}")
+    return [" ".join(run) for run in [*parts, run] if len(run) > 1]

@@ -56,6 +56,6 @@
 {% if account %}<section class="card quick">
   <h2>Xoá tài khoản này</h2>
   <p>Chỉ xoá khỏi EveSystem, xoá cả mật khẩu trong kho. Tài khoản trên thiết bị vẫn còn, anh tự xoá nếu không dùng nữa.</p>
-  <form method="post" action="{% url 'tai-khoan-tb-xoa' device.pk account.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá {{ title }}</button></form>
+  <form method="post" action="{% url 'tai-khoan-tb-xoa' device.pk account.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá {{ title }}?" data-ask-text="Mật khẩu xoá khỏi kho. EveSystem không dùng được tài khoản này để backup, mở phiên nữa." data-ask-yes="Xoá tài khoản" type="submit">Xoá {{ title }}</button></form>
 </section>{% endif %}
 {% endblock %}

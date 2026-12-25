@@ -1,15 +1,15 @@
 {% extends "app.html" %}{% load eve so_lieu %}
 {% block heading_title %}Phiên kết nối{% endblock %}
 {% block heading %}Phiên kết nối{% endblock %}
-{% block actions %}{% if live|length > 1 %}<form method="post" action="{% url 'phien-ngat-het' %}">{% csrf_token %}<button class="btn" type="submit">{% icon "close" %}Ngắt mọi phiên</button></form>{% endif %}{% endblock %}
+{% block actions %}{% if live|length > 1 %}<form method="post" action="{% url 'phien-ngat-het' %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Ngắt cả {{ live|length }} phiên đang mở?" data-ask-text="Người đang thao tác bị ngắt ngay. Lệnh đang gõ dở trên thiết bị có thể chưa lưu." data-ask-yes="Ngắt mọi phiên" type="submit">{% icon "close" %}Ngắt mọi phiên</button></form>{% endif %}{% endblock %}
 {% block content %}
 <section class="card">
   <h2>Đang mở: {{ live|length }}</h2>
   {% if live %}<ul class="rows today">{% for session in live %}<li>
     <span class="grow"><a class="row-link" href="{{ session.device.get_absolute_url }}"><strong>{{ session.device.name }}</strong></a><span class="muted block">{{ session.get_kind_display }}{% if session.username %} bằng {{ session.username }}{% endif %}, {{ session.user }} mở lúc {{ session.started_at|date:"H:i d/m/Y" }}{% if session.ip %} từ {{ session.ip }}{% endif %}</span><span class="block">{{ session.why }}</span>{% if session.emergency %}<span class="chip chip-warning">Mở khẩn cấp</span><span class="block">{{ session.emergency }}</span>{% endif %}</span>
-    {% if session.stop_asked %}<span class="chip chip-warning">Đang ngắt</span>{% else %}<form method="post" action="{% url 'phien-ngat' session.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Ngắt phiên tới {{ session.device.name }}">Ngắt</button></form>{% endif %}
+    {% if session.stop_asked %}<span class="chip chip-warning">Đang ngắt</span>{% else %}<form method="post" action="{% url 'phien-ngat' session.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Ngắt phiên tới {{ session.device.name }}?" data-ask-text="Người đang thao tác bị ngắt ngay. Lệnh đang gõ dở trên thiết bị có thể chưa lưu." data-ask-yes="Ngắt phiên" type="submit" aria-label="Ngắt phiên tới {{ session.device.name }}">Ngắt</button></form>{% endif %}
   </li>{% endfor %}</ul>
-  {% else %}<p>Không có phiên nào. Mở phiên từ trang của từng thiết bị.</p>{% endif %}
+  {% else %}{% trong "session" "Không có phiên nào đang mở" %}<p>Mở phiên SSH, RDP, Web từ trang của từng thiết bị.</p><div class="buttons"><a class="btn" href="{% url 'thiet-bi' %}">{% icon "device" %}Mở danh sách thiết bị</a></div>{% endtrong %}{% endif %}
 </section>
 <section class="card">
   <div class="card-head"><h2>Đã đóng{% if device %}, {{ device.name }}{% endif %}</h2>{% if device %}<a class="btn" href="{% url 'ket-noi' %}">Xem mọi thiết bị</a>{% endif %}</div>
@@ -18,7 +18,7 @@
     {% if session.has_recording %}<a class="btn" href="{% url 'phien-xem' session.pk %}" aria-label="Xem bản ghi phiên tới {{ session.device.name }}">{% icon "eye" %}Xem bản ghi</a>{% endif %}
   </li>{% endfor %}</ul>
   {% include "parts/pager.html" with unit="phiên" %}
-  {% else %}<p>Chưa có phiên nào.</p>{% endif %}
+  {% else %}{% trong "history" "Chưa có phiên nào" %}<p>Phiên đóng xong thì nằm ở đây kèm bản ghi để xem lại.</p>{% endtrong %}{% endif %}
   <p class="muted">Bản ghi nội dung tự xoá sau {{ days }} ngày, lịch sử phiên vẫn giữ.</p>
 </section>
 {% endblock %}

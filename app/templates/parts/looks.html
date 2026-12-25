@@ -1,0 +1,9 @@
+{% load eve %}<div class="looks" id="bang-giao-dien" popover aria-label="Đổi giao diện">
+  <form method="post" action="{% url 'giao-dien' %}" data-look data-hours="{{ look.light_from|date:'H:i' }}-{{ look.dark_from|date:'H:i' }}">{% csrf_token %}
+    <fieldset class="segment"><legend>Nền</legend><div>{% for value, label in look.backgrounds %}<button type="submit" name="background" value="{{ value }}" aria-pressed="{% if value == look.background %}true{% else %}false{% endif %}">{% if value == "sang" %}{% icon "sun" %}{% elif value == "toi" %}{% icon "moon" %}{% else %}{% icon "clock" %}{% endif %}{% if value == "gio" %}Theo giờ{% else %}{{ label }}{% endif %}</button>{% endfor %}</div></fieldset>
+    <fieldset class="palettes"><legend>Bảng màu</legend>{% for item in look.palettes %}<button class="palette" type="submit" name="palette" value="{{ item.key }}" aria-pressed="{% if item.key == look.palette %}true{% else %}false{% endif %}">{% include "parts/palette_preview.html" %}<span class="palette-text">{{ item.name }}</span></button>{% endfor %}</fieldset>
+    <fieldset class="segment"><legend>Độ dày của bảng</legend><div>{% for value, label in look.row_sizes %}<button type="submit" name="rows" value="{{ value }}" aria-pressed="{% if value == look.rows %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}</div></fieldset>
+  </form>
+  <p class="muted" role="status" data-look-note>{% if look.own %}Chỉ áp dụng cho máy này.{% else %}Áp dụng cho mọi máy của tài khoản.{% endif %}</p>
+  <a class="btn" href="{% url 'giao-dien' %}">{% icon "palette" %}Cỡ chữ, giờ đổi nền</a>
+</div>

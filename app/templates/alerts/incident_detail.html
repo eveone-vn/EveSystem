@@ -3,7 +3,7 @@
 {% block head %}{% include "monitor/chart_script.html" %}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'su-co' %}">Sự cố</a>{% endblock %}
 {% block heading %}{{ incident.title }}{% endblock %}
-{% block actions %}<div class="chips"><span class="chip {{ incident.chip }}">{{ incident.get_level_display }}</span>{% if not incident.is_open %}<span class="chip chip-ok">Đã hết</span>{% endif %}</div>{% endblock %}
+{% block actions %}<div class="desk-bar"><div class="chips"><span class="chip {{ incident.chip }}">{{ incident.get_level_display }}</span>{% if not incident.is_open %}<span class="chip chip-ok">Đã hết</span>{% endif %}</div>{% if incident.is_open %}<a class="btn" href="{% url 'su-co-cho-loi' incident.pk %}">{% icon "locate" %}{{ spot }}</a>{% endif %}</div>{% endblock %}
 {% block content %}
 {% if incident.task %}<div class="note">{% icon "work" %}<span>Đã có việc trong Sổ việc: <a href="{{ incident.task.get_absolute_url }}">{{ incident.task.title }}</a>, {% if incident.task.cancel_reason %}đã huỷ{% elif incident.task.closed_at %}đã chốt{% else %}chưa chốt{% endif %}.</span></div>{% endif %}
 {% if incident.is_open %}<section class="card ack">

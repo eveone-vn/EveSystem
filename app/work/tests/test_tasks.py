@@ -267,7 +267,7 @@ class CancelTests(WorkTestCase):
         self.assertEqual(
             (task.state, task.cancel_reason, task.worked_on), ("da-huy", "Tạo nhầm", None)
         )
-        for url in ("/cong-viec", "/cong-viec?trang-thai=da-chot", "/", "/tim?tim=thừa"):
+        for url in ("/cong-viec", "/cong-viec?trang-thai=da-chot", "/hom-nay", "/tim?tim=thừa"):
             self.assertNotContains(self.client.get(url), "Việc thừa")
         self.assertContains(self.client.get("/cong-viec?trang-thai=da-huy"), "Việc thừa")
         self.assertEqual(Report(self.today, today=self.today).total, 0)

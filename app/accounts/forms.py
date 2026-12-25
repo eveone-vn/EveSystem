@@ -4,6 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from core.forms import nfc
 
 from .confirm import ConfirmForm
+from .models import Look
 
 
 class LoginForm(forms.Form):
@@ -97,3 +98,17 @@ class NewPasskeyForm(ConfirmForm):
 
     def clean_name(self):
         return nfc(self.cleaned_data["name"])
+
+
+class LookForm(forms.ModelForm):
+    """Kiểm tra lựa chọn giao diện. Lưu ở đâu do core/look.py quyết định."""
+
+    class Meta:
+        model = Look
+        exclude = ["user"]  # noqa: DJ006 (bảng này chỉ có lựa chọn của người dùng)
+
+    def clean(self):
+        data = super().clean()
+        if data.get("light_from") and data.get("light_from") == data.get("dark_from"):
+            self.add_error("dark_from", "Giờ nền tối phải khác giờ nền sáng")
+        return data

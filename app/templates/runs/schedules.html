@@ -9,6 +9,6 @@
     <span class="muted block">{% for device in row.devices.all %}{{ device.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
     <span class="muted block">{% if row.is_on %}Lần tới {{ row.next_at|date:"H:i d/m/Y" }}{% else %}Đang tắt{% endif %}{% if row.last %}. <a href="{{ row.last.get_absolute_url }}">Lần gần nhất {{ row.last.asked_at|date:"H:i d/m" }}: {{ row.last.get_state_display|lower }}</a>{% endif %}</span></span>
   <span class="buttons"><form method="post" action="{% url 'lich-bat' row.pk %}">{% csrf_token %}<input type="hidden" name="bat" value="{% if row.is_on %}0{% else %}1{% endif %}"><button class="btn" type="submit">{% if row.is_on %}Tắt{% else %}Bật{% endif %}</button></form>
-  <form method="post" action="{% url 'lich-xoa' row.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá</button></form></span></li>{% endfor %}</ul>
-{% else %}<p>Chưa có lịch nào. Mở một kịch bản chỉ đọc đã duyệt rồi bấm Đặt lịch.</p><a class="btn" href="{% url 'chay-lenh' %}?loai=doc">Xem kịch bản chỉ đọc</a>{% endif %}</section>
+  <form method="post" action="{% url 'lich-xoa' row.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá lịch này?" data-ask-text="Kịch bản giữ nguyên, chỉ không tự chạy nữa." data-ask-yes="Xoá lịch" type="submit">Xoá</button></form></span></li>{% endfor %}</ul>
+{% else %}{% trong "today" "Chưa có lịch nào" %}<p>Mở một kịch bản chỉ đọc đã duyệt rồi bấm Đặt lịch.</p><div class="buttons"><a class="btn" href="{% url 'chay-lenh' %}?loai=doc">{% icon "run" %}Xem kịch bản chỉ đọc</a></div>{% endtrong %}{% endif %}</section>
 {% endblock %}

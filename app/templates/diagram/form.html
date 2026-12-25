@@ -8,5 +8,5 @@
   {% include "diagram/fields.html" %}
   <div class="buttons"><button class="btn btn-primary" type="submit">Lưu</button><a class="btn" href="{{ back }}">Huỷ</a></div>
 </form>
-{% if delete %}<form class="narrow" method="post" action="{{ delete }}">{% csrf_token %}<details><summary>Xoá mục này</summary><p>Nhật ký kiểm toán vẫn giữ lại nội dung đã xoá.</p><button class="btn" type="submit">Xoá {{ row }}</button></details></form>{% endif %}
+{% if delete %}<form class="narrow" method="post" action="{{ delete }}">{% csrf_token %}<details><summary>Xoá mục này</summary><p>Nhật ký kiểm toán vẫn giữ lại nội dung đã xoá.</p><button class="btn btn-risk" type="submit">Xoá {{ row }}</button></details></form>{% endif %}
 {% endblock %}

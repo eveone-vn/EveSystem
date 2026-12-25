@@ -53,6 +53,15 @@ class TaskQuerySet(models.QuerySet):
         return self
 
 
+# Hình của từng loại việc trong core/icons.py.
+ICONS = {
+    Kind.CHECK: "check",
+    Kind.MAINTENANCE: "maintenance",
+    Kind.REPAIR: "repair",
+    Kind.SUPPORT: "support",
+}
+
+
 class StepsLeft(Exception):
     """Còn bước bắt buộc chưa xong nên chưa chốt được."""
 
@@ -149,6 +158,10 @@ class Task(models.Model):
     @property
     def is_closed(self):
         return self.closed_at is not None
+
+    @property
+    def icon(self):
+        return ICONS.get(self.kind, "work")
 
     @property
     def state(self):

@@ -1,11 +1,13 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load eve static %}
 {% block title %}Không có quyền xem{% endblock %}
 {% block body %}
-<main class="center">
-  <section class="card narrow">
+<main class="center gate">
+  <section class="card login">
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <div class="problem">{% icon "vault" %}<span class="muted">Mã lỗi 403</span></div>
     <h1>Không có quyền xem</h1>
-    <p>Tài khoản đang dùng không có quyền mở trang này.</p>
-    <a class="btn" href="/">Về trang chủ</a>
+    <p>Tài khoản đang dùng không có quyền mở trang này. Cần dùng thì nhờ Super Admin cấp quyền.</p>
+    <a class="btn btn-primary btn-wide" href="/">Về Tổng quan</a>
   </section>
 </main>
 {% endblock %}

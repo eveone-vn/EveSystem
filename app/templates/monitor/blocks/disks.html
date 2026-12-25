@@ -1,0 +1,1 @@
+{% if rows %}<ul class="meters">{% for disk in rows %}{% include "monitor/meter.html" with name=disk.device.name|add:", "|add:disk.title link=disk.device.get_absolute_url percent=disk.percent shown=disk.shown level=disk.level forecast=disk.forecast %}{% endfor %}</ul>{% else %}<p class="muted">Chưa có số liệu.</p>{% endif %}

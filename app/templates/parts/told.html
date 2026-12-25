@@ -1,0 +1,8 @@
+{% load eve %}{% if not look.is_told %}<section class="note told" data-told aria-label="Menu mới">{% icon "panel" %}<div class="grow"><strong>Menu đã sắp xếp lại theo việc.</strong> Không thấy mục cần tìm thì gõ tên trang vào ô Tìm (Ctrl + K).
+  <details><summary>Mục nào đã đổi chỗ?</summary><ul class="plain">
+    <li>Trang mở đầu nay là Tổng quan. Hôm nay, Kế hoạch, Quy trình, Báo cáo, Ngày hết hạn nằm ở nhóm Công việc.</li>
+    <li>Nhật ký thiết bị chuyển sang nhóm Giám sát, cạnh Sự cố.</li>
+    <li>Sơ đồ tách thành Sơ đồ mạng, Tủ rack. Có thêm mục Cổng switch, Bàn giao ca.</li>
+    <li>Phiếu thay đổi, Nhật ký thay đổi, Backup thiết bị, Backup máy chủ nằm ở nhóm Thay đổi, backup.</li>
+    <li>Bảo mật, Chạy lệnh nằm ở nhóm An toàn. Trò chuyện, Second Brain nằm ở nhóm Trợ lý.</li>
+  </ul></details></div><button class="btn btn-small" type="button" data-told-close>Đã hiểu</button></section>{% endif %}

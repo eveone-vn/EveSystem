@@ -424,9 +424,9 @@ class RackAndExportTests(DiagramTestCase):
         # Người điều khiển bằng giọng nói đọc đúng chữ nhìn thấy trên hình.
         for box in page.context["boxes"]:
             self.assertContains(page, f'aria-label="{box["device"].name}, ')
-        self.assertContains(page, "Dùng 3/10 U")
+        self.assertContains(page, "3/10 U")
         self.assertContains(page, "U10, U6 tới U8, U1 tới U3")
-        self.assertContains(page, "dài nhất là 3 U")
+        self.assertContains(page, "<dt>Trống liền nhau</dt><dd>3 U</dd>")
         # Số đo trong SVG phải dùng dấu chấm, dấu phẩy thì trình duyệt không hiểu.
         self.assertNotRegex(page.content.decode(), r' (?:x|y|width|height)="\d+,\d')
 

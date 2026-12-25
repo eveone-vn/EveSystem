@@ -1,5 +1,6 @@
 """Tình trạng hiện tại của thiết bị, đọc từ Prometheus."""
 
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -8,7 +9,7 @@ from alerts.thresholds import Thresholds
 from . import forecast
 from .charts import natural, readable
 from .models import Monitor
-from .prometheus import query
+from .prometheus import query, query_range
 
 # Mất kết nối khi đủ 90 giây không có lần nào trả lời. Máy chủ Windows thường chặn ping
 # nên đọc được số liệu cũng tính là còn kết nối.
@@ -155,6 +156,8 @@ def of_device(device_id):
         {
             "part": PARTS.get(row.labels["part"], row.labels["part"]),
             "name": row.labels.get("name", ""),
+            # Trùng cách ghi ở sự cố, để cảnh báo mở đúng dòng này.
+            "code": f"{row.labels['part']}:{row.labels.get('name', '')}"[:255],
             "state": int(row.value),
         }
         for row in values["eve:hardware:state"]
@@ -165,32 +168,73 @@ def of_device(device_id):
     ]
     now.vpns.sort(key=lambda item: (item["is_up"], natural(item["name"])))
     now.services = sorted(row.labels["name"] for row in values["eve:service:stopped"])
-    now.ports = _ports(values, chosen)
+    found = _ports([row for metric in PORT_FIELDS for row in values[metric]], chosen)
+    now.ports = found.get(int(device_id), [])
     return now
 
 
-def _ports(values, chosen):
-    ports = {}
-    fields = {
-        "eve:port:in_bps": "in_bps",
-        "eve:port:out_bps": "out_bps",
-        "eve:port:speed_bps": "speed_bps",
-        "eve:port:errors_per_second": "errors",
-        "eve:port:up": "is_up",
-    }
-    for metric, name in fields.items():
-        for row in values[metric]:
-            port = ports.setdefault(row.labels["port"], Port(row.labels["port"]))
+PORT_FIELDS = {
+    "eve:port:in_bps": "in_bps",
+    "eve:port:out_bps": "out_bps",
+    "eve:port:speed_bps": "speed_bps",
+    "eve:port:errors_per_second": "errors",
+    "eve:port:up": "is_up",
+}
+
+
+def ports_of(ids):
+    """{mã thiết bị: [Port]}, chỉ có thiết bị đọc được cổng."""
+    if not ids:
+        return {}
+    chosen = f'device=~"{"|".join(str(int(key)) for key in ids)}"'
+    return _ports(query(f'{{__name__=~"eve:port:.+", {chosen}}}'), chosen)
+
+
+def _ports(rows, chosen):
+    found = defaultdict(dict)
+    for row in rows:
+        if name := PORT_FIELDS.get(row.labels["__name__"]):
+            label = row.labels["port"]
+            port = found[row.device_id].setdefault(label, Port(label))
             setattr(port, name, row.value > 0 if name == "is_up" else row.value)
-    if ports:
+    if found:
         for row in query(f'ifAlias{{{chosen}, ifAlias!=""}}'):
-            port = ports.get(row.labels.get("ifName"))
-            if port:
+            if port := found[row.device_id].get(row.labels.get("ifName")):
                 port.alias = row.labels["ifAlias"]
-    return sorted(ports.values(), key=lambda port: natural(port.name))
+    return {
+        key: sorted(ports.values(), key=lambda port: natural(port.name))
+        for key, ports in found.items()
+        if ports
+    }
 
 
-# Phần dưới dùng cho trang Tổng quan: gộp nhiều thiết bị.
+# Phần dưới gộp nhiều thiết bị, dùng cho Tổng quan, danh sách Thiết bị.
+
+
+def loads(ids):
+    """{mã thiết bị: {"cpu": {value, level}, "ram": ...}}, mức xét theo ngưỡng đang đặt."""
+    found, limits = {}, Thresholds()
+    for metric in ("cpu", "ram"):
+        for row in query(f"eve:{metric}:percent"):
+            if row.device_id in ids:
+                limit = limits.percent(metric, row.device_id)
+                level = "danger" if row.value >= 90 else "warning" if row.value > limit else ""
+                found.setdefault(row.device_id, {})[metric] = {"value": row.value, "level": level}
+    return found
+
+
+def cpu_trends(ids):
+    """{mã thiết bị: 24 giá trị CPU trung bình mỗi giờ, giờ thiếu số liệu là None}."""
+    if not ids:
+        return {}
+    end = int(time.time()) // 3600 * 3600
+    start = end - 23 * 3600
+    chosen = "|".join(str(int(key)) for key in ids)
+    rows = query_range(
+        f'avg_over_time(eve:cpu:percent{{device=~"{chosen}"}}[1h])', start, end, 3600
+    )
+    moments = range(start, end + 1, 3600)
+    return {int(labels["device"]): [values.get(at) for at in moments] for labels, values in rows}
 
 
 def watched():
@@ -199,16 +243,11 @@ def watched():
     return {row.device_id: row.device for row in rows}
 
 
-def highest(metric, count):
-    """Thiết bị có số liệu cao nhất: [(thiết bị, giá trị)]."""
+def fullest_disks(count, chosen=None, with_forecast=True):
+    """count None là tất cả. chosen là các mã thiết bị cần xem, không có thì xem hết."""
     devices = watched()
-    rows = [row for row in query(metric) if row.device_id in devices]
-    rows.sort(key=lambda row: -row.value)
-    return [(devices[row.device_id], row.value) for row in rows[:count]]
-
-
-def fullest_disks(count):
-    devices = watched()
+    if chosen is not None:
+        devices = {key: device for key, device in devices.items() if key in chosen}
     limits = Thresholds()
     rows = [
         Disk(
@@ -222,7 +261,7 @@ def fullest_disks(count):
     ]
     rows.sort(key=lambda disk: -disk.percent)
     rows = rows[:count]
-    if rows:
+    if rows and with_forecast:
         guesses = forecast.of_devices({disk.device.pk for disk in rows})
         for disk in rows:
             disk.forecast = guesses.get(disk.device.pk, {}).get(disk.name)
@@ -244,11 +283,11 @@ def broken_parts():
     ]
 
 
-def by_site():
+def by_site(devices=None):
     """Từng địa điểm: bao nhiêu thiết bị còn kết nối, thiết bị nào mất kết nối."""
     online = reachable()
     sites = {}
-    for device in watched().values():
+    for device in (watched() if devices is None else devices).values():
         place = sites.setdefault(
             device.site_id,
             {"site": device.site, "total": 0, "online": 0, "lost": [], "unknown": []},

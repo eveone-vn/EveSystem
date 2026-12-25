@@ -19,6 +19,6 @@
     <li>{% icon "work" %}<span class="grow">{% if last_task %}<strong>Việc gần nhất: {{ last_task.day|date:"d/m/Y" }}</strong><span class="block"><a href="{{ last_task.get_absolute_url }}">{{ last_task.title }}</a></span>{% else %}Chưa ghi việc nào cho thiết bị này{% endif %}</span></li>
   </ul>
   <a class="btn" href="{{ incident.device.get_absolute_url }}">{% icon "device" %}Mở thiết bị</a>
-  <a class="btn" href="{{ log_url }}">{% icon "sop" %}Nhật ký lúc đó</a>
+  {% if request.user.is_superuser %}<a class="btn" href="{{ log_url }}">{% icon "syslog" %}Nhật ký lúc đó</a>{% endif %}
 </section>{% endif %}
 </div></div>

@@ -16,6 +16,6 @@
 <section class="card quick">
   <h2>Xoá nguồn này</h2>
   <p>Xoá luôn danh sách job, lịch sử kết quả của NAS này. Không lấy lại được.</p>
-  <form method="post" action="{% url 'backup-nguon-xoa' source.pk %}" class="stack">{% csrf_token %}<label class="check"><input type="checkbox" name="dong-y" value="1" required><span>Tôi đồng ý xoá</span></label><div class="buttons"><button class="btn" type="submit">Xoá {{ source }}</button></div></form>
+  <form method="post" action="{% url 'backup-nguon-xoa' source.pk %}" class="stack">{% csrf_token %}<label class="check"><input type="checkbox" name="dong-y" value="1" required><span>Tôi đồng ý xoá</span></label><div class="buttons"><button class="btn btn-risk" type="submit">Xoá {{ source }}</button></div></form>
 </section>{% endif %}
 {% endblock %}

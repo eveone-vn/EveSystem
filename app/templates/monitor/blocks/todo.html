@@ -1,0 +1,3 @@
+{% load eve %}{% if rows %}<ul class="rows tight">{% for task in rows %}<li class="todo"><a href="{{ task.get_absolute_url }}" title="{{ task.title }}"><strong>{{ task.title }}</strong></a><span>{% if task.late %}<span class="chip chip-danger">Trễ {{ task.late }} ngày</span>{% elif task.is_started %}<span class="chip chip-primary">Đang làm</span>{% else %}<span class="chip">Hôm nay</span>{% endif %}{% if task.device %}<small>{{ task.device.name }}</small>{% endif %}</span></li>{% endfor %}</ul>
+{% if more > 0 %}<a class="more-link" href="{% url 'viec-danh-sach' %}">Còn {{ more }} việc nữa</a>{% endif %}
+{% else %}<p class="calm">{% icon "ok" %}<strong>Không còn việc nào tới hạn</strong></p>{% endif %}

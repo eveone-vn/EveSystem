@@ -23,7 +23,16 @@
     probe.className = `ink-${name}`;
     return getComputedStyle(probe).color;
   };
-  const faded = (value) => value.replace(/^rgb\((.+)\)$/, "rgba($1, 0.1)");
+  const faded = (value, much) => value.replace(/^rgb\((.+)\)$/, `rgba($1, ${much})`);
+  // Mảng màu dưới đường nhạt dần xuống đáy để hai đường chồng nhau vẫn đọc được.
+  const shade = (ink) => ({ chart }) => {
+    const area = chart.chartArea;
+    if (!area) return faded(ink, 0.1);
+    const fill = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    fill.addColorStop(0, faded(ink, 0.34));
+    fill.addColorStop(1, faded(ink, 0));
+    return fill;
+  };
 
   // Vạch thời gian rơi vào giờ tròn, ngày tròn theo giờ Việt Nam.
   function ticks(first, last) {
@@ -79,8 +88,8 @@
       label: name,
       data: values.map((value, place) => ({ x: body.times[place], y: value })),
       borderColor: inks[index],
-      backgroundColor: faded(inks[index]),
-      fill: body.lines.length === 1,
+      backgroundColor: shade(inks[index]),
+      fill: "origin",
       borderWidth: 2,
       borderJoinStyle: "round",
       borderCapStyle: "round",
@@ -175,11 +184,17 @@
     const place = box.querySelector("[data-legend]");
     place.hidden = body.lines.length < 2;
     place.replaceChildren(
-      ...body.lines.map(({ name }, index) => {
+      ...body.lines.map(({ name, values }, index) => {
         const item = document.createElement("span");
         const key = document.createElement("i");
         key.className = `key ink-${index + 1}`;
         item.append(key, name);
+        const latest = values.slice(-3).findLast((value) => value !== null);
+        if (latest !== undefined) {
+          const now = document.createElement("strong");
+          now.textContent = `${number(latest, body.digits)} ${body.unit}`;
+          item.append(now);
+        }
         return item;
       }),
     );
@@ -233,7 +248,7 @@
       if (known.length) spoken.push(`${prefix}cao nhất ${number(Math.max(...known), body.digits)} ${body.unit}`);
     }
     box.querySelector("[data-now]").textContent =
-      body.lines.length > 1 ? body.unit : now[0]?.replace(" %", "%").replace(" °C", "°C") || body.unit;
+      body.lines.length > 1 ? "" : now[0]?.replace(" %", "%").replace(" °C", "°C") || body.unit;
     const canvas = box.querySelector("canvas");
     canvas.dataset.title ||= canvas.getAttribute("aria-label");
     canvas.setAttribute("aria-label", [canvas.dataset.title, ...now, ...spoken].join(", "));
@@ -255,6 +270,8 @@
   async function loadChart(box) {
     const url = new URL(box.dataset.chart, location.origin);
     const select = box.querySelector("[data-item]");
+    const period = box.closest(".card")?.querySelector("[data-period][aria-pressed=true]");
+    if (period) url.searchParams.set("khoang", period.dataset.period);
     if (select) url.searchParams.set("muc", select.value);
     const asked = (box.asked = {});
     const answer = await get(url);
@@ -274,12 +291,47 @@
     // Đang bấm bên trong thì chờ lượt sau, không để nội dung biến mất dưới tay.
     if (box.contains(document.activeElement)) return;
     const answer = await get(box.dataset.live);
-    if (!answer.ok) return;
+    // Chưa đọc được thì giữ các số đang hiện, trang tự chuyển sang màu của số cũ.
+    if (!answer.ok && (box.dataset.loaded || answer.status !== 503)) {
+      if ("tiles" in box.dataset) setAge(null);
+      return;
+    }
+    if (answer.ok) box.dataset.loaded = "1";
     const open = [...box.querySelectorAll("details[open]")].map((item) => item.dataset.keep);
     // Nội dung do máy chủ EveSystem dựng, tên thiết bị đã được mã hoá an toàn.
     box.innerHTML = await answer.text();
     for (const name of open) box.querySelector(`details[data-keep="${name}"]`)?.setAttribute("open", "");
+    document.dispatchEvent(new CustomEvent("eve:part"));
+    for (const spot of box.querySelectorAll("[data-at]")) {
+      const at = Number(spot.dataset.at);
+      spot.title = `${clockOf(at - 1800)} tới ${clockOf(at)}: ${spot.title}`;
+    }
+    if ("tiles" in box.dataset) setAge(answer.ok ? box.querySelector("[data-age]")?.dataset.age : null);
   }
+
+  // Tuổi của số liệu: quá 3 phút thì vàng, quá 10 phút thì đỏ, bỏ hết màu xanh trên trang.
+  const desk = document.querySelector("[data-desk]");
+  const ageText = document.querySelector(".age[data-updated]");
+  let takenAt = null;
+  function setAge(age) {
+    // Không có tuổi mới thì tính tiếp từ lần đọc được gần nhất.
+    if (age !== null && age !== undefined) takenAt = Date.now() - Number(age) * 1000;
+    showAge(age === null);
+  }
+  function showAge(isDown = desk?.dataset.old !== undefined) {
+    if (!desk) return;
+    const minutes = takenAt === null ? null : (Date.now() - takenAt) / 60000;
+    const old = minutes === null ? (isDown ? "do" : "") : minutes > 10 ? "do" : minutes > 3 ? "vang" : "";
+    if (old) desk.dataset.old = old;
+    else delete desk.dataset.old;
+    ageText.className = `age${old ? ` is-old-${old}` : ""}`;
+    const seconds = minutes === null ? 0 : Math.round(minutes * 60);
+    const ago = seconds < 90 ? `${seconds} giây trước` : seconds < 5400 ? `${Math.round(seconds / 60)} phút trước` : `${Math.round(seconds / 3600)} giờ trước`;
+    const text = minutes === null ? (isDown ? "Không đọc được số liệu" : "Chưa có số liệu") : old ? `Số cũ, lấy lúc ${clockOf(takenAt / 1000)}, ${ago}` : `Số liệu ${ago}`;
+    const place = ageText.lastElementChild;
+    if (place.textContent !== text) place.textContent = text;
+  }
+  if (desk) setInterval(() => takenAt !== null && showAge(), 10 * 1000);
 
   function stop() {
     clearInterval(timer);
@@ -307,6 +359,10 @@
     if (failed.some((reason) => reason.signedOut)) return stop();
     const place = document.querySelector("[data-updated]");
     if (!place) return;
+    if (desk) {
+      if (failed.length) showAge(takenAt === null);
+      return;
+    }
     place.textContent = failed.length
       ? "Mất kết nối tới EveSystem, số liệu trên trang là số liệu cũ"
       : `Cập nhật lúc ${clockOf(Date.now() / 1000)}, tự làm mới mỗi phút`;
@@ -320,13 +376,25 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && Date.now() - last > REFRESH) refresh();
   });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refresh);
+  document.addEventListener("eve:look", refresh);
+  // Có cảnh báo mới hoặc vừa có người nhận: lấy lại các ô, khối ngay, không chờ hết phút.
+  document.addEventListener("eve:alerts", () => {
+    for (const box of document.querySelectorAll("[data-live]")) loadPart(box).catch((reason) => reason.signedOut && stop());
+  });
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-period]");
+    if (!button) return;
+    for (const one of button.parentElement.children) one.setAttribute("aria-pressed", String(one === button));
+    for (const box of button.closest(".card").querySelectorAll("[data-chart]")) {
+      loadChart(box).catch((reason) => reason.signedOut && stop());
+    }
+  });
 
   // Đặt từng ô của trang Tổng quan vào lưới. Màn hình hẹp thì eve.css xếp một cột.
   for (const box of document.querySelectorAll("[data-place]")) {
     const [x, y, w, h] = box.dataset.place.split(" ").map(Number);
-    box.style.setProperty("--column", `${x + 1} / span ${w}`);
-    box.style.setProperty("--row", `${y + 1} / span ${h}`);
+    box.style.setProperty("--at-column", `${x + 1} / span ${w}`);
+    box.style.setProperty("--at-row", `${y + 1} / span ${h}`);
   }
 
   timer = setInterval(refresh, REFRESH);

@@ -1,26 +1,150 @@
-"""Nền sáng tối, cỡ chữ. Lưu trong cookie vì mỗi máy, mỗi điện thoại có thể chọn khác nhau."""
+"""Bảng màu, nền sáng tối, cỡ chữ, độ dày bảng.
 
-BACKGROUNDS = [("", "Theo hệ thống"), ("sang", "Sáng"), ("toi", "Tối")]
-SIZES = [("", "Chuẩn"), ("lon", "Lớn")]
-COOKIES = {"nen": BACKGROUNDS, "chu": SIZES}
+Mặc định lưu theo tài khoản nên máy nào cũng giống nhau. Máy nào chọn "chỉ máy này" thì giữ riêng
+trong cookie. Cookie còn cho trang đăng nhập biết phải hiện bảng màu nào khi chưa biết là ai.
+"""
+
+import re
+from dataclasses import asdict, dataclass
+from datetime import time
+
+from django.utils import timezone
+from django.utils.functional import SimpleLazyObject
+
+LIGHT, DARK, BY_HOUR = "sang", "toi", "gio"
+PALETTES = [
+    ("eve-blue", "Eve Blue", "Trắng, xanh dương. Màu của Eve One"),
+    ("fiber-aqua", "Fiber Aqua", "Xanh ngọc. Màu vỏ cáp quang OM3, OM4"),
+    ("forest-mint", "Forest Mint", "Xanh lá. Màu đèn link trên switch"),
+    ("graphite-amber", "Graphite Amber", "Nâu than, hổ phách. Màu đèn ổ đĩa"),
+    ("carbon-copper", "Carbon Copper", "Than chì, cam đồng. Màu lõi cáp mạng"),
+    ("titan-steel", "Titan Steel", "Xám thép. Màu khung tủ rack"),
+]
+BACKGROUNDS = [(LIGHT, "Sáng"), (DARK, "Tối"), (BY_HOUR, "Tự động theo giờ")]
+SIZES = [("chuan", "Chuẩn"), ("lon", "Lớn")]
+ROWS = [("gon", "Gọn"), ("chuan", "Chuẩn"), ("thoang", "Thoáng")]
+
 ONE_YEAR = 365 * 24 * 3600
-# Nút thu gọn menu trong eve.js tự ghi cookie này, máy chủ chỉ đọc để trang hiện đúng ngay từ đầu.
+COOKIE = "eve_look"
+# Ba cookie dưới do eve.js ghi, máy chủ chỉ đọc để trang hiện đúng ngay từ đầu.
 MENU_COOKIE = "eve_menu"
+GROUP_COOKIE = "eve_nhom"
+# Đã đóng dòng nhắc menu mới của v0.1.6.
+TOLD_COOKIE = "eve_nhac"
+TOLD = "016"
+OWN, SHARED = "rieng", "chung"
+
+
+@dataclass(frozen=True)
+class Choice:
+    """Một bộ lựa chọn giao diện."""
+
+    palette: str = "eve-blue"
+    background: str = BY_HOUR
+    size: str = "chuan"
+    rows: str = "chuan"
+    light_from: time = time(6)
+    dark_from: time = time(18)
+
+    def is_dark(self, now=None):
+        if self.background != BY_HOUR:
+            return self.background == DARK
+        now = timezone.localtime(now).time()
+        if self.light_from < self.dark_from:
+            return not self.light_from <= now < self.dark_from
+        return self.dark_from <= now < self.light_from
+
+    def pack(self, scope):
+        hours = (f"{value:%H%M}" for value in (self.light_from, self.dark_from))
+        return ".".join((scope, self.palette, self.background, self.size, self.rows, *hours))
+
+
+def _names(pairs):
+    return "|".join(row[0] for row in pairs)
+
+
+HOUR = r"([01]\d|2[0-3])([0-5]\d)"
+PACKED = re.compile(
+    rf"({OWN}|{SHARED})\.({_names(PALETTES)})\.({_names(BACKGROUNDS)})"
+    rf"\.({_names(SIZES)})\.({_names(ROWS)})\.{HOUR}\.{HOUR}"
+)
+
+
+def _from_cookie(request):
+    """(chỉ máy này hay không, lựa chọn). Cookie lạ, cookie hỏng thì coi như chưa chọn."""
+    found = PACKED.fullmatch(request.COOKIES.get(COOKIE, ""))
+    if not found:
+        return False, Choice()
+    scope, palette, background, size, rows, *hours = found.groups()
+    first, second, third, fourth = map(int, hours)
+    return scope == OWN, Choice(
+        palette, background, size, rows, time(first, second), time(third, fourth)
+    )
+
+
+def current(request):
+    """(chỉ máy này hay không, lựa chọn) của trang đang mở."""
+    own, choice = _from_cookie(request)
+    user = getattr(request, "user", None)
+    if own or user is None or not user.is_authenticated:
+        return own, choice
+    # Nạp trễ vì core có mặt trong mọi container, có container không dùng bảng tài khoản.
+    from accounts.models import Look
+
+    row = Look.objects.filter(user=user).first()
+    return False, row.choice if row else Choice()
+
+
+def _for_page(request):
+    own, choice = current(request)
+    now = timezone.now()
+    if not own:
+        # Để trang đăng nhập của máy này hiện đúng bảng màu tài khoản vừa dùng.
+        request.look_cookie = choice.pack(SHARED)
+    return {
+        **asdict(choice),
+        "own": own,
+        "tone": DARK if choice.is_dark(now) else LIGHT,
+        "by_hour": choice.background == BY_HOUR,
+        "stamp": f"{now.timestamp() * 1000:.0f}",
+        "menu": "gon" if request.COOKIES.get(MENU_COOKIE) == "gon" else "",
+        "is_told": request.COOKIES.get(TOLD_COOKIE) == TOLD,
+        "palettes": [{"key": key, "name": name, "about": about} for key, name, about in PALETTES],
+        "backgrounds": BACKGROUNDS,
+        "sizes": SIZES,
+        "row_sizes": ROWS,
+    }
 
 
 def look(request):
-    """Đưa lựa chọn vào mọi trang. Giá trị lạ thì coi như chưa chọn."""
-    chosen = {name: request.COOKIES.get(f"eve_{name}", "") for name in COOKIES}
-    values = {name: value if value in dict(COOKIES[name]) else "" for name, value in chosen.items()}
-    values["menu"] = "gon" if request.COOKIES.get(MENU_COOKIE) == "gon" else ""
-    return {"look": values}
+    """Đưa lựa chọn vào mọi trang. Mẩu trang nào không dùng tới thì không phải đọc bảng."""
+    return {"look": SimpleLazyObject(lambda: _for_page(request))}
 
 
-def save(response, data):
-    for name, choices in COOKIES.items():
-        value = data.get(name, "")
-        if value in dict(choices):
-            response.set_cookie(
-                f"eve_{name}", value, max_age=ONE_YEAR, secure=True, httponly=True, samesite="Lax"
-            )
+def _write(response, value):
+    response.set_cookie(COOKIE, value, max_age=ONE_YEAR, secure=True, httponly=True, samesite="Lax")
+
+
+def save(request, response, choice, own):
+    """Lưu cho mọi máy của tài khoản hoặc chỉ cho máy đang dùng."""
+    from accounts.models import Look
+
+    if not own:
+        Look.objects.update_or_create(user=request.user, defaults=asdict(choice))
+    _write(response, choice.pack(OWN if own else SHARED))
+    request.look_cookie = None
     return response
+
+
+class LookMiddleware:
+    """Ghi lại bảng màu của tài khoản vào cookie khi khác lần trước, dùng cho trang đăng nhập."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        value = getattr(request, "look_cookie", None)
+        if value and value != request.COOKIES.get(COOKIE):
+            _write(response, value)
+        return response

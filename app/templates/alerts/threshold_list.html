@@ -28,6 +28,6 @@
       <td class="first"><a href="{{ row.device.get_absolute_url }}"><strong>{{ row.device.name }}</strong></a><span class="muted block">{{ row.device.site.name }}</span></td>
       <td data-label="Số liệu">{{ row.get_metric_display }}</td><td data-label="Ngưỡng riêng">{{ row.summary }}</td><td data-label="Lý do">{{ row.reason }}</td>
       <td class="action"><a class="btn" href="{% url 'nguong-sua' row.pk %}" aria-label="Sửa ngưỡng {{ row }}">{% icon "edit" %}Sửa</a></td></tr>{% endfor %}</tbody>
-  </table>{% else %}<p>Chưa có. Thêm khi một thiết bị thường xuyên vượt ngưỡng mặc định mà vẫn bình thường.</p>{% endif %}
+  </table>{% else %}{% trong "bell" "Chưa có ngưỡng riêng nào" %}<p>Thêm khi một thiết bị thường xuyên vượt ngưỡng mặc định mà vẫn bình thường.</p>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

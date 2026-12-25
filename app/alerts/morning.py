@@ -91,7 +91,7 @@ def compose(held, now):
     if low:
         lines += _list("Vật tư sắp hết", low)
     lines += _report_line(now)
-    lines.append(f"Mở EveSystem: {link(reverse('home'))}")
+    lines.append(f"Mở EveSystem: {link(reverse('hom-nay'))}")
     return subject, "\n".join(lines)
 
 

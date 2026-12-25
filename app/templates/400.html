@@ -1,11 +1,13 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load eve static %}
 {% block title %}Yêu cầu không hợp lệ{% endblock %}
 {% block body %}
-<main class="center">
-  <section class="card narrow">
+<main class="center gate">
+  <section class="card login">
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <div class="problem">{% icon "unlink" %}<span class="muted">Mã lỗi 400</span></div>
     <h1>Yêu cầu không hợp lệ</h1>
     <p>Trình duyệt gửi yêu cầu sai. Tải lại trang rồi thử lại.</p>
-    <a class="btn" href="/">Về trang chủ</a>
+    <a class="btn btn-primary btn-wide" href="/">Về Tổng quan</a>
   </section>
 </main>
 {% endblock %}

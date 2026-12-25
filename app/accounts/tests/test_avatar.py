@@ -86,7 +86,8 @@ class MenuTests(AccountTestCase):
     def test_one_current_item(self):
         self.sign_in()
         cases = {
-            "/": "Hôm nay",
+            "/": "Tổng quan",
+            "/hom-nay": "Hôm nay",
             "/thiet-bi": "Thiết bị",
             "/dia-diem": "Thiết bị",
             "/backup/nguon/them": "Backup",

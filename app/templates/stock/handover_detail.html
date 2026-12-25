@@ -21,7 +21,7 @@
       <td data-label="Mã, serial" class="{% if not line.serial %}nowrap{% endif %}">{% if line.device %}{{ line.asset_code }}{% if line.serial %}<span class="muted block">{{ line.serial }}</span>{% endif %}{% else %}Vật tư{% endif %}</td>
       <td data-label="Số lượng" class="number nowrap">{{ line.quantity }} {{ line.unit|lower }}</td>
       <td data-label="Tình trạng">{{ line.condition|default:"Chưa ghi" }}</td>
-      {% if not handover.is_locked %}<td class="action"><form method="post" action="{% url 'bien-ban-dong-xoa' line.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ {{ line.name }}">Bỏ</button></form></td>{% endif %}
+      {% if not handover.is_locked %}<td class="action"><form method="post" action="{% url 'bien-ban-dong-xoa' line.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Bỏ {{ line.name }} khỏi biên bản?" data-ask-text="Thiết bị, vật tư trong danh mục không bị ảnh hưởng." data-ask-yes="Bỏ khỏi biên bản" type="submit" aria-label="Bỏ {{ line.name }}">Bỏ</button></form></td>{% endif %}
     </tr>{% endfor %}</tbody>
   </table>{% else %}<p>Chưa có thiết bị nào trong biên bản.</p>{% endif %}
   {% if line_form %}<details{% if not lines or line_form.is_bound %} open{% endif %}><summary>Thêm thiết bị, vật tư</summary>
@@ -61,7 +61,7 @@
 {% if not handover.is_locked %}<section class="card"><details><summary>Huỷ biên bản</summary>
   <form class="stack" method="post" action="{% url 'bien-ban-huy' handover.pk %}" novalidate>{% csrf_token %}
     {% include "parts/form.html" with form=cancel %}
-    <button class="btn" type="submit">Huỷ biên bản này</button>
+    <button class="btn btn-risk" type="submit">Huỷ biên bản này</button>
   </form></details></section>{% endif %}
 </div>
 </div>

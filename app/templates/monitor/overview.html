@@ -1,11 +1,21 @@
-{% extends "app.html" %}{% load eve %}
+{% extends "app.html" %}{% load eve ca_truc kenh %}
 {% block heading_title %}{{ page.name }}{% endblock %}
 {% block head %}{% include "monitor/chart_script.html" %}{% endblock %}
-{% block heading %}{{ page.name }}{% endblock %}
-{% block actions %}<div class="buttons"><span class="muted updated" data-updated></span>{% if can_add_page %}<a class="btn desktop" href="{% url 'tong-quan-them' %}">{% icon "plus" %}Thêm trang</a>{% endif %}<a class="btn desktop" href="{% url 'tong-quan-sua' page.pk %}">{% icon "edit" %}Sửa bố cục</a></div>{% endblock %}
+{% block heading %}Tổng quan{% endblock %}
+{% block actions %}<div class="desk-bar">
+  <span class="age" data-updated role="status">{% icon "clock" %}<span>Đang tải số liệu</span></span>
+  {% if pages|length > 1 %}<nav class="segments" aria-label="Các trang">{% for item in pages %}<a href="{% url 'tong-quan-xem' item.pk %}{% if site %}?dia-diem={{ site.pk }}{% endif %}"{% if item.pk == page.pk %} aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}</nav>{% endif %}
+  {% if sites|length > 1 %}<form method="get" action="{% url 'tong-quan-xem' page.pk %}"><label class="hidden-text" for="dia-diem">Địa điểm</label><select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Mọi địa điểm</option>{% for item in sites %}<option value="{{ item.pk }}"{% if item == site %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select><noscript><button class="btn" type="submit">Lọc</button></noscript></form>{% endif %}
+  {% if can_add_page %}<a class="btn btn-icon desktop" href="{% url 'tong-quan-them' %}" title="Thêm trang">{% icon "plus" %}<span class="hidden-text">Thêm trang</span></a>{% endif %}<a class="btn desktop" href="{% url 'tong-quan-sua' page.pk %}">{% icon "settings" %}Sửa bố cục</a>
+</div>{% endblock %}
 {% block content %}
-{% if pages|length > 1 %}<nav class="tabs" aria-label="Các trang">{% for item in pages %}<a href="{{ item.get_absolute_url }}"{% if item.pk == page.pk %} aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}</nav>{% endif %}
-<div data-live="{% url 'tong-quan-so' %}"><p class="muted">Đang tải số liệu…</p></div>
-{% if widgets %}<div class="board">{% for item in widgets %}<section class="card" data-place="{{ item.x }} {{ item.y }} {{ item.w }} {{ item.h }}">{% include "monitor/widget_box.html" %}</section>{% endfor %}</div>
-{% else %}<p>Trang này chưa có biểu đồ nào. <a href="{% url 'tong-quan-them-o' page.pk %}">Thêm biểu đồ</a></p>{% endif %}
+{% include "parts/told.html" %}
+{% shift_notice %}
+{% delivery_notice %}
+<div class="desk" data-desk>
+<div data-live="{% url 'tong-quan-so' %}{% if site %}?dia-diem={{ site.pk }}{% endif %}" data-tiles><div class="domains" aria-hidden="true">{% for _ in "1234567" %}<span class="domain is-loading"></span>{% endfor %}</div></div>
+{% on_duty as duty %}<nav class="quick-actions" aria-label="Thao tác nhanh">{% if request.user.is_superuser %}<a class="btn" href="{% url 'thiet-bi' %}">{% icon "session" %}Kết nối thiết bị</a><a class="btn" href="{% url 'chay-lenh' %}">{% icon "run" %}Chạy lệnh</a><a class="btn" href="{% url 'thay-doi-them' %}">{% icon "change" %}Lập phiếu</a>{% endif %}<a class="btn" href="{% url 'ip' %}">{% icon "ip" %}Tra IP, MAC</a><a class="btn" href="{% url 'bao-tri' %}">{% icon "clock" %}Đặt bảo trì</a>{% if duty %}<a class="duty" href="{% url 'giao-ca' %}" title="Bàn giao ca">{% icon "handover" %}Đang trực: <strong>{{ duty.receiver.username }}</strong></a>{% endif %}</nav>
+{% if widgets %}<div class="board">{% for item in widgets %}<section class="card block-{{ item.kind }}" data-place="{{ item.x }} {{ item.y }} {{ item.w }} {{ item.h }}">{% include "monitor/widget_box.html" %}</section>{% endfor %}</div>
+{% else %}<p>Trang này chưa có khối nào. <a href="{% url 'tong-quan-them-o' page.pk %}">Thêm khối</a></p>{% endif %}
+</div>
 {% endblock %}

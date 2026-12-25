@@ -6,6 +6,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -14,6 +15,7 @@ from audit.log import record
 from audit.models import AuditEvent
 from core.params import id_param, text_param
 from core.pdf import render as render_pdf
+from core.stats import stat
 from inventory.models import Device
 from work import photos
 from work.views import photo_file
@@ -26,17 +28,45 @@ PER_PAGE = 50
 RECENT = 8
 
 
+def _stats(kinds, low):
+    unsigned = Handover.objects.filter(signed_at=None, cancel_reason="").count()
+    month = timezone.localdate().replace(day=1)
+    slips = Slip.objects.filter(day__gte=month).count()
+    text = "chưa có bản đã ký" if unsigned else "đã ký đủ"
+    return [
+        stat("stock", "Loại vật tư", kinds, "đang dùng"),
+        stat(
+            "warn",
+            "Sắp hết",
+            low,
+            "đã chạm mức báo" if low else "đủ dùng",
+            "warning" if low else "ok",
+        ),
+        stat(
+            "report",
+            "Biên bản chờ ký",
+            unsigned,
+            text,
+            "warning" if unsigned else "ok",
+            reverse("ban-giao"),
+        ),
+        stat("history", "Phiếu nhập, xuất", slips, "trong tháng này"),
+    ]
+
+
 @never_cache
 @require_safe
 def stock_home(request):
     text = text_param(request, "tim")
     items = Item.objects.filter(is_active=True).search(text).with_stock().order_by("name", "pk")
     page = Paginator(items, PER_PAGE).get_page(request.GET.get("trang"))
+    kinds, low = Item.objects.filter(is_active=True).count(), Item.objects.low().count()
     context = {
+        "stats": _stats(kinds, low),
+        "kinds": kinds,
         "page": page,
         "query": urlencode({"tim": text}),
         "text": text,
-        "low_count": Item.objects.low().count(),
         "stopped": Item.objects.filter(is_active=False),
         "handovers": Handover.objects.prefetch_related("lines")[:RECENT],
         "handover_count": Handover.objects.count(),

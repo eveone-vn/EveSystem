@@ -1,10 +1,13 @@
 import os
+from dataclasses import fields
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django_otp.models import Device
 from django_otp.plugins.otp_totp.models import TOTPDevice
+
+from core import look
 
 from .seal import SealBroken, seal, unseal
 
@@ -38,6 +41,33 @@ class Avatar(models.Model):
 
     def __str__(self):
         return f"Ảnh đại diện của {self.user}"
+
+
+class Look(models.Model):
+    """Giao diện của một tài khoản. Máy chọn riêng thì lưu trong cookie, xem core/look.py."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="+"
+    )
+    palette = models.CharField(
+        "bảng màu", max_length=20, choices=[(key, name) for key, name, _ in look.PALETTES]
+    )
+    background = models.CharField("nền", max_length=10, choices=look.BACKGROUNDS)
+    size = models.CharField("cỡ chữ", max_length=10, choices=look.SIZES)
+    rows = models.CharField("độ dày của bảng", max_length=10, choices=look.ROWS)
+    light_from = models.TimeField("nền sáng từ")
+    dark_from = models.TimeField("nền tối từ")
+
+    class Meta:
+        verbose_name = "giao diện"
+        verbose_name_plural = "giao diện"
+
+    def __str__(self):
+        return f"Giao diện của {self.user}"
+
+    @property
+    def choice(self):
+        return look.Choice(**{item.name: getattr(self, item.name) for item in fields(look.Choice)})
 
 
 class AppDevice(TOTPDevice):
