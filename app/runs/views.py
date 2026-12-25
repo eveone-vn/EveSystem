@@ -148,9 +148,12 @@ def platforms(request):
 
 @data_page
 def schedules(request):
-    rows = Schedule.objects.select_related("playbook").prefetch_related("devices")
+    rows = list(Schedule.objects.select_related("playbook").prefetch_related("devices"))
+    # Lần chạy gần nhất của mọi lịch trong một truy vấn.
+    newest = Run.objects.filter(schedule__in=rows).order_by("schedule_id", "-asked_at")
+    last = {run.schedule_id: run for run in newest.distinct("schedule_id")}
     for row in rows:
-        row.last = row.runs.first()
+        row.last = last.get(row.pk)
     return render(request, "runs/schedules.html", {"rows": rows})
 
 

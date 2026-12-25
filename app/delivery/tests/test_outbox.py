@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest import mock
 
 from django.test import TestCase
 from django.utils import timezone
@@ -19,6 +20,11 @@ class OutboxTests(TestCase):
         self.internet = FakeInternet(self)
         self.site = Site.objects.create(name="Kho")
         self.now = timezone.now()
+        # Bài ở đây dùng giờ thật. Chạy trong ba giờ đầu ngày làm việc thì tin sáng chen vào,
+        # làm sai số tin đếm được, nên tắt tin sáng. Tin sáng có bài riêng ở alerts.
+        patch = mock.patch("alerts.morning.is_due", return_value=False)
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def alert(self, title="SW-KHO mất kết nối", at=None):
         incident = Incident.objects.create(

@@ -240,6 +240,18 @@ class ScheduleTests(PageTestCase):
         self.client.post(f"{url}/xoa")
         self.assertIsNone(Run.objects.get().schedule)
 
+    def test_list_shows_the_newest_run_of_a_schedule(self):
+        version = self.save(read_only(), Level.READ)
+        add = f"/chay-lenh/lich/them/{version.playbook_id}"
+        self.client.post(
+            add, {"devices": [self.fw.pk], "cycle": "week", "weekday": 6, "at": "07:30"}
+        )
+        row = Schedule.objects.get()
+        self.assertIsNone(self.client.get("/chay-lenh/lich").context["rows"][0].last)
+        plan.ask(version, {}, [(self.fw, "mikrotik")], schedule=row)
+        new = plan.ask(version, {}, [(self.fw, "mikrotik")], schedule=row)
+        self.assertEqual(self.client.get("/chay-lenh/lich").context["rows"][0].last, new)
+
     def test_change_playbook_cannot_be_scheduled(self):
         url = f"/chay-lenh/lich/them/{self.version.playbook_id}"
         page = self.client.get(url, follow=True)

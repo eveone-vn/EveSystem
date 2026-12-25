@@ -2,6 +2,29 @@
 
 Mục đầu tiên là phiên bản mới nhất. Khi nhánh `main` có mục mới, GitHub tự gắn tag, tạo release bằng nội dung của mục đó.
 
+## v0.1.5 - 25/12/2026
+
+Nghiệm thu tổng thể: tối ưu, kiểm thử lại toàn bộ chức năng, kiểm thử bảo mật theo OWASP Top 10. Không thêm chức năng mới.
+
+### Tối ưu
+
+- Đo 145 trang với 400 thiết bị, hơn 4.000 việc, 61.000 dòng nhật ký: tổng thời gian dựng trang giảm 20%, trang chậm nhất còn 132 ms
+- Trang in tem QR nhanh hơn 16 lần, trang Backup từ 163 truy vấn còn 15, trang lịch chạy lệnh từ 159 còn 11, hai trang sơ đồ giảm hơn một nửa
+- Bỏ mã không còn dùng
+
+### Bảo mật
+
+- Xác nhận khoá máy chủ Synology, ngắt nơi chép backup ra ngoài phải nhập mã MFA hoặc dùng Face ID, vân tay
+- Tài khoản không phải Super Admin không mở được phần cài đặt backup, kênh gửi tin, ngưỡng cảnh báo, không tải được nhật ký kiểm toán, chỉ xem được dòng nhật ký của chính mình
+- Chữ ký hồ sơ thử lệnh bị hỏng không còn làm bộ chạy lệnh lặp lỗi
+- Nâng psycopg lên 3.3.11
+
+### Sửa lỗi
+
+- Hướng dẫn trong phiên SSH tới switch Cisco, Aruba, Ruijie nhắc lưu cấu hình (`write memory`) sau khi huỷ hẹn giờ khởi động lại
+- Trang lịch sử quét trên điện thoại không còn tràn ngang
+- Bài kiểm thử gửi tin không còn phụ thuộc giờ chạy
+
 ## v0.1.4 - 25/12/2026
 
 Backup thiết bị tự động trước mọi thay đổi, nhật ký thay đổi, hoàn tác, bản cứu hộ, sửa lỗi tồn từ các bản trước.

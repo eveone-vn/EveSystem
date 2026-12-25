@@ -1,7 +1,7 @@
 """Tem QR dán lên thiết bị. Trên tem, trong mã QR đều không có IP."""
 
 import re
-from functools import cache
+from functools import cache, lru_cache
 
 import segno
 from django.conf import settings
@@ -32,9 +32,15 @@ def link(device):
     return f"https://{host}{reverse('tem', args=[device.pk])}"
 
 
-def qr(device):
-    code = segno.make(link(device), error="m", micro=False)
+@lru_cache(maxsize=2048)
+def _qr_svg(address):
+    """Vẽ một mã mất khoảng 4 ms, trang tem có tới 200 mã nên giữ lại mã đã vẽ."""
+    code = segno.make(address, error="m", micro=False)
     return code.svg_inline(border=2, omitsize=True, light="#fff")
+
+
+def qr(device):
+    return _qr_svg(link(device))
 
 
 def parse_size(text):

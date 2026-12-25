@@ -192,7 +192,7 @@ Làm trong **Backup thiết bị** > **Bản cứu hộ, chép ra ngoài**. Mỗ
 2. **Control Panel** > **User & Group** > **Create**: tài khoản riêng, mật khẩu dài, chỉ Read/Write thư mục vừa tạo, No Access mọi thư mục khác. Ở **Application Permissions** chỉ Allow **SFTP**.
 3. **Control Panel** > **File Services** > **FTP**: bật **Enable SFTP service**.
 4. **Control Panel** > **Security** > **Firewall**: chỉ cho IP của VM vào cổng SFTP.
-5. Trong EveSystem bấm **Bật chép ra Synology**, nhập địa chỉ, cổng, tài khoản, thư mục, xác minh bằng mật khẩu kèm MFA, bấm **Lưu, kết nối thử**. So dấu vân tay rồi bấm **Đúng, xác nhận khoá này**.
+5. Trong EveSystem bấm **Bật chép ra Synology**, nhập địa chỉ, cổng, tài khoản, thư mục, xác minh bằng mật khẩu kèm MFA, bấm **Lưu, kết nối thử**. So dấu vân tay rồi bấm **Đúng, xác nhận khoá này**, nhập mã 6 số hoặc dùng Face ID, vân tay.
 6. Nên bật **Snapshot Replication** cho thư mục đó. Vì sao: VM bị chiếm quyền thì kẻ xấu cũng xoá được bản chép, snapshot thì không.
 
 ### Google Drive
@@ -207,7 +207,7 @@ Làm một lần trên [console.cloud.google.com](https://console.cloud.google.c
 
 - EveSystem chỉ thấy file do chính nó tạo, không đọc được file khác trong Drive.
 - VM phải ra được `oauth2.googleapis.com`, `www.googleapis.com` cổng 443.
-- Thu hồi: bấm **Ngắt** trong EveSystem hoặc gỡ quyền ở [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+- Thu hồi: bấm **Ngắt** trong EveSystem, nhập mã 6 số hoặc dùng Face ID, vân tay. Cách khác là gỡ quyền ở [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
 ### Mở bản cứu hộ khi EveSystem hỏng
 

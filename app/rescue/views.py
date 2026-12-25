@@ -17,6 +17,7 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.confirm import ConfirmForm, is_confirmed
+from accounts.proof import ProofForm, prove
 from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
@@ -172,19 +173,34 @@ def _save_place(form, is_relink):
         vault().put(place.secret_path, secret)
 
 
+#: Hai nút đổi nơi bản backup được tin, nên đòi mã MFA hoặc Face ID, vân tay.
+PROVEN = {"khoa": "xác nhận khoá máy chủ", "ngat": "ngắt chép ra"}
+
+
+@never_cache
+@sensitive_post_parameters()
 @require_POST
 def place_do(request, kind):
     """Các nút: xác nhận khoá, chép ngay, thử lại, ngắt."""
     place, action = _known_kind(kind), request.POST.get("viec")
-    if action == "ngat":
-        return _turn_off(request, place)
     if not place.is_on:
         return redirect("chep-ra-ngoai")
-    if action == "khoa" and place.state == State.KEY:
+    if action == "khoa" and (place.state != State.KEY or not place.new_key):
+        return redirect("chep-ra-ngoai")
+    if action == "khoa" and request.POST.get("khoa") != place.new_key:
         # So lại với khoá người dùng vừa nhìn thấy, tránh xác nhận nhầm khoá đến sau.
-        if request.POST.get("khoa") != place.new_key or not place.new_key:
-            messages.error(request, "Khoá vừa đổi, so lại dấu vân tay mới.")
-            return redirect("chep-ra-ngoai")
+        messages.error(request, "Khoá vừa đổi, so lại dấu vân tay mới.")
+        return redirect("chep-ra-ngoai")
+    if action in PROVEN:
+        form = ProofForm(request, request.user, is_sent="xac-minh" in request.POST)
+        if not (form.is_valid() and prove(form, f"{PROVEN[action]} {place}")):
+            context = {"place": place, "form": form, "action": action}
+            if action == "khoa":
+                context["fingerprint"] = key_fingerprint(place.new_key)
+            return render(request, "rescue/prove.html", context)
+    if action == "ngat":
+        return _turn_off(request, place)
+    if action == "khoa":
         place.key_kind, place.key_text = place.new_kind, place.new_key
         place.save(update_fields=["key_kind", "key_text"])
         place.move(State.TRY, new_kind="", new_key="")

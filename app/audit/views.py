@@ -29,6 +29,9 @@ def _filtered(params):
 @require_safe
 def settings_view(request):
     events, action = _filtered(request.GET)
+    if not request.user.is_superuser:
+        # Tài khoản thường chỉ xem việc của chính mình, nhật ký cả hệ thống dành cho Super Admin.
+        events = events.filter(actor=request.user)
     return render(
         request,
         "audit/settings.html",

@@ -46,8 +46,8 @@
 </div>
 <section class="card" id="nhat-ky">
   <div class="card-head"><h2>Nhật ký kiểm toán</h2>
-    <form method="post" action="{% url 'xuat-nhat-ky' %}">{% csrf_token %}<input type="hidden" name="hanh-dong" value="{{ action }}">
-      <button class="btn" type="submit">{% icon "download" %}Tải Excel</button></form>
+    {% if request.user.is_superuser %}<form method="post" action="{% url 'xuat-nhat-ky' %}">{% csrf_token %}<input type="hidden" name="hanh-dong" value="{{ action }}">
+      <button class="btn" type="submit">{% icon "download" %}Tải Excel</button></form>{% endif %}
   </div>
   <form class="filters" method="get" action="#nhat-ky">
     <div class="field"><label for="hanh-dong">Hành động</label>

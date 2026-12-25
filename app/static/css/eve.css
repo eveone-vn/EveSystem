@@ -622,6 +622,8 @@ mark { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); color: 
   .board .plot { flex: none; height: 200px; }
 }
 @media (max-width: 767px) {
+  /* Nhãn dài như lý do chưa quét được phải xuống dòng, không đẩy trang rộng hơn màn hình điện thoại. */
+  .chip, td.nowrap { white-space: normal; }
   .desktop { display: none !important; }
   .step-row { grid-template-columns: 28px minmax(0, 1fr); padding-bottom: 12px; border-bottom: 1px solid var(--border); }
   .step-row > * { grid-column: 2; }

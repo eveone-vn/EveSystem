@@ -41,6 +41,9 @@ class CopyTestCase(RescueTestCase):
         data = {"running": running, "last_run": last_run, "last_success": last_success}
         (self.state / "backup.json").write_text(json.dumps(data))
 
+    def code(self):
+        return {"xac-minh": "1", "code": self.proof()["code"]}
+
     def _call(self, arguments, settings, seconds=0):
         self.calls.append((arguments, settings))
         if self.problem and arguments[0] == "sync":
@@ -66,7 +69,8 @@ class NasTests(CopyTestCase):
         return self.client.post(f"{PAGE}/nas", fields | self.proof() | data)
 
     def do(self, action, **data):
-        return self.client.post(f"{PAGE}/nas/lam", {"viec": action} | data)
+        proof = self.code() if action in ("khoa", "ngat") else {}
+        return self.client.post(f"{PAGE}/nas/lam", {"viec": action} | proof | data)
 
     def place(self):
         return Place.objects.get(kind="nas")
@@ -84,6 +88,13 @@ class NasTests(CopyTestCase):
         self.assertEqual(self.nas.tried, [])
         self.assertContains(self.client.get(PAGE), self.nas.host_key.fingerprint)
         self.do("khoa", khoa="khac")
+        self.assertEqual(self.place().key_text, "")
+        # Chưa có mã MFA thì chỉ hiện trang hỏi mã, khoá chưa được tin.
+        page = self.client.post(f"{PAGE}/nas/lam", {"viec": "khoa", "khoa": self.place().new_key})
+        self.assertContains(page, self.nas.host_key.fingerprint)
+        self.assertEqual(self.place().key_text, "")
+        wrong = {"viec": "khoa", "khoa": self.place().new_key, "xac-minh": "1", "code": "000000"}
+        self.assertContains(self.client.post(f"{PAGE}/nas/lam", wrong), "Mã chưa đúng")
         self.assertEqual(self.place().key_text, "")
         self.do("khoa", khoa=self.place().new_key)
         self.copier.tick()
@@ -291,6 +302,8 @@ class NasTests(CopyTestCase):
 
     def test_turn_off_forgets_the_password(self):
         self.start()
+        self.assertContains(self.client.post(f"{PAGE}/nas/lam", {"viec": "ngat"}), "Mã 6 số")
+        self.assertTrue(self.place().is_on)
         self.do("ngat")
         self.assertNotIn("he-thong/chep-nas", self.vault.data)
         self.copier.tick()
@@ -399,7 +412,7 @@ class DriveTests(CopyTestCase):
         self.save()
         self.ask()
         self.poll(access_token="vao", refresh_token="lau-dai")
-        self.client.post(f"{PAGE}/drive/lam", {"viec": "ngat"})
+        self.client.post(f"{PAGE}/drive/lam", {"viec": "ngat"} | self.code())
         self.answers.append({})
         self.copier.tick()
         self.assertEqual(self.sent[-1], ("revoke", {"token": "lau-dai"}))

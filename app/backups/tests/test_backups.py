@@ -2,7 +2,9 @@ from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -181,6 +183,32 @@ class PageTests(AccountTestCase):
         with self.assertRaises(inbox.Refused):
             inbox.receive(token, NAS, DONE)
         self.assertFalse(AuditEvent.objects.filter(summary__contains=token).exists())
+
+    def test_list_does_not_ask_the_database_once_per_source(self):
+        site = Site.objects.create(name="Kho")
+
+        def add(number):
+            address = f"10.0.9.{number}"
+            nas = Device.objects.create(
+                name=f"NAS-{number}", kind="storage", site=site, mgmt_ip=address
+            )
+            source = BackupSource(device=nas)
+            token = source.new_token()
+            source.save()
+            for _ in range(4):
+                inbox.receive(token, address, b"This is a test message")
+
+        add(1)
+        self.client.get("/backup")
+        with CaptureQueriesContext(connection) as few:
+            self.client.get("/backup")
+        for number in range(2, 6):
+            add(number)
+        with CaptureQueriesContext(connection) as many:
+            page = self.client.get("/backup")
+        self.assertEqual(len(many), len(few))
+        for source in page.context["sources"]:
+            self.assertEqual(len(source.unread), 3)
 
     def test_list_job_and_delete(self):
         source, token = add_source()

@@ -330,7 +330,7 @@ def servers(site):
             list(box.backup_copies.all()),
             jobs.get(box.pk, 0),
         )
-        for box in boxes.distinct().order_by("name")
+        for box in boxes.distinct().order_by("name").prefetch_related("backup_copies")
     ]
     graph = _server_graph(site, hosts, stores)
     return graph, hosts, stores, machines, health
@@ -390,7 +390,7 @@ TONES = {
 
 
 def zones(site):
-    rows = list(Zone.objects.filter(site=site).prefetch_related("vlans"))
+    rows = list(Zone.objects.filter(site=site).prefetch_related("vlans", "zonerules_out"))
     nodes, edges = [], []
     for zone in rows:
         vlans = ", ".join(str(vlan.number) for vlan in zone.vlans.all())
