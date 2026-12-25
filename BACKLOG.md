@@ -97,6 +97,54 @@ Anh Trung chuyển từ v0.1.6 sang ngày 25/12/2026.
 | Duyệt kế hoạch chuyển sang hệ thống thật | Anh Trung |
 | Nghiệm thu tổng thể | Anh Trung |
 
+## v0.1.9, v0.1.10, v0.1.11: chức năng đề xuất sau đợt kiểm thử doanh nghiệp giả lập
+
+Nguồn: [30 chức năng QA đề xuất](https://claude.ai/artifact/Nf1LR51vddUARck5NfeHaU), rút ra từ 57 tình huống trong [báo cáo kiểm thử](https://claude.ai/artifact/N9BRWd18JjjBSqGitxKc2e) trên v0.1.5. Anh Trung quyết định ngày 25/12/2026: chia làm ba bản, bắt đầu sau khi phát hành xong v0.1.8. Cách xếp từng mục vào bản nào do Claude đề xuất, chốt lại ở bước chốt yêu cầu của từng bản. Cột "Số" là số thứ tự trong danh sách đề xuất.
+
+Ba mục không xếp lại vì đã có chỗ: số 3 (giám sát UPS) thuộc v0.1.7; số 4 (mức quan trọng theo từng thiết bị, lỗi QA-60) cùng số 12 (quyền theo địa điểm) thuộc v0.1.8. Một số mục khác có phần đã làm ở v0.1.7 (ví dụ cảnh báo VPN bị ngắt của số 9), BA đối chiếu lại khi bắt đầu từng bản.
+
+### v0.1.9 Lấp khoảng mù giám sát
+
+| Số | Mức | Việc | Vì sao xếp ở đây |
+| --- | --- | --- | --- |
+| 1 | P1 | Kiểm tra dịch vụ: trang web, cổng TCP, phân giải DNS, dịch vụ Windows, systemd | ERP treo, DNS ngừng mà máy chủ vẫn ping được thì hiện không ai biết |
+| 2 | P1 | Chất lượng đường truyền: ngưỡng độ trễ, tỉ lệ mất gói, phát hiện chập chờn | VPN rớt nhiều lần ngắn không sinh sự cố, trễ cao bị báo nhầm thành mất thiết bị |
+| 6 | P1 | Sức khoẻ của chính EveSystem, ghi nhận khoảng ngừng | Kho mật khẩu ngừng không có cảnh báo, khoảng ngừng không được ghi |
+| 7 | P2 | Thao tác hàng loạt: bật giám sát, nhập tài khoản thiết bị, xác nhận khoá SSH | Nên có trước khi nhập thiết bị của hệ thống thật |
+| 8 | P2 | Gửi tin khi có mục bảo mật mới mức cao, lần chạy theo lịch không đạt | Khối lượng nhỏ, kết quả kiểm tra hiện chỉ nằm trên trang |
+| 11 | P2 | Đo lệch giờ máy chủ, thiết bị | Lệch giờ làm hỏng đăng nhập AD, mã MFA, thứ tự nhật ký |
+| 18 | P2 | Cảnh báo dải IP trùng, chồng nhau giữa các địa điểm nối VPN | Khối lượng nhỏ, nên có trước khi nhập thiết bị của hệ thống thật |
+
+### v0.1.10 Giảm việc tay, nối các luồng đang có
+
+| Số | Mức | Việc | Vì sao xếp ở đây |
+| --- | --- | --- | --- |
+| 5 | P1 | Gộp nguyên nhân gốc trong một địa điểm theo sơ đồ, ghép sự cố khởi động lại | Tắt 30 thiết bị đang sinh 72 sự cố |
+| 9 | P1 | Cảnh báo đường Internet, đường VPN, vai HA, gợi ý nguyên nhân | Đứt Internet chính hiện chỉ thấy các chi nhánh rớt |
+| 10 | P1 | Luật cảnh báo theo mẫu syslog, ngưỡng lỗi cổng | Syslog đã nhận nhưng chưa dùng để báo loop, trùng IP |
+| 13 | P2 | Giao việc, bình luận trên sự cố, nhận hàng loạt, lịch trực, chuyển cấp | Chỉ phần tối thiểu cho nhóm IT, không mở lại Ticket kèm SLA |
+| 14 | P2 | Tự đọc firmware, serial từ thiết bị | So bản vá, vòng đời đang dựa vào ô nhập tay |
+| 15 | P2 | Nối phiếu thay đổi với vận hành: giờ bảo trì, đối chiếu thay đổi, cấu hình chưa lưu | Sửa chưa lưu rồi mất điện thì không ai được nhắc |
+| 17 | P2 | Đọc bảng ARP theo lịch, cảnh báo đổi MAC, máy lạ | Trùng IP với máy chủ hiện chỉ thấy khi bấm tay |
+| 19 | P3 | Trợ lý AI kèm nhật ký, thay đổi 24 giờ, mốc thời gian khi giải thích sự cố | Làm sau số 9, số 10 để có thêm dữ liệu đưa cho AI |
+
+### v0.1.11 Mở rộng
+
+| Số | Mức | Việc | Vì sao xếp ở đây |
+| --- | --- | --- | --- |
+| 16 | P2 | Hoàn tác tự động cho FortiGate, Cisco; kịch bản cho Cisco CBS | Cần thiết bị thật để thử |
+| 20 | P2 | Nút Thay thiết bị, trạng thái Dự phòng, Hỏng | Giữ lịch sử khi thay máy hỏng |
+| 21 | P3 | Mẫu chi nhánh, thao tác Đóng địa điểm | Chỉ cần khi mở, đóng chi nhánh |
+| 22 | P3 | Danh bạ nhân viên, người yêu cầu, nhóm nguyên nhân | Nằm sát Ticket kèm SLA đang tạm dừng, chỉ làm phần tối thiểu |
+| 23 | P3 | Báo cáo tự gửi theo lịch, tỉ lệ hoạt động, so tháng trước | Đang tải được báo cáo bằng tay |
+| 24 | P3 | Nhận kết quả backup từ Veeam, Proxmox Backup Server, Hyper Backup | Cần phần mềm thật để đối chiếu mẫu thông báo |
+| 25 | P3 | Dữ liệu vòng đời thêm hãng, so với lần quét trước, luật cổng nguy hiểm | Làm sau số 14 để có firmware đọc từ thiết bị |
+| 26 | P3 | Tự đọc hạn giấy phép FortiGuard, tên miền; tin nhắc 30, 7, 1 ngày | Đang nhập tay được |
+| 27 | P3 | Kênh báo không cần Internet của trụ sở, nút Đã nhận trong Telegram | Chờ anh Trung chọn kênh |
+| 28 | P3 | Ngưỡng số máy trên AP, dự báo đầy ổ trong tin cảnh báo | Tiện lợi, không chặn việc khác |
+| 29 | P3 | Sơ đồ cho quy mô lớn, nhập đường nối từ Excel, tự nhận VPN | Chỉ cần khi trên 150 thiết bị |
+| 30 | P3 | Hiện phiên bản đang chạy, lệnh cập nhật gói sẵn | Tiện lợi, không chặn việc khác |
+
 ## Sau nghiệm thu tổng thể: việc cần máy của anh Trung
 
 | Việc | Anh Trung chuẩn bị |
@@ -155,7 +203,6 @@ Các phần này mới đạt trên hệ thống giả lập. Anh Trung chọn t
 
 ## Chưa xếp phiên bản
 
-- Theo dõi backup của Veeam.
 - Gửi email bằng Microsoft 365, mail server.
 - Theo dõi Microsoft 365, Entra ID.
 - Đăng nhập EveSystem bằng Entra ID.
