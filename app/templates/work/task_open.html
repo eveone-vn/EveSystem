@@ -29,7 +29,7 @@
     <form class="stack" method="post" action="{% url 'viec-huy' task.pk %}" novalidate>{% csrf_token %}
       <p>Dùng khi tạo nhầm hoặc không cần làm nữa. Việc đã huỷ không tính vào báo cáo, không mở lại được, xem lại bằng bộ lọc Đã huỷ.</p>
       {% include "parts/field.html" with field=cancel.reason %}
-      <div class="buttons"><button class="btn" type="submit">Huỷ việc này</button></div>
+      <div class="buttons"><button class="btn btn-risk" type="submit">Huỷ việc này</button></div>
     </form>
   </details>
   </div>

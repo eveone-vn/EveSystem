@@ -19,7 +19,7 @@
       <td class="action">{% if row.active %}<a class="btn" href="{{ row.active.get_absolute_url }}">{% icon "eye" %}Xem lần đang chạy</a>{% elif not row.problem and settings.is_on and has_window %}<form method="post" action="{% url 'quet-ngay' row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Quét ngay dải {{ row.network }}">{% icon "run" %}Quét ngay</button></form>{% else %}<a class="btn" href="{% url 'dai-sua' row.pk %}" aria-label="Sửa dải {{ row.network }}">Sửa dải</a>{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
   <p class="muted">Bấm Quét ngay ngoài khung giờ thì lần quét xếp hàng, tới giờ mới chạy.</p>
-  {% else %}<p>Chưa khai báo dải nào. <a href="{% url 'dai-them' %}">Thêm dải được quét</a></p>{% endif %}
+  {% else %}{% trong "shield" "Chưa khai báo dải nào" %}<p>EveSystem chỉ quét các dải đã khai báo, có văn bản đồng ý.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'dai-them' %}">{% icon "plus" %}Thêm dải được quét</a></div>{% endtrong %}{% endif %}
 </section>
 <section class="card">
   <h2>Các lần quét</h2>
@@ -33,7 +33,7 @@
       <td class="nowrap" data-label="Điểm yếu">{{ scan.weak }}</td></tr>{% endfor %}</tbody>
   </table>
   {% include "parts/pager.html" with unit="lần quét" %}
-  {% else %}<p>Chưa quét lần nào.</p>{% endif %}
+  {% else %}{% trong "scan" "Chưa quét lần nào" %}<p>Quét xong một dải thì kết quả nằm ở đây, điểm yếu tự vào trang Bảo mật.</p>{% endtrong %}{% endif %}
 </section>
 <div class="columns">
   <section class="card">

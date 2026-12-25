@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
@@ -14,6 +15,7 @@ from django.views.decorators.http import require_POST, require_safe
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, query_without_page
+from core.stats import stat
 from inventory.models import Device
 from rescue.models import warning
 
@@ -62,6 +64,34 @@ def _devices():
     )
 
 
+def _stats(rows, bad):
+    start = timezone.now() - timedelta(days=1)
+    good, alone = len(rows) - bad, sum(not row["can_read"] for row in rows)
+    copies = sum(row["device"].copies for row in rows)
+    fresh = ConfigCopy.objects.filter(taken_at__gte=start, is_first=False).count()
+    return [
+        stat("backupnet", "Đã có bản mới", good, "thiết bị đạt", "ok", "?xem=dat", f"/ {len(rows)}")
+        if good
+        else stat(
+            "backupnet", "Đã có bản mới", 0, "chưa thiết bị nào đạt", "", "", f"/ {len(rows)}"
+        ),
+        stat("warn", "Cần xử lý", bad, "xem cột Tình trạng", "warning", "?xem=can-xem")
+        if bad
+        else stat("warn", "Cần xử lý", 0, "không có", "ok"),
+        stat("vault", "Chưa khai tài khoản", alone, "EveSystem chưa tự backup được", "warning")
+        if alone
+        else stat("vault", "Chưa khai tài khoản", 0, "đã khai đủ", "ok"),
+        stat(
+            "change",
+            "Cấu hình đổi",
+            fresh,
+            "bản mới trong 24 giờ qua",
+            url=reverse("nhat-ky-thay-doi"),
+        ),
+        stat("history", "Bản đang giữ", copies, f"tự xoá sau {ConfigCopy.KEEP.days} ngày"),
+    ]
+
+
 @never_cache
 @require_safe
 def device_list(request):
@@ -79,6 +109,7 @@ def device_list(request):
         "rows": [row for row in rows if not shown or row["is_bad"] == (shown == "can-xem")],
         "total": len(rows),
         "bad": bad,
+        "stats": _stats(rows, bad),
         "shown": shown,
         "tabs": [("", "Tất cả", len(rows)), ("can-xem", "Cần xử lý", bad)]
         + [("dat", "Đạt", len(rows) - bad)],

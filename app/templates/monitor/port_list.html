@@ -5,7 +5,7 @@
 {% block content %}
 {% if down %}<div class="note note-warning">{% icon "warning" %}<span>Không đọc được số liệu cổng. Kiểm tra container prometheus.</span></div>{% endif %}
 {% if rows %}<section class="card">
-  <table class="table table-middle"><thead><tr><th scope="col">Thiết bị</th><th scope="col">Tình trạng</th><th scope="col">Cổng đang nối</th><th scope="col">Cổng cần chú ý</th></tr></thead><tbody>
+  <table class="table"><thead><tr><th scope="col">Thiết bị</th><th scope="col">Tình trạng</th><th scope="col">Cổng đang nối</th><th scope="col">Cổng cần chú ý</th></tr></thead><tbody>
   {% for row in rows %}<tr>
     <td class="first"><span class="device"><span class="device-icon{% if row.state.level %} lv-{{ row.state.level }}{% endif %}">{% icon row.device.icon %}</span><span><a class="row-link" href="{% url 'cong-switch-xem' row.device.pk %}"><strong>{{ row.device.name }}</strong></a><small>{{ row.device.vendor }} {{ row.device.model }}{% if row.device.vendor or row.device.model %}, {% endif %}{{ row.device.site.name }}</small></span></span></td>
     <td data-label="Tình trạng">{% include "parts/state.html" with state=row.state %}</td>

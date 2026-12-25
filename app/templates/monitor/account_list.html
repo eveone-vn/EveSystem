@@ -17,6 +17,6 @@
         <td class="action"><span class="buttons">{% if request.user.is_superuser %}<a class="btn" href="{{ account.get_absolute_url }}" aria-label="Sửa {{ account.name }}">Sửa</a><a class="btn" href="{% url 'snmp-xem' account.pk %}" aria-label="Xem mật khẩu {{ account.name }}">{% icon "eye" %}Xem</a>{% endif %}</span></td>
       </tr>{% endfor %}
     </tbody>
-  </table>{% else %}<p>Chưa có bộ nào. Tạo tài khoản SNMPv3 chỉ đọc trên thiết bị trước, sau đó thêm vào đây để dùng chung cho nhiều thiết bị.</p>{% endif %}
+  </table>{% else %}{% trong "vault" "Chưa có bộ mật khẩu nào" %}<p>Tạo tài khoản SNMPv3 chỉ đọc trên thiết bị trước, sau đó thêm vào đây để dùng chung cho nhiều thiết bị.</p>{% if request.user.is_superuser %}<div class="buttons"><a class="btn btn-primary" href="{% url 'snmp-them' %}">{% icon "plus" %}Thêm bộ mật khẩu</a></div>{% endif %}{% endtrong %}{% endif %}
 </section>
 {% endblock %}

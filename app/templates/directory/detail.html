@@ -6,12 +6,7 @@
 {% block content %}
 {% include "directory/live.html" %}
 {% if result %}
-<div class="tiles">
-  <div class="tile{% if last.counts.idle_admins %} tile-danger{% endif %}"><strong>{{ last.counts.idle }}</strong><span>Tài khoản lâu không dùng</span></div>
-  <div class="tile"><strong>{{ last.counts.admins }}</strong><span>Tài khoản có quyền quản trị</span></div>
-  <div class="tile{% if last.counts.sync %} tile-danger{% endif %}"><strong>{% if last.counts.sync is None %}?{% else %}{{ last.counts.sync }}{% endif %}</strong><span>Lỗi đồng bộ</span></div>
-  <div class="tile"><strong>{{ result.users }}</strong><span>Tài khoản đang bật</span></div>
-</div>
+{% include "parts/stats.html" %}
 <p class="muted">Kết quả của {{ result.computer }} lúc {{ last.ended_at|date:"H:i d/m/Y" }}, người kiểm tra: {{ last.user }}.</p>
 {% if findings %}<section class="card"><h2>Cần xử lý: {{ findings|length }} mục</h2><ul class="rows">{% for item in findings %}<li><a class="row-link grow" href="{{ item.get_absolute_url }}">{{ item.title }}</a>{% include "security/level.html" with level=item.level label=item.get_level_display %}</li>{% endfor %}</ul></section>{% endif %}
 <section class="card">
@@ -58,7 +53,7 @@
     <div><dt>Mở khoá</dt><dd>{% if controller.unlock_user %}{{ controller.unlock_user }}, {{ controller.unlock_point }}{% else %}Không dùng{% endif %}</dd></div>
     <div><dt>Mật khẩu</dt><dd>Không lưu, hỏi mỗi lần</dd></div>
   </dl>
-  <form method="post" action="{% url 'ad-go' device.pk %}">{% csrf_token %}<button class="btn" type="submit">Gỡ khai báo</button></form>
+  <form method="post" action="{% url 'ad-go' device.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Gỡ khai báo DC này?" data-ask-text="Điểm kết nối trên DC vẫn còn, gỡ bằng script." data-ask-yes="Gỡ khai báo" type="submit">Gỡ khai báo</button></form>
 </section>{% endif %}
 {% if history %}<section class="card"><h2>Các lần kiểm tra</h2><ul class="rows">{% for row in history %}<li><span class="grow">{{ row.ended_at|date:"H:i d/m/Y" }}<span class="muted block">{{ row.counts.idle }} lâu không dùng, {{ row.counts.admins }} quản trị, {% if row.counts.sync is None %}chưa đọc được đồng bộ{% else %}{{ row.counts.sync }} lỗi đồng bộ{% endif %}</span></span></li>{% endfor %}</ul></section>{% endif %}
 </div>

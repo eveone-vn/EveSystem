@@ -18,6 +18,6 @@
       <td data-label="Trạng thái"><span class="chip{% if change.state.0 %} chip-{{ change.state.0 }}{% endif %}">{{ change.state.1 }}</span></td>
     </tr>{% endfor %}</tbody>
   </table>{% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="phiếu" %}{% endif %}
-  {% else %}<p>{% if text or state %}Không có phiếu nào khớp.{% else %}Chưa có phiếu nào. Lập phiếu trước khi đổi cấu hình thiết bị quan trọng để có sẵn bản sao lưu, cách quay về như cũ.{% endif %}</p>{% endif %}
+  {% else %}{% if text or state %}{% trong "filter" "Không có phiếu nào khớp" %}<p>Thử bỏ bớt điều kiện lọc.</p>{% endtrong %}{% else %}{% trong "change" "Chưa có phiếu nào" %}<p>Lập phiếu trước khi đổi cấu hình thiết bị quan trọng để có sẵn bản sao lưu, cách quay về như cũ.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'thay-doi-them' %}">{% icon "plus" %}Lập phiếu</a></div>{% endtrong %}{% endif %}{% endif %}
 </section>
 {% endblock %}

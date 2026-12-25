@@ -11,7 +11,7 @@
 <section class="card">
   <div class="card-head"><h2>Thiết bị: {{ device_count }}</h2>{% if device_count > 10 %}<a class="btn" href="{% url 'thiet-bi' %}?tim={{ text|urlencode }}">Xem tất cả</a>{% endif %}</div>
   {% if devices %}<ul class="rows">{% for device in devices %}
-    <li><span><a class="row-link" href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a><span class="muted block">{{ device.get_kind_display }}, {{ device.site.name }}{% if device.mgmt_ip %}, {{ device.mgmt_ip }}{% endif %}</span></span>{% if not device.is_active %}<span class="chip">Ngừng dùng</span>{% endif %}</li>
+    <li><span class="device"><span class="device-icon">{% icon device.icon %}</span><span><a class="row-link" href="{{ device.get_absolute_url }}"><strong>{{ device.name }}</strong></a><span class="muted block">{{ device.get_kind_display }}, {{ device.site.name }}{% if device.mgmt_ip %}, {{ device.mgmt_ip }}{% endif %}</span></span></span>{% if not device.is_active %}<span class="chip">Ngừng dùng</span>{% endif %}</li>
   {% endfor %}</ul>{% else %}<p>Không có thiết bị nào khớp.</p>{% endif %}
 </section>
 {% if addresses %}<section class="card">

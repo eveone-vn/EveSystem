@@ -26,9 +26,12 @@ ROWS = [("gon", "Gọn"), ("chuan", "Chuẩn"), ("thoang", "Thoáng")]
 
 ONE_YEAR = 365 * 24 * 3600
 COOKIE = "eve_look"
-# Hai cookie dưới do eve.js ghi, máy chủ chỉ đọc để trang hiện đúng ngay từ đầu.
+# Ba cookie dưới do eve.js ghi, máy chủ chỉ đọc để trang hiện đúng ngay từ đầu.
 MENU_COOKIE = "eve_menu"
 GROUP_COOKIE = "eve_nhom"
+# Đã đóng dòng nhắc menu mới của v0.1.6.
+TOLD_COOKIE = "eve_nhac"
+TOLD = "016"
 OWN, SHARED = "rieng", "chung"
 
 
@@ -105,6 +108,7 @@ def _for_page(request):
         "by_hour": choice.background == BY_HOUR,
         "stamp": f"{now.timestamp() * 1000:.0f}",
         "menu": "gon" if request.COOKIES.get(MENU_COOKIE) == "gon" else "",
+        "is_told": request.COOKIES.get(TOLD_COOKIE) == TOLD,
         "palettes": [{"key": key, "name": name, "about": about} for key, name, about in PALETTES],
         "backgrounds": BACKGROUNDS,
         "sizes": SIZES,

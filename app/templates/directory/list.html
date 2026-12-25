@@ -15,7 +15,7 @@
       <td class="nowrap" data-label="Lỗi đồng bộ">{% if row.last.counts.sync is None %}Chưa đọc được{% elif row.last.counts.sync %}<span class="chip chip-danger">{{ row.last.counts.sync }}</span>{% else %}0{% endif %}</td>
       <td class="nowrap" data-label="Kiểm tra lúc">{{ row.last.ended_at|date:"H:i d/m/Y" }}</td>
       {% else %}<td colspan="4" class="muted">Chưa kiểm tra lần nào</td>{% endif %}</tr>{% endfor %}</tbody>
-  </table>{% else %}<p>Chưa có DC nào. Chọn máy chủ bên dưới để khai báo.</p>{% endif %}
+  </table>{% else %}{% trong "server" "Chưa có DC nào" %}<p>Chọn máy chủ bên dưới để khai báo.</p>{% endtrong %}{% endif %}
 </section>
 {% if request.user.is_superuser %}<section class="card">
   <h2>Khai báo thêm</h2>

@@ -5,7 +5,7 @@
 <div class="buttons">
   <a class="btn" href="{% url 'sb-xuat' %}">{% icon "download" %}Xuất Markdown</a>
   <a class="btn" href="{% url 'sb-tai-len' %}">{% icon "upload" %}Tải tài liệu lên</a>
-  <a class="btn" href="{% url 'sb-trang-them' %}">{% icon "plus" %}Viết trang mới</a>
+  <a class="btn btn-primary" href="{% url 'sb-trang-them' %}">{% icon "plus" %}Viết trang mới</a>
 </div>
 {% endblock %}
 {% block content %}
@@ -30,7 +30,7 @@
     </ul>
     {% if page.has_other_pages %}{% include "parts/pager.html" with unit="trang" %}{% endif %}
     {% elif text %}<p>Không có trang nào khớp. Thử ít từ hơn{% if group %}, hoặc tìm trong <a href="?tim={{ text|urlencode }}">tất cả các loại</a>{% endif %}.</p>
-    {% else %}<p>Chưa có trang nào ở mục này.</p>{% endif %}
+    {% else %}{% trong "brain" "Chưa có trang nào ở mục này" %}<p>Viết trang mới hoặc tải tài liệu lên để cả nhóm tìm lại được.</p>{% endtrong %}{% endif %}
   </section>
 </div>
 <div class="stack">

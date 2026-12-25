@@ -25,7 +25,7 @@
   {% if page.object_list %}
   {% include "work/task_table.html" with tasks=page %}
   {% include "parts/pager.html" with unit="việc" %}
-  {% elif filtering %}<p>Không có việc nào khớp. Thử bỏ bớt bộ lọc.</p>
-  {% else %}<p>Sổ việc còn trống. Bấm <a href="{% url 'ghi-nhanh' %}">Ghi nhanh việc</a> để ghi việc đầu tiên.</p>{% endif %}
+  {% elif filtering %}{% trong "filter" "Không có việc nào khớp" %}<p>Thử bỏ bớt bộ lọc.</p>{% endtrong %}
+  {% else %}{% trong "work" "Sổ việc còn trống" %}<p>Ghi việc đầu tiên, ai làm, thiết bị nào, bao giờ xong.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'ghi-nhanh' %}">{% icon "plus" %}Ghi nhanh việc</a></div>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

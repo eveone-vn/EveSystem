@@ -13,6 +13,8 @@ from django.conf import settings
 
 SECONDS = 10
 MOST_WORDS = 8
+# Kho chia khoảng theo giờ UTC, lệch đi để khoảng 12 giờ bắt đầu đúng 0 giờ Việt Nam.
+OFFSET = "7h"
 # Giờ của kho có tới phần tỷ giây, giữ nguyên chữ để xem tiếp trang sau không sót, không lặp dòng.
 STAMP = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z", re.ASCII)
 WORD = re.compile(r'(-?)(?:"([^"]+)"|(\S+))')
@@ -167,6 +169,17 @@ def per_hour(look):
     """Số dòng trong từng giờ: {giờ bắt đầu: số dòng}. Giờ không có dòng nào thì không có mặt."""
     rows = _ask(f"{look.query} | stats by (_time:1h) count() so", 1000)
     return {_time(row["_time"]): int(row["so"]) for row in rows}
+
+
+def over_time(look, minutes):
+    """Số dòng theo từng khoảng: {lúc bắt đầu: (số dòng, số dòng từ mức cảnh báo)}."""
+    (bad,) = _level("canh-bao")
+    rows = _ask(
+        f"{look.query} | stats by (_time:{minutes}m offset {OFFSET}) "
+        f"count() so, count() if ({bad}) xau",
+        1000,
+    )
+    return {_time(row["_time"]): (int(row["so"]), int(row["xau"])) for row in rows}
 
 
 def loudest(look, limit):

@@ -9,6 +9,7 @@
   {% if can_add_page %}<a class="btn btn-icon desktop" href="{% url 'tong-quan-them' %}" title="Thêm trang">{% icon "plus" %}<span class="hidden-text">Thêm trang</span></a>{% endif %}<a class="btn desktop" href="{% url 'tong-quan-sua' page.pk %}">{% icon "settings" %}Sửa bố cục</a>
 </div>{% endblock %}
 {% block content %}
+{% include "parts/told.html" %}
 {% shift_notice %}
 {% delivery_notice %}
 <div class="desk" data-desk>

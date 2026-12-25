@@ -3,7 +3,10 @@ from io import BytesIO
 from unittest import TestCase, mock
 from urllib.error import HTTPError, URLError
 
-from delivery import senders
+from django.conf import settings
+from django.test import SimpleTestCase
+
+from delivery import letter, senders
 from delivery.models import DeliverySettings
 from delivery.senders import SendError
 
@@ -86,5 +89,29 @@ class SenderTests(TestCase):
             with self.assertRaises(SendError):
                 senders.send_mail(row, "a", "b")
         self.assertEqual(mail["To"], "a@example.com, b@example.com")
+        self.assertEqual(mail.get_body(("plain",)).get_content().strip(), "Chữ")
+        self.assertIn("Chữ", mail.get_body(("html",)).get_content())
         self.assertIsNone(mail["Bcc"])
         self.assertEqual([part.get_filename() for part in mail.iter_attachments()], ["a.pdf"])
+
+
+class LetterTests(SimpleTestCase):
+    def html(self, *lines):
+        return letter.html("Tiêu đề", "\n".join(lines))
+
+    def test_same_words_as_the_text(self):
+        page = self.html("KHẨN CẤP: FW-01", "- <b>Nguồn 2</b> lỗi", "Kiểm tra dây nguồn")
+        self.assertIn("&lt;b&gt;Nguồn 2&lt;/b&gt; lỗi", page)
+        self.assertIn("#c5161d", page)
+        self.assertIn("Kiểm tra dây nguồn", page)
+
+    def test_only_our_links_become_buttons(self):
+        ours = f"https://{settings.EVE_HOST}/su-co"
+        self.assertIn(f'href="{ours}"', self.html("Tin", f"Xem: {ours}"))
+        for other in ("https://xau.example/a", f"https://{settings.EVE_HOST}.xau.example/a"):
+            self.assertNotIn("href", self.html("Tin", f"Xem: {other}"))
+
+    def test_nothing_is_loaded_from_outside(self):
+        page = self.html("Tin", "- Một")
+        for word in ("<img", "<link", "url(", "src="):
+            self.assertNotIn(word, page)

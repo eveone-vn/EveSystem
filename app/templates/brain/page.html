@@ -28,7 +28,7 @@
     <h2>Cài đặt trang</h2>
     <form method="post" action="{% url 'sb-ghim' page.pk %}">{% csrf_token %}<input type="hidden" name="ghim" value="{% if page.is_pinned %}0{% else %}1{% endif %}"><button class="btn" type="submit">{% icon "pin" %}{% if page.is_pinned %}Bỏ ghim{% else %}Ghim trang{% endif %}</button><p class="muted">Trang đã ghim thì trợ lý luôn đọc trước khi trả lời.</p></form>
     {% include "brain/ai.html" with pk=page.pk %}
-    <form method="post" action="{% url 'sb-xoa' 'page' page.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá trang</button><p class="muted">Lấy lại được trong 30 ngày.</p></form>
+    <form method="post" action="{% url 'sb-xoa' 'page' page.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá trang này?" data-ask-text="Trang vào thùng rác, lấy lại được trong 30 ngày." data-ask-yes="Xoá trang" type="submit">Xoá trang</button><p class="muted">Lấy lại được trong 30 ngày.</p></form>
   </section>
 </div>
 </div>

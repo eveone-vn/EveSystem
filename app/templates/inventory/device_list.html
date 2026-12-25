@@ -31,7 +31,7 @@
   {% if group_total %}<nav class="pills" aria-label="Lọc theo tình trạng"><a href="?{{ group_query }}"{% if not state %} aria-current="true"{% endif %}>Tất cả <span>{{ group_total }}</span></a>{% for key, label, count in groups %}<a class="pill-{{ key }}" href="?{% if group_query %}{{ group_query }}&amp;{% endif %}tinh-trang={{ key }}"{% if key == state %} aria-current="true"{% endif %}>{{ label }} <span>{{ count }}</span></a>{% endfor %}</nav>{% endif %}
   {% if is_down %}<div class="note note-warning">{% icon "warning" %}<span>Chưa đọc được số liệu giám sát nên chưa biết thiết bị nào còn kết nối. Kiểm tra container prometheus.</span></div>{% endif %}
   {% if page.object_list %}
-  <table class="table table-middle">
+  <table class="table">
     <thead><tr><th scope="col">Thiết bị</th><th scope="col">Tình trạng</th><th scope="col">IP quản trị</th><th scope="col">Địa điểm</th>{% if chosen.bao_hanh %}<th scope="col">Bảo hành tới</th>{% else %}<th scope="col">CPU 24 giờ</th>{% endif %}<th scope="col">CPU</th><th scope="col">RAM</th><th scope="col"><span class="hidden-text">Mở nhanh</span></th></tr></thead>
     <tbody>
     {% for device in page %}
@@ -50,7 +50,7 @@
     </tbody>
   </table>
   {% include "parts/pager.html" with unit="thiết bị" %}
-  {% elif filtering %}<p>Không có thiết bị nào khớp. Thử bỏ bớt bộ lọc.</p>
-  {% else %}<p>Chưa có thiết bị nào. {% if sites %}Thêm từng thiết bị hoặc nhập cả danh sách từ Excel.{% else %}Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.{% endif %}</p>{% endif %}
+  {% elif filtering %}{% trong "filter" "Không có thiết bị nào khớp" %}<p>Thử bỏ bớt bộ lọc.</p><div class="buttons"><a class="btn" href="{% url 'thiet-bi' %}">{% icon "undo" %}Bỏ lọc</a></div>{% endtrong %}
+  {% else %}{% trong "device" "Chưa có thiết bị nào" %}{% if sites %}<p>Thêm từng thiết bị hoặc nhập cả danh sách từ Excel.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'thiet-bi-them' %}">{% icon "plus" %}Thêm thiết bị</a><a class="btn" href="{% url 'nhap-excel' %}">{% icon "upload" %}Nhập từ Excel</a></div>{% else %}<p>Thiết bị phải nằm ở một địa điểm nên khai báo địa điểm trước.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'dia-diem-them' %}">{% icon "plus" %}Thêm địa điểm</a></div>{% endif %}{% endtrong %}{% endif %}
 </section>
 {% endblock %}

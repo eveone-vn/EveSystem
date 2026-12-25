@@ -4,21 +4,16 @@
 <meta charset="utf-8">
 <title>{{ title }}</title>
 <style>
-@font-face { font-family: Eve; font-weight: 400; src: url(phong-chu:BeVietnamPro-Regular.ttf); }
-@font-face { font-family: Eve; font-weight: 600; src: url(phong-chu:BeVietnamPro-SemiBold.ttf); }
-@page { size: A4 {% if wide %}landscape{% else %}portrait{% endif %}; margin: 12mm 12mm 16mm; @bottom-left { content: "{{ title }}, xuất lúc {{ now|date:"H:i d/m/Y" }}"; font: 9pt Eve; color: #4a5568; } @bottom-right { content: "Trang " counter(page) "/" counter(pages); font: 9pt Eve; color: #4a5568; } }
-body { margin: 0; font: 10pt/1.5 Eve; color: #1a2233; }
+{% include "parts/pdf_style.html" %}@page { size: A4 {% if wide %}landscape{% else %}portrait{% endif %}; margin: 12mm 12mm 16mm; @bottom-left { content: "{{ title }}, xuất lúc {{ now|date:"H:i d/m/Y" }}"; font: 9pt Eve; color: #48607f; } }
+body { margin: 0; font: 10pt/1.5 Eve; }
 h1 { margin: 0 0 4mm; font-size: 16pt; line-height: 1.3; }
 h2 { margin: 0 0 3mm; font-size: 12pt; break-before: page; }
 img { display: block; width: 100%; height: {% if wide %}160mm{% else %}246mm{% endif %}; object-fit: contain; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 1.5mm 2mm; border: .2mm solid #7d8797; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-th { font-weight: 600; background: #eef1f5; }
-tr { break-inside: avoid; }
+th, td { padding: 1.5mm 2mm; border: .2mm solid #9fb4cc; }
 </style>
 </head>
 <body>
-<h1>{{ title }}</h1>
+{% include "parts/pdf_brand.html" with brand_note="Sơ đồ hệ thống" %}<h1>{{ title }}</h1>
 <img src="hinh:so-do.jpg" alt="{{ title }}">
 {% if links %}<h2>Danh sách đường nối</h2>
 <table>

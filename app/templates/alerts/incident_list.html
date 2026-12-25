@@ -37,6 +37,6 @@
   <h2>Đã hết, {{ days_label|lower }}: {{ page.paginator.count }}</h2>
   {% if page.object_list %}{% include "alerts/incident_table.html" with rows=page.object_list %}
   {% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="sự cố" %}{% endif %}
-  {% else %}<p>Không có sự cố nào trong thời gian này.</p>{% endif %}
+  {% else %}{% trong "ok" "Không có sự cố nào trong thời gian này" %}<p>Có sự cố thì ô cảnh báo ở góc trên bên trái báo ngay.</p>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

@@ -14,6 +14,7 @@ from accounts.proof import ProofForm, prove
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import choice_param, query_without_page
+from core.stats import stat
 from masking.secrets import redact
 from work.kinds import Kind as TaskKind
 from work.models import Task
@@ -56,6 +57,27 @@ def _feeds():
     }
 
 
+def _stats(today):
+    """Hàng ô đầu trang, bấm vào mức nào thì bảng bên dưới lọc theo mức đó."""
+    still = Finding.objects.filter(state=State.OPEN)
+    counts = dict(still.order_by().values_list("level").annotate(count=Count("pk")))
+    late = still.filter(due_on__lt=today).count()
+    levels = [
+        (Level.CRITICAL, "bad", "danger", "sửa ngay trong ngày"),
+        (Level.HIGH, "warn", "warning", f"sửa trong {DAYS_TO_FIX[Level.HIGH]} ngày"),
+        (Level.MEDIUM, "security", "", f"sửa trong {DAYS_TO_FIX[Level.MEDIUM]} ngày"),
+        (Level.LOW, "shield", "", f"sửa trong {DAYS_TO_FIX[Level.LOW]} ngày"),
+    ]
+    found = [
+        stat(icon, level.label, counts[level], text, color, f"?muc={level.value}")
+        if counts.get(level)
+        else stat(icon, level.label, 0, "không có mục nào", "ok" if color else "")
+        for level, icon, color, text in levels
+    ]
+    text = "mục đã qua hạn sửa" if late else "không mục nào quá hạn"
+    return [*found, stat("clock", "Quá hạn", late, text, "danger" if late else "ok")]
+
+
 @never_cache
 @require_safe
 def finding_list(request):
@@ -69,19 +91,13 @@ def finding_list(request):
     if source:
         found = found.filter(source=source)
     found = found.by_level().order_by("weight", "due_on", "pk")
-    counts = dict(
-        Finding.objects.filter(state=State.OPEN)
-        .order_by()
-        .values_list("level")
-        .annotate(count=Count("pk"))
-    )
     scope = Scope.load()
     today = timezone.localdate()
     ready = [row for row in scope.ranges if not consent_problem(row, today)]
     context = {
         "page": Paginator(found, PER_PAGE).get_page(request.GET.get("trang")),
         "query": query_without_page(request),
-        "tiles": [(value, label, counts.get(value, 0)) for value, label in Level.choices],
+        "stats": _stats(today),
         "states": [(slug, label) for slug, label, _ in STATES],
         "levels": Level.choices,
         "sources": Source.choices,

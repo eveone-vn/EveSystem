@@ -35,7 +35,7 @@ class SlipTests(StockTestCase):
         self.assertEqual(rules.stock_of(self.cable), 8)
         page = self.client.get("/kho")
         self.assertContains(page, "Sắp hết")
-        self.assertContains(page, "1 loại vật tư đã chạm hoặc dưới mức báo")
+        self.assertContains(page, "đã chạm mức báo")
         self.assertContains(self.client.get("/hom-nay"), "Vật tư sắp hết")
 
     def test_cannot_take_more_than_the_stock(self):

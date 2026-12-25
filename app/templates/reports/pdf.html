@@ -4,34 +4,27 @@
 <meta charset="utf-8">
 <title>{{ report.title }}, {{ report.place }}</title>
 <style>
-@font-face { font-family: Eve; font-weight: 400; src: url(phong-chu:BeVietnamPro-Regular.ttf); }
-@font-face { font-family: Eve; font-weight: 600; src: url(phong-chu:BeVietnamPro-SemiBold.ttf); }
-@page { size: A4; margin: 18mm 16mm 20mm; @bottom-left { content: "EveSystem. {{ report.title }}"; font: 9pt Eve; color: #4a5568; } @bottom-right { content: "Trang " counter(page) "/" counter(pages); font: 9pt Eve; color: #4a5568; } }
-body { margin: 0; font: 10.5pt/1.5 Eve; color: #1a2233; }
+{% include "parts/pdf_style.html" %}@page { size: A4; margin: 18mm 16mm 20mm; @bottom-left { content: "EveSystem. {{ report.title }}"; font: 9pt Eve; color: #48607f; } }
+body { margin: 0; font: 10.5pt/1.5 Eve; }
 h1 { margin: 0; font-size: 20pt; line-height: 1.3; }
 h2 { margin: 7mm 0 2mm; font-size: 13pt; break-after: avoid; }
-p { margin: 0 0 2mm; }
-.muted { color: #4a5568; }
-.note { margin-top: 5mm; padding: 3mm 4mm; border-left: 1mm solid #0b57d0; background: #eef3fd; overflow-wrap: anywhere; }
+.note { margin-top: 5mm; padding: 3mm 4mm; border-left: 1mm solid #0862d0; background: #eef4fb; overflow-wrap: anywhere; }
 .note h2 { margin-top: 0; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 1.6mm 2mm; border-bottom: .2mm solid #cbd5e1; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-th { font-weight: 600; background: #eef1f5; }
-tr { break-inside: avoid; }
+th, td { padding: 1.6mm 2mm; border-bottom: .2mm solid #cbdaea; }
 .number { width: 24mm; text-align: right; }
 .date { width: 28mm; }
 .left { width: 32mm; }
-.tiles td { width: 25%; border: 1.5mm solid #fff; padding: 3mm; background: #eef1f5; }
+.tiles td { width: 25%; border: 1.5mm solid #fff; padding: 3mm; background: #eef4fb; }
 .three td { width: 33.3%; }
-.tiles strong { display: block; font-size: 18pt; line-height: 1.3; }
+.tiles strong { display: block; font-size: 18pt; line-height: 1.3; color: #0862d0; }
 .bars td { border: 0; padding: 1mm 2mm 1mm 0; vertical-align: middle; }
 .bars .name { width: 40mm; }
-.bar { height: 5mm; background: #0b57d0; }
+.bar { height: 5mm; background: #0862d0; }
 .bars .number { width: 14mm; font-weight: 600; }
 </style>
 </head>
 <body>
-<h1>{{ report.title }}</h1>
+{% include "parts/pdf_brand.html" with brand_note="Báo cáo quản trị hệ thống" %}<h1>{{ report.title }}</h1>
 <p class="muted">{{ report.place }}. Lập ngày {{ made_at|date:"d/m/Y H:i" }}, người lập {{ author }}.{% if report.is_running %} Tháng chưa hết nên số liệu còn thay đổi.{% endif %}</p>
 {% if note %}<div class="note"><h2>Nhận xét của IT</h2>{{ note|linebreaks }}</div>{% endif %}
 <h2>Tổng quan</h2>

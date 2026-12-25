@@ -13,8 +13,9 @@
 {% if sites|length > 1 %}<nav class="tabs" aria-label="Địa điểm">{% for item in sites %}<a href="?dia-diem={{ item.pk }}"{% if item.pk == site.pk %} aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}</nav>{% endif %}
 {% for item in clashes %}<div class="note note-warning">{% icon "warning" %}<span><a href="{{ item.device.get_absolute_url }}">{{ item.device.name }}</a> ghi IP quản trị {{ item.address }}, trùng với <a href="{{ item.owner.get_absolute_url }}">{{ item.owner.name }}</a>. Sửa lại một trong hai thiết bị.</span></div>{% endfor %}
 {% if not subnets %}
-<section class="card"><p>{% if site %}{{ site.name }} chưa có dải IP nào. Thêm dải IP thì thiết bị đã ghi IP quản trị trong dải tự vào danh sách.{% else %}Bắt đầu bằng cách <a href="{% url 'dia-diem-them' %}">thêm địa điểm</a>.{% endif %}</p></section>
+<section class="card">{% if site %}{% trong "ip" "Chưa có dải IP nào" %}<p>Thêm dải IP cho {{ site.name }} thì thiết bị đã ghi IP quản trị trong dải tự vào danh sách.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'ip-dai-them' %}?dia-diem={{ site.pk }}">{% icon "plus" %}Thêm dải IP</a><a class="btn" href="{% url 'ip-nhap' %}">{% icon "upload" %}Nhập từ Excel</a></div>{% endtrong %}{% else %}{% trong "site" "Chưa có địa điểm nào" %}<p>Dải IP nằm trong một địa điểm nên khai báo địa điểm trước.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'dia-diem-them' %}">{% icon "plus" %}Thêm địa điểm</a></div>{% endtrong %}{% endif %}</section>
 {% else %}
+{% include "parts/stats.html" %}
 <div class="columns">
 <div class="stack">
 <section class="card">
@@ -35,7 +36,7 @@
     <span class="buttons">{% if item.kind == "la" %}<a class="btn" href="{% url 'ip-them' item.subnet.pk %}?ip={{ item.address }}" aria-label="Khai báo {{ item.address }}">Khai báo</a><form method="post" action="{% url 'arp-bo-qua' item.seen.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ qua {{ item.address }}">Bỏ qua</button></form>
     {% elif item.kind == "doi-mac" %}<form method="post" action="{% url 'arp-da-xem' item.seen.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Đã kiểm tra {{ item.address }}">{% icon "check" %}Đã kiểm tra</button></form>
     {% elif item.row.is_mgmt %}<a class="btn" href="{{ item.row.device.get_absolute_url }}" aria-label="Xem thiết bị {{ item.row.device.name }}">Xem thiết bị</a>
-    {% else %}<form method="post" action="{% url 'ip-thu-hoi' item.row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Thu hồi {{ item.address }}">Thu hồi IP</button></form>{% endif %}</span>
+    {% else %}<form method="post" action="{% url 'ip-thu-hoi' item.row.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Thu hồi {{ item.address }}?" data-ask-text="IP trở lại danh sách còn trống, tên cùng ghi chú của IP này mất theo." data-ask-yes="Thu hồi IP" type="submit" aria-label="Thu hồi {{ item.address }}">Thu hồi IP</button></form>{% endif %}</span>
   </li>{% endfor %}</ul>{% endif %}
   <p class="muted">{% if arp_last %}Đọc từ {{ arp_last.device.name }} lúc {{ arp_last.done_at|date:"H:i d/m/Y" }}{% if arp_last.result == "loi" %}, bị lỗi: {{ arp_last.error }}{% endif %}. {% else %}EveSystem đọc bảng ARP lúc 02:10 mỗi đêm. {% endif %}{% if arp_last and not arp_covers %}Trong 7 ngày qua chưa thấy IP nào thuộc các dải ở trên, chọn thiết bị làm gateway của dải để đọc. {% endif %}EveSystem chỉ khuyến nghị, không tự xoá IP nào. IP không thấy dùng thì theo dõi đủ 30 ngày mới nêu.</p>
 </section>{% endif %}
@@ -47,7 +48,7 @@
     <tbody>{% for row in page %}<tr>
       <td class="first mono"><strong>{{ row.address }}</strong></td>
       <td>{% if row.device %}<a class="row-link" href="{{ row.device.get_absolute_url }}">{{ row.device.name }}</a>{% endif %}{% if row.name %}<span class="block">{{ row.name }}</span>{% endif %}{% if row.is_mgmt %}<span class="muted block">IP quản trị</span>{% endif %}{% if row.state == "reserved" %}<span class="chip">Giữ chỗ</span>{% endif %}{% if row.note %}<span class="muted block">{{ row.note }}</span>{% endif %}</td>
-      <td class="action"><div class="buttons">{% if row.is_mgmt %}<a class="btn" href="{% url 'thiet-bi-sua' row.device_id %}" aria-label="Sửa thiết bị {{ row.device.name }}">Sửa thiết bị</a>{% else %}<a class="btn" href="{% url 'ip-sua' row.pk %}" aria-label="Sửa {{ row.address }}">Sửa</a><form method="post" action="{% url 'ip-thu-hoi' row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Thu hồi {{ row.address }}">Thu hồi</button></form>{% endif %}</div></td>
+      <td class="action"><div class="buttons">{% if row.is_mgmt %}<a class="btn" href="{% url 'thiet-bi-sua' row.device_id %}" aria-label="Sửa thiết bị {{ row.device.name }}">Sửa thiết bị</a>{% else %}<a class="btn" href="{% url 'ip-sua' row.pk %}" aria-label="Sửa {{ row.address }}">Sửa</a><form method="post" action="{% url 'ip-thu-hoi' row.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Thu hồi {{ row.address }}?" data-ask-text="IP trở lại danh sách còn trống, tên cùng ghi chú của IP này mất theo." data-ask-yes="Thu hồi" type="submit" aria-label="Thu hồi {{ row.address }}">Thu hồi</button></form>{% endif %}</div></td>
     </tr>{% endfor %}</tbody>
   </table>{% if page.paginator.num_pages > 1 %}{% include "parts/pager.html" with unit="IP" %}{% endif %}{% else %}<p>{% if text %}Không có IP nào khớp.{% else %}Chưa ghi IP nào trong dải này.{% endif %}</p>{% endif %}
 </section>
@@ -70,7 +71,7 @@
   <ul class="ip-key"><li class="ip-trong">Trống</li><li class="ip-dung">Đã dùng</li><li class="ip-giu">Giữ chỗ</li>{% if current.dhcp_size %}<li class="ip-dhcp">DHCP</li>{% endif %}</ul>
   <ul class="ip-grid" aria-label="Các IP trong dải">{% for cell in cells %}<li>{% if cell.state == "trong" %}<a class="ip-trong" href="{% url 'ip-them' current.pk %}?ip={{ cell.address }}" title="{{ cell.address }}, còn trống" aria-label="{{ cell.address }}, còn trống, bấm để ghi">{{ cell.short }}</a>{% elif cell.row and not cell.row.is_mgmt %}<a class="ip-{{ cell.state }}" href="{% url 'ip-sua' cell.row.pk %}" title="{{ cell.address }}, {{ cell.text }}" aria-label="{{ cell.address }}, {{ cell.text }}">{{ cell.short }}</a>{% elif cell.row %}<a class="ip-dung" href="{{ cell.row.device.get_absolute_url }}" title="{{ cell.address }}, {{ cell.text }}" aria-label="{{ cell.address }}, {{ cell.text }}">{{ cell.short }}</a>{% else %}<span class="ip-{{ cell.state }}" title="{{ cell.address }}, {{ cell.text }}">{{ cell.short }}<span class="sr-only">, {{ cell.text }}</span></span>{% endif %}</li>{% endfor %}</ul>
   {% endif %}
-  <details><summary>Xoá dải này</summary><p>Chỉ xoá được khi đã thu hồi hết IP ghi tay. Thiết bị vẫn giữ IP quản trị.</p><form method="post" action="{% url 'ip-dai-xoa' current.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá dải {{ current }}</button></form></details>
+  <details><summary>Xoá dải này</summary><p>Chỉ xoá được khi đã thu hồi hết IP ghi tay. Thiết bị vẫn giữ IP quản trị.</p><form method="post" action="{% url 'ip-dai-xoa' current.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit">Xoá dải {{ current }}</button></form></details>
 </section>
 </div>
 {% endif %}

@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Kế hoạch{% endblock %}
 {% block heading %}Kế hoạch{% endblock %}
-{% block actions %}<a class="btn" href="{% url 'ke-hoach-them' %}">{% icon "plus" %}Thêm kế hoạch</a>{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{% url 'ke-hoach-them' %}">{% icon "plus" %}Thêm kế hoạch</a>{% endblock %}
 {% block content %}
 <section class="card">
   <h2>7 ngày tới</h2>
@@ -27,7 +27,7 @@
     {% endfor %}
     </tbody>
   </table>
-  {% else %}<p>Chưa có kế hoạch nào. Thêm kế hoạch để việc kiểm tra, bảo trì tự xuất hiện đúng ngày.</p>{% endif %}
+  {% else %}{% trong "plan" "Chưa có kế hoạch nào" %}<p>Thêm kế hoạch để việc kiểm tra, bảo trì tự xuất hiện đúng ngày.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'ke-hoach-them' %}">{% icon "plus" %}Thêm kế hoạch</a></div>{% endtrong %}{% endif %}
   <p class="muted">Tới hạn thì việc tự xuất hiện. Nếu máy tắt qua ngày tới hạn, việc được tạo bù khi bật lại, không bị tạo trùng. Thời gian tạm dừng thì không tạo bù.</p>
 </section>
 {% endblock %}

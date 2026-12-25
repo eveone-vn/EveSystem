@@ -53,3 +53,14 @@ def avatar(user):
             f"{reverse('anh-dai-dien')}?v={changed.timestamp() * 1_000_000:.0f}" if changed else ""
         )
     return {"url": user.avatar_url, "letter": user.get_username()[:1].upper()}
+
+
+@register.simple_block_tag
+def trong(content, name, title):
+    """Khối trang trống: nói rõ vì sao chưa có gì, phần trong thẻ là việc nên làm tiếp."""
+    return format_html(
+        '<div class="empty"><span class="empty-icon">{}</span><strong>{}</strong>{}</div>',
+        icon(name),
+        title,
+        content,
+    )

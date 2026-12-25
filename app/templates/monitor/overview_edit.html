@@ -23,5 +23,5 @@
 <template id="dong-an">{% include "monitor/hidden_row.html" with item=None %}</template>
 <div class="grid-stack">{% for item in widgets %}{% include "monitor/edit_box.html" %}{% endfor %}</div>
 <div hidden id="kho-an">{% for item in hidden %}{% include "monitor/edit_box.html" %}{% endfor %}</div>
-{% if can_delete %}<form method="post" action="{% url 'tong-quan-xoa' page.pk %}">{% csrf_token %}<details><summary>Xoá trang này</summary><p>Bố cục của trang mất hẳn. Số liệu, thiết bị không bị ảnh hưởng.</p><button class="btn" type="submit">Xoá trang {{ name }}</button></details></form>{% endif %}
+{% if can_delete %}<form method="post" action="{% url 'tong-quan-xoa' page.pk %}">{% csrf_token %}<details><summary>Xoá trang này</summary><p>Bố cục của trang mất hẳn. Số liệu, thiết bị không bị ảnh hưởng.</p><button class="btn btn-risk" type="submit">Xoá trang {{ name }}</button></details></form>{% endif %}
 {% endblock %}

@@ -100,6 +100,11 @@ class LookTests(AccountTestCase):
             self.client.cookies[COOKIE] = value
             self.assertContains(self.client.get(PAGE), 'data-mau="eve-blue"')
 
+    def test_new_menu_is_told_until_closed(self):
+        self.assertContains(self.client.get("/hom-nay"), "data-told-close")
+        self.client.cookies["eve_nhac"] = "016"
+        self.assertNotContains(self.client.get("/hom-nay"), "data-told-close")
+
     def test_error_page_works_without_a_look(self):
         for name in ("400.html", "500.html"):
             self.assertIn("css/mau", render_to_string(name))

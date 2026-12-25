@@ -34,6 +34,6 @@
     {% if place.state == "loi" and place.can_retry %}<form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="thu"><button class="btn btn-primary" type="submit">Thử lại</button></form>{% endif %}
     {% if place.kind == "drive" and place.state != "ma" %}<a class="btn" href="{% url 'chep-sua' place.kind %}?noi=1">Kết nối lại</a>{% endif %}
     <a class="btn" href="{% url 'chep-sua' place.kind %}">Sửa</a>
-    <form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="ngat"><button class="btn" type="submit">Ngắt</button></form>
+    <form method="post" action="{% url 'chep-lam' place.kind %}">{% csrf_token %}<input type="hidden" name="viec" value="ngat"><button class="btn btn-risk" data-ask="Ngắt nơi chép ra ngoài?" data-ask-text="EveSystem ngừng chép backup ra nơi này. Các bản đã chép vẫn còn nguyên ở đó." data-ask-yes="Ngắt" type="submit">Ngắt</button></form>
   </div>
 {% endif %}{% endwith %}

@@ -20,10 +20,11 @@
 {% else %}<section class="card">
   <div class="card-head"><h2>{% if address %}Từ {{ address }}: {% endif %}{% if total %}{{ total }} dòng{% if is_next %} cũ hơn{% endif %}{% else %}Không có dòng nào{% endif %}</h2>
   {% if for_ai %}<form method="post" action="{% url 'hoi-ai' %}?viec=giai-thich">{% csrf_token %}<textarea name="text" hidden>{{ for_ai }}</textarea><button class="btn" type="submit">{% icon "ai" %}Nhờ AI giải thích</button></form>{% endif %}</div>
+  {% if chart %}{% include "logs/chart.html" %}{% endif %}
   {% if rows %}<ol class="log-lines">{% for row in rows %}
     <li><div class="log-about"><time datetime="{{ row.at|date:'c' }}">{{ row.at|date:"H:i:s d/m" }}</time>{% if row.device %}<a href="{{ row.device.get_absolute_url }}">{{ row.device.name }}</a>{% else %}<span>{{ row.address }}</span>{% endif %}{% if row.level %}<span class="chip {{ row.chip }}">{{ row.level }}</span>{% endif %}{% if row.app %}<span class="muted">{{ row.app }}</span>{% endif %}</div><p class="mono">{{ row.text }}</p></li>{% endfor %}</ol>
   {% if older %}<a class="btn" href="?{{ older }}">{% icon "down" %}Xem dòng cũ hơn</a>{% endif %}
-  {% elif not text and not level %}<p>Chưa có thiết bị nào gửi trong khoảng này. Xem <a href="{% url 'nhat-ky-nguon' %}">Nguồn gửi</a> để biết cách bật trên từng loại thiết bị.</p>
-  {% else %}<p>Thử bỏ bớt từ, chọn Mọi mức hoặc khoảng thời gian dài hơn.</p>{% endif %}
+  {% elif not text and not level %}{% trong "syslog" "Chưa có thiết bị nào gửi trong khoảng này" %}<p>Mở Nguồn gửi để xem cách bật Syslog trên từng loại thiết bị.</p><div class="buttons"><a class="btn btn-primary" href="{% url 'nhat-ky-nguon' %}">{% icon "device" %}Nguồn gửi</a></div>{% endtrong %}
+  {% else %}{% trong "filter" "Không có dòng nào khớp" %}<p>Thử bỏ bớt từ, chọn Mọi mức hoặc khoảng thời gian dài hơn.</p>{% endtrong %}{% endif %}
 </section>{% endif %}
 {% endblock %}

@@ -25,6 +25,6 @@
       <td data-label="Dặn ca sau">{{ row.note|truncatechars:120|default:"Không có" }}</td>
     </tr>{% endfor %}</tbody>
   </table>{% include "parts/pager.html" with unit="phiếu" %}
-  {% else %}<p>Chưa có ca nào.</p>{% endif %}
+  {% else %}{% trong "handover" "Chưa có ca nào" %}<p>Ca đã nhận nằm lại ở đây để xem ai trực lúc nào, dặn lại việc gì.</p>{% endtrong %}{% endif %}
 </section>
 {% endblock %}

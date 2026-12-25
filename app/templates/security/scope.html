@@ -2,7 +2,7 @@
 {% block heading_title %}Phạm vi được quét{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'bao-mat' %}">Bảo mật</a>{% endblock %}
 {% block heading %}Phạm vi được quét{% endblock %}
-{% block actions %}<div class="buttons"><a class="btn" href="{% url 'quet' %}">{% icon "search" %}Quét lỗ hổng</a><a class="btn" href="{% url 'dai-them' %}">{% icon "plus" %}Thêm dải</a></div>{% endblock %}
+{% block actions %}<div class="buttons"><a class="btn" href="{% url 'quet' %}">{% icon "search" %}Quét lỗ hổng</a><a class="btn btn-primary" href="{% url 'dai-them' %}">{% icon "plus" %}Thêm dải</a></div>{% endblock %}
 {% block content %}
 <div class="note">{% icon "shield" %}<span>Chỉ quét IP nội bộ, nằm trong dải có văn bản đồng ý còn hạn, đúng khung giờ, không nằm trong danh sách loại trừ. Thiếu một điều kiện là không quét.</span></div>
 <section class="card">
@@ -14,8 +14,8 @@
       <td data-label="Văn bản đồng ý">{% if row.consent and not row.consent.deleted_at %}<a href="{{ row.consent.get_absolute_url }}">{{ row.consent.name }}</a>{% if row.signed_by %}<span class="muted block">{{ row.signed_by }} ký</span>{% endif %}{% else %}Chưa có{% endif %}</td>
       <td class="nowrap" data-label="Hiệu lực tới">{{ row.valid_until|date:"d/m/Y"|default:"Chưa ghi" }}</td>
       <td>{% if row.problem %}<span class="chip chip-warning">{{ row.problem }}</span>{% else %}<span class="chip chip-ok">Được quét {{ row.count }} IP</span>{% endif %}</td>
-      <td class="action"><form method="post" action="{% url 'dai-xoa' row.pk %}">{% csrf_token %}<button class="btn" type="submit" aria-label="Bỏ dải {{ row.network }}">Bỏ dải</button></form></td></tr>{% endfor %}</tbody>
-  </table>{% else %}<p>Chưa có dải nào nên chưa quét được gì. Tải văn bản đồng ý đã ký lên <a href="{% url 'sb-tai-len' %}">Second Brain</a>, rồi bấm Thêm dải.</p>{% endif %}
+      <td class="action"><form method="post" action="{% url 'dai-xoa' row.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Bỏ dải {{ row.network }}?" data-ask-text="EveSystem không quét dải này nữa. Kết quả đã quét vẫn giữ." data-ask-yes="Bỏ dải" type="submit" aria-label="Bỏ dải {{ row.network }}">Bỏ dải</button></form></td></tr>{% endfor %}</tbody>
+  </table>{% else %}{% trong "shield" "Chưa có dải nào nên chưa quét được gì" %}<p>Tải văn bản đồng ý đã ký lên Second Brain trước, sau đó thêm dải.</p><div class="buttons"><a class="btn" href="{% url 'sb-tai-len' %}">{% icon "upload" %}Tải văn bản đồng ý</a><a class="btn btn-primary" href="{% url 'dai-them' %}">{% icon "plus" %}Thêm dải</a></div>{% endtrong %}{% endif %}
 </section>
 <div class="columns">
 <section class="card">

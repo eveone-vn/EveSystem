@@ -14,7 +14,7 @@ from inventory.models import Device
 from ipam.models import IpAddress
 from masking.secrets import redact
 
-from . import store
+from . import chart, store
 
 ROWS = 200
 # Số dòng gửi cho AI giải thích, nhiều hơn thì tốn mà không rõ hơn.
@@ -102,11 +102,16 @@ def log_list(request):
         level=choice_param(request, "muc", store.LEVELS),
         addresses=addresses,
     )
-    rows, total, problem = [], None, ""
+    rows, total, problem, drawn = [], None, "", None
     try:
         if addresses != ():
             rows = store.lines(look, ROWS)
-            total = len(rows) if len(rows) < ROWS else store.count(look)
+            if rows and not is_next:
+                drawn = chart.draw(look, start, end, request.GET)
+            if len(rows) < ROWS:
+                total = len(rows)
+            else:
+                total = drawn["total"] if drawn else store.count(look)
     except store.StoreDown:
         problem = "Kho nhật ký chưa trả lời. Trên VM chạy docker compose ps nhat-ky để xem."
     except store.TooWide:
@@ -117,6 +122,7 @@ def log_list(request):
     context = {
         "rows": shown,
         "total": total,
+        "chart": drawn,
         "problem": problem,
         "older": older.urlencode() if older["truoc"] else "",
         "is_next": is_next,

@@ -10,9 +10,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from alerts.thresholds import NEVER, Thresholds
 from core.forms import NfcMixin
 from core.middleware import quiet
 from core.params import choice_param, id_param
+from core.stats import stat
 from diagram.health import Health
 from inventory.models import Device, Site
 from logs.store import StoreDown, TooWide
@@ -21,6 +23,7 @@ from . import charts, dashboards, ports, status
 from .desk import Desk, age, missing
 from .models import Dashboard, Monitor
 from .prometheus import PrometheusDown, query
+from .templatetags.so_lieu import khoang, phan_tram, so
 
 MAX_PAGES = 10
 
@@ -54,12 +57,44 @@ def chart_data(request, pk, key):
     return JsonResponse(body | {"item": item})
 
 
+def _now_stats(device, now):
+    """Hàng ô ở trang thiết bị: còn kết nối không, có nặng tải không, chạy bao lâu rồi."""
+    if now.online is None:
+        return [stat(device.icon, "Kết nối", "Chưa có", "chờ khoảng 1 phút")]
+    if now.online:
+        text = (
+            f"trả lời sau {so(now.latency)} ms" if now.latency is not None else "không trả lời ping"
+        )
+        found = [stat(device.icon, "Kết nối", "Đang nối", text, "ok")]
+    else:
+        text = "không trả lời đủ 90 giây"
+        found = [stat(device.icon, "Kết nối", "Mất kết nối", text, "danger")]
+    if now.availability is not None:
+        text = "có kết nối trong 24 giờ"
+        found.append(stat("history", "Ổn định", f"{phan_tram(now.availability)}%", text))
+    limits = Thresholds()
+    for key, name, icon in (("cpu", "CPU", "cpu"), ("ram", "RAM", "module")):
+        if (value := getattr(now, key)) is not None:
+            limit = limits.percent(key, device.pk)
+            high = value >= limit
+            text = "không cảnh báo thiết bị này" if limit == NEVER else f"ngưỡng {so(limit, 0)}%"
+            found.append(stat(icon, name, f"{so(value, 0)}%", text, "warning" if high else "ok"))
+    if now.clients is not None:
+        found.append(stat("wifi", "Wi-Fi", so(now.clients, 0), "đang kết nối", unit="máy"))
+    if now.uptime is not None:
+        value, _, unit = khoang(now.uptime).partition(" ")
+        text = f"phiên bản {now.version}" if now.version else "từ lần khởi động gần nhất"
+        found.append(stat("clock", "Chạy liên tục", value, text, unit=unit))
+    return found
+
+
 @data_page
 def device_now(request, pk):
     device = get_object_or_404(Device, pk=pk)
     context = {"device": device}
     try:
-        context["now"] = status.of_device(device.pk)
+        context["now"] = now = status.of_device(device.pk)
+        context["stats"] = _now_stats(device, now)
     except PrometheusDown:
         context["down"] = True
     return render(request, "monitor/device_now.html", context)

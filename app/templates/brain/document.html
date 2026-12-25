@@ -26,7 +26,7 @@
   <section class="card">
     <h2>Cài đặt tài liệu</h2>
     {% include "brain/ai.html" with pk=document.pk %}
-    <form method="post" action="{% url 'sb-xoa' 'document' document.pk %}">{% csrf_token %}<button class="btn" type="submit">Xoá tài liệu</button><p class="muted">Lấy lại được trong 30 ngày.</p></form>
+    <form method="post" action="{% url 'sb-xoa' 'document' document.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Xoá tài liệu này?" data-ask-text="Tài liệu vào thùng rác, lấy lại được trong 30 ngày." data-ask-yes="Xoá tài liệu" type="submit">Xoá tài liệu</button><p class="muted">Lấy lại được trong 30 ngày.</p></form>
   </section>
 </div>
 </div>

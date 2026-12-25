@@ -2,7 +2,7 @@
 {% block heading_title %}Giao ca {{ row.given_at|date:"H:i d/m/Y" }}{% endblock %}
 {% block crumb %}<a class="crumb" href="{% url 'giao-ca' %}">Bàn giao ca</a>{% endblock %}
 {% block heading %}Giao ca {{ row.given_at|date:"H:i d/m/Y" }}{% endblock %}
-{% block actions %}{% if not row.received_at %}<div class="buttons">{% if row.receiver == request.user %}<form method="post" action="{% url 'giao-ca-nhan' row.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "check" %}Nhận ca</button></form>{% endif %}{% if row.giver == request.user %}<a class="btn" href="{% url 'giao-ca-sua' row.pk %}">{% icon "edit" %}Sửa</a>{% endif %}{% if row.giver == request.user or request.user.is_superuser %}<form method="post" action="{% url 'giao-ca-thu-hoi' row.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "undo" %}Thu hồi</button></form>{% endif %}</div>{% endif %}{% endblock %}
+{% block actions %}{% if not row.received_at %}<div class="buttons">{% if row.receiver == request.user %}<form method="post" action="{% url 'giao-ca-nhan' row.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon "check" %}Nhận ca</button></form>{% endif %}{% if row.giver == request.user %}<a class="btn" href="{% url 'giao-ca-sua' row.pk %}">{% icon "edit" %}Sửa</a>{% endif %}{% if row.giver == request.user or request.user.is_superuser %}<form method="post" action="{% url 'giao-ca-thu-hoi' row.pk %}">{% csrf_token %}<button class="btn btn-risk" data-ask="Thu hồi phiếu giao ca?" data-ask-text="Phiếu mất hẳn, ca trực vẫn là của người giao." data-ask-yes="Thu hồi phiếu" type="submit">{% icon "undo" %}Thu hồi</button></form>{% endif %}</div>{% endif %}{% endblock %}
 {% block content %}
 <section class="card">
   <dl class="facts">

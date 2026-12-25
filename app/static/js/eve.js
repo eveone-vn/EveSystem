@@ -1,5 +1,35 @@
 "use strict";
 
+// Thao tác khó lấy lại: hỏi lại một lần, nút Giữ lại được chọn sẵn để lỡ bấm Enter không mất gì.
+{
+  const box = document.getElementById("hoi-lai");
+  let button = null;
+  let agreed = false;
+  document.addEventListener(
+    "submit",
+    (event) => {
+      const asked = event.submitter;
+      if (!box || agreed || !asked?.dataset.ask) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      button = asked;
+      box.querySelector("h2").textContent = asked.dataset.ask;
+      box.querySelector("p").textContent = asked.dataset.askText;
+      box.querySelector("[data-ask-go]").textContent = asked.dataset.askYes;
+      box.showModal();
+    },
+    true,
+  );
+  box?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-ask-go]")) {
+      box.close();
+      agreed = true;
+      button.form.requestSubmit(button);
+      agreed = false;
+    } else if (event.target === box || event.target.closest("[data-ask-no]")) box.close();
+  });
+}
+
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-copy]");
   if (!button) return;
@@ -31,6 +61,12 @@ const YEAR = 365 * 24 * 3600;
 const remember = (name, value) => {
   document.cookie = `${name}=${value}; path=/; max-age=${value ? YEAR : 0}; secure; samesite=lax`;
 };
+
+// Dòng nhắc menu mới: đóng một lần là không hiện lại trên máy này.
+document.querySelector("[data-told-close]")?.addEventListener("click", (event) => {
+  remember("eve_nhac", "016");
+  event.target.closest("[data-told]").remove();
+});
 
 // Giờ máy chủ. Đồng hồ hoặc múi giờ của máy đang xem sai cũng không ảnh hưởng.
 const visit = performance.getEntriesByType("navigation")[0];

@@ -12,7 +12,7 @@
       <label class="btn">{% icon "camera" %}<span>Chọn ảnh</span><input class="hidden-input" type="file" name="photo" accept="image/*" required data-shrink data-max="1"></label>
       <span class="muted" role="status" data-photo-status>Ảnh được cắt vuông ở giữa, xoá vị trí GPS trước khi gửi.</span>
     </div>
-    <div class="buttons"><button class="btn btn-primary" type="submit">Lưu ảnh</button>{% if request.user.avatar_url %}<button class="btn" type="submit" formaction="{% url 'anh-dai-dien-xoa' %}" formnovalidate>Xoá ảnh</button>{% endif %}</div>
+    <div class="buttons"><button class="btn btn-primary" type="submit">Lưu ảnh</button>{% if request.user.avatar_url %}<button class="btn btn-risk" data-ask="Xoá ảnh đại diện?" data-ask-text="Quay về hiện chữ cái đầu của tên." data-ask-yes="Xoá ảnh" type="submit" formaction="{% url 'anh-dai-dien-xoa' %}" formnovalidate>Xoá ảnh</button>{% endif %}</div>
   </form>
 </section>
 <section class="card">

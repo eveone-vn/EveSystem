@@ -21,14 +21,14 @@
   </section>
   <section class="card">
     <h2>Cổng cần chú ý</h2>
-    {% if board.alerts %}<table class="table table-middle"><thead><tr><th scope="col">Cổng</th><th scope="col">Tình trạng</th><th scope="col">Nối tới</th></tr></thead><tbody>{% for row in board.alerts %}
+    {% if board.alerts %}<table class="table"><thead><tr><th scope="col">Cổng</th><th scope="col">Tình trạng</th><th scope="col">Nối tới</th></tr></thead><tbody>{% for row in board.alerts %}
       <tr><td class="first mono nowrap"><strong>{{ row.port.name }}</strong></td><td data-label="Tình trạng">{% include "parts/state.html" with state=row %}{% if row.port.errors %}<span class="muted block">{{ row.port.errors|so }} gói mỗi giây</span>{% endif %}</td><td data-label="Nối tới">{% if row.link %}<a href="{{ row.link.get_absolute_url }}">{{ row.to }}</a>{% else %}{{ row.to|default:"Chưa khai" }}{% endif %}</td></tr>{% endfor %}
     </tbody></table>{% else %}<p class="calm">{% icon "ok" %}<span>Không có cổng nào nối chậm, có gói lỗi hoặc mất tín hiệu.</span></p>{% endif %}
   </section>
 </div>
 <section class="card">
   <h2>Tất cả cổng</h2>
-  <table class="table table-middle"><thead><tr><th scope="col">Cổng</th><th scope="col">Tình trạng</th><th scope="col">Nối tới</th><th scope="col">Tốc độ</th><th scope="col">Chiều vào</th><th scope="col">Chiều ra</th></tr></thead><tbody>{% for row in board.rows %}
+  <table class="table"><thead><tr><th scope="col">Cổng</th><th scope="col">Tình trạng</th><th scope="col">Nối tới</th><th scope="col">Tốc độ</th><th scope="col">Chiều vào</th><th scope="col">Chiều ra</th></tr></thead><tbody>{% for row in board.rows %}
     <tr id="cong-{{ row.port.name|slugify }}"><td class="first mono nowrap"><strong>{{ row.port.name }}</strong></td><td data-label="Tình trạng">{% include "parts/state.html" with state=row %}</td><td{% if row.to %} data-label="Nối tới"{% endif %}>{% if row.link %}<a href="{{ row.link.get_absolute_url }}">{{ row.to }}</a>{% else %}{{ row.to }}{% endif %}</td><td{% if row.port.is_up is not False %} data-label="Tốc độ"{% endif %}>{% if row.port.is_up is not False %}{{ row.port.speed_bps|bps }}{% endif %}</td><td{% if row.port.is_up is not False %} data-label="Chiều vào"{% endif %}>{% if row.port.is_up is not False %}{{ row.port.in_bps|bps }}{% endif %}</td><td{% if row.port.is_up is not False %} data-label="Chiều ra"{% endif %}>{% if row.port.is_up is not False %}{{ row.port.out_bps|bps }}{% endif %}</td></tr>{% endfor %}
   </tbody></table>
 </section>
