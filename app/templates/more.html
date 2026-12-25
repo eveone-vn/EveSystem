@@ -4,15 +4,16 @@
 {% block content %}
 {% menu_groups as groups %}
 <a class="card user-card" href="{% url 'cai-dat' %}#tai-khoan">{% avatar request.user %}<span><strong>{{ request.user.username }}</strong><span class="muted">Đổi ảnh đại diện, mật khẩu</span></span>{% icon "right" %}</a>
-{% for group in groups %}{% if group.title %}
+{% for group in groups %}
 <nav class="card links" aria-label="{{ group.title }}">
   <h2>{{ group.title }}</h2>
-  {% for item in group.items %}<a class="btn" href="{{ item.url }}">{% icon item.icon %}{{ item.label }}</a>
+  {% for item in group.links %}<a class="btn" href="{{ item.url }}">{% icon item.icon %}{{ item.label }}</a>
   {% if item.name == "thiet-bi" %}<a class="btn" href="{% url 'dia-diem' %}">{% icon "place" %}Địa điểm</a>{% endif %}{% endfor %}
 </nav>
-{% endif %}{% endfor %}
+{% endfor %}
 <nav class="card links" aria-label="Hệ thống">
   <a class="btn" href="{% url 'cai-dat' %}">{% icon "settings" %}Cài đặt</a>
+  <a class="btn" href="{% url 'giao-dien' %}">{% icon "palette" %}Giao diện</a>
   <form method="post" action="{% url 'dang-xuat' %}" data-sign-out>{% csrf_token %}<button class="btn" type="submit">{% icon "logout" %}Đăng xuất</button></form>
 </nav>
 <p class="muted">EveSystem {% version %}<br>{% include "parts/owner.html" %}</p>

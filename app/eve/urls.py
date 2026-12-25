@@ -414,7 +414,7 @@ urlpatterns = [
     path("cai-dat/anh-dai-dien/xoa", accounts.avatar_delete, name="anh-dai-dien-xoa"),
     path("cai-dat/nhat-ky.xlsx", audit.export_view, name="xuat-nhat-ky"),
     path("cai-dat/backup", core.backup_now, name="backup-ngay"),
-    path("cai-dat/giao-dien", core.look_save, name="giao-dien"),
+    path("cai-dat/giao-dien", core.look_page, name="giao-dien"),
     path("phien", core.session_check, name="phien"),
     path("healthz", core.healthz, name="healthz"),
 ]

@@ -74,6 +74,7 @@ MIDDLEWARE = [
     "audit.middleware.AuditContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.look.LookMiddleware",
 ]
 
 ROOT_URLCONF = "eve.urls"

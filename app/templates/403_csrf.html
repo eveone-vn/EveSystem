@@ -1,12 +1,14 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load eve static %}
 {% block title %}Chưa lưu được{% endblock %}
 {% block body %}
-<main class="center">
-  <section class="card narrow">
+<main class="center gate">
+  <section class="card login">
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <div class="problem">{% icon "warning" %}<span class="muted">Mã lỗi 403</span></div>
     <h1>Chưa lưu được</h1>
     <p>Trang vừa gửi được mở từ trước lần đăng nhập gần nhất nên EveSystem không nhận, dữ liệu chưa thay đổi.</p>
     <p>Bấm nút quay lại của trình duyệt, chép nội dung vừa nhập, tải lại trang rồi nhập lại.</p>
-    <a class="btn" href="/">Về trang chủ</a>
+    <a class="btn btn-primary btn-wide" href="/">Về trang chủ</a>
   </section>
 </main>
 {% endblock %}

@@ -1,9 +1,10 @@
-{% url 'cai-dat' as main_url %}{% url 'snmp' as snmp_url %}{% url 'nguong' as limit_url %}{% url 'kenh-gui' as channel_url %}{% url 'bao-tri' as pause_url %}{% url 'cai-dat-ket-noi' as connect_url %}
+{% url 'cai-dat' as main_url %}{% url 'snmp' as snmp_url %}{% url 'nguong' as limit_url %}{% url 'kenh-gui' as channel_url %}{% url 'bao-tri' as pause_url %}{% url 'cai-dat-ket-noi' as connect_url %}{% url 'giao-dien' as look_url %}
 <nav class="tabs" aria-label="Cài đặt">
   <a href="{{ limit_url }}"{% if limit_url in request.path %} aria-current="page"{% endif %}>Ngưỡng cảnh báo</a>
   <a href="{{ channel_url }}"{% if channel_url in request.path %} aria-current="page"{% endif %}>Kênh gửi</a>
   <a href="{{ pause_url }}"{% if pause_url in request.path %} aria-current="page"{% endif %}>Bảo trì</a>
   <a href="{{ snmp_url }}"{% if snmp_url in request.path %} aria-current="page"{% endif %}>Mật khẩu SNMP</a>
   <a href="{{ connect_url }}"{% if connect_url in request.path %} aria-current="page"{% endif %}>Kết nối</a>
+  <a href="{{ look_url }}"{% if look_url in request.path %} aria-current="page"{% endif %}>Giao diện</a>
   <a href="{{ main_url }}"{% if request.path == main_url %} aria-current="page"{% endif %}>Tài khoản</a>
 </nav>

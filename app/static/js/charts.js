@@ -320,7 +320,7 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && Date.now() - last > REFRESH) refresh();
   });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refresh);
+  document.addEventListener("eve:look", refresh);
 
   // Đặt từng ô của trang Tổng quan vào lưới. Màn hình hẹp thì eve.css xếp một cột.
   for (const box of document.querySelectorAll("[data-place]")) {

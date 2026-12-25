@@ -8,7 +8,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
 from accounts import mfa
-from core import backup, look
+from core import backup
 from core.xlsx import add_table, workbook
 
 from .log import record
@@ -42,8 +42,6 @@ def settings_view(request):
             "codes_left": mfa.codes_left(request.user),
             "backup": backup.status(),
             "trial": backup.last_trial(),
-            "backgrounds": look.BACKGROUNDS,
-            "sizes": look.SIZES,
         },
     )
 

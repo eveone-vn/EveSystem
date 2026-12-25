@@ -34,15 +34,6 @@
     <a class="btn" href="{% url 'xac-minh' %}">{% icon "finger" %}Face ID, vân tay, mã MFA</a>
   </div>
 </section>
-<section class="card">
-  <h2>Giao diện</h2>
-  <form class="stack" method="post" action="{% url 'giao-dien' %}">{% csrf_token %}
-    <div class="field"><label for="nen">Nền</label><select id="nen" name="nen">{% for value, label in backgrounds %}<option value="{{ value }}"{% if value == look.nen %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="chu">Cỡ chữ</label><select id="chu" name="chu">{% for value, label in sizes %}<option value="{{ value }}"{% if value == look.chu %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-    <button class="btn" type="submit">Lưu giao diện</button>
-    <p class="muted">Chỉ áp dụng cho trình duyệt đang dùng.</p>
-  </form>
-</section>
 </div>
 <section class="card" id="nhat-ky">
   <div class="card-head"><h2>Nhật ký kiểm toán</h2>

@@ -1,16 +1,18 @@
 import logging
+from dataclasses import asdict
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, connection
 from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.forms import LookForm
 from audit.alerts import login_alert
 from audit.log import record
 from audit.models import AuditEvent
@@ -97,10 +99,35 @@ def backup_now(request):
     return redirect("cai-dat")
 
 
-@require_POST
-def look_save(request):
-    messages.success(request, "Đã đổi giao diện trên máy này")
-    return look.save(redirect("cai-dat"), request.POST)
+@never_cache
+@require_http_methods(["GET", "HEAD", "POST"])
+def look_page(request):
+    """Trang Giao diện gửi đủ các mục, bảng chọn nhanh trên đầu trang chỉ gửi mục vừa bấm."""
+    if request.method != "POST":
+        return render(request, "look.html")
+    own, choice = look.current(request)
+    if "pham_vi" in request.POST:
+        own = request.POST["pham_vi"] == look.OWN
+    sent = {name: request.POST[name] for name in asdict(choice) if name in request.POST}
+    form = LookForm(asdict(choice) | sent)
+    quick = "nhanh" in request.POST
+    if not form.is_valid():
+        if quick:
+            return HttpResponseBadRequest("Lựa chọn không đúng")
+        for problem in form.errors.values():
+            messages.error(request, problem[0])
+        return redirect("giao-dien")
+    if quick:
+        response = HttpResponse(status=204)
+    else:
+        messages.success(
+            request,
+            "Đã đổi giao diện trên máy này"
+            if own
+            else "Đã đổi giao diện trên mọi máy của tài khoản",
+        )
+        response = redirect("giao-dien")
+    return look.save(request, response, look.Choice(**form.cleaned_data), own)
 
 
 @never_cache

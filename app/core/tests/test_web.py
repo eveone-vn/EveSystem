@@ -24,9 +24,14 @@ class HomeTests(AccountTestCase):
         now = datetime(2026, 12, 23, 17, 30, 5, tzinfo=UTC)
         with mock.patch("core.templatetags.eve.timezone.now", return_value=now):
             text = Template("{% load eve %}{% clock %}").render(Context())
-        self.assertIn('data-clock="1798047005000"', text)
         self.assertIn('<span data-part="gio">00:30</span>', text)
         self.assertIn("Thứ 5, 24/12/2026", text)
+
+    def test_page_carries_the_server_time(self):
+        now = datetime(2026, 12, 23, 17, 30, 5, tzinfo=UTC)
+        with mock.patch("core.look.timezone.now", return_value=now):
+            page = self.client.get("/dang-nhap")
+        self.assertContains(page, 'data-nen="toi" data-luc="1798047005000"')
 
     def test_clock_shows_only_when_signed_in(self):
         self.assertNotContains(self.client.get("/dang-nhap"), "data-clock")
@@ -76,7 +81,7 @@ class SessionCheckTests(AccountTestCase):
         self.assertIn("no-store", page.headers["Cache-Control"])
         strict = HttpsClient(enforce_csrf_checks=True)
         strict.cookies = self.client.cookies
-        form = {"nen": "toi", "chu": "", "csrfmiddlewaretoken": page.json()["csrf"]}
+        form = {"background": "toi", "csrfmiddlewaretoken": page.json()["csrf"]}
         headers = {"Referer": f"https://{settings.EVE_HOST}/cai-dat"}
         page = strict.post("/cai-dat/giao-dien", form, headers=headers)
         self.assertEqual(page.status_code, 302)

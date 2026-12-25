@@ -1,9 +1,9 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Cài MFA | EveSystem{% endblock %}
 {% block body %}
-<main class="center">
+<main class="center gate">
   <form class="card login" method="post" action="{% url 'cai-mfa' %}" novalidate>{% csrf_token %}
-    <div class="logo">EveSystem</div>
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
     <h1>Cài mã xác thực (MFA)</h1>
     <ol class="steps">
       <li>Mở ứng dụng xác thực trên điện thoại, ví dụ Microsoft Authenticator, Google Authenticator.</li>

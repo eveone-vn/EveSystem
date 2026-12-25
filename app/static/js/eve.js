@@ -26,53 +26,148 @@ document.addEventListener("click", (event) => {
   button.setAttribute("aria-expanded", String(open));
 });
 
-// Thu gọn menu: nhớ theo trình duyệt. Máy chủ đọc cookie này nên mở trang mới không bị giật.
-const fold = document.querySelector("[data-menu-fold]");
-if (fold) {
-  const root = document.documentElement;
-  const name = (item) => (item.querySelector(":scope > span:not(.avatar)") || item).textContent.trim();
-  const sync = () => {
-    const small = root.dataset.menu === "gon";
-    fold.querySelector("span").textContent = small ? "Mở rộng menu" : "Thu gọn menu";
-    for (const item of document.querySelectorAll(".menu a, .menu button")) {
-      if (small || item === fold) item.title = name(item);
-      else item.removeAttribute("title");
+const root = document.documentElement;
+const YEAR = 365 * 24 * 3600;
+const remember = (name, value) => {
+  document.cookie = `${name}=${value}; path=/; max-age=${value ? YEAR : 0}; secure; samesite=lax`;
+};
+
+// Giờ máy chủ. Đồng hồ hoặc múi giờ của máy đang xem sai cũng không ảnh hưởng.
+const visit = performance.getEntriesByType("navigation")[0];
+const ahead = Number(root.dataset.luc) - (performance.timeOrigin + (visit?.responseStart || performance.now()));
+// Giờ Việt Nam luôn là UTC+7, không có giờ mùa hè.
+const vietnamNow = () => new Date(Date.now() + ahead + 7 * 60 * 60 * 1000);
+
+// Menu. Máy chủ đọc hai cookie này nên mở trang mới không bị giật.
+const menu = document.querySelector(".menu");
+if (menu) {
+  const fold = menu.querySelector("[data-menu-fold]");
+  const rows = [...menu.querySelectorAll(".menu-group")];
+  const isSmall = () => root.dataset.menu === "gon";
+  const fly = (row) => {
+    for (const other of rows) {
+      other.toggleAttribute("data-fly", other === row);
+      if (isSmall()) other.firstElementChild.setAttribute("aria-expanded", String(other === row));
     }
   };
-  fold.addEventListener("click", () => {
-    const small = root.dataset.menu !== "gon";
-    if (small) root.dataset.menu = "gon";
-    else delete root.dataset.menu;
-    document.cookie = `eve_menu=${small ? "gon" : ""}; path=/; max-age=${small ? 31536000 : 0}; secure; samesite=lax`;
+  const sync = () => {
+    const name = isSmall() ? "Mở rộng menu" : "Thu nhỏ menu";
+    fold.querySelector("span").textContent = name;
+    fold.title = `${name} (Ctrl + B)`;
+    for (const row of rows) {
+      const open = !isSmall() && "open" in row.dataset;
+      row.firstElementChild.setAttribute("aria-expanded", String(open));
+    }
+  };
+  const turn = () => {
+    fly(null);
+    if (isSmall()) delete root.dataset.menu;
+    else root.dataset.menu = "gon";
+    remember("eve_menu", isSmall() ? "gon" : "");
     sync();
+  };
+  fold.addEventListener("click", turn);
+  menu.addEventListener("click", (event) => {
+    const row = event.target.closest(".menu-head")?.parentElement;
+    if (!row) return;
+    if (isSmall()) {
+      fly("fly" in row.dataset ? null : row);
+      return;
+    }
+    row.toggleAttribute("data-open");
+    sync();
+    const open = rows.filter((item) => "open" in item.dataset).map((item) => item.dataset.group);
+    remember("eve_nhom", open.join(".") || "khong");
   });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isSmall()) {
+      const row = rows.find((item) => "fly" in item.dataset);
+      fly(null);
+      row?.firstElementChild.focus();
+    }
+    // Đang gõ trong ô nhập thì Ctrl + B là của ô đó.
+    const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+    const wanted = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
+    if (wanted && event.key.toLowerCase() === "b" && !typing) {
+      event.preventDefault();
+      turn();
+    }
+  });
+  const leave = (event) => {
+    if (isSmall() && !menu.contains(event.target)) fly(null);
+  };
+  document.addEventListener("click", leave);
+  document.addEventListener("focusin", leave);
   sync();
+}
+
+// Bảng chọn nhanh giao diện: đổi ngay trên trang đang mở, không tải lại.
+const drawAgain = () => document.dispatchEvent(new CustomEvent("eve:look"));
+const setTone = () => {
+  if (!root.dataset.gio) return;
+  const [light, dark] = root.dataset.gio.split("-");
+  const now = vietnamNow().toISOString().slice(11, 16);
+  const isLight = light < dark ? light <= now && now < dark : !(dark <= now && now < light);
+  const tone = isLight ? "sang" : "toi";
+  if (root.dataset.nen === tone) return;
+  root.dataset.nen = tone;
+  drawAgain();
+};
+// Nền tự động: trang mở cả ngày vẫn đổi khi tới giờ.
+setInterval(setTone, 20 * 1000);
+document.addEventListener("visibilitychange", setTone);
+
+const looks = document.querySelector("[data-look]");
+if (looks) {
+  const hours = looks.dataset.hours;
+  const note = looks.parentElement.querySelector("[data-look-note]");
+  looks.addEventListener("submit", async (event) => {
+    const { name, value } = event.submitter;
+    event.preventDefault();
+    const body = new FormData(looks);
+    body.set(name, value);
+    body.set("nhanh", "1");
+    const answer = await fetch(looks.action, { method: "POST", body, redirect: "error" }).catch(() => null);
+    if (!answer?.ok) {
+      note.textContent = "Chưa lưu được. Tải lại trang rồi thử lại.";
+      return;
+    }
+    if (name === "palette") root.dataset.mau = value;
+    if (name === "rows") root.dataset.hang = value;
+    if (name === "background") {
+      if (value === "gio") {
+        root.dataset.gio = hours;
+        setTone();
+      } else {
+        delete root.dataset.gio;
+        root.dataset.nen = value;
+      }
+    }
+    for (const button of looks.querySelectorAll(`[name=${name}]`)) {
+      button.setAttribute("aria-pressed", String(button.value === value));
+    }
+    note.textContent = "Đã lưu.";
+    drawAgain();
+  });
 }
 
 // Màn hình thấp: mục đang mở phải nằm trong phần nhìn thấy của menu.
 document.querySelector(".menu-list [aria-current]")?.scrollIntoView({ block: "nearest" });
 
-// Đồng hồ giờ Việt Nam: lấy giờ máy chủ làm chuẩn, đồng hồ hoặc múi giờ của máy đang xem sai cũng không ảnh hưởng.
 const clock = document.querySelector("[data-clock]");
 if (clock) {
-  const visit = performance.getEntriesByType("navigation")[0];
-  const arrived = performance.timeOrigin + (visit?.responseStart || performance.now());
-  const ahead = Number(clock.dataset.clock) - arrived;
-  // Giờ Việt Nam luôn là UTC+7, không có giờ mùa hè.
-  const zone = 7 * 60 * 60 * 1000;
   const weekdays = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
   const show = (name, text) => {
     const part = clock.querySelector(`[data-part=${name}]`);
     if (part.textContent !== text) part.textContent = text;
   };
   const tick = () => {
-    const now = Date.now() + ahead;
-    const local = new Date(now + zone);
-    const [day, time] = local.toISOString().split("T");
+    const now = vietnamNow();
+    const [day, time] = now.toISOString().split("T");
     show("gio", time.slice(0, 5));
     show("giay", time.slice(5, 8));
-    show("ngay", `${weekdays[local.getUTCDay()]}, ${day.split("-").reverse().join("/")}`);
-    setTimeout(tick, 1000 - (now % 1000));
+    show("ngay", `${weekdays[now.getUTCDay()]}, ${day.split("-").reverse().join("/")}`);
+    setTimeout(tick, 1000 - now.getUTCMilliseconds());
   };
   tick();
 }
@@ -227,7 +322,7 @@ async function shrink(file) {
   canvas.width = Math.max(1, Math.round(picture.width * scale));
   canvas.height = Math.max(1, Math.round(picture.height * scale));
   const pen = canvas.getContext("2d");
-  pen.fillStyle = "#fff";
+  pen.fillStyle = "white";
   pen.fillRect(0, 0, canvas.width, canvas.height);
   pen.imageSmoothingQuality = "high";
   pen.drawImage(picture, 0, 0, canvas.width, canvas.height);

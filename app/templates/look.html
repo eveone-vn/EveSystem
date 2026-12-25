@@ -1,0 +1,33 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Giao diện{% endblock %}
+{% block heading %}Giao diện{% endblock %}
+{% block content %}
+{% include "parts/settings_tabs.html" %}
+<form class="stack look-form" method="post" action="{% url 'giao-dien' %}">{% csrf_token %}
+  <section class="card"><h2>Bảng màu</h2>
+    <fieldset class="palettes palettes-big"><legend class="sr-only">Bảng màu</legend>{% for item in look.palettes %}<label class="palette"><input type="radio" name="palette" value="{{ item.key }}"{% if item.key == look.palette %} checked{% endif %}>{% include "parts/palette_preview.html" %}<span class="palette-text">{{ item.name }}<small>{{ item.about }}</small></span></label>{% endfor %}</fieldset>
+  </section>
+  <div class="settings">
+  <section class="card"><h2>Nền</h2>
+    <fieldset class="segment"><legend class="sr-only">Nền</legend><div>{% for value, label in look.backgrounds %}<label><input type="radio" name="background" value="{{ value }}"{% if value == look.background %} checked{% endif %}>{% if value == "sang" %}{% icon "sun" %}{% elif value == "toi" %}{% icon "moon" %}{% else %}{% icon "clock" %}{% endif %}{% if value == "gio" %}Theo giờ{% else %}{{ label }}{% endif %}</label>{% endfor %}</div></fieldset>
+    <div class="grid only-hours">
+      <div class="field"><label for="gio-sang">Nền sáng từ</label><input id="gio-sang" type="time" name="light_from" value="{{ look.light_from|date:"H:i" }}" required></div>
+      <div class="field"><label for="gio-toi">Nền tối từ</label><input id="gio-toi" type="time" name="dark_from" value="{{ look.dark_from|date:"H:i" }}" required></div>
+    </div>
+    <p class="muted only-hours">Tính theo giờ Việt Nam của máy chủ. Trang đang mở tự đổi khi tới giờ.</p>
+  </section>
+  <section class="card"><h2>Chữ, bảng</h2>
+    <fieldset class="segment"><legend>Cỡ chữ</legend><div>{% for value, label in look.sizes %}<label><input type="radio" name="size" value="{{ value }}"{% if value == look.size %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></fieldset>
+    <fieldset class="segment"><legend>Độ dày của bảng</legend><div>{% for value, label in look.row_sizes %}<label><input type="radio" name="rows" value="{{ value }}"{% if value == look.rows %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></fieldset>
+    <p class="muted">Gọn hiện nhiều dòng hơn trên một màn hình.</p>
+  </section>
+  <section class="card"><h2>Áp dụng cho</h2>
+    <fieldset class="choices"><legend class="sr-only">Áp dụng cho</legend>
+      <label class="choice"><input type="radio" name="pham_vi" value="chung"{% if not look.own %} checked{% endif %}>Mọi máy của tài khoản {{ request.user.username }}</label>
+      <label class="choice"><input type="radio" name="pham_vi" value="rieng"{% if look.own %} checked{% endif %}>Chỉ máy này</label>
+    </fieldset>
+    <button class="btn btn-primary" type="submit">{% icon "check" %}Lưu giao diện</button>
+  </section>
+  </div>
+</form>
+{% endblock %}

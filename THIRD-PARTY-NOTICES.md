@@ -2,7 +2,7 @@
 
 EveSystem dùng các thành phần dưới đây. Mỗi thành phần thuộc quyền của tác giả tương ứng, theo giấy phép riêng. [LICENSE](LICENSE) của EveSystem không áp dụng cho các thành phần này.
 
-Danh sách lập cho v0.1.4. Thêm, bớt hoặc đổi phiên bản thì cập nhật file này.
+Danh sách lập cho v0.1.6. Thêm, bớt hoặc đổi phiên bản thì cập nhật file này.
 
 ## Đặt sẵn trong mã nguồn
 
@@ -16,7 +16,10 @@ Danh sách lập cho v0.1.4. Thêm, bớt hoặc đổi phiên bản thì cập 
 | IronRDP (iron-remote-desktop, iron-remote-desktop-rdp) | 0.12.1, 0.9.0 | MIT hoặc Apache-2.0 | `app/static/js/iron-remote-desktop-LICENSE.txt` |
 | EveBrain, một phần code gọi hãng AI trong `app/gateway` | | MIT | `app/gateway/evebrain-LICENSE.txt` |
 | noVNC, kèm pako | 1.7.0 | MPL-2.0, vài file BSD, pako theo MIT | `app/static/js/novnc-1.7.0/LICENSE.txt`, `app/static/js/novnc-1.7.0/vendor/pako/LICENSE` |
-| Be Vietnam Pro | | SIL OFL 1.1 | `app/static/fonts/be-vietnam-pro-LICENSE.txt`, `app/core/fonts/LICENSE.txt` |
+| Inter | 5.3.2 (Fontsource) | SIL OFL 1.1 | `app/static/fonts/inter-LICENSE.txt` |
+| JetBrains Mono | 5.3.1 (Fontsource) | SIL OFL 1.1 | `app/static/fonts/jetbrains-mono-LICENSE.txt` |
+| Be Vietnam Pro, dùng trong PDF | | SIL OFL 1.1 | `app/core/fonts/LICENSE.txt` |
+| Lucide, nét của phần lớn icon trong `app/core/icons.py` | 1.96.0 | ISC, một phần theo MIT | `app/core/icons-LICENSE.txt` |
 
 ## Thư viện Python
 

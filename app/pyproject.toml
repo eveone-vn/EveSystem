@@ -8,7 +8,7 @@ extend-exclude = ["*/migrations/*"]
 select = ["F", "E", "W", "I", "B", "S", "DJ", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
-"core/templatetags/eve.py" = ["E501"]
+"core/icons.py" = ["E501"]
 # Bảng lệnh, mỗi dòng một mẫu, ngắt dòng thì khó đối chiếu.
 "playbooks/rules.py" = ["E501"]
 "**/tests/*" = ["S105", "S106", "S107"]

@@ -12,7 +12,7 @@
   const isTree = /^(mang|may-chu)-/.test(form.elements["so-do"].value);
   const said = document.getElementById("so-do-bao");
   const say = (text) => (said.textContent = text);
-  const FONT = '"Be Vietnam Pro", system-ui, "Segoe UI", Roboto, sans-serif';
+  const FONT = 'Inter, "Segoe UI", system-ui, Roboto, Arial, sans-serif';
   const SHARP = 2;
   const READABLE = 0.55;
   const SAME_ROW = 40;
@@ -20,19 +20,27 @@
   const MAX_PIXELS = 20_000_000;
   const TONES = { ok: "ok", warning: "warn", danger: "danger", primary: "primary", neutral: "neutral" };
 
-  // Màu nằm trong eve.css, viết bằng light-dark(). Canvas chỉ hiểu màu đã tính xong.
-  function palette(scheme) {
+  // Ảnh, PDF tải về luôn dùng bảng màu này trên nền sáng, in ra giấy không tốn mực.
+  function onPaper(box) {
+    box.dataset.mau = "eve-blue";
+    box.dataset.nen = "sang";
+  }
+
+  // Màu nằm trong mau.css. Canvas chỉ hiểu màu đã tính xong.
+  function palette(paper) {
     const probe = document.createElement("span");
     probe.hidden = true;
-    if (scheme) probe.style.colorScheme = scheme;
+    if (paper) onPaper(probe);
     document.body.append(probe);
     const colors = {};
-    const names = "text muted surface border control primary ok warn danger neutral";
+    const names = "text muted surface border control primary link ok warn danger neutral";
     for (const name of [...names.split(" "), ...Object.values(TONES).map((tone) => `${tone}-soft`)]) {
       probe.style.color = `var(--${name})`;
       colors[name] = getComputedStyle(probe).color;
     }
     probe.remove();
+    // Chữ, viền nhấn dùng màu liên kết, màu nút của vài bảng màu quá sáng để làm chữ.
+    colors.primary = colors.link;
     return colors;
   }
 
@@ -336,7 +344,7 @@
     });
     addEventListener("beforeunload", (event) => changed.size && event.preventDefault());
     // Đổi nền sáng, tối thì vẽ lại theo màu mới.
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", async () => {
+    document.addEventListener("eve:look", async () => {
       const colors = palette();
       const cards = await Promise.all(graph.nodes.map((node) => card(node, colors)));
       graph.nodes.forEach((node, index) => cy.getElementById(node.id).data("picture", cards[index]));
@@ -355,13 +363,13 @@
     stage.dataset.ready = "1";
   }
 
-  // ---- Tải ảnh, PDF. Luôn dùng nền sáng để in ra giấy.
+  // ---- Tải ảnh, PDF.
 
   async function drawGraph() {
     const holder = document.createElement("div");
     holder.className = "map-paper";
     document.body.append(holder);
-    const colors = palette("light");
+    const colors = palette(true);
     const positions = cy && Object.fromEntries(cy.nodes().map((node) => [node.id(), node.position()]));
     const copy = await build(holder, colors, positions);
     try {
@@ -379,7 +387,7 @@
   async function drawRack() {
     const svg = rack.cloneNode(true);
     const holder = document.createElement("div");
-    holder.style.colorScheme = "light";
+    onPaper(holder);
     holder.className = "map-paper";
     holder.append(svg);
     document.body.append(holder);
@@ -401,7 +409,7 @@
     canvas.width = (width + 40) * SHARP;
     canvas.height = (height + 40) * SHARP;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "white";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 20 * SHARP, 20 * SHARP);
     return new Promise((done) => canvas.toBlob(done, "image/png"));

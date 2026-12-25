@@ -2,51 +2,76 @@
 
 from django.urls import reverse
 
-# (tên nhóm, [(tên địa chỉ, hình, chữ, các địa chỉ khác cũng thuộc mục này)])
+# (mã, tên nhóm, hình, [(tên địa chỉ, hình, chữ, các địa chỉ khác cũng thuộc mục này)])
 GROUPS = [
     (
-        "",
+        "giam-sat",
+        "Giám sát",
+        "overview",
+        [
+            ("tong-quan", "overview", "Tổng quan", ()),
+            ("su-co", "incident", "Sự cố", ()),
+            ("nhat-ky", "syslog", "Nhật ký thiết bị", ()),
+        ],
+    ),
+    (
+        "cong-viec",
+        "Công việc",
+        "work",
         [
             ("home", "today", "Hôm nay", ()),
-            ("tong-quan", "dash", "Tổng quan", ()),
-            ("su-co", "bell", "Sự cố", ()),
-        ],
-    ),
-    (
-        "Vận hành",
-        [
             ("viec-danh-sach", "work", "Công việc", ()),
-            ("ke-hoach", "maintenance", "Kế hoạch", ()),
+            ("ke-hoach", "plan", "Kế hoạch", ()),
             ("quy-trinh", "sop", "Quy trình", ()),
             ("bao-cao", "report", "Báo cáo", ()),
-        ],
-    ),
-    (
-        "Hạ tầng",
-        [
-            ("thiet-bi", "device", "Thiết bị", ("dia-diem", "tu-rack")),
-            ("ket-noi", "term", "Phiên kết nối", ()),
-            ("so-do", "map", "Sơ đồ", ()),
-            ("ip", "ip", "IP, VLAN", ()),
-            ("thay-doi", "change", "Phiếu thay đổi", ()),
-            ("nhat-ky-thay-doi", "sop", "Nhật ký thay đổi", ()),
-            ("kho", "box", "Kho vật tư", ("ban-giao",)),
-            ("backup-thiet-bi", "backup", "Backup thiết bị", ()),
-            ("backup", "backup", "Backup máy chủ", ()),
-            ("nhat-ky", "sop", "Nhật ký thiết bị", ()),
             ("het-han", "expiry", "Ngày hết hạn", ()),
         ],
     ),
     (
-        "Trợ lý, an toàn",
+        "ha-tang",
+        "Hạ tầng",
+        "rack",
         [
-            ("tro-chuyen", "ai", "Trò chuyện", ("hoi-ai",)),
-            ("second-brain", "brain", "Second Brain", ()),
+            ("thiet-bi", "server", "Thiết bị", ("dia-diem",)),
+            ("so-do", "topology", "Sơ đồ mạng", ()),
+            ("tu-rack", "rack", "Tủ rack", ()),
+            ("ip", "ip", "IP, VLAN", ()),
+            ("ket-noi", "session", "Phiên kết nối", ()),
+            ("kho", "stock", "Kho vật tư", ("ban-giao",)),
+        ],
+    ),
+    (
+        "thay-doi",
+        "Thay đổi, backup",
+        "change",
+        [
+            ("thay-doi", "change", "Phiếu thay đổi", ()),
+            ("nhat-ky-thay-doi", "history", "Nhật ký thay đổi", ()),
+            ("backup-thiet-bi", "backupnet", "Backup thiết bị", ()),
+            ("backup", "backupsrv", "Backup máy chủ", ()),
+        ],
+    ),
+    (
+        "an-toan",
+        "An toàn",
+        "security",
+        [
+            ("bao-mat", "security", "Bảo mật", ()),
             ("chay-lenh", "run", "Chạy lệnh", ()),
-            ("bao-mat", "shield", "Bảo mật", ()),
+        ],
+    ),
+    (
+        "tro-ly",
+        "Trợ lý",
+        "chat",
+        [
+            ("tro-chuyen", "chat", "Trò chuyện", ("hoi-ai",)),
+            ("second-brain", "brain", "Second Brain", ()),
         ],
     ),
 ]
+# Nhóm mở sẵn khi người dùng chưa bấm gì. Đủ chỗ trên màn hình 1080.
+OPEN_AT_FIRST = "giam-sat.cong-viec.ha-tang"
 
 
 def inside(path, name):
@@ -55,20 +80,30 @@ def inside(path, name):
     return path == url or (url != "/" and path.startswith(f"{url}/"))
 
 
-def groups(path):
-    return [
-        {
-            "title": title,
-            "items": [
-                {
-                    "name": name,
-                    "url": reverse(name),
-                    "icon": icon,
-                    "label": label,
-                    "current": any(inside(path, item) for item in (name, *others)),
-                }
-                for name, icon, label, others in items
-            ],
-        }
-        for title, items in GROUPS
-    ]
+def groups(path, opened=OPEN_AT_FIRST):
+    """opened là các mã nhóm đang mở, nối bằng dấu chấm. Nhóm chứa trang đang xem luôn mở."""
+    opened = opened.split(".")
+    rows = []
+    for key, title, icon, items in GROUPS:
+        links = [
+            {
+                "name": name,
+                "url": reverse(name),
+                "icon": image,
+                "label": label,
+                "current": any(inside(path, item) for item in (name, *others)),
+            }
+            for name, image, label, others in items
+        ]
+        current = any(link["current"] for link in links)
+        rows.append(
+            {
+                "key": key,
+                "title": title,
+                "icon": icon,
+                "links": links,
+                "current": current,
+                "open": current or key in opened,
+            }
+        )
+    return rows
