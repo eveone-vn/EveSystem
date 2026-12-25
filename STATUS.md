@@ -117,7 +117,8 @@ Cập nhật: 25/12/2026
 - Kiểm thử lại toàn bộ: 1.269 bài tự động đạt, 39 trên 39 bước chạy thử cả hệ thống đạt (có khôi phục trên máy trống), 140 trang mở bằng trình duyệt trên máy tính, điện thoại không có lỗi, 30 luồng thêm, sửa đạt.
 - Bảo mật theo OWASP Top 10: rà quyền 347 địa chỉ với người chưa đăng nhập, tài khoản thường; quét mã nguồn bằng bandit; quét hệ thống đang chạy bằng OWASP ZAP (166 địa chỉ, không có mục trượt); rà cấu hình 22 container; rà mọi thao tác cần xác minh lại.
 - Thư viện, image: mọi thư viện Python, image đã ở bản mới nhất của dòng đang dùng, nâng psycopg 3.3.11. Django giữ dòng 5.2 LTS, Prometheus giữ dòng 3.13.
-- Tìm được 6 lỗi Low, đã sửa, kiểm tra lại đạt, xem bảng "Lỗi đã đóng của v0.1.5".
+- Tìm được 6 lỗi Low, đã sửa, kiểm tra lại đạt, xem bảng "Lỗi đã đóng của v0.1.5", [Báo cáo kiểm thử EveSystem v0.1.5](https://claude.ai/artifact/PL44pKk6b93cDHkbNTHPHG).
+- Bản nháp chờ anh Trung duyệt: [Kế hoạch chuyển sang hệ thống thật](https://claude.ai/artifact/8WwbN9m378JDEUJ5BFGgCb), [Thoả thuận dùng thử](https://claude.ai/artifact/HVxRpj34FZkcVKe1tETRw6).
 - Chưa làm được trong môi trường thử: cài Greenbone chính thức (không tải được image), khôi phục trên một VM thật khác. Hai việc này cần máy của anh Trung.
 
 ## Bước tiếp theo
