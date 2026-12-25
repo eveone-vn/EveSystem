@@ -25,7 +25,7 @@ from reports.mail import due_report
 from stock.models import Item
 from work.models import Task
 
-from . import backup, look, notices
+from . import backup, look
 from .jobs import worker_alive
 from .stats import stat
 
@@ -202,8 +202,3 @@ def healthz(request):
 @require_safe
 def about(request):
     return render(request, "about.html", {"number": VERSION, "released": RELEASED})
-
-
-@require_safe
-def open_source(request):
-    return render(request, "open_source.html", {"text": notices.page()})

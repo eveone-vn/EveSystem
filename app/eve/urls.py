@@ -465,7 +465,6 @@ urlpatterns = [
     path("cai-dat/sao-luu", core.backup_page, name="sao-luu"),
     path("cai-dat/giao-dien", core.look_page, name="giao-dien"),
     path("cai-dat/gioi-thieu", core.about, name="gioi-thieu"),
-    path("cai-dat/gioi-thieu/ma-nguon-mo", core.open_source, name="ma-nguon-mo"),
     path("phien", core.session_check, name="phien"),
     path("healthz", core.healthz, name="healthz"),
 ]

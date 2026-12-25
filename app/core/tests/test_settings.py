@@ -6,7 +6,6 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from accounts.tests.helpers import AccountTestCase
-from core import notices
 from eve import VERSION
 
 LOOK = "/cai-dat/giao-dien"
@@ -78,14 +77,14 @@ class SettingsTests(AccountTestCase):
         self.client.logout()
         self.assertEqual(self.client.post("/cai-dat/ten", {"name": "x"}).status_code, 302)
 
-    def test_about_and_open_source_list(self):
-        self.assertContains(self.client.get("/cai-dat/gioi-thieu"), VERSION)
-        page = self.client.get("/cai-dat/gioi-thieu/ma-nguon-mo")
-        self.assertContains(page, "HTMX")
-        self.assertContains(page, "<table>")
+    def test_about(self):
+        page = self.client.get("/cai-dat/gioi-thieu")
+        self.assertContains(page, VERSION)
+        self.assertNotContains(page, "Xem danh sách")
 
     def test_list_matches_the_one_in_the_repository(self):
         root = settings.BASE_DIR.parent / "THIRD-PARTY-NOTICES.md"
         if not root.exists():
             raise unittest.SkipTest("Image chỉ có thư mục app")
-        self.assertEqual(notices.FILE.read_text("utf-8"), root.read_text("utf-8"))
+        shipped = settings.BASE_DIR / "core" / "ma-nguon-mo.md"
+        self.assertEqual(shipped.read_text("utf-8"), root.read_text("utf-8"))

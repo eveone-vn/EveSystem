@@ -1001,7 +1001,7 @@ Trang **Cài đặt** có danh mục ở bên trái, tài khoản không dùng �
 
 | Mục | Nội dung |
 | --- | --- |
-| Giới thiệu | Phiên bản, ngày phát hành, bản quyền, danh sách thành phần mã nguồn mở |
+| Giới thiệu | Phiên bản, ngày phát hành, bản quyền, giấy phép |
 | Hiển thị | Chế độ màu (Sáng, Tối, Hệ thống theo Windows, Theo giờ Việt Nam), 6 bảng màu, cỡ chữ, độ dày của bảng, áp dụng cho mọi máy hay chỉ máy này |
 | Ngưỡng cảnh báo, Kênh gửi, Bảo trì | Khi nào báo, báo tới đâu, giờ nào không báo |
 | Mật khẩu SNMP, Kết nối thiết bị | Bộ mật khẩu đọc số liệu, cách hỏi lại MFA khi mở phiên |
