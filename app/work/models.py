@@ -98,6 +98,25 @@ class Task(models.Model):
         on_delete=models.PROTECT,
         related_name="tasks",
     )
+    # Trống là việc do EveSystem tự tạo, hoặc việc ghi trước v0.1.8.
+    giver = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="người giao",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+        editable=False,
+    )
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="người chốt",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+        editable=False,
+    )
     due_on = models.DateField("hạn", default=timezone.localdate)
     is_started = models.BooleanField("đã bắt đầu", default=False)
     worked_on = models.DateField("ngày làm", null=True, blank=True)
@@ -192,19 +211,19 @@ class Task(models.Model):
         for order, step in enumerate(version.steps, start=1):
             self.steps.create(order=order, text=step["text"], required=step["required"])
 
-    def close(self):
+    def close(self, by):
         left = self.steps.filter(required=True, done_at__isnull=True).count() if self.pk else 0
         if left:
             raise StepsLeft(left)
-        self.closed_at = timezone.now()
+        self.closed_at, self.closed_by = timezone.now(), by
         self.is_started = True
         self.worked_on = self.worked_on or timezone.localdate()
         self.save()
 
-    def cancel(self, reason):
+    def cancel(self, reason, by):
         """Việc tạo nhầm hoặc không cần làm nữa. Không đòi xong các bước bắt buộc."""
         self.cancel_reason = reason
-        self.closed_at = timezone.now()
+        self.closed_at, self.closed_by = timezone.now(), by
         self.save()
 
 

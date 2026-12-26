@@ -6,7 +6,7 @@
 {% block actions %}<div class="desk-bar">
   {% if others|length > 1 %}<details class="drop"><summary class="btn">{% icon "switch" %}Đổi thiết bị{% icon "down" %}</summary><div class="drop-list drop-long">{% for item in others %}<a href="{% url 'cong-switch-xem' item.pk %}"{% if item.pk == device.pk %} aria-current="page"{% endif %}>{% icon item.icon %}{{ item.name }}</a>{% endfor %}</div></details>{% endif %}
   <a class="btn" href="{{ device.get_absolute_url }}">{% icon "device" %}Trang thiết bị</a>
-  {% if request.user.is_superuser %}<a class="btn" href="{% url 'thay-doi-them' %}?thiet-bi={{ device.pk }}">{% icon "change" %}Lập phiếu thay đổi</a>{% endif %}
-  {% if request.user.is_superuser and device.is_active and device.mgmt_ip %}<a class="btn btn-primary" href="{% url 'ssh-mo' device.pk %}">{% icon "session" %}Kết nối</a>{% endif %}
+  {% if can.td2 %}<a class="btn" href="{% url 'thay-doi-them' %}?thiet-bi={{ device.pk }}">{% icon "change" %}Lập phiếu thay đổi</a>{% endif %}
+  {% if can.kn2 and device.is_active and device.mgmt_ip %}<a class="btn btn-primary" href="{% url 'ssh-mo' device.pk %}">{% icon "session" %}Kết nối</a>{% endif %}
 </div>{% endblock %}
 {% block content %}<div class="stack" data-live="{% url 'cong-switch-so' device.pk %}" data-loaded="1">{% include "monitor/port_now.html" %}</div>{% endblock %}

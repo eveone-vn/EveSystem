@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from access import invites
 from core.models import JobRun
 from reports import mail
 from security import feeds
@@ -38,6 +39,7 @@ def tick():
         request.done_at = timezone.now()
         request.save()
     mail.send_waiting()
+    invites.send_waiting()
     heartbeat.beat()
     feeds.fetch_next(now)
     done = timezone.now()

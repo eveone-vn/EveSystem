@@ -52,5 +52,5 @@ class WorkTestCase(InventoryTestCase):
         values = {"kind": "check", "device": self.fw, "site": self.hq, "assignee": self.user}
         task = Task.objects.create(title=title, **(values | extra))
         if closed:
-            task.close()
+            task.close(self.user)
         return task

@@ -14,7 +14,6 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
-from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import id_param, query_without_page, text_param
@@ -40,7 +39,6 @@ def _paged(request, rows):
     return Paginator(rows, PER_PAGE).get_page(request.GET.get("trang"))
 
 
-@super_admin_only
 @never_cache
 @require_safe
 def home(request):
@@ -81,7 +79,6 @@ def _trash(user):
     return _reachable(user).filter(deleted_at__isnull=False)
 
 
-@super_admin_only
 @never_cache
 @require_safe
 def trash(request):
@@ -98,7 +95,6 @@ def trash(request):
     return render(request, "chat/review/trash.html", context)
 
 
-@super_admin_only
 @never_cache
 @require_safe
 def chat_view(request, pk):
@@ -113,7 +109,6 @@ def chat_view(request, pk):
     return render(request, "chat/review/chat.html", context)
 
 
-@super_admin_only
 @never_cache
 @require_safe
 def photo_view(request, pk):
@@ -127,7 +122,6 @@ def photo_view(request, pk):
     return HttpResponse(turn.image, content_type="image/jpeg")
 
 
-@super_admin_only
 @require_POST
 def bring_back(request, pk):
     chat = get_object_or_404(_trash(request.user).select_related("user"), pk=pk)

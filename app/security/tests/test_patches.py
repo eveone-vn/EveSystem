@@ -85,11 +85,16 @@ class ProductTests(SimpleTestCase):
             ("windows", {"vendor": "Dell", "firmware": "Windows Server 2019"}),
             ("ubuntu", {"vendor": "Dell", "firmware": "Ubuntu 24.04.5"}),
             ("dsm", {"vendor": "Synology", "model": "DS923+", "firmware": "DSM 7.2"}),
+            ("proxmox", {"vendor": "Proxmox", "model": "VE", "firmware": "8.4.1"}),
+            ("proxmox", {"vendor": "Dell", "model": "R740", "firmware": "Proxmox VE 9"}),
+            ("proxmox-backup", {"vendor": "Proxmox", "model": "Proxmox Backup Server"}),
+            ("proxmox-backup", {"vendor": "Proxmox", "model": "PBS", "firmware": "3.2"}),
         ):
             with self.subTest(values=values):
                 self.assertEqual(self.product(**values).key, key)
         self.assertIsNone(self.product(vendor="Fortinet", model="FortiSwitch 124F", kind="switch"))
         self.assertIsNone(self.product(vendor="Cisco", model="CBS350"))
+        self.assertIsNone(self.product(vendor="Proxmox", model="Mail Gateway"))
 
     def cycle(self, releases, **values):
         device = Device(**({"kind": "other"} | values))
@@ -289,6 +294,13 @@ class CompareTests(InventoryTestCase):
         compare(moment(hour=10))
         self.assertEqual(self.found("eol").state, State.OPEN)
         self.assertIn((self.fw, "Không đọc được phiên bản từ ô Firmware"), unknown_devices())
+
+    def test_another_product_without_its_list_drops_the_old_finding(self):
+        compare(moment())
+        self.fw.vendor, self.fw.model = "Proxmox", "Proxmox Backup Server"
+        self.fw.save()
+        compare(moment(hour=10))
+        self.assertEqual(self.found("eol").state, State.WAITING)
 
     def test_missing_lists_change_nothing(self):
         compare(moment())

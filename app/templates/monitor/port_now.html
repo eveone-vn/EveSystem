@@ -4,7 +4,7 @@
 <section class="card">
   <h2>Chưa có số liệu cổng</h2>
   <p>{% if not is_watched %}Thiết bị này chưa bật giám sát nên không vẽ được mặt trước.{% elif state.level == "danger" %}Thiết bị đang mất kết nối nên không đọc được cổng.{% else %}Thiết bị chưa trả lời về cổng nào. Cổng chỉ đọc được qua SNMP hoặc agent, không đọc được khi chỉ ping.{% endif %}</p>
-  {% if request.user.is_superuser %}<div class="buttons"><a class="btn" href="{% url 'giam-sat' device.pk %}">{% icon "settings" %}{% if is_watched %}Sửa khai báo giám sát{% else %}Bật giám sát{% endif %}</a></div>{% endif %}
+  {% if can.tb2 %}<div class="buttons"><a class="btn" href="{% url 'giam-sat' device.pk %}">{% icon "settings" %}{% if is_watched %}Sửa khai báo giám sát{% else %}Bật giám sát{% endif %}</a></div>{% endif %}
 </section>
 {% else %}
 <section class="card">

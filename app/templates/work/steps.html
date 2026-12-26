@@ -3,7 +3,7 @@
   <div class="progress-line"><strong role="status">Đã xong {{ done_count }}/{{ steps|length }} bước</strong><progress max="{{ steps|length }}" value="{{ done_count }}" aria-label="Số bước đã xong"></progress></div>
   <ol class="step-list">
   {% for step in steps %}<li>
-    {% if task.is_closed %}<div class="step{% if step.done_at %} step-done{% endif %}"><span class="box">{% if step.done_at %}{% icon "check" %}{% endif %}</span><span class="grow">{{ step.text }}{% if not step.done_at %}<span class="muted block">Không làm</span>{% endif %}</span>{% if step.done_at %}<span class="muted nowrap">{{ step.done_at|date:"d/m H:i" }}</span>{% endif %}</div>
+    {% if task.is_closed or view_only %}<div class="step{% if step.done_at %} step-done{% endif %}"><span class="box">{% if step.done_at %}{% icon "check" %}{% endif %}</span><span class="grow">{{ step.text }}{% if not step.done_at %}<span class="muted block">Không làm</span>{% endif %}</span>{% if step.done_at %}<span class="muted nowrap">{{ step.done_at|date:"d/m H:i" }}</span>{% endif %}</div>
     {% else %}<form method="post" action="{% url 'buoc' step.pk %}" hx-post="{% url 'buoc' step.pk %}" hx-target="#cac-buoc" hx-swap="outerHTML" hx-sync="#cac-buoc:queue all">{% csrf_token %}<input type="hidden" name="xong" value="{% if step.done_at %}0{% else %}1{% endif %}">
       <button id="buoc-{{ step.pk }}" class="step{% if step.done_at %} step-done{% endif %}" type="submit" aria-pressed="{% if step.done_at %}true{% else %}false{% endif %}"><span class="box">{% if step.done_at %}{% icon "check" %}{% endif %}</span><span class="grow">{{ step.text }}</span>{% if step.required %}<span class="muted nowrap">Bắt buộc</span>{% endif %}</button></form>{% endif %}
   </li>{% endfor %}

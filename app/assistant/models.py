@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
 
+from access import scope
 from audit.tracking import audited
 from gateway import effort
 from gateway.addresses import is_inside
@@ -125,11 +126,15 @@ class AiSettings(models.Model):
     def spent():
         """USD đã dùng trong tháng này, theo giờ Việt Nam. Cách không tính tiền thì ghi 0."""
         start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        asked = [
-            # Câu đã vào thùng rác vẫn là tiền đã dùng.
-            use._base_manager.filter(cost__gt=0, started_at__gte=start).aggregate(total=Sum("cost"))
-            for use in AiUse.__subclasses__()
-        ]
+        # Trần tiền là của cả công ty, nên tính cả câu của người khác mà người này không thấy.
+        with scope.everything():
+            asked = [
+                # Câu đã vào thùng rác vẫn là tiền đã dùng.
+                use._base_manager.filter(cost__gt=0, started_at__gte=start).aggregate(
+                    total=Sum("cost")
+                )
+                for use in AiUse.__subclasses__()
+            ]
         return sum((row["total"] or Decimal(0) for row in asked), Decimal(0))
 
     @cached_property

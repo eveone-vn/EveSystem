@@ -9,7 +9,7 @@
     <form class="find" method="get" action="{% url 'tim' %}" role="search" data-find="{% url 'tim-nhanh' %}">{% icon "search" %}<input name="tim" type="search" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Tìm thiết bị, IP, việc, mở trang, mở thao tác" aria-keyshortcuts="Control+K" placeholder="Tìm thiết bị, IP, việc, thao tác"><kbd class="desktop" aria-hidden="true">Ctrl K</kbd><div class="find-list" id="tim-nhanh" role="listbox" aria-label="Kết quả tìm nhanh" hidden></div></form>
     {% clock %}
     {% emergency_stop %}
-    {% if with_ai and request.user.is_superuser and chat_url not in request.path %}<a class="btn ask-top" href="{{ chat_url }}?tu={{ request.path|urlencode }}">{% icon "ai" %}<span>Hỏi trợ lý</span></a>{% endif %}
+    {% if with_ai and can.tl2 and chat_url not in request.path %}<a class="btn ask-top" href="{{ chat_url }}?tu={{ request.path|urlencode }}">{% icon "ai" %}<span>Hỏi trợ lý</span></a>{% endif %}
     {% if request.path != quick_url %}<a class="btn btn-primary desktop" href="{{ quick_url }}">{% icon "plus" %}Ghi nhanh việc</a>{% endif %}
     {% include "parts/account.html" %}
   </header>

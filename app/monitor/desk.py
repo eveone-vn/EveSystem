@@ -12,6 +12,7 @@ from django.db.models import Count, Q
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.roles import allows
 from alerts.models import Incident, Kind, Level, Maintenance
 from audit.alerts import login_alert
 from audit.models import AuditEvent
@@ -23,6 +24,7 @@ from core import backup
 from core.jobs import worker_alive
 from diagram.models import InternetLine, Link, port_key
 from expiry.items import due_soon
+from internet import quality
 from inventory.models import Device
 from journal.models import Entry
 from logs import store
@@ -128,7 +130,7 @@ class Desk:
             self._storage(),
             self._backup(),
         ]
-        return [*rows, self._risk()] if self.user.is_superuser else rows
+        return [*rows, self._risk()] if allows(self.user, "at") else rows
 
     def blind_tiles(self):
         """Không đọc được số liệu: ô Cảnh báo lấy từ cơ sở dữ liệu nên vẫn phải còn."""
@@ -204,11 +206,11 @@ class Desk:
             text = f"{name} đang ngắt" if len(cut) == 1 else f"{len(cut)} VPN đang ngắt"
             tile.level, tile.text = "danger", text
         else:
-            delay = next(
-                (r.value for r in self._mine("eve:latency:ms") if r.device_id == main.pk), 0
-            )
             parts = [f"{len(vpns)} VPN đều nối" if vpns else ""]
-            parts.append(f"trả lời {delay:.0f} ms" if delay else "")
+            # Đo từ chỗ đặt EveSystem, nên không nói thay được cho riêng một chi nhánh.
+            outside = None if self.site else quality.best(quality.targets())
+            if outside and outside.ms:
+                parts.append(f"Internet trả lời {outside.ms:.0f} ms")
             tile.level = "ok"
             text = ", ".join(part for part in parts if part) or "Đang kết nối"
             tile.text = text[0].upper() + text[1:]
@@ -581,11 +583,13 @@ def _columns(counts, most):
 def missing(user):
     """Khối chưa có gì để hiện: chưa khai báo phần đó hoặc tài khoản không được xem."""
     checks = {
-        "week": BackupJob.objects.watched().exists() or ConfigRun.objects.exists(),
+        "week": allows(user, "bm")
+        and allows(user, "bt")
+        and (BackupJob.objects.watched().exists() or ConfigRun.objects.exists()),
         "path": Link.objects.shown().exists(),
-        "security": user.is_superuser and Finding.objects.exists(),
-        "changes": user.is_superuser and (Entry.objects.exists() or Change.objects.exists()),
-        "logs": user.is_superuser,
+        "security": allows(user, "at") and Finding.objects.exists(),
+        "changes": allows(user, "nt") and (Entry.objects.exists() or Change.objects.exists()),
+        "logs": allows(user, "nk"),
     }
     return {kind for kind, is_there in checks.items() if not is_there}
 

@@ -1,7 +1,7 @@
 {% extends "app.html" %}{% load eve %}
 {% block heading_title %}Backup máy chủ{% endblock %}
 {% block heading %}Backup máy chủ{% endblock %}
-{% block actions %}{% if request.user.is_superuser %}<a class="btn btn-primary" href="{% url 'backup-nguon-them' %}">{% icon "plus" %}Thêm nguồn</a>{% endif %}{% endblock %}
+{% block actions %}{% if can.bm4 %}<a class="btn btn-primary" href="{% url 'backup-nguon-them' %}">{% icon "plus" %}Thêm nguồn</a>{% endif %}{% endblock %}
 {% block content %}
 {% if jobs %}{% include "parts/stats.html" %}{% endif %}
 {% for job in bad %}<div class="note note-{% if job.late or job.last_state == 'partial' %}warning{% else %}error{% endif %}">{% icon "warning" %}<span><strong>{% if job.late %}{{ job.name }} quá {{ job.max_hours }} giờ không có kết quả.{% elif job.last_state == "partial" %}{{ job.name }} chỉ xong một phần.{% else %}{{ job.name }} lỗi lúc {{ job.last_at|date:"H:i d/m" }}.{% endif %}</strong> {% if job.last_ok_at %}Bản đạt gần nhất lúc {{ job.last_ok_at|date:"H:i d/m/Y" }}.{% else %}Chưa có bản nào đạt từ khi theo dõi.{% endif %} Mở Active Backup for Business trên {{ job.source }} để xem nguyên nhân.</span></div>
@@ -28,7 +28,7 @@
       <span class="muted block">{% if source.last_at %}Tin gần nhất {{ source.last_at|date:"H:i d/m/Y" }}{% else %}Chưa nhận tin nào{% endif %}</span>
       {% if source.refused_at %}<span class="block">Từ chối một tin gửi từ {{ source.refused_ip }} lúc {{ source.refused_at|date:"H:i d/m" }} vì khác IP đã khai báo. Đúng là NAS này thì ghi IP đó vào ô IP gửi tin.</span>{% endif %}
       {% if source.unread %}<details><summary>Tin chưa đọc được kết quả: {{ source.unread|length }}</summary><p class="muted">Tin thử của DSM nằm ở đây là bình thường. Nếu là kết quả backup thật thì báo lại để bổ sung cách đọc.</p>{% for row in source.unread %}<p class="sample"><span class="muted block">{{ row.at|date:"H:i d/m/Y" }}</span>{{ row.text|default:"(tin trống)"|truncatechars:300 }}</p>{% endfor %}</details>{% endif %}</span>
-    {% if request.user.is_superuser %}<a class="btn nowrap" href="{% url 'backup-nguon' source.pk %}" aria-label="Sửa {{ source }}">Sửa</a>{% endif %}</li>{% endfor %}</ul>
-  {% else %}{% trong "backupsrv" "Chưa có nguồn nào" %}<p>Thêm NAS Synology đang chạy Active Backup for Business để biết ngay khi một job lỗi hoặc không chạy.</p>{% if request.user.is_superuser %}<div class="buttons"><a class="btn btn-primary" href="{% url 'backup-nguon-them' %}">{% icon "plus" %}Thêm nguồn</a></div>{% endif %}{% endtrong %}{% endif %}
+    {% if can.bm4 %}<a class="btn nowrap" href="{% url 'backup-nguon' source.pk %}" aria-label="Sửa {{ source }}">Sửa</a>{% endif %}</li>{% endfor %}</ul>
+  {% else %}{% trong "backupsrv" "Chưa có nguồn nào" %}<p>Thêm NAS Synology đang chạy Active Backup for Business để biết ngay khi một job lỗi hoặc không chạy.</p>{% if can.bm4 %}<div class="buttons"><a class="btn btn-primary" href="{% url 'backup-nguon-them' %}">{% icon "plus" %}Thêm nguồn</a></div>{% endif %}{% endtrong %}{% endif %}
 </section>
 {% endblock %}

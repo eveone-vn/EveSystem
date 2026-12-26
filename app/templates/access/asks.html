@@ -1,0 +1,21 @@
+{% extends "access/base.html" %}{% load eve %}
+{% block part %}
+<p class="lead">Duyệt một lần chỉ dùng cho đúng việc, đúng thiết bị đó, trong {{ minutes }} phút. Không ai duyệt được yêu cầu của chính mình.</p>
+{% for row in rows %}<article class="card ask-card" id="yeu-cau-{{ row.pk }}">
+  <div class="person"><span class="avatar" aria-hidden="true">{{ row.user.letter }}</span><span><strong>{{ row.user.shown_name }}</strong><small>Gửi lúc {{ row.asked_at|date:"H:i d/m/Y" }}</small></span>{% if row.site %}{% include "access/code.html" with site=row.site %}{% endif %}</div>
+  <p class="what"><strong>{{ row.get_risk_name }}</strong><br>{{ row.what }}</p><p>Lý do: {{ row.reason }}</p>
+  <form class="stack" method="post" action="{% url 'duyet-tra-loi' row.pk %}">{% csrf_token %}
+    <div class="field"><label for="tra-loi-{{ row.pk }}">Nhắn lại, nếu cần</label><input id="tra-loi-{{ row.pk }}" name="tra-loi" maxlength="300"></div>
+    <div class="buttons"><button class="btn btn-primary" type="submit" name="duyet" value="1">{% icon "check" %}Duyệt lần này</button><button class="btn" type="submit" name="tu-choi" value="1">Từ chối</button></div></form>
+</article>{% empty %}{% if request.access.rights.approves %}<p class="note note-success">{% icon "check" %}Không còn yêu cầu nào chờ duyệt.</p>{% endif %}{% endfor %}
+{% if mine %}<h3 class="set-part">Yêu cầu của tôi</h3>
+<section class="card tight"{% if has_open %} hx-get="{% url 'cho-duyet' %}" hx-trigger="every 10s" hx-select="#cua-toi" hx-target="this" hx-swap="outerHTML"{% endif %} id="cua-toi"><table class="table"><thead><tr><th>Việc</th><th>Gửi lúc</th><th>Trả lời</th><th></th></tr></thead><tbody>{% for row in mine %}<tr>
+  <td class="first"><span><strong>{{ row.get_risk_name }}</strong><span class="cell-sub">{{ row.what }}</span></span></td><td data-label="Gửi lúc">{{ row.asked_at|date:"H:i d/m" }}</td>
+  <td data-label="Trả lời"><span><span class="chip{% if row.url %} chip-ok{% elif row.state == 'waiting' and row.is_live %} chip-warning{% endif %}">{{ row.shown_state }}</span>{% if row.by %}<span class="cell-sub">{{ row.by.shown_name }}{% if row.answer %}: {{ row.answer }}{% endif %}</span>{% endif %}</span></td>
+  <td class="action">{% if row.url %}<span class="buttons"><a class="btn btn-primary btn-small" href="{{ row.url }}">Làm tiếp</a></span>{% endif %}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+{% if done %}<h3 class="set-part">Đã xử lý</h3>
+<section class="card tight"><table class="table"><thead><tr><th>Việc</th><th>Người xin</th><th>Trả lời</th></tr></thead><tbody>{% for row in done %}<tr>
+  <td class="first"><span><strong>{{ row.get_risk_name }}</strong><span class="cell-sub">{{ row.what }}</span></span></td><td data-label="Người xin"><span>{{ row.user.shown_name }}<span class="cell-sub">{{ row.reason }}</span></span></td>
+  <td data-label="Trả lời"><span><span class="chip">{{ row.shown_state }}</span><span class="cell-sub">{{ row.by.shown_name }}, {{ row.answered_at|date:"H:i d/m" }}{% if row.answer %}: {{ row.answer }}{% endif %}</span></span></td></tr>{% endfor %}</tbody></table></section>{% endif %}
+{% if not rows and not mine and not done and not request.access.rights.approves %}<section class="card"><div class="empty"><strong>Chưa có yêu cầu nào</strong><p>Việc nào cần duyệt thì EveSystem tự mở trang xin duyệt khi bấm vào.</p></div></section>{% endif %}
+{% endblock %}

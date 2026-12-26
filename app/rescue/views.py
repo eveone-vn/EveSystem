@@ -18,7 +18,6 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from accounts.confirm import ConfirmForm, is_confirmed
 from accounts.proof import ProofForm, prove
-from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from vault.client import VaultProblem, vault
@@ -229,7 +228,6 @@ def _turn_off(request, place):
 @never_cache
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
-@super_admin_only
 def download(request, pk):
     """Chạy trong container cong, nơi gắn thư mục bản cứu hộ. File đã khoá bằng mật khẩu cứu hộ."""
     archive = get_object_or_404(Archive, pk=pk)

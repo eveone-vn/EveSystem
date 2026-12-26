@@ -9,6 +9,8 @@ x-chung: &chung
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
+  # Một container lỗi sinh tiến trình liên tục không làm cả VM treo.
+  pids_limit: 512
   logging:
     driver: json-file
     options: {max-size: 10m, max-file: "3"}
@@ -21,11 +23,16 @@ x-ung-dung: &ung-dung
   mem_limit: 1g
   networks: [du-lieu]
 
-x-moi-truong: &moi-truong
-  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Chưa có file .env. Chạy scripts/tao-env.sh}
+# Container chạy nền: không có DJANGO_SECRET_KEY, chỉ nhận khoá của đúng loại dữ liệu nó phải mở. Mỗi container một
+# tài khoản cơ sở dữ liệu, quyền liệt kê ở app/core/dbroles.py.
+x-nen: &nen
   EVE_HOST: ${EVE_HOST:?Thiếu EVE_HOST trong .env}
-  DB_USER: eve_app
-  DB_PASSWORD: ${DB_APP_PASSWORD:?Thiếu DB_APP_PASSWORD trong .env}
+  EVE_ROLE: nen
+
+# Khoá ký phiên đăng nhập, mở khoá MFA. Chỉ web, cong, khoi-tao giữ.
+x-khoa-chinh: &khoa-chinh
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Chưa có file .env. Chạy scripts/tao-env.sh}
+  EVE_HOST: ${EVE_HOST}
 
 # Container chỉ được gọi ra Internet: app/fence.py chặn mọi IP nội bộ bằng quyền root, xong bỏ hết quyền rồi mới
 # chạy chương trình. Quyền này chỉ đổi được mạng của chính container đó, không đổi được mạng của VM.
@@ -62,8 +69,10 @@ services:
     <<: *ung-dung
     build: {context: app, dockerfile: ../docker/app/Dockerfile, target: chay}
     environment:
-      <<: *moi-truong
+      <<: *khoa-chinh
       EVE_ROLE: web
+      DB_USER: eve_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:?Thiếu DB_APP_PASSWORD trong .env}
       VAULT_ROLE: web
       VAULT_SECRET: ${BAO_WEB_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
       # Mở nội dung trò chuyện đã mã hoá. Chỉ web, tro-ly, khoi-tao có khoá này.
@@ -88,8 +97,10 @@ services:
     <<: *ung-dung
     command: ["gunicorn", "-c", "gunicorn_cong.py", "eve.asgi:application"]
     environment:
-      <<: *moi-truong
+      <<: *khoa-chinh
       EVE_ROLE: cong
+      DB_USER: eve_cong
+      DB_PASSWORD: ${DB_CONG_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
       VAULT_ROLE: cong
       VAULT_SECRET: ${BAO_CONG_SECRET:?Chưa có khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     mem_limit: 512m
@@ -137,7 +148,9 @@ services:
     <<: *ung-dung
     command: ["python", "manage.py", "doc_cau_hinh"]
     environment:
-      <<: *moi-truong
+      <<: *nen
+      DB_USER: eve_doc
+      DB_PASSWORD: ${DB_DOC_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
       VAULT_ROLE: doc
       VAULT_SECRET: ${BAO_DOC_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     mem_limit: 512m
@@ -163,7 +176,9 @@ services:
     <<: *ung-dung
     command: ["python", "manage.py", "theo_doi"]
     environment:
-      <<: *moi-truong
+      <<: *nen
+      DB_USER: eve_theo_doi
+      DB_PASSWORD: ${DB_THEO_DOI_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
     mem_limit: 384m
     networks: [du-lieu, tra-nhat-ky]
     depends_on:
@@ -182,7 +197,7 @@ services:
     <<: *ung-dung
     command: ["python", "manage.py", "bo_chay_lenh"]
     environment:
-      <<: *moi-truong
+      <<: *nen
       DB_USER: eve_run
       DB_PASSWORD: ${DB_RUN_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
       VAULT_ROLE: chay
@@ -234,7 +249,9 @@ services:
     command: ["python", "manage.py", "chep_ra_ngoai", "nas"]
     user: "${EVE_UID:-1000}:${EVE_GID:-1000}"
     environment:
-      <<: *moi-truong
+      <<: *nen
+      DB_USER: eve_chep
+      DB_PASSWORD: ${DB_CHEP_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
       VAULT_ROLE: chep-nas
       VAULT_SECRET: ${BAO_CHEP_NAS_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     networks: [du-lieu, kho, ra-lan]
@@ -244,7 +261,9 @@ services:
     <<: [*hang-rao, *chep]
     command: ["python", "fence.py", "python", "manage.py", "chep_ra_ngoai", "drive"]
     environment:
-      <<: *moi-truong
+      <<: *nen
+      DB_USER: eve_chep
+      DB_PASSWORD: ${DB_CHEP_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
       VAULT_ROLE: chep-drive
       VAULT_SECRET: ${BAO_CHEP_DRIVE_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
       FENCE_USER: "${EVE_UID:-1000}:${EVE_GID:-1000}"
@@ -296,7 +315,10 @@ services:
   worker:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_nen"]
-    environment: *moi-truong
+    environment:
+      <<: *nen
+      DB_USER: eve_nen
+      DB_PASSWORD: ${DB_NEN_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
     volumes:
       - media:/srv/media
     depends_on:
@@ -313,14 +335,28 @@ services:
   khoi-tao:
     <<: *ung-dung
     restart: "no"
-    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py tai_khoan_db && python manage.py kich_ban_co_san && python manage.py collectstatic --noinput"]
+    command: ["sh", "-c", "python manage.py tai_khoan_db --go && python manage.py migrate --noinput && python manage.py tai_khoan_db && python manage.py kich_ban_co_san && python manage.py collectstatic --noinput"]
     environment:
-      <<: *moi-truong
+      <<: *khoa-chinh
       DB_USER: eve_owner
       DB_PASSWORD: ${DB_OWNER_PASSWORD:?Thiếu DB_OWNER_PASSWORD trong .env}
-      # Máy cài từ bản trước chưa có tài khoản eve_run, chỉ tài khoản quản trị mới tạo được.
+      # Tạo tài khoản cơ sở dữ liệu của từng container, chỉ tài khoản quản trị mới tạo được.
       DB_SUPERUSER_PASSWORD: ${DB_SUPERUSER_PASSWORD}
       DB_RUN_PASSWORD: ${DB_RUN_PASSWORD}
+      DB_CONG_PASSWORD: ${DB_CONG_PASSWORD}
+      DB_DOC_PASSWORD: ${DB_DOC_PASSWORD}
+      DB_THEO_DOI_PASSWORD: ${DB_THEO_DOI_PASSWORD}
+      DB_CHEP_PASSWORD: ${DB_CHEP_PASSWORD}
+      DB_NEN_PASSWORD: ${DB_NEN_PASSWORD}
+      DB_CANH_BAO_PASSWORD: ${DB_CANH_BAO_PASSWORD}
+      DB_GUI_TIN_PASSWORD: ${DB_GUI_TIN_PASSWORD}
+      DB_TRO_LY_PASSWORD: ${DB_TRO_LY_PASSWORD}
+      # Đối chiếu khoá đã giao cho container nền với DJANGO_SECRET_KEY, lệch thì dừng ngay ở đây.
+      KHOA_KENH_GUI: ${KHOA_KENH_GUI}
+      KHOA_SNMP: ${KHOA_SNMP}
+      KHOA_AGENT: ${KHOA_AGENT}
+      KHOA_GREENBONE: ${KHOA_GREENBONE}
+      KHOA_CONG_AI: ${KHOA_CONG_AI}
       # Lần cập nhật đầu mã hoá các cuộc trò chuyện đã có.
       CHAT_SECRET: ${BAO_TRO_CHUYEN_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     volumes:
@@ -334,6 +370,7 @@ services:
     image: evesystem-postgres:${EVE_TAG:-dev}
     user: "999:999"
     shm_size: 128m
+    mem_limit: 1536m
     stop_grace_period: 60s
     tmpfs: [/tmp, "/var/run/postgresql:uid=999,gid=999"]
     environment:
@@ -342,7 +379,6 @@ services:
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?Thiếu DB_BACKUP_PASSWORD trong .env}
-      DB_RUN_PASSWORD: ${DB_RUN_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql
     networks: [du-lieu]
@@ -360,6 +396,7 @@ services:
     image: evesystem-backup:${EVE_TAG:-dev}
     user: "${EVE_UID:-1000}:${EVE_GID:-1000}"
     tmpfs: [/tmp]
+    mem_limit: 1g
     environment:
       TZ: Asia/Ho_Chi_Minh
       PGHOST: postgres
@@ -389,7 +426,13 @@ services:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_canh_bao"]
     environment:
-      <<: *moi-truong
+      <<: *nen
+      DB_USER: eve_canh_bao
+      DB_PASSWORD: ${DB_CANH_BAO_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
+      # Mở mật khẩu SNMP chưa chuyển vào kho, khoá riêng của chứng chỉ agent, mật khẩu Greenbone.
+      KHOA_SNMP: ${KHOA_SNMP:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
+      KHOA_AGENT: ${KHOA_AGENT:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
+      KHOA_GREENBONE: ${KHOA_GREENBONE:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
       VAULT_ROLE: canh-bao
       VAULT_SECRET: ${BAO_CANH_BAO_SECRET}
     volumes:
@@ -414,7 +457,11 @@ services:
     <<: [*hang-rao, *ung-dung]
     command: ["python", "fence.py", "python", "manage.py", "chay_gui_tin"]
     environment:
-      <<: *moi-truong
+      <<: *nen
+      DB_USER: eve_gui_tin
+      DB_PASSWORD: ${DB_GUI_TIN_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
+      # Mở token Zalo, Telegram, mật khẩu ứng dụng Gmail, địa chỉ Healthchecks.io.
+      KHOA_KENH_GUI: ${KHOA_KENH_GUI:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
       # HTTPS, gửi email qua Gmail.
       FENCE_PORTS: 443 465 587
       FENCE_ALLOW: postgres:5432
@@ -434,7 +481,11 @@ services:
     <<: *ung-dung
     command: ["python", "manage.py", "chay_tro_ly"]
     environment:
-      <<: *moi-truong
+      <<: *nen
+      DB_USER: eve_tro_ly
+      DB_PASSWORD: ${DB_TRO_LY_PASSWORD:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
+      # Mở ổ riêng của cong-ai, nơi cất API key, mã đăng nhập của các hãng AI.
+      KHOA_CONG_AI: ${KHOA_CONG_AI:?Chưa đủ khoá. Chạy scripts/khoa-kho.sh tao}
       CHAT_SECRET: ${BAO_TRO_CHUYEN_SECRET:?Chưa đủ khoá mở kho. Chạy scripts/khoa-kho.sh tao}
     networks: [du-lieu, ai]
     depends_on:
@@ -560,6 +611,9 @@ services:
     <<: [*hang-rao, *chung]
     build: docker/nhat-ky
     image: evesystem-nhat-ky:${EVE_TAG:-dev}
+    environment:
+      EVE_LOG_NETS: ${EVE_LOG_NETS:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+      EVE_LOG_RATE: ${EVE_LOG_RATE:-500}
     command:
       - -storageDataPath=/nhat-ky
       - -retentionPeriod=365d

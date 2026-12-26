@@ -42,7 +42,10 @@ class Thresholds:
 
     def usual_lost(self, monitor):
         """(số giây, mức) mặc định, chưa tính ngưỡng riêng."""
+        chosen = monitor.device.importance
         is_main = monitor.device.kind in MAIN_KINDS or monitor.is_gateway
+        if chosen:
+            is_main = chosen == Device.Importance.HIGH
         seconds = self.default.main_seconds if is_main else self.default.minor_minutes * 60
         return seconds, Level.CRITICAL if is_main else Level.WARNING
 

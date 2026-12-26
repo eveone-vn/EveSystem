@@ -5,6 +5,8 @@
   <section class="card"><h2>Diễn biến</h2>
     <ul class="rows signs">{% for event in events %}<li class="{{ event.look }}">{% icon event.icon %}<span class="grow"><strong>{{ event.at|date:"H:i:s, d/m/Y" }}</strong><span class="block">{{ event.text }}</span></span></li>{% endfor %}
     {% if remind_at %}<li>{% icon "bell" %}<span class="grow"><strong>{{ remind_at|date:"H:i, d/m/Y" }}</strong><span class="block">Nhắc lại nếu chưa ai nhận</span></span></li>{% endif %}</ul></section>
+  {% if entered %}<section class="card"><h2>Ai đã vào thiết bị</h2>
+    <ul class="rows signs">{% for row in entered %}<li>{% if row.kind == "doi" %}{% icon "edit" %}{% else %}{% icon "user" %}{% endif %}<span class="grow"><strong>{{ row.at|date:"H:i:s, d/m/Y" }}</strong><span class="block">{{ row.get_kind_display }}{% if row.username %}, tài khoản {{ row.username }}{% endif %}{% if row.address %}, từ {{ row.address }}{% endif %}</span></span></li>{% endfor %}</ul></section>{% endif %}
   {% if strip %}<section class="card"><div class="card-head"><h2>Kết nối 24 giờ</h2><span class="muted">Mỗi ô là 30 phút</span></div>
     <div class="strip" role="img" aria-label="Kết nối của {{ incident.device }} trong 24 giờ, mỗi ô 30 phút">{% for look in strip %}<span class="strip-{{ look }}"></span>{% endfor %}</div>
     <div class="ends muted"><span>24 giờ trước</span><span>Bây giờ</span></div>
@@ -19,6 +21,6 @@
     <li>{% icon "work" %}<span class="grow">{% if last_task %}<strong>Việc gần nhất: {{ last_task.day|date:"d/m/Y" }}</strong><span class="block"><a href="{{ last_task.get_absolute_url }}">{{ last_task.title }}</a></span>{% else %}Chưa ghi việc nào cho thiết bị này{% endif %}</span></li>
   </ul>
   <a class="btn" href="{{ incident.device.get_absolute_url }}">{% icon "device" %}Mở thiết bị</a>
-  {% if request.user.is_superuser %}<a class="btn" href="{{ log_url }}">{% icon "syslog" %}Nhật ký lúc đó</a>{% endif %}
+  {% if can.nk1 %}<a class="btn" href="{{ log_url }}">{% icon "syslog" %}Nhật ký lúc đó</a>{% endif %}
 </section>{% endif %}
 </div></div>

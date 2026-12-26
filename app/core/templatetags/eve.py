@@ -57,16 +57,18 @@ def version():
     return f"v{VERSION}"
 
 
-@register.inclusion_tag("parts/avatar.html")
-def avatar(user):
-    """Ảnh đại diện, chưa có ảnh thì hiện chữ cái đầu của tên. Tên tiếng Việt là từ cuối."""
+@register.inclusion_tag("parts/avatar.html", takes_context=True)
+def avatar(context, user):
+    """Ảnh đại diện, chưa có ảnh thì hiện chữ cái đầu của tên. Ảnh chỉ chính người đó tải được."""
+    if context["request"].user != user:
+        return {"url": "", "letter": user.letter}
     if not hasattr(user, "avatar_url"):
         rows = Avatar.objects.filter(user=user).values_list("updated_at", flat=True)
         changed = rows.first()
         user.avatar_url = (
             f"{reverse('anh-dai-dien')}?v={changed.timestamp() * 1_000_000:.0f}" if changed else ""
         )
-    return {"url": user.avatar_url, "letter": user.shown_name.split()[-1][:1].upper()}
+    return {"url": user.avatar_url, "letter": user.letter}
 
 
 @register.simple_block_tag

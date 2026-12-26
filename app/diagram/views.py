@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.roles import can_open
 from audit.log import record
 from audit.models import AuditEvent
 from core.params import id_param
@@ -47,9 +48,9 @@ TABS = [
     ("so-do-may-chu", "Máy chủ"),
     ("so-do-vung", "Vùng an ninh"),
     ("so-do-rack", "Tủ rack"),
+    # Phần đánh giá nêu rõ điểm yếu của hệ thống nên cần thêm quyền xem Bảo mật.
+    ("danh-gia", "Đánh giá"),
 ]
-# Phần đánh giá nêu rõ điểm yếu của hệ thống nên chỉ Super Admin thấy.
-ADMIN_TABS = [("danh-gia", "Đánh giá")]
 
 
 def pick_site(request):
@@ -72,7 +73,8 @@ def show_page(request, template, tab, site=None, sites=(), **context):
             "label": label,
             "current": name == tab,
         }
-        for name, label in TABS + ADMIN_TABS * request.user.is_superuser
+        for name, label in TABS
+        if can_open(request.user, reverse(name))
     ]
     context |= {"tabs": tabs, "site": site, "sites": sites}
     if graph := context.get("graph"):

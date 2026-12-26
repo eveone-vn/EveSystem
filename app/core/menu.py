@@ -91,6 +91,13 @@ SETTINGS = [
         ],
     ),
     (
+        "Nhân sự",
+        [
+            ("nhan-su", "team", "Nhân sự, phân quyền"),
+            ("cho-duyet", "check", "Chờ duyệt"),
+        ],
+    ),
+    (
         "Cảnh báo",
         [
             ("nguong", "filter", "Ngưỡng cảnh báo"),
@@ -110,6 +117,8 @@ SETTINGS = [
     ),
     ("", [("cai-dat", "security", "Tài khoản, bảo mật")]),
 ]
+# Mục ở cột trái gồm nhiều trang
+BELONGS = {"nhan-su": ("nhan-su", "vai-tro", "chi-nhanh")}
 # Nhóm mở sẵn khi người dùng chưa bấm gì. Đủ chỗ trên màn hình 1080.
 OPEN_AT_FIRST = "giam-sat.cong-viec.ha-tang"
 
@@ -148,7 +157,8 @@ def settings_groups(path, user):
                 "url": _address(name),
                 "icon": image,
                 "label": label,
-                "current": path == _address(name),
+                "current": path == _address(name)
+                or any(inside(path, page) for page in BELONGS.get(name, ())),
             }
             for name, image, label in items
             if can_open(user, _address(name))

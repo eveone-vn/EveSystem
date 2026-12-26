@@ -1,6 +1,8 @@
 """Trang duyệt hoàn tác, khôi phục. Container cong trả lời: mở được file cấu hình, có khoá ký."""
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from accounts.proof import ProofForm, prove
 from configs import bundle, compare, files, guides
@@ -15,12 +17,14 @@ BROKEN = "File cấu hình bị hỏng hoặc bị mất, không mở được"
 NOT_READY = "Kho mật khẩu chưa sẵn sàng nên chưa mở được file cấu hình"
 
 
-def _submit(request, form, what, work):
+def _submit(request, form, what, asked, work):
     """Đúng mã MFA thì ghi yêu cầu, chuyển sang trang theo dõi. None là ở lại trang."""
     if not (form.is_valid() and prove(form, what)):
         return None
     try:
-        return redirect(work())
+        with transaction.atomic():
+            request.access.spend(*asked)
+            return redirect(work())
     except SecretLost:
         form.add_error(None, LOST)
     except (VaultProblem, approve.Unready) as problem:
@@ -54,12 +58,15 @@ def _reverse(entry):
 def undo(request, pk):
     rows = Entry.objects.select_related("device", "before", "after")
     entry = get_object_or_404(rows, pk=pk)
+    asked = "kp", request.path, f"Hoàn tác thay đổi của {entry.device}", entry.device.site_id
+    request.access.risky(*asked)
     refusal, form = plan.undo_refusal(entry), ProofForm(request, request.user)
     if not refusal and (
         done := _submit(
             request,
             form,
             "duyệt hoàn tác",
+            asked,
             lambda: approve.submit_undo(entry, request.user, request.session.session_key),
         )
     ):
@@ -73,12 +80,16 @@ def undo(request, pk):
 def restore(request, pk):
     rows = ConfigCopy.objects.select_related("device", "restore")
     copy = get_object_or_404(rows, pk=pk)
+    text = f"Khôi phục {copy.device} về bản {timezone.localtime(copy.taken_at):%H:%M %d/%m/%Y}"
+    asked = "kp", request.path, text, copy.device.site_id
+    request.access.risky(*asked)
     refusal, form = plan.restore_refusal(copy), ProofForm(request, request.user)
     if not refusal and (
         done := _submit(
             request,
             form,
             "duyệt khôi phục",
+            asked,
             lambda: approve.submit_restore(copy, request.user, request.session.session_key),
         )
     ):

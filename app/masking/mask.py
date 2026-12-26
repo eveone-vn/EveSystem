@@ -7,6 +7,7 @@ bảng đối chiếu nhãn chỉ nằm trong EveSystem, dùng để đổi câu
 import ipaddress
 import math
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 
@@ -137,6 +138,12 @@ CAMEL = re.compile(
 )
 
 
+def _bare(name):
+    """Tên gõ không dấu: "Chi nhánh Hà Nội" thành "Chi nhanh Ha Noi"."""
+    text = unicodedata.normalize("NFD", name).replace("đ", "d").replace("Đ", "D")
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
 def entropy(text):
     counts = Counter(text)
     return -sum(n / len(text) * math.log2(n / len(text)) for n in counts.values())
@@ -167,7 +174,9 @@ class Masker:
             for name in values
             if len(name.strip()) > 1
         ]
-        self._names = {name.casefold(): kind for name, kind in names}
+        # Tên một chữ bỏ dấu dễ trùng từ thường ("Hà" thành "ha"), nên chỉ thêm tên từ hai chữ.
+        self._names = {_bare(name).casefold(): (kind, name) for name, kind in names if " " in name}
+        self._names |= {name.casefold(): (kind, "") for name, kind in names}
         # Tên dài xét trước để "SW-KHO-2" không bị cắt thành "SW-KHO".
         ordered = sorted(self._names, key=len, reverse=True)
         self._known = (
@@ -188,6 +197,10 @@ class Masker:
             self._by_value[key] = label
             self.labels[label] = value
         return self._by_value[key]
+
+    def _swap_name(self, match):
+        kind, name = self._names[match[0].casefold()]
+        return self._tag(kind, name or match[0])
 
     def _tag(self, kind, value):
         return f"{OPEN}{self._label(kind, value)}{CLOSE}"
@@ -238,7 +251,7 @@ class Masker:
         for kind, rule in STRICT:
             text = self._apply(kind, rule, text)
         if self._known:
-            text = self._known.sub(lambda m: self._tag(self._names[m[0].casefold()], m[0]), text)
+            text = self._known.sub(self._swap_name, text)
         for kind, rule in IDENTITY:
             text = self._apply(kind, rule, text)
         text = IPV6.sub(self._ipv6, IPV4.sub(self._ipv4, text))

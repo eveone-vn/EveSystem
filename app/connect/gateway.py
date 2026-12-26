@@ -10,7 +10,18 @@ from django.conf import settings
 from django.utils import timezone
 
 from . import gate, recording, tickets
-from .live import RESTARTED, SIGNED_OUT, Ended, finish, in_database, log, login_of, parse
+from .live import (
+    NO_RIGHT,
+    RESTARTED,
+    SIGNED_OUT,
+    Ended,
+    finish,
+    in_database,
+    log,
+    login_of,
+    may_connect,
+    parse,
+)
 from .live_rdp import RdpLive
 from .live_ssh import SshLive
 from .live_web import WebLive
@@ -36,6 +47,8 @@ def start(session_id, user_id, session_key):
     session = rows.filter(pk=session_id, user=user).first()
     if session is None or not session.can_open:
         raise Ended("Phiên này đã mở rồi hoặc để quá lâu. Mở phiên mới")
+    if not may_connect(user, session.device):
+        raise Ended(NO_RIGHT)
     if session.port is None or not session.device.is_active or not session.device.mgmt_ip:
         raise Ended("Thiết bị ngừng dùng, chưa có IP quản trị hoặc tài khoản vừa bị xoá")
     session.started_at = timezone.now()

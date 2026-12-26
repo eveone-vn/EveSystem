@@ -138,15 +138,12 @@ class ReadTests(AlertTestCase):
 
     def test_normal_button_is_for_super_admin(self):
         incident = self.flow_incident()
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
         url = f"/su-co/{incident.pk}"
         page = self.client.get(url)
         self.assertContains(page, "Các cổng cùng tăng")
         self.assertNotContains(page, "Bình thường?")
-        self.assertNotContains(page, "may-gay-ra")
         self.assertEqual(self.client.post(f"{url}/binh-thuong").status_code, 403)
-        self.assertEqual(self.client.get(f"{url}/may-gay-ra").status_code, 403)
         self.assertFalse(NormalFlow.objects.exists())
 
     def test_other_kinds_have_no_such_page(self):

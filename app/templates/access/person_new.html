@@ -1,0 +1,26 @@
+{% extends "access/base.html" %}{% load eve %}
+{% block part %}
+<div class="head-row"><h3 class="big">Tạo tài khoản nhân viên</h3><a class="btn" href="{% url 'nhan-su' %}">{% icon "back" %}Danh sách</a></div>
+{% if not can_mail %}<div class="note note-warning">{% icon "warning" %}<span>Chưa khai báo hộp thư Gmail nên chưa gửi được email kích hoạt. <a href="{% url 'kenh-gui' %}">Khai báo ở Kênh gửi</a></span></div>{% endif %}
+<form class="stack" method="post" novalidate autocomplete="off" data-login-hint>{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="note note-error" role="alert">{% icon "warning" %}<span>{{ error }}</span></div>{% endfor %}
+  <section class="card"><div class="two">
+    {% include "parts/field.html" with field=form.name %}{% include "parts/field.html" with field=form.email %}
+    {% include "parts/field.html" with field=form.username %}{% include "parts/field.html" with field=form.job %}
+  </div></section>
+  {% include "access/pick_role.html" %}
+  {% include "access/pick_sites.html" %}
+  <section class="card">{% include "parts/field.html" with field=form.ends_on %}</section>
+  <details class="card"><summary>Email nhân viên nhận được</summary><p class="mail">Chào bạn,
+
+{{ request.user.shown_name }} đã tạo tài khoản EveSystem cho bạn.
+
+Tên đăng nhập: an.nguyen
+Mật khẩu tạm: do EveSystem tự tạo
+Link kích hoạt: https://{{ request.get_host }}/kich-hoat/…
+
+Mở link khi đang ở mạng công ty hoặc đã bật VPN. Link dùng một lần, hết hạn sau 24 giờ.
+Lần đầu bạn sẽ đặt mật khẩu mới, cài mã xác thực trên điện thoại.</p></details>
+  <div class="buttons"><button class="btn btn-primary" type="submit"{% if not can_mail %} disabled{% endif %}>{% icon "send" %}Tạo tài khoản, gửi email</button></div>
+</form>
+{% endblock %}

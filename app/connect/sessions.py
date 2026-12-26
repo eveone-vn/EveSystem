@@ -12,8 +12,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from access.catalog import FREE
 from accounts.proof import is_fresh, prove, remember
-from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from core.middleware import CONTENT_SECURITY_POLICY
@@ -46,7 +46,6 @@ KEYS = [
 @never_cache
 @sensitive_post_parameters("code", "passkey")
 @require_http_methods(["GET", "POST"])
-@super_admin_only
 def session_new(request, device_pk):
     device = get_object_or_404(Device, pk=device_pk, is_active=True)
     accounts = device.accounts.exclude(protocol=Protocol.API)
@@ -77,12 +76,20 @@ def session_new(request, device_pk):
         form = OpenWebForm(request, device, **named)
     else:
         form = OpenForm(request, device, protocol, **named)
+    copying = "cf", request.get_full_path(), f"Chép, dán khi mở {name} tới {device}", device.site_id
     if request.method == "POST" and form.is_valid():
+        if form.cleaned_data.get("copy"):
+            # Chưa được duyệt thì xin trước, khỏi hỏi MFA vô ích.
+            request.access.risky(*copying)
         if skip or prove(form, f"mở {name} tới {device}"):
             if not skip:
                 remember(request)
             data = form.cleaned_data
             account = data.get("account")
+            can_copy = request.access.rights.risk("cf", device.site_id) == FREE
+            if data.get("copy"):
+                request.access.spend(*copying)
+                can_copy = True
             session = Session.objects.create(
                 device=device,
                 account=account,
@@ -90,6 +97,7 @@ def session_new(request, device_pk):
                 web_port=data.get("web_port"),
                 is_plain=data.get("way") == OpenWebForm.PLAIN,
                 kind=protocol,
+                can_copy=can_copy or protocol == Session.Kind.SSH,
                 user=request.user,
                 reason=data["reason"],
                 reason_text=data["reason_text"],
@@ -106,7 +114,6 @@ def session_new(request, device_pk):
 
 
 @require_POST
-@super_admin_only
 def host_key_forget(request, device_pk, pk):
     """Thiết bị đã thay hoặc cài lại. Lần nối sau hỏi xác nhận khoá mới."""
     key = get_object_or_404(HostKey, pk=pk, device=device_pk)
@@ -120,7 +127,6 @@ def host_key_forget(request, device_pk, pk):
 
 @never_cache
 @require_safe
-@super_admin_only
 def session_list(request):
     rows = Session.objects.select_related("device", "user", "task", "change")
     done, query = rows.filter(ended_at__isnull=False), ""
@@ -150,13 +156,14 @@ def _ask_stop(request, rows):
 
 
 @require_POST
-@super_admin_only
 def stop(request, pk):
-    return _ask_stop(request, Session.objects.live().filter(pk=pk).select_related("device"))
+    rows = Session.objects.live().filter(pk=pk).select_related("device", "user")
+    for session in rows:
+        request.access.require_own("kn", session.device.site_id, session.user)
+    return _ask_stop(request, rows)
 
 
 @require_POST
-@super_admin_only
 def stop_all(request):
     return _ask_stop(request, Session.objects.live().select_related("device"))
 
@@ -168,7 +175,6 @@ def _task_title(session):
 
 
 @require_POST
-@super_admin_only
 def note(request, pk):
     """Ghi chú ở cạnh màn hình dòng lệnh, vào thẳng Sổ việc. Trả về một mẩu trang cho htmx."""
     form = NoteForm(request.POST)
@@ -186,6 +192,7 @@ def note(request, pk):
                 device=session.device,
                 site=session.device.site,
                 assignee=request.user,
+                giver=request.user,
                 is_started=True,
                 worked_on=timezone.localdate(),
                 start_time=timezone.localtime(session.asked_at).time().replace(second=0),
@@ -207,7 +214,6 @@ def note(request, pk):
 
 @never_cache
 @require_http_methods(["GET", "POST"])
-@super_admin_only
 def settings_edit(request):
     form = ConnectSettingsForm(request.POST or None, instance=ConnectSettings.load())
     if request.method == "POST" and form.is_valid():
@@ -224,7 +230,6 @@ def _mine(request, pk):
 
 @never_cache
 @require_safe
-@super_admin_only
 def session_page(request, pk):
     session = _mine(request, pk)
     nonce = secrets.token_urlsafe(16)
@@ -251,7 +256,6 @@ def session_page(request, pk):
 
 @never_cache
 @require_POST
-@super_admin_only
 def session_ticket(request, pk):
     session = _mine(request, pk)
     if not session.can_open:
@@ -261,7 +265,6 @@ def session_ticket(request, pk):
 
 @never_cache
 @require_POST
-@super_admin_only
 def session_keep(request, pk):
     """Đang gõ trong phiên là đang thao tác, vì vậy kéo dài phiên đăng nhập như mở một trang."""
     if not _mine(request, pk).is_live:
@@ -276,7 +279,6 @@ def _recorded(pk):
 
 @never_cache
 @require_safe
-@super_admin_only
 def recording_page(request, pk):
     session = _recorded(pk)
     record(AuditEvent.Action.CONNECT, f"Xem bản ghi {session}", obj=session)
@@ -285,7 +287,6 @@ def recording_page(request, pk):
 
 @never_cache
 @require_safe
-@super_admin_only
 def recording_data(request, pk):
     """Các khung đã giải mã, trình duyệt dựng lại thành chữ. Mỗi khung: loại, 4 byte dài, dữ liệu.
 

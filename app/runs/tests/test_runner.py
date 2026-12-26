@@ -131,7 +131,7 @@ class RefuseTests(RunTestCase):
         grant = Grant.objects.create(
             user=self.user,
             level="read",
-            login=self.login,
+            login=grants.mark_of(self.login),
             starts_at=now,
             expires_at=now + timedelta(hours=1),
             signature="0" * 64,
@@ -166,7 +166,8 @@ class RefuseTests(RunTestCase):
         run = self.ask()
         self.client.session.flush()
         with self.subTest("trước khi quét dọn"):
-            self.assertIn("đăng xuất", grants.refusal(run.grant, [self.fw], "change"))
+            with self.as_role("eve_run"):
+                self.assertIn("đăng xuất", grants.refusal(run.grant, [self.fw], "change"))
         self.tick(run)
         self.assertEqual(self.box.commands, [])
 
@@ -306,7 +307,8 @@ class StopTests(RunTestCase):
     def test_expired_grant_drops_the_ticket(self):
         self.give()
         self.assertEqual(len(self.vault.tickets), 1)
-        grants.sweep(timezone.now() + timedelta(minutes=31))
+        with self.as_role("eve_run"):
+            grants.sweep(timezone.now() + timedelta(minutes=31))
         self.assertEqual(self.vault.tickets, {})
         self.assertEqual(Grant.objects.get().end_reason, "Hết giờ")
 

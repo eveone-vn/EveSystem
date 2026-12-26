@@ -92,7 +92,7 @@ class PhotoTests(WorkTestCase):
         first, second = task.photos.all()
         self.client.post(f"/anh/{first.pk}/xoa")
         self.assertEqual(len(self.files()), 1)
-        task.close()
+        task.close(self.user)
         page = self.client.post(f"/anh/{second.pk}/xoa", follow=True)
         self.assertContains(page, "không xoá ảnh được")
         self.send(task, jpeg())

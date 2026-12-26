@@ -9,6 +9,9 @@ from urllib.request import urlopen
 
 from django.conf import settings
 
+from access import scope
+from inventory.models import Device
+
 TIMEOUT = 10
 
 
@@ -34,7 +37,21 @@ def _get(path, **params):
     except (OSError, HTTPException, ValueError) as error:
         raise PrometheusDown(type(error).__name__) from error
     data = body["data"]
-    return data["result"] if isinstance(data, dict) else data
+    return _only_visible(data["result"] if isinstance(data, dict) else data)
+
+
+def _only_visible(rows):
+    """Bỏ số liệu của thiết bị ở chi nhánh mà người đang xem không được thấy."""
+    devices = scope.visible("thiet-bi", lambda: Device.objects.values_list("pk", flat=True))
+    if devices is None:
+        return rows
+    wanted = {str(pk) for pk in devices}
+
+    def fits(row):
+        labels = row.get("metric", row) if isinstance(row, dict) else {}
+        return labels.get("device", "") in ("", *wanted)
+
+    return [row for row in rows if fits(row)]
 
 
 def query(expression):

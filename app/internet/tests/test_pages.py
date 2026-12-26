@@ -36,7 +36,7 @@ class InternetTests(AccountTestCase):
         self.sign_in()
 
     def as_staff(self):
-        get_user_model().objects.update(is_superuser=False)
+        self.set_admin(False)
 
     def test_page(self):
         self.as_staff()

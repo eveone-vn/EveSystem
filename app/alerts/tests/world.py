@@ -22,6 +22,8 @@ class World:
         self.probes = {}
         self.disks, self.parts, self.booted = {}, {}, {}
         self.forecasts = {}
+        # Cổng gần đầy (phần trăm), nhiều lỗi (gói mỗi giây): {mã thiết bị: {cổng: số}}.
+        self.ports = {"full": {}, "errors": {}}
         # {mã thiết bị: {tên đường VPN: đang nối}}, đường ngắt đủ lâu nằm trong cut.
         self.vpns, self.cut = {}, set()
         # UPS, DHCP, Active Directory. on_battery, ups_load tính theo infra, coi như đã đủ lâu.
@@ -85,7 +87,7 @@ class FakeSnapshot:
         self.world = world
         self.disks, self.parts = world.disks, world.parts
         self.vpns, self.cut = world.vpns, world.cut
-        self.infra = world.infra
+        self.infra, self.ports = world.infra, world.ports
         self.on_battery = {key for key, ups in world.infra.ups.items() if ups.on_battery}
         self.ups_load = {key: ups.load for key, ups in world.infra.ups.items() if ups.load}
         self.lowest = self.highest = world.load

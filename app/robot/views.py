@@ -98,7 +98,7 @@ def _ask(request, talk, text):
 
 def _new_task(request, title):
     """Đang mở trang của một thiết bị thì việc gắn luôn với thiết bị đó."""
-    task = Task(assignee=request.user, title=title[:TITLE], kind=kind_of(title))
+    task = Task(assignee=request.user, giver=request.user, title=title[:TITLE], kind=kind_of(title))
     kind, pk = opened.at(request.POST.get("trang", ""))
     if kind == Kind.DEVICE and pk.isdecimal():
         task.device = Device.objects.filter(pk=pk, is_active=True).first()
@@ -128,7 +128,7 @@ def task_change(request, pk):
         task = get_object_or_404(found, pk=pk)
         if not task.is_closed:
             if request.POST.get("lam") == "bo":
-                task.cancel(UNDONE)
+                task.cancel(UNDONE, request.user)
             elif request.POST.get("lam") == "mai":
                 task.due_on = timezone.localdate() + timedelta(days=1)
                 task.save()

@@ -3,6 +3,9 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
+from access.catalog import VIEW
+from access.rights import NOWHERE, rights_of
+from accounts.roles import allows
 from audit.tracking import audited
 
 
@@ -70,9 +73,17 @@ class Handover(models.Model):
     def get_absolute_url(self):
         return reverse("giao-ca-xem", args=[self.pk])
 
+    def is_for(self, user):
+        """Lời dặn, việc trong ca có tên thiết bị của nơi người giao phụ trách, nên chỉ người giao,
+        người nhận, người xem được mọi chi nhánh đọc được.
+        """
+        return user.pk in (self.giver_id, self.receiver_id) or (
+            rights_of(user).level("gc", NOWHERE) >= VIEW
+        )
+
     def parts(self, user):
-        """Các phần người này được xem. Phiếu thay đổi, cấu hình chỉ Super Admin xem được."""
-        return [part for part in self.summary if user.is_superuser or not part["admin"]]
+        """Các phần người này được xem. Phiếu thay đổi, cấu hình cần quyền riêng."""
+        return [part for part in self.summary if not part["admin"] or allows(user, "td")]
 
 
 def on_duty():

@@ -19,6 +19,7 @@ from alerts.models import Message
 from audit.models import AuditEvent
 from connect import gateway, live, recording, ssh, tickets
 from connect.models import ConnectSettings, DeviceAccount, HostKey, Session
+from core.tests.containers import gate_thread
 from eve.asgi import application
 from vault import filekey
 from work.models import Task
@@ -42,7 +43,7 @@ class SessionTestCase(ConnectTestCase):
         self.enterContext(override_settings(RECORDING_ROOT=root.name))
         filekey.forget()
         # Bài thử chạy trong một giao dịch, đóng kết nối là mất hết dữ liệu.
-        self.enterContext(mock.patch.object(live, "close_old_connections"))
+        self.enterContext(mock.patch.object(live, "close_old_connections", gate_thread()))
         self.vault.data[filekey.KEY_PATH] = b64encode(b"k" * 32).decode()
         self.new = f"/thiet-bi/{self.fw.pk}/ssh"
 
@@ -185,7 +186,7 @@ class AskTests(SessionTestCase):
         self.client.post(f"/phien-ket-noi/{session.pk}/ghi", {"text": "Trễ 12 ms"})
         task = Task.objects.get()
         self.assertEqual((task.result, task.device), ("VPN thông\nTrễ 12 ms", self.fw))
-        task.close()
+        task.close(self.user)
         self.client.post(f"/phien-ket-noi/{session.pk}/ghi", {"text": "Xem lại"})
         self.assertEqual(task.notes.get().text, "Xem lại")
         self.assertContains(

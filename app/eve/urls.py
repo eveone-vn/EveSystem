@@ -1,7 +1,7 @@
 from django.urls import path
 
+from access import views as access
 from accounts import views as accounts
-from accounts.roles import super_admin_only
 from alerts import views as alerts
 from assess import views as assess
 from assistant import connect as connect_ai
@@ -53,6 +53,7 @@ urlpatterns = [
     path("hom-nay", core.home, name="hom-nay"),
     path("dang-nhap", accounts.login_view, name="dang-nhap"),
     path("dang-nhap/ma", accounts.code_view, name="nhap-ma"),
+    path("dang-nhap/xac-minh-lai", accounts.moved_view, name="xac-minh-lai"),
     path("dang-nhap/cai-mfa", accounts.setup_view, name="cai-mfa"),
     path("dang-xuat", accounts.logout_view, name="dang-xuat"),
     path("xac-minh", accounts.passkey_ask, name="xac-minh-hoi"),
@@ -535,27 +536,21 @@ urlpatterns = [
     path("cai-dat/giao-dien", core.look_page, name="giao-dien"),
     path("cai-dat/gioi-thieu", core.about, name="gioi-thieu"),
     path("phien", core.session_check, name="phien"),
+    path("thong-bao", access.notice, name="thong-bao"),
+    path("kich-hoat/<str:token>", access.activate, name="kich-hoat"),
+    path("cai-dat/nhan-su", access.people, name="nhan-su"),
+    path("cai-dat/nhan-su/them", access.person_new, name="nhan-su-them"),
+    path("cai-dat/nhan-su/<int:pk>", access.person, name="nhan-su-xem"),
+    path("cai-dat/nhan-su/<int:pk>/quyen", access.person_rights, name="nhan-su-quyen"),
+    path("cai-dat/nhan-su/<int:pk>/chep", access.person_copy, name="nhan-su-chep"),
+    path("cai-dat/nhan-su/<int:pk>/gui-lai", access.person_invite, name="nhan-su-gui-lai"),
+    path("cai-dat/nhan-su/<int:pk>/trang-thai", access.person_toggle, name="nhan-su-trang-thai"),
+    path("cai-dat/vai-tro", access.roles, name="vai-tro"),
+    path("cai-dat/vai-tro/them", access.role_new, name="vai-tro-them"),
+    path("cai-dat/vai-tro/<int:pk>/xoa", access.role_delete, name="vai-tro-xoa"),
+    path("cai-dat/chi-nhanh", access.branches, name="chi-nhanh"),
+    path("xin-duyet", access.ask, name="xin-duyet"),
+    path("cai-dat/cho-duyet", access.asks, name="cho-duyet"),
+    path("cai-dat/cho-duyet/<int:pk>", access.ask_answer, name="duyet-tra-loi"),
     path("healthz", core.healthz, name="healthz"),
 ]
-
-# Nơi quyết định chạy lệnh gì, quét ở đâu, gửi gì cho AI, nơi gom mọi số liệu: chỉ Super Admin.
-# Lọc theo đầu địa chỉ để trang thêm sau này không bị quên. Dừng khẩn cấp thì ai cũng bấm được.
-SUPER_ADMIN = (
-    "backup-thiet-bi",
-    "backup/nguon",
-    "bao-mat",
-    "cai-dat/backup",
-    "cai-dat/kenh-gui",
-    "cai-dat/man-hinh",
-    "cai-dat/nguong",
-    "cai-dat/nhat-ky.xlsx",
-    "chay-lenh",
-    "hoi-ai",
-    "nhat-ky",
-    "second-brain",
-    "so-do/danh-gia",
-    "tro-chuyen",
-)
-for route in urlpatterns:
-    if str(route.pattern).startswith(SUPER_ADMIN) and route.name != "dung-khan-cap":
-        route.callback = super_admin_only(route.callback)

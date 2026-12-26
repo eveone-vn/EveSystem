@@ -6,7 +6,12 @@ from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import IntegerRangeField, RangeOperators
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
+from django.core.validators import (
+    MaxValueValidator,
+    MinValueValidator,
+    RegexValidator,
+    URLValidator,
+)
 from django.db import models, transaction
 from django.db.models import F, Func, Q
 from django.db.models.functions import Lower, Upper
@@ -14,7 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from audit.tracking import audited
-from core.find import has, has_label, words
+from core.find import bare, has, has_label, words
 
 WARRANTY_SOON = timedelta(days=60)
 # Tên máy trong mạng nội bộ, ví dụ https://nas:5001. Django chỉ nhận tên có dấu chấm.
@@ -35,9 +40,29 @@ def check_web_url(value):
     )
 
 
+CODE_HELP = "Từ 2 tới 6 chữ không dấu hoặc số, ví dụ HQ, HN, CT2"
+
+
+def code_for(name, taken):
+    """Mã gợi ý theo chữ đầu của tên: Chi nhánh Hà Nội thành HN. Trùng thì thêm số."""
+    letters = bare(re.sub(r"^(chi nhánh|văn phòng|địa điểm)\s+", "", name.strip().lower()))
+    parts = re.findall(r"[a-z0-9]+", letters) or ["cn"]
+    base = "".join(part[0] for part in parts) if len(parts) > 1 else parts[0][:2]
+    base = (base.upper() + "X")[: max(2, min(4, len(base)))]
+    return next(
+        code
+        for number in range(1, 10_000)
+        if (code := f"{base}{number if number > 1 else ''}") not in taken
+    )
+
+
 @audited()
 class Site(models.Model):
     name = models.CharField("tên địa điểm", max_length=100)
+    # Hiện ở bảng, thẻ, chỗ không đủ rộng cho cả tên. Lưu chữ hoa.
+    code = models.CharField(
+        "mã ngắn", max_length=6, validators=[RegexValidator(r"^[A-Z0-9]{2,6}$", CODE_HELP)]
+    )
     address = models.CharField("địa chỉ", max_length=255, blank=True)
     note = models.TextField("ghi chú", max_length=2000, blank=True)
 
@@ -45,10 +70,18 @@ class Site(models.Model):
         verbose_name = "địa điểm"
         verbose_name_plural = "địa điểm"
         ordering = ["name"]
-        constraints = [models.UniqueConstraint(Lower("name"), name="site_name_unique")]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="site_name_unique"),
+            models.UniqueConstraint("code", name="site_code_unique"),
+        ]
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            self.code = code_for(self.name, set(Site.objects.values_list("code", flat=True)))
+        super().save(*args, **kwargs)
 
 
 class Units(Func):
@@ -136,6 +169,10 @@ class Device(models.Model):
     # Sửa cấu hình sai thì mất mạng, nên trước khi vào phải có bản backup.
     NETWORK = (Kind.FIREWALL, Kind.ROUTER, Kind.SWITCH, Kind.WIFI)
 
+    class Importance(models.TextChoices):
+        HIGH = "cao", "Quan trọng"
+        LOW = "thuong", "Thường"
+
     name = models.CharField("tên thiết bị", max_length=100)
     asset_code = models.CharField("mã tài sản", max_length=30, blank=True)
     kind = models.CharField("loại", max_length=20, choices=Kind.choices)
@@ -167,6 +204,10 @@ class Device(models.Model):
         related_name="modules",
         null=True,
         blank=True,
+    )
+    # Trống là theo loại thiết bị, xem alerts/thresholds.py.
+    importance = models.CharField(
+        "mức quan trọng", max_length=10, choices=Importance.choices, blank=True, db_default=""
     )
     holder = models.CharField("người giữ", max_length=100, blank=True)
     vendor = models.CharField("hãng", max_length=100, blank=True)

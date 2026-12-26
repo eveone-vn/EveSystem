@@ -25,8 +25,7 @@ class SettingsTests(AccountTestCase):
             self.assertEqual(nav.count(b"aria-current"), 1, path)
 
     def test_ordinary_account_sees_only_what_opens(self):
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
         page = self.client.get(LOOK)
         self.assertNotContains(page, 'href="/cai-dat/nguong"')
         self.assertContains(page, 'href="/cai-dat/bao-tri"')

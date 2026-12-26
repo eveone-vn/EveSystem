@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load eve static %}
+{% block title %}Kích hoạt tài khoản | EveSystem{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/phan-quyen.css' %}">{% endblock %}
+{% block body %}
+<main class="center gate">
+{% if is_dead %}
+  <section class="card login">
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <h1>Link không dùng được nữa</h1>
+    <p>Link này đã dùng rồi, đã quá 24 giờ hoặc đã có thư mới hơn.</p>
+    <p>Nếu chưa từng mở link này, báo quản trị viên ngay. Cần link mới thì nhờ quản trị viên bấm gửi lại.</p>
+    <a class="btn btn-primary btn-wide" href="{% url 'dang-nhap' %}">Tới trang đăng nhập</a>
+  </section>
+{% else %}
+  <form class="card login" method="post" novalidate>{% csrf_token %}
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    {% include "access/steps.html" %}
+    <h1>{% if step == 1 %}Đăng nhập lần đầu{% else %}Đặt mật khẩu mới{% endif %}</h1>
+    <p>{% if step == 1 %}Tài khoản <strong>{{ person.username }}</strong> của {{ person.shown_name }}.{% else %}Mật khẩu tạm hết dùng được sau bước này.{% endif %}</p>
+    {% include "parts/form.html" %}
+    <button class="btn btn-primary btn-wide" type="submit">Tiếp tục</button>
+  </form>
+{% endif %}
+</main>
+{% endblock %}

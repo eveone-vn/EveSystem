@@ -101,6 +101,10 @@ done
 ok "gọi bằng tên máy lạ thì bị ngắt"
 [[ "$(docker ps --filter label=com.docker.compose.project=evesystem-thu --format '{{.Names}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1 | sort | xargs)" == "evesystem-thu-caddy-1 evesystem-thu-nhat-ky-1" ]] || fail "có container khác mở cổng"
 ok "chỉ caddy, nhat-ky mở cổng"
+no_limit="$(dc ps -q | xargs docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' \
+  | grep -vE -- '-gia | [1-9][0-9]* [1-9][0-9]*$' || true)"
+[[ -z "$no_limit" ]] || fail "container chưa giới hạn RAM, số tiến trình: $no_limit"
+ok "mọi container có giới hạn RAM, số tiến trình"
 
 echo "<187>Dec 24 10:00:00 SW-THU link: UDP-thu ether5 down" > "/dev/udp/$IP/514"
 printf '<187>Dec 24 10:00:00 SW-THU link: TCP-thu ether6 down\n' > "/dev/tcp/$IP/514"
@@ -137,7 +141,22 @@ if sql eve_run "$DB_RUN_PASSWORD" "SELECT 1 FROM otp_static_statictoken" 2> /dev
 if sql eve_run "$DB_RUN_PASSWORD" "UPDATE playbooks_playbook SET name = ''" 2> /dev/null; then fail "eve_run sửa được kịch bản"; fi
 if sql eve_app "$DB_APP_PASSWORD" "UPDATE directory_controller SET mark = ''" 2> /dev/null; then fail "eve_app sửa được cách vào Domain Controller"; fi
 if sql eve_app "$DB_APP_PASSWORD" "UPDATE runs_run SET state = 'done'" 2> /dev/null; then fail "eve_app sửa được kết quả chạy lệnh"; fi
-ok "tài khoản cơ sở dữ liệu đúng quyền, nhật ký kiểm toán không sửa được"
+for role in RUN CONG DOC THEO_DOI CHEP NEN CANH_BAO GUI_TIN TRO_LY; do
+  name="eve_${role,,}" secret="DB_${role}_PASSWORD"
+  sql "$name" "${!secret}" "SELECT count(*) FROM alerts_message WHERE false" > /dev/null 2>&1 || sql "$name" "${!secret}" "SELECT count(*) FROM rescue_place" > /dev/null 2>&1 \
+    || sql "$name" "${!secret}" "SELECT count(*) FROM runs_run" > /dev/null || fail "$name không đăng nhập được"
+  for change in "UPDATE public.accounts_user SET is_superuser = true" "INSERT INTO public.django_session VALUES ('la', '', now())" \
+    "UPDATE otp_totp_totpdevice SET key = ''" "SELECT 1 FROM otp_static_statictoken" "CREATE TABLE thu(x int)"; do
+    if sql "$name" "${!secret}" "$change" 2> /dev/null; then fail "$name làm được: $change"; fi
+  done
+  [[ "$name" == eve_cong ]] && continue
+  if sql "$name" "${!secret}" "SELECT session_key FROM public.django_session" 2> /dev/null; then fail "$name đọc được mã phiên đăng nhập"; fi
+  if sql "$name" "${!secret}" "SELECT password FROM public.accounts_user" 2> /dev/null; then fail "$name đọc được mật khẩu băm"; fi
+done
+for service in doc-cau-hinh theo-doi chay-lenh chep-nas chep-drive worker canh-bao gui-tin tro-ly; do
+  if dc exec -T "$service" sh -c 'tr "\0" "\n" < /proc/1/environ; env' | grep -E "^(DJANGO_SECRET_KEY|DB_(APP|OWNER|SUPERUSER)_PASSWORD)=" > /dev/null; then fail "$service giữ khoá ký phiên đăng nhập"; fi
+done
+ok "tài khoản cơ sở dữ liệu đúng quyền, container nền không có khoá ký phiên, nhật ký kiểm toán không sửa được"
 
 # Thiết bị SNMP, agent Windows, agent Linux giả lập. Khai báo sớm để có số liệu lúc đối chiếu ở cuối.
 fake() { # $1: tên, phần còn lại: lệnh
@@ -205,7 +224,7 @@ Monitor.objects.create(device=off, method='ping')
 task = Task.objects.create(title='Việc có ảnh', kind='check', device=fw, site=site, assignee=User.objects.get())
 out = BytesIO(); Image.new('RGB', (900, 600), 'red').save(out, 'JPEG'); out.size = out.tell(); out.seek(0)
 photos.store(task.photos, photos.clean_all([out]))
-task.close()"
+task.close(task.assignee)"
 
 # Kho mật khẩu: mỗi container đúng quyền của mình, trang web không đọc được mật khẩu nào.
 for name in canh-bao chay-lenh chep-drive chep-nas cong doc-cau-hinh web; do
@@ -216,10 +235,14 @@ device_secret() { dc exec -T cong python manage.py shell -v 0 -c "from connect.m
 [[ "$(page -o /dev/null -w '%{http_code} %{redirect_url}' https://eve.internal/cong/snmp/00000000-0000-0000-0000-000000000000/xem)" == "302 https://eve.internal/dang-nhap"* ]] || fail "cổng kết nối phải đòi đăng nhập"
 # Trang ở máy chủ khác mở WebSocket thì bị từ chối, kể cả khi trình duyệt đã đăng nhập.
 [[ "$(page --http1.1 -o /dev/null -w '%{http_code}' -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: '"$(openssl rand -base64 16)" -H 'Origin: https://xau.example' https://eve.internal/cong/phien/00000000-0000-0000-0000-000000000000/noi)" == 403 ]] || fail "WebSocket nhận trang ở máy chủ khác"
-in_gateway() { dc exec -T cong python manage.py shell -v 0 -c "from accounts.models import User; from connect import recording; from connect.models import DeviceAccount, Session; $1"; }
-in_gateway "
+in_gateway() { dc exec -T cong python manage.py shell -v 0 -c "from connect import recording; from connect.models import Session; $1"; }
+# Trang web lập phiên, cong chỉ ghi vào phiên có sẵn.
+shell "
+from accounts.models import User; from connect.models import DeviceAccount, Session
 account = DeviceAccount.objects.get()
-session = Session.objects.create(device=account.device, account=account, username='eve', user=User.objects.get(), reason='dinh-ky', has_recording=True)
+Session.objects.create(device=account.device, account=account, username='eve', user=User.objects.get(), reason='dinh-ky', has_recording=True)"
+in_gateway "
+session = Session.objects.get()
 writer = recording.Writer(session, 80, 24); writer.write(b'noi-dung-phien-thu'); writer.close()"
 recorded() { in_gateway "print(*(data.decode() for kind, _, data in recording.read(Session.objects.get()) if kind == b'o'))"; }
 [[ "$(recorded)" == noi-dung-phien-thu ]] || fail "đọc lại bản ghi phiên"
@@ -364,7 +387,8 @@ print(trip.started_at > place.asked_at and (trip.error or bool(trip.done_at)))")
   done
   [[ "$again" == True ]] || fail "chép ra $kind lượt sau: $again"
 done
-dc exec -T synology-gia find /home/eve-backup/EveBackup/da-xoa -type f | grep -q . || fail "không giữ file đã bị thay ở nơi chép"
+# Không nối vào grep -q: grep thoát sớm thì find bị ngắt giữa chừng, pipefail tính là lỗi (QA-46).
+[[ -n "$(dc exec -T synology-gia find /home/eve-backup/EveBackup/da-xoa -type f)" ]] || fail "không giữ file đã bị thay ở nơi chép"
 ok "chép lượt sau: file bị thay còn giữ ở nơi chép"
 
 restore() { EVE_PROJECT="$PROJECT" EVE_ENV_FILE="$ENV" scripts/khoi-phuc.sh "$@"; }
@@ -582,7 +606,7 @@ done
 ok "hàng rào mạng: cong-ai, gui-tin chỉ tới nơi đã khai báo, không tới máy khác trong mạng nội bộ, không còn quyền đổi luật"
 ok "trợ lý AI: hỏi được bốn hãng, trò chuyện tạo được việc, bị từ chối khi xin chạy lệnh, chỉ gửi bản đã che, mã đăng nhập được mã hoá, cổng AI không tới được cơ sở dữ liệu"
 
-docker run --rm --network none --entrypoint promtool -v "$PWD/docker/prometheus/thu:/thu:ro" "$(docker inspect "$(dc ps -q prometheus)" --format '{{.Image}}')" test rules /thu/luu-luong.yml /thu/ups-dhcp.yml > /dev/null || fail "tính mức thường của lưu lượng, số liệu UPS, DHCP"
+docker run --rm --network none --entrypoint promtool -v "$PWD/docker/prometheus/thu:/thu:ro" "$(docker inspect "$(dc ps -q prometheus)" --format '{{.Image}}')" test rules /thu/luu-luong.yml /thu/ups-dhcp.yml /thu/cong.yml > /dev/null || fail "tính mức thường của lưu lượng, cổng gần đầy, số liệu UPS, DHCP"
 ok "lưu lượng lạ: gấp 3 lần thì báo, gấp 2 lần, tăng ngắn, việc hằng tuần, cổng đang học thì không"
 
 # Container đo tốc độ: chỉ canh-bao gọi vào được, không có gì để lộ. Không đo thật khi chạy thử.

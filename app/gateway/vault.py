@@ -1,7 +1,7 @@
 """Ổ riêng của cổng AI: mã đăng nhập ChatGPT, API key, tất cả nằm trong một file đã mã hoá.
 
-Khoá mở file không nằm trong container này. Bên gọi (web, tro-ly) sinh khoá từ DJANGO_SECRET_KEY
-rồi gửi kèm mỗi yêu cầu. Lấy được ổ đĩa mà không có khoá thì không đọc được gì.
+Khoá mở file không nằm trong container này. Khoá sinh từ DJANGO_SECRET_KEY, bên gọi (web, tro-ly)
+gửi kèm mỗi yêu cầu. Lấy được ổ đĩa mà không có khoá thì không đọc được gì.
 """
 
 import json

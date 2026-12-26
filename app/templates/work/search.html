@@ -3,7 +3,7 @@
 {% block heading %}{% if text %}Kết quả cho “{{ text }}”{% else %}Tìm kiếm{% endif %}{% endblock %}
 {% block content %}
 {% if text %}
-{% if request.user.is_superuser %}<div><a class="btn" href="{% url 'second-brain' %}?tim={{ text|urlencode }}">{% icon "brain" %}Tìm cả trong ghi chú, tài liệu</a></div>{% endif %}
+{% if can.sb1 %}<div><a class="btn" href="{% url 'second-brain' %}?tim={{ text|urlencode }}">{% icon "brain" %}Tìm cả trong ghi chú, tài liệu</a></div>{% endif %}
 <section class="card">
   <div class="card-head"><h2>Việc: {{ task_count }}</h2>{% if task_count > 20 %}<a class="btn" href="{% url 'viec-danh-sach' %}?tim={{ text|urlencode }}">Xem tất cả</a>{% endif %}</div>
   {% if tasks %}{% include "work/task_table.html" %}{% else %}<p>Không có việc nào khớp.</p>{% endif %}

@@ -1,0 +1,115 @@
+/* Trang Nhân sự, phân quyền, trang kích hoạt tài khoản. */
+.big { margin: 0; font-size: 19px; line-height: 26px; }
+.lead { margin: 0; max-width: 78ch; } .bar .lead { flex: 1 1 320px; }
+.under { margin: -8px 0 0; font-size: 14px; }
+.mono { font-family: var(--mono); font-size: 14px; }
+.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.tabs a { flex: none; gap: 8px; }
+.set-body > .segments { align-self: flex-start; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bar :is(input:not([type=hidden]), select), .pick { min-height: var(--tap); padding: 6px 12px; border: 1px solid var(--control); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; }
+.bar input { flex: 1 1 220px; min-width: 0; }
+.pick { max-width: 100%; }
+.pills, .tasks, .sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.pills a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--text); font-size: 14.5px; text-decoration: none; }
+.pills a:hover { border-color: var(--link); }
+.pills a[aria-current] { border-color: var(--link); background: var(--primary-soft); color: var(--link); font-weight: 650; }
+.pills b { font-variant-numeric: tabular-nums; }
+.pills .own-count { min-width: 18px; padding: 0 5px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); font-size: 12px; line-height: 18px; text-align: center; }
+.tasks > span { color: var(--muted); font-size: 14px; }
+.tasks .icon { width: 15px; height: 15px; }
+.fold .icon { width: 16px; height: 16px; transform: rotate(90deg); }
+.card.tight { padding: 0; overflow: hidden; }
+.card.tight .table :is(td, th):first-child { padding-left: 16px; }
+.person small, .cell-sub { display: block; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 400; }
+.person .chip { white-space: nowrap; }
+.link { color: var(--link); font-weight: 600; text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.site-code { display: inline-block; min-width: 34px; padding: 0 7px; border: 1px solid color-mix(in srgb, var(--link) 45%, var(--border)); border-radius: 5px; background: var(--primary-soft); color: var(--link); font: 600 13px/22px var(--mono); text-align: center; }
+.head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.role-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.role-cards a { min-height: 56px; padding: 8px 14px; border: 2px solid var(--border); border-radius: var(--r-s); background: var(--surface); color: var(--text); line-height: 20px; text-decoration: none; }
+.role-cards a:hover { border-color: var(--control); }
+.role-cards a[aria-current] { border-color: var(--link); background: var(--primary-soft); color: var(--link); }
+.role-cards small { display: block; color: var(--muted); font-size: 13px; }
+.role-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sites { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.choice small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 400; }
+.set-body .set-rows { max-width: none; }
+.set-row.is-own { background: var(--warn-soft); }
+.set-label .chip, .rights .chip { margin-left: 8px; padding: 0 8px; font-size: 12px; line-height: 18px; vertical-align: 1px; }
+/* Bảng ô kiểm */
+.rights { width: 100%; border-collapse: collapse; }
+.rights thead th { position: sticky; top: 60px; z-index: 3; padding: 9px 4px; background: var(--surface-2); color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 650; text-align: center; }
+.rights thead th:first-child { padding-left: 16px; border-radius: var(--r) 0 0; text-align: left; }
+.rights thead th:last-child { border-radius: 0 var(--r) 0 0; }
+.card.tight:has(.rights) { overflow: visible; }
+.rights :is(td, tbody th) { padding: 6px 4px; border-top: 1px solid var(--border); }
+.rights tbody th { padding-left: 16px; text-align: left; font-weight: 600; line-height: 20px; }
+.rights tbody tr:not(.group) th { padding-left: 42px; }
+.rights th small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 400; }
+.rights td { width: 82px; text-align: center; }
+.rights tr.group { background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
+.rights .group button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.rights .group small { font-weight: 400; }
+.rights .group [aria-expanded=false] .icon { transform: rotate(-90deg); }
+.rights .group .icon { width: 18px; height: 18px; color: var(--muted); }
+.rights tbody:has([aria-expanded=false]) tr:not(.group) { display: none; }
+.rights tr:not(.group):hover { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+.rights tr.is-own, .rights tr.is-own:hover { background: var(--warn-soft); }
+.rights .none { color: var(--muted); }
+.tick { position: relative; display: inline-grid; place-items: center; width: 44px; height: 40px; vertical-align: middle; cursor: pointer; }
+.tick[hidden] { display: none; }
+/* Nền ô luôn như lúc chưa tích, chỉ dấu tích mang màu. Dấu gạch: trong nhóm mới tích một phần. */
+.tick input { appearance: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; border: 1.5px solid var(--control); border-radius: 6px; background: var(--surface); cursor: inherit; }
+.tick input::before { content: ""; width: 16px; height: 16px; background: var(--link); clip-path: polygon(8% 52%, 22% 38%, 40% 56%, 79% 15%, 93% 29%, 40% 84%); transform: scale(0); transition: transform .12s ease-out; }
+.tick input:is(:checked, :indeterminate)::before { transform: none; }
+.tick input:indeterminate::before { clip-path: inset(41% 12% round 2px); }
+.tick input:disabled { opacity: .6; }
+.tick input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.tick:has(:disabled) { cursor: not-allowed; }
+.tick:hover:not(:has(:disabled)) { background: var(--primary-soft); border-radius: 8px; }
+.compare td { width: auto; padding: 5px 6px; }
+.compare tbody tr:not(.group) th { padding-left: 16px; }
+.lv { display: inline-block; padding: 1px 10px; border-radius: 99px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+.lv0 { background: var(--neutral-soft); color: var(--muted); font-weight: 500; }
+.lv1 { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+.lv2 { background: var(--primary-soft); color: var(--link); }
+.lv3 { background: var(--primary-soft); color: var(--link); box-shadow: inset 0 0 0 1.5px var(--link); }
+.lv4 { background: var(--primary); color: var(--on-primary); }
+/* Chọn một trong ba mức */
+.picks { display: inline-flex; max-width: 100%; border: 1px solid var(--control); border-radius: var(--r-s); background: var(--surface); overflow: hidden; }
+.picks label { position: relative; display: flex; cursor: pointer; }
+.picks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.picks span { display: flex; align-items: center; min-height: 36px; padding: 3px 12px; font-size: 13.5px; white-space: nowrap; }
+.picks label + label { border-left: 1px solid var(--border); }
+.picks label:hover { background: var(--surface-2); }
+.picks :checked + span { background: var(--primary); color: var(--on-primary); font-weight: 650; }
+.picks :focus-visible + span { outline: 2px solid var(--link); outline-offset: -3px; }
+.save-bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; }
+details.card:not([open]) { padding-block: 8px; }
+.save-bar [data-dirty] { padding: 4px 12px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+form:has(.save-bar):not(.is-dirty) .save-bar { position: static; }
+.add-role[open] { flex: 1 1 100%; } .add-role summary { display: inline-flex; list-style: none; } .add-role form { margin-top: 10px; }
+.menu-seen { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; } .menu-seen strong { display: inline-block; min-width: 150px; }
+.mail { margin: 12px 0 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-s); white-space: pre-line; overflow-wrap: anywhere; }
+.wait-note { flex-wrap: wrap; align-items: center; } .wait-note > span { flex: 1 1 260px; }
+.ask-card { gap: 8px; } .ask-card p { margin: 0; } .ask-card .person { flex-wrap: wrap; } .ask-card .person > span:nth-child(2) { flex: 1 1 200px; }
+.gate-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.gate-steps i { height: 5px; border-radius: 9px; background: var(--border); } .gate-steps .on { background: var(--primary); }
+@media (prefers-reduced-motion: reduce) { .tick input::before { transition: none; } }
+@media (forced-colors: active) { .tick input::before { background: CanvasText; } }
+@media (max-width: 760px) {
+  .two, .role-pick { grid-template-columns: minmax(0, 1fr); }
+  .role-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bar > :is(.btn, select) { flex: 1 1 auto; }
+  .rights th small { font-size: 12.5px; } .rights .group small { display: none; }
+  .rights td { width: 48px; padding-inline: 0; } .rights thead th { font-size: 12px; }
+  .rights thead th:first-child, .rights tbody th, .rights tbody tr:not(.group) th { padding-left: 12px; }
+  .compare { min-width: 760px; } .rights-wrap:has(.compare) { overflow-x: auto; }
+  .picks, .set-row > .pick { width: 100%; } .picks label { flex: 1; } .picks span { flex: 1; justify-content: center; padding: 3px 6px; white-space: normal; text-align: center; }
+  .card.tight .table tbody tr { padding-inline: 16px; } .card.tight .table td:first-child { padding-left: 0; }
+  .save-bar .btn { flex: 1 1 100%; }
+  .menu-seen strong { display: block; }
+}

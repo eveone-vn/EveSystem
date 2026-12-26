@@ -11,6 +11,10 @@ from urllib.request import urlopen
 
 from django.conf import settings
 
+from access import scope
+from inventory.models import Device
+from ipam.models import IpAddress
+
 SECONDS = 10
 MOST_WORDS = 8
 # Kho chia khoảng theo giờ UTC, lệch đi để khoảng 12 giờ bắt đầu đúng 0 giờ Việt Nam.
@@ -28,6 +32,17 @@ LEVELS = {
 # Xếp đúng số mức của syslog.
 NAMES = ("emergency", "alert", "critical", "error", "warning", "notice", "info", "debug")
 FORTI = re.compile(r'\blevel="?([a-z]+)')
+# Đăng nhập sai: MikroTik, FortiGate, Cisco IOS, Ruijie, Cisco SB, Aruba, máy chạy OpenSSH.
+WRONG = "|".join(
+    (
+        r"login failure for user ",
+        r'\baction="login" (?:.* )?status="failed"',
+        r"LOGIN_FAIL",
+        r"AAA-W-REJECT",
+        r"Invalid user name/password",
+        r"Failed (?:password|publickey) for ",
+    )
+)
 TOPICS = re.compile(r"[a-z0-9-]+(?:,[a-z0-9-]+)+(?= )", re.ASCII)
 
 
@@ -66,6 +81,16 @@ def _level(key):
     ]
 
 
+def visible_addresses():
+    """Địa chỉ của các thiết bị người đang xem được thấy, None là không giới hạn."""
+
+    def read():
+        yield from Device.objects.exclude(mgmt_ip=None).values_list("mgmt_ip", flat=True)
+        yield from IpAddress.objects.exclude(device=None).values_list("address", flat=True)
+
+    return scope.visible("dia-chi", read)
+
+
 @dataclass(frozen=True)
 class Look:
     """Điều kiện tìm. start, end là chữ khớp STAMP. addresses None là mọi địa chỉ."""
@@ -78,9 +103,14 @@ class Look:
 
     @property
     def query(self):
-        parts = [f"_time:[{self.start}, {self.end})"]
-        if self.addresses is not None:
-            parts.append(f"remote_ip:in({','.join(map(_quote, self.addresses))})")
+        parts, addresses = [f"_time:[{self.start}, {self.end})"], self.addresses
+        seen = visible_addresses()
+        if seen is not None:
+            # Người chỉ thấy vài chi nhánh. Danh sách rỗng thì không khớp dòng nào.
+            chosen = seen if addresses is None else seen & set(addresses)
+            addresses = sorted(chosen) or ("",)
+        if addresses is not None:
+            parts.append(f"remote_ip:in({','.join(map(_quote, addresses))})")
         return " ".join([*parts, *_level(self.level), *_words(self.text)])
 
 
@@ -93,6 +123,11 @@ class Line:
     app: str = ""
     host: str = ""
     severity: int | None = None
+
+    @property
+    def whole(self):
+        """Kèm phần đầu %SYS-5-CONFIG_I mà kho đã tách ra."""
+        return f"{self.app}: {self.text}" if self.app.startswith("%") else self.text
 
 
 def stamp(moment):
@@ -150,8 +185,20 @@ def lines(look, limit):
 
 def follow(look, pattern, limit):
     """Các dòng khớp mẫu viết sẵn trong code, cũ trước mới sau, để đọc tiếp từ chỗ đang dở."""
-    query = f"{look.query} _msg:~{_quote(pattern)} | sort by (_time) limit {limit}"
+    query = f"{look.query} {_matches(pattern)} | sort by (_time) limit {limit}"
     return [_line(row) for row in _ask(query, limit)]
+
+
+def _matches(pattern):
+    """Dòng đúng RFC 3164 của Cisco có phần %SYS-5-CONFIG_I nằm ở app_name, không ở nội dung."""
+    quoted = _quote(pattern)
+    return f"(_msg:~{quoted} or app_name:~{quoted})"
+
+
+def failures(look):
+    """Mỗi địa chỉ báo bao nhiêu lần đăng nhập sai: [(địa chỉ, số lần)]."""
+    query = f"{look.query} {_matches(WRONG)} | stats by (remote_ip) count() so"
+    return [(row["remote_ip"], int(row["so"])) for row in _ask(query, 1000)]
 
 
 def count(look):
@@ -162,7 +209,12 @@ def count(look):
 def sources(start, end):
     """Địa chỉ đang gửi: {địa chỉ: (số dòng, lần cuối)}."""
     rows = _ask(f"_time:[{start}, {end}) | stats by (remote_ip) count() so, max(_time) cuoi", 5000)
-    return {row["remote_ip"]: (int(row["so"]), _time(row["cuoi"])) for row in rows}
+    seen = visible_addresses()
+    return {
+        row["remote_ip"]: (int(row["so"]), _time(row["cuoi"]))
+        for row in rows
+        if seen is None or row["remote_ip"] in seen
+    }
 
 
 def per_hour(look):

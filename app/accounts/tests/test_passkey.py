@@ -160,11 +160,11 @@ class SignInTests(PasskeyCase):
         Passkey.objects.update(sign_count=1000)
         self.refused(client, self.answer(client))
         client.post("/xac-minh")
-        self.refused(client, "rác", "Đã nhập sai 5 lần")
+        self.refused(client, "rác", "Nhập sai quá nhiều lần")
         self.assertEqual(AuditEvent.objects.filter(action="login_failed").count(), 5)
         # Đang khoá thì chữ ký đúng cũng không vào được.
         Passkey.objects.update(sign_count=0)
-        self.refused(client, self.answer(client), "Đã nhập sai 5 lần")
+        self.refused(client, self.answer(client), "Nhập sai quá nhiều lần")
 
     def test_answer_cannot_be_replayed(self):
         self.register()

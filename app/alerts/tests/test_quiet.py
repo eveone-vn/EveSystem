@@ -173,7 +173,7 @@ class TaskTests(QuietTestCase):
             (task.title, task.device, task.assignee),
             ("Xử lý sự cố: SW-1 mất kết nối", switch, self.user),
         )
-        task.cancel("Nhầm")
+        task.cancel("Nhầm", self.user)
         self.world.run(600)
         self.assertEqual(Task.objects.count(), 1)
 

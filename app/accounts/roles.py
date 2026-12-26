@@ -1,30 +1,30 @@
-"""Việc chỉ Super Admin được làm."""
+"""Hỏi quyền từ nơi chỉ có tài khoản, không có request. Bảng quyền ở access/needs.py."""
 
-from functools import lru_cache, wraps
+from functools import lru_cache
 from urllib.parse import urlsplit
 
-from django.core.exceptions import PermissionDenied
-from django.urls import resolve
+from django.urls import Resolver404, resolve
 
 
-def super_admin_only(view):
-    @wraps(view)
-    def inner(request, *args, **kwargs):
-        if not request.user.is_superuser:
-            raise PermissionDenied
-        return view(request, *args, **kwargs)
-
-    inner.super_admin_only = True
-    return inner
-
-
-@lru_cache(maxsize=1024)
-def _is_super_admin_only(path):
-    return getattr(resolve(path).func, "super_admin_only", False)
+@lru_cache(maxsize=4096)
+def _name(path):
+    try:
+        return resolve(path).url_name
+    except Resolver404:
+        return None
 
 
 def can_open(user, url):
     """Có mở được trang này không, để khỏi đưa ra link bấm vào chỉ thấy báo thiếu quyền."""
-    if user.is_superuser:
-        return True
-    return not _is_super_admin_only(urlsplit(url).path)
+    from access.guard import can_reach
+    from access.rights import rights_of
+
+    name = _name(urlsplit(url).path)
+    return name is None or can_reach(rights_of(user), name)
+
+
+def allows(user, part, level=1):
+    """Có đủ mức ở mọi chi nhánh trang này đang thấy không."""
+    from access.rights import rights_of
+
+    return rights_of(user).has(part, level)

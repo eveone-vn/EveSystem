@@ -3,6 +3,7 @@ from unittest import mock
 
 from asgiref.sync import sync_to_async
 from asgiref.testing import ApplicationCommunicator
+from django.test import SimpleTestCase
 
 from alerts.models import Message
 from audit.models import AuditEvent
@@ -250,3 +251,13 @@ class ServerTests(RdpTestCase):
         self.assertIn("chưa được phép", self.reason(protocol=rdp.HYBRID_EX, is_fake=False, early=5))
         self.windows.close()
         self.assertIn("từ chối cổng", self.reason())
+
+
+class ClipboardTests(SimpleTestCase):
+    def test_clipboard_channel_is_renamed_only_when_not_allowed(self):
+        first = first_packet() + b"cliprdr\0rdpsnd\0\0"
+        first = first[:2] + len(first).to_bytes(2) + first[4:]
+        for can_copy in (True, False):
+            sent, _ = rdp.Outgoing(rdp.TLS, can_copy).feed(first)
+            self.assertEqual(b"cliprdr" in sent, can_copy)
+            self.assertEqual((len(sent), b"rdpsnd" in sent), (len(first), True))

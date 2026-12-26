@@ -5,6 +5,7 @@ from django.template.defaultfilters import floatformat
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
+from accounts.roles import allows
 from assistant.logos import LETTERS, PATHS
 from assistant.logos import PICTURES as LOGOS
 from assistant.models import AiSettings, Job
@@ -17,12 +18,12 @@ PIECES = re.compile(rf"({LABEL.pattern.replace('(', '(?:')}|\(đã che\))")
 
 @register.inclusion_tag("assistant/buttons.html", takes_context=True)
 def ask_ai(context, kind, pk, *jobs):
-    """Nút hỏi AI đặt ở trang khác. Tắt AI hoặc không phải Super Admin thì không hiện gì."""
+    """Nút hỏi AI đặt ở trang khác. Tắt AI hoặc không được hỏi AI thì không hiện gì."""
     labels = {Job.EXPLAIN: "Nhờ AI giải thích", Job.FINDING: "Nhờ AI giải thích"}
     labels |= {Job.SUGGEST: "Gợi ý kịch bản", Job.LAYOUT: "AI gợi ý bố trí"}
     labels |= {Job.PACE: "Nhờ AI đề xuất", Job.BRIEF: "Nhờ AI viết"}
     labels |= {Job.ASSESS: "Nhờ AI tóm tắt"}
-    is_on = context["request"].user.is_superuser and AiSettings.load().is_on
+    is_on = allows(context["request"].user, "tl", 2) and AiSettings.load().is_on
     return {
         "buttons": [(job, labels[job]) for job in jobs] if is_on else [],
         "kind": kind,

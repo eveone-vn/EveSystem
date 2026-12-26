@@ -1,12 +1,17 @@
 """Quyền cơ sở dữ liệu của phần chạy lệnh. khoi-tao đặt lại mỗi lần cập nhật.
 
-eve_run: tài khoản riêng của container chay-lenh. Đọc được kịch bản, lần chạy, chỉ ghi được kết quả.
-eve_app: mọi container còn lại. Tạo được yêu cầu chạy, không ghi được kết quả thay bộ chạy lệnh.
+eve_run: container chay-lenh. Đọc được kịch bản, lần chạy, chỉ ghi được kết quả. Tài khoản người
+dùng, phiên đăng nhập chỉ thấy qua view đã che, xem core/dbroles.py.
+eve_app: container web. Tạo được yêu cầu chạy, không ghi được kết quả thay bộ chạy lệnh.
 """
 
 RUNNER = "eve_run"
 READS = [
-    "accounts_user",
+    # Tính quyền của người đã yêu cầu chạy.
+    "access_member",
+    "access_member_sites",
+    "access_own",
+    "access_role",
     "changes_change",
     "changes_change_devices",
     "configs_configcopy",
@@ -18,7 +23,6 @@ READS = [
     "diagram_neighbour",
     "directory_check",
     "directory_controller",
-    "django_session",
     "inventory_device",
     "inventory_site",
     "journal_entry",

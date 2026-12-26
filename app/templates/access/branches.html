@@ -1,0 +1,11 @@
+{% extends "access/base.html" %}{% load eve %}
+{% block part %}
+<div class="bar"><p class="lead">Mỗi thiết bị thuộc một chi nhánh. Nhân viên chỉ thấy, chỉ làm được với thiết bị của chi nhánh được giao.</p><a class="btn btn-primary" href="{% url 'dia-diem-them' %}">{% icon "plus" %}Thêm chi nhánh</a></div>
+{% if everywhere %}<p class="muted under">Được giao mọi chi nhánh: {% for row in everywhere %}<a class="link" href="{% url 'nhan-su-xem' row.pk %}">{{ row }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+<section class="card tight">{% if rows %}<table class="table"><thead><tr><th>Mã</th><th>Chi nhánh</th><th>Thiết bị</th><th>Người được giao</th><th></th></tr></thead><tbody>{% for site in rows %}<tr>
+  <td class="first">{% include "access/code.html" %}</td><td data-label="Chi nhánh"><strong>{{ site.name }}</strong></td>
+  <td data-label="Thiết bị"><a class="link" href="{% url 'thiet-bi' %}?dia-diem={{ site.pk }}">{{ site.size }}</a></td>
+  <td data-label="Người được giao"><span>{% for row in site.members.all %}<a class="link" href="{% url 'nhan-su-xem' row.pk %}">{{ row }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Chưa có ai</span>{% endfor %}</span></td>
+  <td class="action"><span class="buttons"><a class="btn btn-small" href="{% url 'dia-diem-sua' site.pk %}">Sửa mã, tên</a></span></td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty"><strong>Chưa có chi nhánh nào</strong></div>{% endif %}</section>
+{% endblock %}

@@ -6,10 +6,12 @@ from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import urlencode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import super_admin_only
+from access.catalog import FULL
+from accounts.roles import allows
 from alerts.models import Incident
 from assistant.models import Ask, Job, State
 from audit.log import record
@@ -41,6 +43,12 @@ def _month(request, choices):
 
 def _download(request, report, note, kind):
     name = export.file_name(report)
+    if kind != "xem":
+        target = f"{request.path}?{urlencode({'thang': f'{report.month:%Y-%m}', 'tep': kind})}"
+        if report.site:
+            target += f"&dia-diem={report.site.pk}"
+        text = f"{report.title}, {report.place}, {FILES[kind]}"
+        request.access.spend("xd", target, text, *([report.site.pk] if report.site else []))
     if kind == "mau":
         values = fields.of_month(report, note, request.user)
         form, content = fields.render(ReportTemplate.Kind.MONTHLY, values)
@@ -60,6 +68,11 @@ def monthly(request):
     choices = months(today)
     site_id = id_param(request, "dia-diem")
     site = get_object_or_404(Site, pk=site_id) if site_id is not None else None
+    sites = Site.objects.all()
+    limited = request.access.rights.shown is not None
+    if site is None and limited:
+        # Số liệu "mọi địa điểm" của người chỉ thấy vài nơi sẽ dễ bị hiểu nhầm là cả công ty.
+        site = sites.first()
     report = Report(_month(request, choices), site, today)
     with transaction.atomic():
         note = (
@@ -82,6 +95,8 @@ def monthly(request):
         request.POST if valid else None,
         initial={"to": setup.report_to, "subject": mail.default_subject(report)},
     )
+    if valid and request.POST.get("gui"):
+        request.access.require("bc", FULL, site.pk if site else None)
     asking = valid and setup.can_mail and sending.is_valid()
     if asking and request.POST["gui"] == "dong-y":
         if not mail.ask(report, note.text, request.user, **sending.cleaned_data):
@@ -95,7 +110,8 @@ def monthly(request):
             "report": report,
             "form": form,
             "months": [(f"{month:%Y-%m}", month_name(month), month) for month in choices],
-            "sites": Site.objects.all(),
+            "sites": sites,
+            "one_site": limited,
             "sending": sending,
             "asking": asking,
             "can_mail": setup.can_mail,
@@ -133,7 +149,7 @@ def mail_result(request, pk):
 def _from_ai(request, incident):
     """Bản AI vừa viết cho đúng sự cố này. Chỉ điền vào ô, người trực đọc lại rồi mới lưu."""
     pk = id_param(request, "tu-ai")
-    if pk is None or not request.user.is_superuser:
+    if pk is None or not allows(request.user, "tl"):
         return None
     found = Ask.objects.filter(
         pk=pk, job=Job.BRIEF, state=State.DONE, origin_id=str(incident.pk)
@@ -193,7 +209,6 @@ def _templates():
 
 
 @never_cache
-@super_admin_only
 @require_http_methods(["GET", "POST"])
 def template_list(request):
     form = TemplateForm(request.POST or None, request.FILES or None)
@@ -223,7 +238,6 @@ def template_list(request):
 
 
 @never_cache
-@super_admin_only
 @require_safe
 def template_file(request, kind, which):
     """Tải mẫu đang dùng, hoặc mẫu có sẵn để sửa lại."""
@@ -237,7 +251,6 @@ def template_file(request, kind, which):
     return FileResponse(BytesIO(content), as_attachment=True, filename=name)
 
 
-@super_admin_only
 @require_POST
 def template_drop(request, kind):
     row = get_object_or_404(ReportTemplate, kind=kind)

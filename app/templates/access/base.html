@@ -1,0 +1,8 @@
+{% extends "settings.html" %}{% load eve static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/phan-quyen.css' %}"><script src="{% static 'js/phan-quyen.js' %}" defer></script>{% endblock %}
+{% block heading_title %}Nhân sự, phân quyền{% endblock %}
+{% block section %}Nhân sự, phân quyền{% endblock %}
+{% block body_part %}
+<nav class="tabs" aria-label="Nhân sự, phân quyền">{% for tab in tabs %}<a href="{{ tab.url }}"{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }}{% if tab.name == "cho-duyet" and waiting %}<span class="chip chip-warning">{{ waiting }}</span>{% endif %}</a>{% endfor %}</nav>
+{% block part %}{% endblock %}
+{% endblock %}

@@ -18,7 +18,6 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.confirm import is_confirmed
-from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from connect.forms import guess_platform
@@ -50,7 +49,6 @@ def device_context(device):
 
 
 @require_POST
-@super_admin_only
 def ask(request, device_pk):
     """Nút Lưu cấu hình ngay. Trả về một mẩu trang, mẩu này tự hỏi lại tới khi xong."""
     device = get_object_or_404(Device, pk=device_pk, is_active=True)
@@ -60,7 +58,6 @@ def ask(request, device_pk):
 
 @never_cache
 @require_safe
-@super_admin_only
 def run_status(request, pk):
     return _status(request, get_object_or_404(ConfigRun.objects.select_related("copy"), pk=pk))
 
@@ -70,7 +67,6 @@ def _status(request, run):
 
 
 @require_POST
-@super_admin_only
 def reviewed(request, pk):
     copy = get_object_or_404(ConfigCopy.objects.select_related("device"), pk=pk)
     with transaction.atomic():
@@ -94,9 +90,9 @@ def _text(copy):
 
 @never_cache
 @require_safe
-@super_admin_only
 def compare_page(request, device_pk):
     device = get_object_or_404(Device, pk=device_pk)
+    request.access.at(device.site_id)
     copies = list(device.configs.select_related("change", "reviewed_by"))
     if not copies:
         messages.info(request, f"{device} chưa có bản cấu hình nào.")
@@ -152,7 +148,6 @@ def _masked(text):
 @never_cache
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
-@super_admin_only
 def download(request, pk):
     """File gốc có mật khẩu nên hỏi như lúc xem mật khẩu, có tin báo."""
     copy = get_object_or_404(ConfigCopy.objects.select_related("device"), pk=pk)
@@ -195,7 +190,6 @@ def _is_text(data):
 
 @never_cache
 @require_http_methods(["GET", "POST"])
-@super_admin_only
 def upload(request, device_pk):
     """Cho loại thiết bị EveSystem chưa tự đọc được, ví dụ UniFi Controller."""
     device = get_object_or_404(Device, pk=device_pk, is_active=True)

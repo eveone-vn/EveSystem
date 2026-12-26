@@ -1,0 +1,2 @@
+{% load eve %}<div class="set-rows card">{% for row in risks %}<div class="set-row{% if row.is_own %} is-own{% endif %}"><div class="set-label"><strong>{{ row.name }}{% if row.is_own %}<span class="chip chip-warning">Riêng</span>{% endif %}</strong><span>{{ row.note }}</span></div>
+<div class="picks" role="radiogroup" aria-label="{{ row.name }}">{% for value, name in row.choices %}<label><input type="radio" name="r-{{ row.code }}" value="{{ value }}"{% if value == row.now %} checked{% endif %}><span>{{ name }}</span></label>{% endfor %}</div></div>{% endfor %}</div>

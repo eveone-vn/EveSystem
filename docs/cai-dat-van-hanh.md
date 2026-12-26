@@ -249,7 +249,7 @@ scripts/khoi-phuc.sh <mã bản backup>
 1. Cài Docker, lấy mã nguồn EveSystem đúng phiên bản đang dùng hoặc mới hơn.
 2. Chạy `scripts/tao-env.sh <IP của VM mới>`.
 3. Sửa `.env`: `RESTIC_PASSWORD` là mật khẩu đã cất riêng, `EVE_BACKUP_DIR` là thư mục chứa kho backup. Có cất `DJANGO_SECRET_KEY` của máy cũ thì điền vào luôn.
-4. Chạy `scripts/khoa-kho.sh nap`, nhập khoá mở kho mật khẩu đã cất. Không còn khoá thì bỏ qua bước này, sau đó nhập lại mật khẩu từng thiết bị.
+4. Chạy `scripts/khoa-kho.sh nap`, nhập khoá mở kho mật khẩu đã cất. Không còn khoá thì chạy `scripts/khoa-kho.sh tao` thay cho bước này, sau đó nhập lại mật khẩu từng thiết bị.
 5. Chạy `scripts/khoi-phuc.sh`. Không chạy lệnh `khoi-tao` vì kho đã có.
 6. Đăng nhập bằng tài khoản, mật khẩu cũ:
    - `DJANGO_SECRET_KEY` giống máy cũ: ứng dụng xác thực, mã dự phòng cũ dùng tiếp.
@@ -347,6 +347,27 @@ Muốn có số liệu Active Directory, DHCP của Windows: trên từng Domain
 
 Phần **Đánh giá** không cần khai báo, không có container mới. Lên bản này rồi quay về bản trước thì phiếu nhu cầu, điểm đã chấm vẫn nằm trong cơ sở dữ liệu, bản trước chỉ không hiện. Việc, phiếu thay đổi đã tạo vẫn dùng bình thường.
 
+### Từ v0.1.7 lên v0.1.8
+
+Làm như trên, chèn thêm lệnh sau vào trước `docker compose up`:
+
+```bash
+scripts/khoa-kho.sh tao
+```
+
+- Lệnh thêm vào `.env` mật khẩu cơ sở dữ liệu riêng của từng container, khoá riêng của từng loại dữ liệu đã mã hoá. Mọi khoá, mật khẩu đang có giữ nguyên, dữ liệu cũ không phải mã hoá lại. Quên lệnh này thì `docker compose` báo thiếu khoá, không thay đổi gì.
+- Các phiên cấp quyền chạy lệnh đang mở sẽ đóng lại, cần chạy tiếp thì cấp quyền lại.
+- Super Admin dùng như cũ. Tài khoản không phải Super Admin tạo từ bản trước được gán vai trò **Thực tập sinh** ở mọi chi nhánh, chỉ còn xem. Vào **Nhân sự, phân quyền** gán lại vai trò, chi nhánh cho từng người.
+- Máy ảo khai từ bản trước vẫn chỉ được báo mức Cảnh báo. Máy nào chạy phần mềm chính thì mở **Sửa thông tin**, chọn **Mức quan trọng** cho máy đó.
+- Kho nhật ký chỉ còn nhận từ dải IP nội bộ. Thiết bị gửi nhật ký từ IP công cộng thì thêm IP đó vào `EVE_LOG_NETS`, xem mục [Nhật ký tập trung](#nhật-ký-tập-trung).
+- Trong tuần đầu, người quản trị vào thẳng thiết bị từ máy chưa từng đăng nhập EveSystem sẽ bị báo là máy lạ. Đăng nhập EveSystem một lần từ máy đó là hết.
+- Mọi container có giới hạn RAM, số tiến trình. PostgreSQL tối đa 1,5 GB, `backup` tối đa 1 GB.
+- Quay về v0.1.7: gỡ phần quyền mới bằng lệnh dưới đây **trước** `git checkout`, sau đó làm như phần Rollback.
+
+```bash
+docker compose run --rm khoi-tao python manage.py tai_khoan_db --go
+```
+
 ### Quay về v0.1.0 từ v0.1.1
 
 v0.1.0 không có phần giám sát, nên dừng, gỡ các container giám sát trước khi `git checkout`. Số liệu Prometheus vẫn còn trong volume:
@@ -398,7 +419,7 @@ Mọi phiên đang mở bị đăng xuất một lần. Ứng dụng xác thực
 
 - Mật khẩu SNMP nằm trong kho OpenBao. Bản dùng để hỏi thiết bị nằm trong bộ nhớ RAM (volume `mat-khau-snmp`), chỉ snmp_exporter đọc được, tắt container là mất rồi tự tạo lại.
 - Agent trên Windows Server dùng cổng TCP 9182, trên Linux dùng TCP 9100, hai bên kiểm tra chứng chỉ của nhau. Chứng chỉ gốc nằm trong cơ sở dữ liệu, khoá riêng lưu dạng mã hoá, có trong backup.
-- Đổi `DJANGO_SECRET_KEY` thì phải nhập lại khoá của các kênh gửi, mật khẩu Greenbone, tải, cài lại bộ cài agent trên từng máy chủ.
+- Đổi `DJANGO_SECRET_KEY` thì chạy `scripts/khoa-kho.sh tao` rồi `docker compose up -d`, sau đó phải nhập lại khoá của các kênh gửi, mật khẩu Greenbone, tải, cài lại bộ cài agent trên từng máy chủ.
 - Chứng chỉ agent dùng được 5 năm. Trang thiết bị nhắc trước 30 ngày, lúc đó tải bộ cài mới, chạy lại `cai-dat.ps1` hoặc `cai-dat.sh`.
 - Cho phép từ VM tới thiết bị: ICMP, UDP 161 (SNMP), TCP 9182 (agent Windows), TCP 9100 (agent Linux), cổng HTTPS của máy chủ cần theo dõi hạn chứng chỉ SSL.
 - Cho phép từ NAS Synology tới VM: TCP 443, để NAS báo kết quả backup. Địa chỉ NAS gọi vào có mã bí mật, EveSystem không ghi mã này vào nhật ký.
@@ -409,7 +430,9 @@ Container `nhat-ky` nhận syslog ở cổng 514, TCP lẫn UDP. Từ v0.1.4, co
 
 - Giữ 365 ngày. Vượt 20 GB thì bỏ ngày cũ nhất. Ổ đĩa còn dưới 5 GB thì ngừng nhận, không làm đầy VM.
 - Nhật ký **không nằm trong backup** vì dung lượng lớn. Cần giữ bằng chứng lâu dài thì gửi song song sang Synology Log Center.
-- Ai trong LAN cũng gửi được vào cổng 514, UDP giả được địa chỉ gửi, nên có thể tạo ra dòng nhật ký thay đổi không có thật. Vì vậy chỉ cho VLAN quản trị tới cổng này, đặt luật trên tường lửa giữa các VLAN. `ufw` trên VM không chặn được cổng do Docker mở.
+- Từ v0.1.8, `nhat-ky` chỉ nhận từ các mạng ghi ở `EVE_LOG_NETS` trong `.env`, mặc định là mọi dải IP nội bộ. Thiết bị gửi từ IP công cộng thì phải thêm IP đó vào. Nên ghi hẹp lại, ví dụ `EVE_LOG_NETS=10.10.0.0/24,10.20.0.0/24`, rồi chạy `docker compose up -d nhat-ky`.
+- Mỗi nguồn được gửi 500 gói mỗi giây (`EVE_LOG_RATE`), dồn một lúc tới 5.000 gói. Vượt thì bỏ phần dư, để một thiết bị hỏng không lấp đầy kho.
+- Máy nằm trong các mạng này vẫn gửi được vào cổng 514, UDP giả được địa chỉ gửi, nên có thể tạo ra dòng nhật ký thay đổi không có thật. Vì vậy chỉ cho VLAN quản trị tới cổng này, đặt luật trên tường lửa giữa các VLAN. `ufw` trên VM không chặn được cổng do Docker mở.
 - Syslog đi dạng chữ thường, không mã hoá. Không cho đi qua Internet, chi nhánh thì gửi qua VPN.
 
 Ưu tiên TCP, **trừ MikroTik**. UDP rơi dòng khi thiết bị gửi dồn, đo được 0,2% ở mức 12.000 dòng mỗi giây. MikroTik gửi TCP không có dấu hết dòng nên nhiều dòng dính thành một, chỉ dùng được UDP.
@@ -419,7 +442,7 @@ Container `nhat-ky` nhận syslog ở cổng 514, TCP lẫn UDP. Từ v0.1.4, co
 | MikroTik | Winbox: **System** > **Logging** > tab **Actions** > `remote`, ghi Remote Address là `IP_EVESYSTEM`, Remote Port `514`, để nguyên Remote Protocol `udp`, Remote Log Format `default`. Tab **Rules**, thêm 4 luật Topics `info`, `warning`, `error`, `critical`, Action `remote` | RouterOS 7.24.8 ảo |
 | Linux | Ghi dòng `*.info @@IP_EVESYSTEM:514` vào `/etc/rsyslog.d/90-evesystem.conf`, chạy `sudo systemctl restart rsyslog`. `@@` là TCP, `@` là UDP | Debian 13 |
 | FortiGate | Lệnh ở dưới | Dòng mẫu |
-| Cisco IOS, IOS XE | `logging host IP_EVESYSTEM transport tcp port 514`, `logging trap informational`. Thêm `login on-success log`, thiếu lệnh này thì switch không báo lúc có người vào | Dòng mẫu |
+| Cisco IOS, IOS XE | `logging host IP_EVESYSTEM transport tcp port 514`, `logging trap informational`. Thêm `login on-success log`, thiếu lệnh này thì switch không báo lúc có người vào. Thêm `login on-failure log` để EveSystem biết có người dò mật khẩu | Dòng mẫu |
 | Aruba CX | `logging IP_EVESYSTEM tcp 514 severity info` | Chưa |
 | Aruba AOS-S | `logging IP_EVESYSTEM` | Chưa |
 | Ruijie | `logging server IP_EVESYSTEM` | Chưa |

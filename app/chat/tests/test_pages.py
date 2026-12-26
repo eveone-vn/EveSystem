@@ -169,7 +169,7 @@ class PageTests(ChatTestCase):
         exif = Image.Exif()
         exif[0x010E] = "GHI-CHU-AN"
         data = {"text": "Lỗi này là gì?", "is_covered": "on"}
-        for bad in (data, {"text": "x", "anh": picture()}):
+        for bad in ({}, data, {"text": "x", "anh": picture()}):
             self.assertEqual(self.client.post(url, bad).status_code, 200)
         not_photo = SimpleUploadedFile("a.jpg", b"<svg onload=alert(1)>", "image/jpeg")
         self.assertContains(
@@ -196,7 +196,7 @@ class PageTests(ChatTestCase):
     def test_lesson_from_closed_task(self):
         task = Task.objects.create(kind="repair", title="Thay UPS", assignee=self.user)
         self.assertEqual(self.client.post(f"{HOME}/bai-hoc/{task.pk}").status_code, 404)
-        task.close()
+        task.close(self.user)
         self.assertContains(self.client.get(task.get_absolute_url()), "Rút bài học")
         self.client.post(f"{HOME}/bai-hoc/{task.pk}")
         turn = self.go_on(Turn.objects.get())

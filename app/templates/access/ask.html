@@ -1,0 +1,12 @@
+{% extends "app.html" %}{% load eve %}
+{% block heading_title %}Xin duyệt{% endblock %}
+{% block heading %}Xin duyệt{% endblock %}
+{% block content %}
+<form class="card stack narrow" method="post" novalidate>{% csrf_token %}<input type="hidden" name="viec" value="{{ ticket }}">
+  <div class="note note-warning">{% icon "warning" %}<span><strong>{{ name }}</strong><br>{{ note }}. Việc này phải có người duyệt trước khi làm.</span></div>
+  <p><strong>{{ what }}</strong></p>
+  {% include "parts/form.html" %}
+  <p class="muted">Được duyệt thì có 30 phút để làm, dùng một lần, đúng việc này.</p>
+  <div class="buttons"><button class="btn btn-primary" type="submit">{% icon "send" %}Gửi yêu cầu</button><a class="btn" href="{% url 'cho-duyet' %}">Yêu cầu của tôi</a></div>
+</form>
+{% endblock %}

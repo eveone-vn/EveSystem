@@ -175,6 +175,44 @@ AD = {
         "Vẫn lỗi thì tải lại bộ cài agent ở trang Giám sát, chạy lại trên DC.",
     ),
 }
+PORT = {
+    "full": (
+        "Mở trang cổng này xem lưu lượng tăng từ lúc nào, theo chiều vào hay ra.",
+        "Hay gặp: backup, chép file lớn, cập nhật trong giờ làm việc. Dời sang ban đêm.",
+        "Ngày nào cũng đầy thì gộp hai đường (LACP) hoặc chuyển sang cổng 10 Gbps.",
+    ),
+    "errors": (
+        "Cắm lại dây hai đầu, thay thử dây mạng khác. Cổng quang thì lau đầu nối, thay module.",
+        "So tốc độ, duplex hai đầu: phải cùng để tự động hoặc cùng đặt cố định giống nhau.",
+        "Vẫn lỗi thì chuyển sang cổng khác. Hết lỗi là hỏng cổng cũ, ghi chú để không dùng nữa.",
+    ),
+}
+ACCESS = {
+    "login": (
+        "Mở nhật ký thiết bị lúc đó xem tài khoản, địa chỉ máy đã vào. Hỏi người cùng quản trị.",
+        "Không ai nhận thì đổi ngay mật khẩu quản trị của thiết bị, ngắt phiên đang mở.",
+        "So cấu hình với bản backup trước lúc đó, đưa về bản cũ nếu bị sửa. "
+        "Sau đó chỉ cho phép vào quản trị từ dải IP của bộ phận IT.",
+    ),
+    "guess": (
+        "Mở nhật ký thiết bị xem địa chỉ máy đang thử. Có thể là phần mềm giữ mật khẩu cũ.",
+        "Máy lạ thì chặn địa chỉ đó trên tường lửa hoặc tắt cổng switch của máy đó.",
+        "Đã có lần đăng nhập được thì đổi mật khẩu ngay, xem cấu hình có bị sửa không. "
+        "Tắt quản trị từ phía Internet nếu đang mở.",
+    ),
+}
+LOGS = {
+    "source": (
+        "Mở trang Nguồn gửi nhật ký, xem địa chỉ chưa biết của thiết bị nào.",
+        "Đúng là thiết bị của công ty thì thêm vào danh sách thiết bị hoặc ghi ở IP, VLAN.",
+        "Không phải thì tìm máy đó theo địa chỉ MAC ở trang IP, VLAN, tắt cổng switch của nó.",
+    ),
+    "burst": (
+        "Mở Nhật ký thiết bị, chọn 1 giờ gần nhất, xem dòng nào lặp lại nhiều nhất.",
+        "Hay gặp: vòng lặp mạng, cổng chập chờn, vừa bật ghi mọi kết nối trên tường lửa.",
+        "Nhật ký đầy ổ thì phần cũ nhất bị xoá trước, nên giảm mức ghi trên thiết bị sớm.",
+    ),
+}
 DHCP = (
     "Xem dải nào gần hết, thiết bị nào đang giữ địa chỉ: có nhiều máy lạ, điện thoại khách không.",
     "Rút ngắn thời gian cấp (lease) cho Wi-Fi khách, xoá các địa chỉ giữ chỗ không còn dùng.",
@@ -209,6 +247,9 @@ DISK_OTHER = (
 )
 
 
+OWN_STEPS = {Kind.PORT: PORT, Kind.ACCESS: ACCESS, Kind.LOGS: LOGS}
+
+
 def steps(incident):
     """Ba việc nên làm, theo đúng thứ tự."""
     kind = incident.device.kind if incident.device else ""
@@ -224,6 +265,9 @@ def steps(incident):
         return AD.get(incident.item.partition(":")[0], AD["check"])
     if incident.kind == Kind.DHCP:
         return DHCP
+    if incident.kind in OWN_STEPS:
+        own = OWN_STEPS[incident.kind]
+        return own.get(incident.item) or next(iter(own.values()))
     if incident.kind == Kind.PART and incident.item.startswith("ups-battery"):
         return UPS_BATTERY
     return STEPS[incident.kind]

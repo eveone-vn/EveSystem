@@ -2,6 +2,42 @@
 
 Mục đầu tiên là phiên bản mới nhất. Khi nhánh `main` có mục mới, GitHub tự gắn tag, tạo release bằng nội dung của mục đó.
 
+## v0.1.8 - 26/12/2026
+
+Tài khoản nhân viên, phân quyền theo vai trò, theo chi nhánh. Cảnh báo an ninh đọc từ nhật ký thiết bị. Sửa hết lỗi tìm được trong hai đợt kiểm thử với doanh nghiệp giả lập, giả lập tấn công. Xem mục "Từ v0.1.7 lên v0.1.8" trong hướng dẫn cài đặt trước khi cập nhật.
+
+### Chức năng
+
+- Tạo tài khoản nhân viên, gửi email kích hoạt có link dùng một lần, hết hạn sau 24 giờ. Lần đầu bắt đặt mật khẩu mới, cài MFA (F719)
+- 4 vai trò có sẵn: Admin, IT Helpdesk, IT Support, Thực tập sinh. Mỗi chức năng 5 mức quyền, sửa được, thêm vai trò được
+- Quyền riêng cho một người, cho một chi nhánh, đặt được ngày tự thu về, chép quyền từ người khác, xem thử menu
+- 6 việc rủi ro đặt riêng: Không được, Phải xin duyệt, Tự làm. Duyệt một lần chỉ dùng cho đúng việc đó trong 30 phút
+- Cảnh báo có người đăng nhập thiết bị từ máy lạ, dò mật khẩu thiết bị, nguồn lạ gửi nhật ký, nhật ký tăng vọt, cổng gần đầy băng thông, cổng nhiều gói lỗi. Tắt riêng từng loại được
+- Ô Mức quan trọng cho từng thiết bị, máy ảo chạy phần mềm chính được báo Khẩn cấp như máy chủ (QA-60)
+- Nhận ra Proxmox Backup Server, có vòng đời riêng (QA-62)
+
+### Bảo mật
+
+- Mỗi container có tài khoản cơ sở dữ liệu, khoá mã hoá riêng, chỉ mở được đúng loại dữ liệu của mình (SEC-25)
+- Cơ sở dữ liệu tự chặn dữ liệu của chi nhánh không được giao (Row Level Security)
+- Phiên đăng nhập gắn với địa chỉ, trình duyệt. Bị chép sang máy khác thì phải nhập lại mã (SEC-19)
+- Đếm gộp lần đăng nhập sai từ nhiều địa chỉ (SEC-22)
+- Quyền xoá, thu hồi tách khỏi quyền sửa (SEC-21)
+- Kho nhật ký chỉ nhận từ các mạng đã khai, giới hạn số dòng mỗi nguồn (SEC-20, SEC-27)
+- Câu hỏi AI trước đây cả nhóm cùng thấy, nay chỉ người hỏi, Super Admin thấy. Trần tiền AI vẫn tính chung cả công ty (SEC-35)
+- Mọi container có giới hạn RAM, số tiến trình
+
+### Sửa lỗi
+
+- Hai người cùng sửa một việc thì người lưu sau được báo phần người trước vừa đổi, không ghi đè (QA-64)
+- Chọn được người làm khi giao việc, lập kế hoạch (QA-61)
+- Tài khoản không có quyền thì không thấy nút AI (QA-63)
+- Gõ không dấu "mat mang" không còn bị che nhầm là mật khẩu (QA-65)
+- Tên địa điểm, tên người gõ không dấu cũng được che trước khi gửi AI (QA-57)
+- Thiết bị nay nhận ra là sản phẩm khác thì mục hết hỗ trợ của sản phẩm cũ không còn nằm ở Cần xử lý (QA-58)
+- Ô Internet hiện độ trễ ra Internet, không phải tới gateway (QA-53). Vòng CPU của thiết bị mất kết nối không còn tô kín (QA-52)
+- Hai tường lửa chạy HA cùng báo một đường VPN thì chỉ còn một cảnh báo (QA-54)
+
 ## v0.1.7 - 25/12/2026
 
 Màn hình giám sát chạy liền 24/24, Internet, lưu lượng lạ, robot trợ giúp, kết nối Model AI mới, đánh giá hệ thống. Xem mục "Từ v0.1.6 lên v0.1.7" trong hướng dẫn cài đặt trước khi cập nhật.

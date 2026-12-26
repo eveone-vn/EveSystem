@@ -77,6 +77,12 @@ class _Buttons:
         self.found.append(Fix("Nhật ký lúc đó", "syslog", url))
 
 
+WITH_LOGS = {
+    *(Kind.LOST, Kind.SITE, Kind.REBOOT, Kind.PART, Kind.STORAGE, Kind.VPN, Kind.UPS),
+    *(Kind.PORT, Kind.ACCESS, Kind.LOGS),
+}
+
+
 def fixes(incident, user):
     """Các nút theo thứ tự nên làm, chỉ gồm trang người này mở được."""
     kind, device = incident.kind, incident.device
@@ -99,9 +105,9 @@ def fixes(incident, user):
             row.add("Sơ đồ giữa các địa điểm", "topology", "so-do-dia-diem")
         else:
             row.connect()
-        if kind in (Kind.CPU, Kind.RAM, Kind.VPN, Kind.UNREAD):
+        if kind in (Kind.CPU, Kind.RAM, Kind.VPN, Kind.UNREAD, Kind.ACCESS):
             row.config()
-        if kind in (Kind.LOST, Kind.SITE, Kind.REBOOT, Kind.PART, Kind.STORAGE, Kind.VPN, Kind.UPS):
+        if kind in WITH_LOGS:
             row.logs()
     return [
         Fix(fix.label, fix.icon, carry(fix.url, incident))

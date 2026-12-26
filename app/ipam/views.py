@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import super_admin_only
+from accounts.roles import allows
 from audit.log import record
 from audit.models import AuditEvent
 from brain.index import together
@@ -137,7 +137,7 @@ def ip_home(request):
         "current": current,
         "clashes": rules.clashes(site) if site else [],
     }
-    if site and request.user.is_superuser:
+    if site and allows(request.user, "ip", 2):
         context |= _arp(site, subnets)
     if subnets:
         context["stats"] = _stats(site, subnets, len(context["clashes"]), _advice_count(context))
@@ -363,7 +363,6 @@ def import_confirm(request, pk):
 
 
 @require_POST
-@super_admin_only
 def arp_read(request, site_pk):
     """Nút So lại ngay: nhờ doc-cau-hinh đọc bảng ARP của địa điểm này."""
     site = get_object_or_404(Site, pk=site_pk)
@@ -387,13 +386,11 @@ def _arp_done(request, pk, summary, **values):
 
 
 @require_POST
-@super_admin_only
 def arp_ignore(request, pk):
     return _arp_done(request, pk, "Bỏ qua IP lạ {}", is_ignored=True)
 
 
 @require_POST
-@super_admin_only
 def arp_checked(request, pk):
     """Đã biết vì sao đổi MAC, ví dụ vừa thay máy. Lần đổi sau vẫn báo."""
     return _arp_done(request, pk, "Đã kiểm tra IP {} đổi MAC", mac_changed_at=None)

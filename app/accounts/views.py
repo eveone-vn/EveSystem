@@ -37,8 +37,9 @@ from .forms import (
 from .lock import LOCKED, fail, is_locked
 from .middleware import SIGNED_IN_AT
 from .models import Avatar, Passkey
+from .places import bind, has_moved, remember_place
 from .proof import ProofForm, prove
-from .signals import passkey_added
+from .signals import passkey_added, password_changed
 
 PENDING = "cho_mfa"
 PENDING_SECONDS = 10 * 60
@@ -66,7 +67,26 @@ def _finish(request, user, device):
     user.otp_device = device
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     request.session[SIGNED_IN_AT] = int(time.time())
+    bind(request)
+    remember_place(user, request)
     return next_url
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def moved_view(request):
+    """Giữa phiên mà đổi địa chỉ, đổi trình duyệt thì hỏi lại MFA."""
+    target = _safe_next(request, request.POST.get("next") or request.GET.get("next") or "")
+    target = target or resolve_url("home")
+    if not has_moved(request):
+        return redirect(target)
+    form = ProofForm(request, request.user)
+    if request.method == "POST" and form.is_valid() and prove(form, "đổi máy giữa phiên"):
+        bind(request)
+        remember_place(request.user, request)
+        record(AuditEvent.Action.MFA, "Xác minh lại vì phiên chuyển sang máy, mạng khác")
+        return redirect(target)
+    return render(request, "accounts/moved.html", {"form": form, "next": target})
 
 
 @login_not_required
@@ -150,7 +170,7 @@ def setup_view(request):
             form.add_error("code", problem)
         elif verified := mfa.check(user, device, form.cleaned_data["code"]):
             verified.confirmed = True
-            verified.save()
+            verified.save(update_fields=["confirmed"])
             codes = mfa.new_backup_codes(user)
             next_url = _finish(request, user, verified)
             record(AuditEvent.Action.MFA, "Bật MFA, tạo 8 mã dự phòng")
@@ -190,6 +210,7 @@ def password_view(request):
             user.save()
             # Giữ phiên này, mọi phiên khác bị đăng xuất vì mật khẩu đã đổi.
             update_session_auth_hash(request, user)
+            password_changed.send(sender=type(user), user=user)
             messages.success(request, "Đã đổi mật khẩu. Các máy khác phải đăng nhập lại.")
             return redirect("cai-dat")
     return render(request, "accounts/password.html", {"form": form})

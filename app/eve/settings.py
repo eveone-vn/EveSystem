@@ -1,6 +1,7 @@
 """Cấu hình EveSystem. Mọi giá trị bí mật lấy từ biến môi trường, không ghi ở đây."""
 
 import os
+import secrets
 from datetime import timedelta
 from pathlib import Path
 
@@ -8,7 +9,25 @@ from .env import flag, required
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = required("DJANGO_SECRET_KEY")
+# "web", "cong": trả lời trình duyệt. "nen": container chạy nền. Trống: khoi-tao, lúc kiểm thử.
+# "cong" chỉ phục vụ /cong/, "web" phục vụ mọi trang còn lại.
+EVE_ROLE = os.environ.get("EVE_ROLE", "")
+BACKGROUND = "nen"
+# Khoá này ký phiên đăng nhập, mở được khoá MFA. Container nền không dùng tới nên không được giao,
+# chỉ nhận khoá của đúng loại dữ liệu nó phải mở, xem accounts/seal.py.
+SECRET_KEY = secrets.token_hex(32) if EVE_ROLE == BACKGROUND else required("DJANGO_SECRET_KEY")
+SEAL_KEYS = {
+    use: os.environ[name]
+    for name, use in {
+        "KHOA_KENH_GUI": "eve.channel-key",
+        "KHOA_SNMP": "eve.snmp-key",
+        "KHOA_AGENT": "eve.agent-key",
+        "KHOA_GREENBONE": "eve.greenbone-key",
+    }.items()
+    if os.environ.get(name)
+}
+# Khoá mở ổ riêng của cổng AI, chỉ tro-ly nhận sẵn. Trống thì sinh từ DJANGO_SECRET_KEY.
+AI_KEY = os.environ.get("KHOA_CONG_AI", "")
 DEBUG = flag("DJANGO_DEBUG")
 
 EVE_HOST = required("EVE_HOST")
@@ -63,6 +82,7 @@ INSTALLED_APPS = [
     "internet",
     "robot",
     "assess",
+    "access",
 ]
 
 MIDDLEWARE = [
@@ -76,6 +96,8 @@ MIDDLEWARE = [
     "django_otp.middleware.OTPMiddleware",
     "accounts.middleware.RequireMfaMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    # Sau khi biết là ai, trước mọi thứ đọc dữ liệu.
+    "access.middleware.AccessMiddleware",
     "audit.middleware.AuditContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -83,6 +105,8 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "eve.urls"
+# Bài thử của container nền chạy bằng đúng tài khoản cơ sở dữ liệu của container đó.
+TEST_RUNNER = "core.tests.containers.Runner"
 WSGI_APPLICATION = "eve.wsgi.application"
 
 TEMPLATES = [
@@ -95,6 +119,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "access.context.can",
                 "core.look.look",
             ],
         },
@@ -177,8 +202,6 @@ VAULT_ROLE = os.environ.get("VAULT_ROLE", "")
 VAULT_SECRET = os.environ.get("VAULT_SECRET", "")
 # Khoá mã hoá nội dung trò chuyện, chỉ web, tro-ly, khoi-tao có.
 CHAT_SECRET = os.environ.get("CHAT_SECRET", "")
-# "cong": chỉ phục vụ /cong/, đọc được kho. "web": mọi trang còn lại. Để trống khi kiểm thử.
-EVE_ROLE = os.environ.get("EVE_ROLE", "")
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090")
 # Chỉ container gui-tin ra được Internet để gọi các địa chỉ này. Biến môi trường dành cho chạy thử.
 # Cổng AI nằm trong mạng Docker nội bộ, chỉ nó gọi ra hãng AI.

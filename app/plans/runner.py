@@ -22,7 +22,7 @@ def run_plan(pk, today=None):
     today = today or timezone.localdate()
     plan = (
         Plan.objects.select_for_update(of=("self",))
-        .select_related("device__site", "site", "procedure", "owner")
+        .select_related("device__site", "site", "procedure", "owner", "assignee")
         .get(pk=pk)
     )
     made = 0
@@ -34,7 +34,8 @@ def run_plan(pk, today=None):
                 title=plan.name,
                 device=plan.device,
                 site=plan.device.site if plan.device else plan.site,
-                assignee=plan.owner,
+                assignee=plan.assignee,
+                giver=plan.owner,
                 due_on=plan.next_on,
                 plan=plan,
                 plan_day=plan.next_on,

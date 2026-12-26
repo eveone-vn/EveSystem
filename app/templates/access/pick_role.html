@@ -1,0 +1,2 @@
+{% load eve %}<fieldset class="choices"><legend>Vai trò</legend><div class="role-pick">{% for row in role_boxes %}<label class="choice"><input type="radio" name="role" value="{{ row.item.pk }}" required{% if row.on %} checked{% endif %}><span>{{ row.item }}<small>{{ row.item.note }}</small></span></label>{% endfor %}</div>
+{% for error in form.role.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}</fieldset>

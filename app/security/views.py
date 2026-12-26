@@ -170,6 +170,7 @@ def finding_task(request, pk):
             device=finding.device,
             site=finding.device.site if finding.device else None,
             assignee=request.user,
+            giver=request.user,
             due_on=max(finding.due_on, timezone.localdate()),
         )
         finding.save()

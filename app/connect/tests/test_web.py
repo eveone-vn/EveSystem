@@ -1,11 +1,14 @@
 """Phiên trang quản trị: trình duyệt riêng chỉ tới được đúng thiết bị đang mở."""
 
 import asyncio
+import time
 from unittest import mock
 
 from asgiref.testing import ApplicationCommunicator
 from django.test import SimpleTestCase
 
+from access.tests.helpers import hire, role_of
+from accounts.proof import PROVED_AT
 from accounts.tests.helpers import code_for
 from audit.models import AuditEvent
 from connect import live, web
@@ -176,6 +179,41 @@ class GatewayTests(WebTestCase):
         self.assertEqual(self.client.get(self.new).status_code, 302)
         self.set_admin(False)
         self.assertEqual(self.client.get(self.new).status_code, 403)
+
+
+class CopyTests(WebTestCase):
+    """Chép, dán qua phiên là việc rủi ro, theo quyền của người mở (F816)."""
+
+    def opened_by(self, risk, **data):
+        page = FakePage(self, is_plain=True)
+        boss, self.client = self.client, self.client_of(hire("ha", role_of(4, risk_cf=risk)))
+        self.addCleanup(setattr, self, "client", boss)
+        session = self.client.session
+        session[PROVED_AT] = time.time()
+        session.save()
+        return self.ask_web(page, way="http", **data)
+
+    def test_free_can_copy(self):
+        self.opened_by(2)
+        self.assertTrue(Session.objects.get().can_copy)
+
+    def test_without_approval_the_session_opens_but_nothing_is_copied(self):
+        self.opened_by(1)
+        self.assertFalse(Session.objects.get().can_copy)
+
+    def test_asking_to_copy_goes_to_the_approver_first(self):
+        answer = self.opened_by(1, copy="on")
+        self.assertIn("/xin-duyet", answer.url)
+        self.assertFalse(Session.objects.exists())
+
+    def test_denied_does_not_even_see_the_box(self):
+        self.opened_by(0, copy="on")
+        self.assertFalse(Session.objects.get().can_copy)
+
+    def test_browser_is_told(self):
+        for can_copy in (True, False):
+            browser = self.container.code.Browser(None, "https://10.0.0.1", "", 800, 600, can_copy)
+            self.assertEqual(browser.copy, int(can_copy))
 
 
 class SmallTests(SimpleTestCase):

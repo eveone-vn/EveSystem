@@ -10,7 +10,6 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from configs.models import ConfigCopy, ConfigRun
@@ -29,7 +28,6 @@ UNEXPLAINED = 10
 
 @never_cache
 @require_safe
-@super_admin_only
 def change_list(request):
     text, state = text_param(request, "tim"), text_param(request, "trang-thai")
     found = Change.objects.search(text).state(state).prefetch_related("devices")
@@ -76,7 +74,6 @@ def _first_values(request, copy):
 
 @never_cache
 @require_http_methods(["GET", "POST"])
-@super_admin_only
 def change_edit(request, pk=None):
     change = get_object_or_404(Change, pk=pk) if pk else None
     if change and (change.started_at or change.is_over):
@@ -121,7 +118,6 @@ def _save(request, form, change, copy):
 
 @never_cache
 @require_safe
-@super_admin_only
 def change_page(request, pk):
     return _page(request, get_object_or_404(Change, pk=pk))
 
@@ -167,25 +163,21 @@ def _move(request, pk, action, done, **data):
 
 
 @require_POST
-@super_admin_only
 def approve(request, pk):
     return _move(request, pk, "duyet", "Đã duyệt phiếu")
 
 
 @require_POST
-@super_admin_only
 def start(request, pk):
     return _move(request, pk, "bat-dau", "Đã bắt đầu, giờ bắt đầu được ghi lại")
 
 
 @require_POST
-@super_admin_only
 def finish(request, pk):
     return _move(request, pk, "xong", "Đã ghi giờ làm xong. Kiểm tra lại rồi đóng phiếu.")
 
 
 @require_POST
-@super_admin_only
 def close(request, pk):
     change = get_object_or_404(Change, pk=pk)
     form = CloseForm(request.POST)
@@ -195,7 +187,6 @@ def close(request, pk):
 
 
 @require_POST
-@super_admin_only
 def cancel(request, pk):
     change = get_object_or_404(Change, pk=pk)
     form = CancelForm(request.POST)
@@ -205,7 +196,6 @@ def cancel(request, pk):
 
 
 @require_POST
-@super_admin_only
 def backup(request, pk):
     """Lấy lại bản sao lưu cho mọi thiết bị trong phiếu."""
     change = get_object_or_404(Change, pk=pk)

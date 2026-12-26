@@ -1,10 +1,10 @@
 # Trạng thái dự án EveSystem
 
-Cập nhật: 25/12/2026
+Cập nhật: 26/12/2026
 
 - Phiên bản mới nhất trên `main`: v0.1.7 ngày 25/12/2026, [tag v0.1.7](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.7). VM đang chạy v0.1.7 đủ ba đợt (0c8efdc).
 - Phiên bản trước: [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6), [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.7 xong đủ ba đợt, gộp vào `main` ngày 25/12/2026 theo yêu cầu của anh Trung, đang chạy trên VM. Góp ý sau đó ghi vào v0.1.8. Tiếp theo là v0.1.8.
+- Giai đoạn hiện tại: v0.1.8 đã code đủ bốn đợt trên nhánh `claude/project-thread-zxc4m5`, chờ anh Trung đồng ý gộp vào `main`, cập nhật VM. VM vẫn chạy v0.1.7.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -153,9 +153,19 @@ Cập nhật: 25/12/2026
 - Đợt 2 chưa thử được trên thiết bị thật: UPS, DHCP Server, Domain Controller, bộ cài agent Windows bản mới.
 - Chưa thử được trong môi trường giả lập: Edge kiosk trên hai màn hình thật, trình duyệt Smart TV, speed test với gói cước thật, forward traffic của FortiGate thật, đăng nhập Claude Code, ChatGPT thật.
 
+## v0.1.8 Bổ sung, nghiệm thu tổng thể
+
+- Anh Trung chọn làm đủ, chia bốn đợt, duyệt [kế hoạch kỹ thuật](https://claude.ai/artifact/VbC2QhHqroCg8KaakUP9ke) ngày 25/12/2026.
+- Đợt 1: mỗi container có tài khoản cơ sở dữ liệu, khoá mã hoá riêng.
+- Đợt 2 (F719): tài khoản nhân viên, vai trò, quyền riêng, chi nhánh, xin duyệt việc rủi ro, phiên gắn với máy.
+- Đợt 3: cảnh báo đăng nhập từ máy lạ, dò mật khẩu, nguồn nhật ký lạ, cổng gần đầy, nhiều lỗi; mức quan trọng của từng thiết bị.
+- Đợt 4: sửa các lỗi còn lại của hai đợt kiểm thử giả lập, giới hạn RAM, số tiến trình, tài liệu.
+- Nâng cấp từ v0.1.7 rồi quay về giữ đủ dữ liệu.
+- Chưa thử được trong môi trường giả lập: email kích hoạt qua Gmail thật, nhật ký của FortiGate, Cisco, Ruijie, Aruba thật, băng thông của cổng thật.
+
 ## Bước tiếp theo
 
-1. v0.1.8: sửa đổi bổ sung, nghiệm thu tổng thể.
+1. v0.1.8: anh Trung đồng ý gộp, cập nhật VM, nghiệm thu tổng thể.
 2. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
@@ -194,7 +204,38 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 
 | Mã | Mức | Lỗi | Xử lý |
 | --- | --- | --- | --- |
-| QA-46 | Low | Bước "không giữ file đã bị thay ở nơi chép" của `scripts/chay-thu.sh` trượt một lần rồi chạy lại đạt | Tìm nguyên nhân, sửa ở v0.1.8 |
+| SEC-33 | Low | Bộ cài agent Windows | Đã sửa, chờ thử trên Windows Server thật |
+
+## Lỗi đã đóng của v0.1.8
+
+| Mã | Mức | Lỗi | Kiểm tra lại |
+| --- | --- | --- | --- |
+| QA-46 | Low | Bước kiểm nơi chép của `scripts/chay-thu.sh` lúc đạt lúc trượt: `find` nối vào `grep -q` bị ngắt sớm | Đạt 26/12/2026: dựng thử cả hệ thống 44 bước |
+| QA-47 | Low | Chân trang ghi sai phiên bản | Đạt 26/12/2026: xem trên trình duyệt |
+| QA-52 | Low | Vòng CPU của thiết bị mất kết nối tô kín trên sơ đồ mạng | Đạt 26/12/2026: xem trên trình duyệt |
+| QA-53 | Low | Ô Internet, VPN hiện độ trễ tới gateway thay vì ra Internet | Đạt 26/12/2026: xem trên trình duyệt |
+| QA-54 | Low | Hai tường lửa chạy HA cùng báo một đường VPN thành hai cảnh báo | Đạt 26/12/2026: phòng thử giả lập, tình huống B3 |
+| QA-55 | Low | Ô Giao cho kiểm chi nhánh trước khi lấy địa điểm của thiết bị | Đạt 26/12/2026: bài thử tự động |
+| QA-56 | Low | Gửi trang ảnh của Trò chuyện không kèm dữ liệu thì máy chủ báo lỗi 500 | Đạt 26/12/2026: bài thử tự động |
+| QA-57 | Low | Tên địa điểm gõ không dấu không được che trước khi gửi AI | Đạt 26/12/2026: bài thử tự động |
+| QA-58 | Low | Phát hiện của sản phẩm nhận nhầm trước đây còn nằm ở Cần xử lý | Đạt 26/12/2026: bài thử tự động |
+| QA-60 | Medium | Máy ảo chạy dịch vụ chính chỉ được báo mức Cảnh báo | Đạt 26/12/2026: phòng thử giả lập, tình huống C5 |
+| QA-61 | Medium | Người làm luôn là người lập kế hoạch | Đạt 26/12/2026: phòng thử giả lập, tình huống D7 |
+| QA-62 | Low | Proxmox Backup Server bị nhận là Proxmox VE | Đạt 26/12/2026: phòng thử giả lập |
+| QA-63 | Low | Tài khoản thường thấy nút AI, bấm ra báo thiếu quyền | Đạt 26/12/2026: xem bằng tài khoản nhân viên |
+| QA-64 | Medium | Hai người cùng sửa một việc, người lưu sau ghi đè | Đạt 26/12/2026: phòng thử giả lập, tình huống E4 |
+| QA-65 | Medium | Gõ "mat mang" bị che nhầm là mật khẩu | Đạt 26/12/2026: phòng thử giả lập, tình huống E9 |
+| SEC-35 | Medium | Câu hỏi AI hiện với cả người khác chi nhánh (chưa phát hành) | Đạt 26/12/2026: dò 2.008 yêu cầu bằng tài khoản chi nhánh |
+| SEC-19 | Medium | Đếm số lần đăng nhập sai khi đổi địa chỉ | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-20 | Medium | Nguồn gửi nhật ký | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-21 | Medium | Quyền xoá, thu hồi | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-22 | Medium | Phiên đăng nhập bị chép | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-23 | Medium | Cảnh báo truy cập thiết bị | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-24 | Low | Cảnh báo cổng mạng | Đạt 26/12/2026: thử bằng số liệu giả, bài thử tự động |
+| SEC-25 | High | Khoá dùng chung giữa các container | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-26 | Medium | Nhật ký thay đổi bỏ sót thiết bị Cisco | Đạt 26/12/2026: đủ cả ba thiết bị trước đây bị sót, còn thử trên Cisco thật |
+| SEC-27 | Low | Giới hạn nhật ký mỗi nguồn | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
+| SEC-34 | Medium | Chọn bộ mật khẩu SNMP (chưa phát hành) | Đạt 26/12/2026: thử tấn công lại trên phòng thử |
 
 ## Lỗi đã đóng của v0.1.7
 

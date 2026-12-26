@@ -93,9 +93,17 @@ Anh Trung chuyển từ v0.1.6 sang ngày 25/12/2026.
 
 | Việc | Ghi chú |
 | --- | --- |
-| Bước "không giữ file đã bị thay ở nơi chép" của `scripts/chay-thu.sh` không ổn định (QA-46, Low) | Trượt một lần trên GitHub, chạy lại đạt. Chưa rõ do bài thử hay do phần chép |
+| Tài khoản nhân viên, phân quyền (F719), các lỗi của QA, Security | Đã code, xem CHANGELOG.md |
 | Duyệt kế hoạch chuyển sang hệ thống thật | Anh Trung |
 | Nghiệm thu tổng thể | Anh Trung |
+
+Gợi ý thêm cho phần phân quyền, chưa xếp bản:
+
+| Việc | Vì sao |
+| --- | --- |
+| Rà lại quyền 3 tháng một lần, trang liệt kê ai có quyền gì kèm nút xác nhận | ISO/IEC 27001 yêu cầu rà quyền định kỳ |
+| Tự khoá tài khoản 45 ngày không đăng nhập | Tài khoản bỏ quên hay bị lợi dụng |
+| Giới hạn giờ đăng nhập theo vai trò | Thực tập sinh không cần vào ban đêm |
 
 ## v0.1.9, v0.1.10, v0.1.11: chức năng đề xuất sau đợt kiểm thử doanh nghiệp giả lập
 

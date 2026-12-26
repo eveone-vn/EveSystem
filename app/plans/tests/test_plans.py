@@ -52,7 +52,7 @@ class PlanTestCase(WorkTestCase):
         day = day or self.today
         values = {
             "kind": "check", "cycle": "week", "device": self.fw, "site": self.hq,
-            "anchor": day, "next_on": day, "owner": self.user,
+            "anchor": day, "next_on": day, "owner": self.user, "assignee": self.user,
         }  # fmt: skip
         return Plan.objects.create(name=name, **(values | extra))
 
@@ -221,7 +221,7 @@ class StepTests(PlanTestCase):
         self.task.refresh_from_db()
         self.assertEqual((self.task.is_closed, self.task.result), (False, "Đang làm dở"))
         with self.assertRaises(StepsLeft):
-            self.task.close()
+            self.task.close(self.user)
         for step in self.task.steps.filter(required=True):
             self.tick(step)
         page = self.client.post(self.task.get_absolute_url(), self.form, follow=True)
@@ -243,7 +243,7 @@ class StepTests(PlanTestCase):
 
     def test_steps_are_locked_after_closing(self):
         self.task.steps.filter(required=True).update(done_at=self.task.due_on.isoformat())
-        self.task.close()
+        self.task.close(self.user)
         step = self.task.steps.first()
         page = self.tick(step, "0", follow=True)
         self.assertContains(page, "không sửa được các bước")

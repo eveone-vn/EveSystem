@@ -1,7 +1,7 @@
 {% extends "settings.html" %}{% load eve %}
 {% block heading_title %}Nhật ký kiểm toán{% endblock %}
 {% block section %}Nhật ký kiểm toán{% endblock %}
-{% block tools %}{% if request.user.is_superuser %}<form method="post" action="{% url 'xuat-nhat-ky' %}">{% csrf_token %}<input type="hidden" name="hanh-dong" value="{{ action }}"><button class="btn" type="submit">{% icon "download" %}Tải Excel</button></form>{% endif %}{% endblock %}
+{% block tools %}{% if can.super %}<form method="post" action="{% url 'xuat-nhat-ky' %}">{% csrf_token %}<input type="hidden" name="hanh-dong" value="{{ action }}"><button class="btn" type="submit">{% icon "download" %}Tải Excel</button></form>{% endif %}{% endblock %}
 {% block body_part %}
 <section class="card">
   <form class="filters" method="get">

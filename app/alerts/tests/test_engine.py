@@ -386,6 +386,18 @@ class VpnTests(EngineTestCase):
         self.world.run(30)
         self.assertFalse(Incident.objects.open().exists())
 
+    def test_pair_of_firewalls_with_one_tunnel_is_one_incident(self):
+        """QA-54: hai FortiGate chạy HA."""
+        pair = self.world.device("FW-2", kind="firewall")
+        far = self.world.device("FW-3", place="Chi nhánh", kind="firewall")
+        for device in (pair, far):
+            self.world.vpns[device.pk] = {"HN": 0}
+            self.world.cut.add((device.pk, "HN"))
+        self.cut("HN")
+        self.world.run(120)
+        titles = ["FW-1, FW-2, đường VPN HN bị ngắt", "FW-3, đường VPN HN bị ngắt"]
+        self.assertCountEqual(self.titles(), titles)
+
     def test_silent_firewall_says_nothing_about_its_tunnels(self):
         self.cut("HN")
         self.world.run(30)

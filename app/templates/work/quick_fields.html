@@ -3,6 +3,7 @@
   {% include "work/kind.html" %}
   {% include "parts/field.html" with field=form.device mark_required=True %}
   {% include "parts/field.html" with field=form.title mark_required=True %}
+  {% if form.assignee %}{% include "parts/field.html" with field=form.assignee %}{% endif %}
   {% if procedure %}{% include "parts/field.html" with field=form.day %}{% else %}<label class="check">{{ form.done }}<span><strong>{{ form.done.label }}</strong><span class="muted block" id="id_done_helptext">{{ form.done.help_text }}</span></span></label>{% endif %}
   <details class="more"{% if form.day.errors or form.start_time.errors or form.end_time.errors or form.result.errors or form.site.errors %} open{% endif %}>
     <summary>Thêm {% if not procedure %}ngày {% endif %}giờ, kết quả, địa điểm (không bắt buộc)</summary>

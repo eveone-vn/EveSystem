@@ -44,7 +44,7 @@ class WebLive(ScreenLive):
         await self.backup()
         await self.tell("status", text="Đang mở trình duyệt")
         self.browser = web.Browser(*place)
-        await self.browser.open(self.session.web_address, spki, self.size)
+        await self.browser.open(self.session.web_address, spki, self.size, self.session.can_copy)
         self.picture = await self.browser.screen()
 
     async def check(self, *place):

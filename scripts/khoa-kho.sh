@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Khoá mở kho mật khẩu thiết bị (BAO_SEAL_KEY). Mất cả ba bản của khoá là mất mọi mật khẩu trong kho.
-#   scripts/khoa-kho.sh tao        thêm khoá vào .env nếu chưa có, chạy lại không đổi khoá
+#   scripts/khoa-kho.sh tao        thêm khoá vào .env nếu chưa có, chạy lại không đổi khoá. Chạy lại mỗi lần cập nhật
+#                                  bản mới hoặc đổi DJANGO_SECRET_KEY để mỗi container có đủ khoá, mật khẩu riêng
 #   scripts/khoa-kho.sh hien       hiện khoá để cất vào trình quản lý mật khẩu, in ra giấy
 #   scripts/khoa-kho.sh kiem-tra   nhập bản đang cất, chỉ báo đúng hay sai, không hiện khoá
 #   scripts/khoa-kho.sh nap        VM mới: nhập khoá của VM cũ, sau đó mới chạy khoi-phuc.sh
@@ -8,6 +9,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ENV_FILE="${EVE_ENV_FILE:-.env}"
 PROJECT="${EVE_PROJECT:-evesystem}"
+# Container có tài khoản cơ sở dữ liệu riêng, xem app/core/dbroles.py.
+ROLES="RUN CONG DOC THEO_DOI CHEP NEN CANH_BAO GUI_TIN TRO_LY"
 [[ -w "$ENV_FILE" ]] || { echo "Không ghi được file $ENV_FILE. Chạy scripts/tao-env.sh trước." >&2; exit 1; }
 umask 077
 
@@ -15,9 +18,24 @@ current() { sed -n 's/^BAO_SEAL_KEY=//p' "$ENV_FILE"; }
 # Mật khẩu của từng container sinh từ khoá, nhờ vậy VM mới chỉ cần đúng khoá là dùng lại được kho cũ.
 # printf là lệnh có sẵn của bash nên khoá không hiện trong danh sách tiến trình.
 derive() { printf '%s:%s' "$1" "$2" | sha256sum | cut -c1-"$3"; }
+# Chuỗi hex thành byte. Chỉ dùng lệnh có sẵn của bash, cùng lý do như trên.
+raw() { local at; for (( at = 0; at < ${#1}; at += 2 )); do printf "\\x${1:at:2}"; done; }
+padded() { # $1: khoá dạng hex, $2: byte đệm của HMAC
+  local at hex
+  hex="$1$(printf '0%.0s' $(seq $(( 128 - ${#1} ))))"
+  for (( at = 0; at < 128; at += 2 )); do printf '%02x' $(( 16#${hex:at:2} ^ $2 )); done
+}
+digest() { sha256sum | cut -c1-64; }
+# Khoá con sinh từ DJANGO_SECRET_KEY, đúng bằng salted_hmac của Django, nên dữ liệu đã mã hoá từ bản trước vẫn mở được.
+split_key() { # $1: tên khoá con, $2: giá trị
+  local main key
+  main="$(sed -n 's/^DJANGO_SECRET_KEY=//p' "$ENV_FILE")"
+  key="$(printf '%s%s' "$1" "$main" | digest)"
+  { raw "$(padded "$key" 0x5c)"; raw "$({ raw "$(padded "$key" 0x36)"; printf '%s' "$2"; } | digest)"; } | digest
+}
 write() { # $1: khoá
   local draft="$ENV_FILE.tam" part name
-  grep -vE '^(BAO_|DB_RUN_PASSWORD=)' "$ENV_FILE" > "$draft"
+  grep -vE "^(BAO_|KHOA_|DB_($(tr ' ' '|' <<< "$ROLES"))_PASSWORD=)" "$ENV_FILE" > "$draft"
   {
     echo "BAO_SEAL_KEY=$1"
     echo "BAO_KEY_ID=$(derive "$1" ma-khoa 16)"
@@ -25,8 +43,17 @@ write() { # $1: khoá
       name="${part#*:}"
       echo "BAO_${name}_SECRET=$(derive "$1" "${part%:*}" 64)"
     done
-    # Mật khẩu cơ sở dữ liệu của bộ chạy lệnh, sinh từ khoá để .env của bản cũ không phải thêm gì bằng tay.
-    echo "DB_RUN_PASSWORD=$(derive "$1" chay-db 64)"
+    # Mật khẩu cơ sở dữ liệu của từng container, sinh từ khoá để .env của bản cũ không phải thêm gì bằng tay.
+    for name in $ROLES; do
+      part="${name,,}-db"
+      [[ "$name" == RUN ]] && part=chay-db
+      echo "DB_${name}_PASSWORD=$(derive "$1" "${part//_/-}" 64)"
+    done
+    # Khoá của từng loại dữ liệu đã mã hoá, giao cho đúng container phải mở loại đó.
+    for part in channel:KENH_GUI snmp:SNMP agent:AGENT greenbone:GREENBONE; do
+      echo "KHOA_${part#*:}=$(split_key "eve.${part%:*}-key" v1:)"
+    done
+    echo "KHOA_CONG_AI=$(split_key eve.ai-vault v1)"
   } >> "$draft"
   # Chép đè nội dung, giữ nguyên chủ sở hữu, quyền của file.
   cat "$draft" > "$ENV_FILE"
@@ -84,5 +111,5 @@ case "${1:-}" in
     write "$typed"
     echo "Đã nạp khoá. Chạy scripts/khoi-phuc.sh để lấy lại mật khẩu thiết bị từ backup."
     ;;
-  *) sed -n '2,7p' "$0" | cut -c3-; exit 2 ;;
+  *) sed -n '2,8p' "$0" | cut -c3-; exit 2 ;;
 esac

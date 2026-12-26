@@ -16,14 +16,14 @@
         {% if task.cancel_reason %}<div><dt>Lý do huỷ</dt><dd>{{ task.cancel_reason }}</dd></div>{% endif %}
         {% if task.worked_on %}<div><dt>Ngày làm</dt><dd>{{ task.worked_on|date:"d/m/Y" }}</dd></div>{% endif %}
         {% if task.start_time or task.end_time %}<div><dt>Thời gian</dt><dd>{% if task.start_time %}{{ task.start_time|date:"H:i" }}{% else %}Chưa ghi{% endif %} tới {% if task.end_time %}{{ task.end_time|date:"H:i" }}{% else %}chưa ghi{% endif %}{% if task.minutes is not None %}, {{ task.minutes }} phút{% endif %}</dd></div>{% endif %}
-        <div><dt>Người làm</dt><dd>{{ task.assignee.get_username }}</dd></div>
+        <div><dt>Người làm</dt><dd>{{ task.assignee.shown_name }}{% if task.giver and task.giver != task.assignee %}<span class="muted block">{{ task.giver.shown_name }} giao</span>{% endif %}</dd></div>
         <div><dt>Hạn</dt><dd>{{ task.due_on|date:"d/m/Y" }}</dd></div>
-        <div><dt>{% if task.cancel_reason %}Huỷ lúc{% else %}Chốt lúc{% endif %}</dt><dd>{{ task.closed_at|date:"d/m/Y H:i" }}</dd></div>
-        <div><dt>Kết quả</dt><dd class="plain">{{ task.result|default:"Chưa ghi"|linebreaksbr }}</dd></div>
+        {% if task.is_closed %}        <div><dt>{% if task.cancel_reason %}Huỷ lúc{% else %}Chốt lúc{% endif %}</dt><dd>{{ task.closed_at|date:"d/m/Y H:i" }}{% if task.closed_by %}, {{ task.closed_by.shown_name }}{% endif %}</dd></div>
+{% endif %}        <div><dt>Kết quả</dt><dd class="plain">{{ task.result|default:"Chưa ghi"|linebreaksbr }}</dd></div>
       </dl>
     </section>
     {% if steps %}{% include "work/steps.html" %}{% endif %}
-    <section class="card">
+    {% if not view_only %}<section class="card">
       <h2>Ghi bổ sung</h2>
       {% if notes %}<ul class="rows">{% for note in notes %}<li><span><span class="muted block">{{ note.at|date:"d/m/Y H:i" }}, {{ note.author.get_username }}</span>{{ note.text|linebreaksbr }}</span></li>{% endfor %}</ul>{% endif %}
       <form class="stack" method="post" novalidate>{% csrf_token %}
@@ -31,11 +31,11 @@
         <div class="buttons"><button class="btn" type="submit">{% icon "plus" %}Lưu ghi bổ sung</button></div>
       </form>
     </section>
-    {% ai_is_on as with_ai %}{% if with_ai and request.user.is_superuser and not task.cancel_reason %}<section class="card">
+    {% ai_is_on as with_ai %}{% if with_ai and can.tl2 and not task.cancel_reason %}<section class="card">
       <h2>Rút bài học</h2>
       <p>Trợ lý đọc việc này rồi gợi ý bài học, anh xem lại rồi lưu thành ghi chú trong Second Brain.</p>
       <form method="post" action="{% url 'tro-chuyen-bai-hoc' task.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "ai" %}Rút bài học từ việc này</button></form>
-    </section>{% endif %}
+    </section>{% endif %}{% endif %}
   </div>
   {% include "work/photos.html" %}
 </div>

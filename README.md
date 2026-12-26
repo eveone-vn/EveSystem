@@ -14,7 +14,7 @@ Phiên bản mới nhất: xem [CHANGELOG.md](CHANGELOG.md). Tiến độ xem �
 | postgres | Cơ sở dữ liệu |
 | backup | Backup có mã hoá lúc 02:00 hằng ngày, lỡ giờ thì chạy bù |
 | prometheus | Thu, lưu số liệu của thiết bị trong 90 ngày, tối đa 20 GB |
-| nhat-ky | Nhận syslog của thiết bị qua cổng 514 (TCP, UDP), giữ 365 ngày, tối đa 20 GB. Chỉ web tra cứu được |
+| nhat-ky | Nhận syslog của thiết bị qua cổng 514 (TCP, UDP) từ các mạng đã khai, giữ 365 ngày, tối đa 20 GB. Chỉ web tra cứu được |
 | snmp_exporter | Đọc SNMP từ thiết bị |
 | blackbox_exporter | Kiểm tra thiết bị còn kết nối hay không |
 | canh-bao | Đưa danh sách thiết bị cho Prometheus, xét sự cố mỗi 15 giây |
@@ -64,9 +64,12 @@ Thư mục backup mặc định nằm ngay trên VM nên chưa an toàn khi hỏ
 ## Bảo mật đăng nhập
 
 - Mật khẩu băm bằng Argon2, bắt buộc MFA, mã dự phòng chỉ lưu dạng băm.
-- Sai mật khẩu hoặc mã MFA 5 lần từ cùng một máy thì khoá 15 phút.
+- Sai mật khẩu hoặc mã MFA 5 lần từ cùng một máy thì khoá 15 phút. Sai gộp từ nhiều máy lạ cũng bị khoá.
+- Nhân viên chỉ thấy chức năng, chi nhánh được giao. PostgreSQL tự chặn dữ liệu của chi nhánh khác (Row Level Security).
+- Phiên đăng nhập gắn với địa chỉ, trình duyệt. Đổi một trong hai thì nhập lại mã MFA.
 - Tự đăng xuất sau 30 phút không thao tác, tối đa 12 giờ mỗi lần đăng nhập. Đổi mật khẩu thì các máy khác bị đăng xuất.
 - Nhật ký kiểm toán chỉ thêm được. Cơ sở dữ liệu chặn cả sửa lẫn xoá.
+- Mỗi container có tài khoản cơ sở dữ liệu, khoá mã hoá riêng. Chỉ `web`, `cong`, `khoi-tao` giữ `DJANGO_SECRET_KEY`.
 - Khoá MFA được mã hoá bằng khoá sinh từ `DJANGO_SECRET_KEY` trước khi lưu. Đổi giá trị này thì phải cài lại MFA bằng lệnh `dat_lai_mfa`.
 - Mật khẩu thiết bị nằm trong kho OpenBao. Trang web chỉ ghi vào kho, không đọc lại được. Super Admin xem lại phải nhập lý do, mật khẩu, mã MFA hoặc Face ID, có tin báo mỗi lần xem.
 

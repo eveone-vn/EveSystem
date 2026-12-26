@@ -3,6 +3,7 @@ from datetime import timedelta
 from django import template
 from django.utils import timezone
 
+from accounts.roles import allows
 from core.models import JobRun
 from delivery.loop import SENDER
 from delivery.models import ChannelRequest, ChannelState, DeliverySettings
@@ -19,7 +20,7 @@ def delivery_notice(context):
         return {}
     setup = DeliverySettings.load()
     ready = setup.ready_channels()
-    can_fix = context["request"].user.is_superuser
+    can_fix = allows(context["request"].user, "kg", 4)
     if not ready:
         return {"missing": True, "can_fix": can_fix}
     now = timezone.now()

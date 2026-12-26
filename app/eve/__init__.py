@@ -1,6 +1,6 @@
 """EveSystem."""
 
 # Hiện ở góc dưới menu. Khi phát hành phải khớp CHANGELOG.md, scripts/gan-tag.sh kiểm tra.
-VERSION = "0.1.7"
+VERSION = "0.1.8"
 # Ngày phát hành, hiện ở trang Giới thiệu.
-RELEASED = "25/12/2026"
+RELEASED = "26/12/2026"

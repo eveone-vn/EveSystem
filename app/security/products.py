@@ -39,7 +39,12 @@ PRODUCTS = [
             version=r"\b(\d\d\.\d\d)\b"),
     Product("debian", "Debian", r"\bdebian\b", r"linux", r"\bKernel\b", "debian",
             version=r"\b(\d+)(?:\.\d+)?\b"),
-    Product("proxmox", "Proxmox VE", r"\bproxmox\b", r"proxmox|linux", r"\bKernel\b|Proxmox",
+    Product("proxmox-backup", "Proxmox Backup Server", r"\bproxmox backup\b|\bpbs\b", r"proxmox",
+            r"Backup Server", "proxmox-backup-server", version=r"\b(\d+)(?:\.\d+)*\b"),
+    # Mail Gateway, Datacenter Manager là sản phẩm khác, đánh số phiên bản riêng.
+    Product("proxmox", "Proxmox VE",
+            r"\A(?!.*\b(?:mail gateway|pmg|datacenter manager|pdm)\b).*\bproxmox\b",
+            r"proxmox|linux", r"\bKernel\b|Proxmox",
             "proxmox-ve", version=r"\b(\d+)(?:\.\d+)*\b"),
     Product("dsm", "Synology DSM", r"\bsynology\b|\bdsm\b", r"synology", r"\bDSM\b|DiskStation"),
     Product("qnap", "QNAP", r"\bqnap\b|\bqts\b", r"qnap", r"\bQTS\b|\bNAS\b|QNAP"),

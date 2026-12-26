@@ -71,7 +71,7 @@
     <div class="field"><label for="thang">Tháng</label>
       <select id="thang" name="thang" data-autosubmit>{% for value, name, month in months %}<option value="{{ value }}"{% if month == report.month %} selected{% endif %}>{{ name|capfirst }}</option>{% endfor %}</select></div>
     <div class="field"><label for="dia-diem">Địa điểm</label>
-      <select id="dia-diem" name="dia-diem" data-autosubmit><option value="">Tất cả địa điểm</option>{% for site in sites %}<option value="{{ site.pk }}"{% if site == report.site %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
+      <select id="dia-diem" name="dia-diem" data-autosubmit>{% if not one_site %}<option value="">Tất cả địa điểm</option>{% endif %}{% for site in sites %}<option value="{{ site.pk }}"{% if site == report.site %} selected{% endif %}>{{ site.name }}</option>{% endfor %}</select></div>
     <noscript><button class="btn" type="submit">Xem</button></noscript>
   </form>
   <form class="card" id="bao-cao" method="post" novalidate>{% csrf_token %}
@@ -84,11 +84,11 @@
     <button class="btn btn-primary" type="submit" name="tep" value="pdf">{% icon "download" %}Tải PDF cho quản lý</button>
     <button class="btn" type="submit" name="tep" value="excel">{% icon "download" %}Tải Excel chi tiết</button>
     <button class="btn" type="submit" name="tep" value="mau">{% icon "download" %}Tải theo mẫu {% if template %}công ty{% else %}Word có sẵn{% endif %}</button>
-    {% if request.user.is_superuser and not template %}<p class="muted">Muốn dùng mẫu của công ty thì tải lên ở <a href="{% url 'mau-bao-cao' %}">Mẫu báo cáo</a>.</p>{% endif %}
+    {% if can.bc4 and not template %}<p class="muted">Muốn dùng mẫu của công ty thì tải lên ở <a href="{% url 'mau-bao-cao' %}">Mẫu báo cáo</a>.</p>{% endif %}
   </form>
   <section class="card" id="gui">
     <h2>Gửi báo cáo qua email</h2>
-    {% if not can_mail %}<p>{% if request.user.is_superuser %}Khai báo hộp thư Gmail ở <a href="{% url 'kenh-gui' %}">Kênh gửi</a> trước, sau đó gửi được từ đây.{% else %}Chưa có hộp thư gửi. Nhờ Super Admin khai báo ở Kênh gửi.{% endif %}</p>
+    {% if not can_mail %}<p>{% if can.kg4 %}Khai báo hộp thư Gmail ở <a href="{% url 'kenh-gui' %}">Kênh gửi</a> trước, sau đó gửi được từ đây.{% else %}Chưa có hộp thư gửi. Nhờ Super Admin khai báo ở Kênh gửi.{% endif %}</p>
     {% elif asking %}<p>Gửi 1 email kèm {{ file }}.pdf, {{ file }}.xlsx tới <strong>{{ sending.cleaned_data.to }}</strong>?</p>
     <p>Tiêu đề: {{ sending.cleaned_data.subject }}</p>
     {% if report.is_running %}<div class="note note-warning">{% icon "warning" %}<span>Tháng này chưa hết nên số liệu còn thay đổi.</span></div>{% endif %}
@@ -98,7 +98,7 @@
     <div class="buttons"><button class="btn btn-primary" type="submit" form="bao-cao" name="gui" value="dong-y">{% icon "send" %}Đồng ý, gửi</button><a class="btn" href="{{ request.get_full_path }}#gui">Quay lại</a></div>
     {% else %}{% if row %}<div data-result role="status">{% include "delivery/result.html" %}</div>{% endif %}
     {% for field in sending %}{% include "parts/field.html" %}{% endfor %}
-    <button class="btn btn-primary" type="submit" form="bao-cao" name="gui" value="hoi">{% icon "send" %}Gửi báo cáo</button>
+    {% if can.bc4 %}<button class="btn btn-primary" type="submit" form="bao-cao" name="gui" value="hoi">{% icon "send" %}Gửi báo cáo</button>{% endif %}
     <p class="muted">Chưa gửi ngay, còn một bước hỏi lại.</p>{% endif %}
   </section>
   {% if sent %}<section class="card">

@@ -164,6 +164,5 @@ class PageTests(AccountTestCase):
         self.watch(**{"Gi1/0/1": 1})
         path = f"/cong-switch/{self.switch.pk}"
         self.assertContains(self.client.get(path), f"/thiet-bi/{self.switch.pk}/ssh")
-        self.user.is_superuser = False
-        self.user.save()
+        self.set_admin(False)
         self.assertNotContains(self.client.get(path), f"/thiet-bi/{self.switch.pk}/ssh")

@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -173,7 +174,8 @@ def quick(request):
         initial |= {"title": draft, "done": False}
     form = QuickForm(
         request.POST or None,
-        instance=Task(assignee=request.user),
+        instance=Task(assignee=request.user, giver=request.user),
+        by=request.user,
         initial=initial,
         version=procedure.current if procedure else None,
     )
@@ -210,10 +212,22 @@ def quick(request):
     )
 
 
+def _can_edit(request, task):
+    """Việc của người khác thì chỉ xem được, trừ người có toàn quyền ở Công việc."""
+    return request.access.owns("cv", task.site_id, task.assignee, task.giver)
+
+
+def _check_edit(request, task):
+    if not _can_edit(request, task):
+        raise PermissionDenied
+
+
 @never_cache
 @require_http_methods(["GET", "POST"])
 def task_detail(request, pk):
-    task = get_object_or_404(Task.objects.select_related("device", "site", "assignee"), pk=pk)
+    task = get_object_or_404(
+        Task.objects.select_related("device", "site", "assignee", "giver", "closed_by"), pk=pk
+    )
     if task.is_closed:
         return _closed_task(request, task)
     with transaction.atomic():
@@ -222,12 +236,17 @@ def task_detail(request, pk):
         if task.is_closed:
             messages.error(request, "Việc này vừa được chốt, nội dung vừa nhập chưa được lưu")
             return redirect(task)
-        form = EditForm(request.POST or None, instance=task)
+        if not _can_edit(request, task):
+            if request.method == "POST":
+                raise PermissionDenied
+            context = {"task": task, "view_only": True, **_photos(task), **_steps(task)}
+            return render(request, "work/task_closed.html", context)
+        form = EditForm(request.POST or None, instance=task, by=request.user)
         if request.method == "POST" and form.is_valid():
             task = form.save()
             if "chot" in request.POST:
                 try:
-                    task.close()
+                    task.close(request.user)
                 except StepsLeft as problem:
                     # Phần vừa nhập vẫn được lưu, chỉ việc chốt là chưa làm.
                     messages.error(request, str(problem))
@@ -241,7 +260,13 @@ def task_detail(request, pk):
     return render(
         request,
         "work/task_open.html",
-        {"task": task, "form": form, "cancel": CancelForm(), **_photos(task), **_steps(task)},
+        {
+            "task": task,
+            "form": form,
+            "cancel": CancelForm(),
+            **_photos(task),
+            **_steps(task),
+        },
     )
 
 
@@ -251,10 +276,11 @@ def task_cancel(request, pk):
     form = CancelForm(request.POST)
     with transaction.atomic():
         task = get_object_or_404(Task.objects.select_for_update(), pk=pk)
+        _check_edit(request, task)
         if task.is_closed:
             messages.error(request, "Việc này đã được chốt hoặc huỷ trước đó")
         elif form.is_valid():
-            task.cancel(form.cleaned_data["reason"])
+            task.cancel(form.cleaned_data["reason"], request.user)
             messages.success(request, "Đã huỷ việc này, không tính vào báo cáo")
         else:
             messages.error(request, f"Chưa huỷ được. {form.errors['reason'][0]}")
@@ -294,6 +320,7 @@ def step_set(request, pk):
     with transaction.atomic():
         # Khoá việc trước, để không đánh dấu bước đúng lúc việc đang được chốt.
         task = Task.objects.select_for_update().get(pk=step.task_id)
+        _check_edit(request, task)
         if task.is_closed:
             messages.error(request, "Việc đã chốt nên không sửa được các bước")
             return _finish(request, task.get_absolute_url())
@@ -326,6 +353,7 @@ def photo_add(request, pk):
     uploads = request.FILES.getlist("photos")
     with transaction.atomic():
         task = get_object_or_404(Task.objects.select_for_update(), pk=pk)
+        _check_edit(request, task)
         try:
             if not uploads:
                 raise photos.PhotoProblem("Chọn ít nhất một ảnh")
@@ -344,6 +372,7 @@ def photo_delete(request, pk):
     with transaction.atomic():
         photo = get_object_or_404(Photo.objects.select_related("task"), pk=pk)
         task = Task.objects.select_for_update().get(pk=photo.task_id)
+        _check_edit(request, task)
         if task.is_closed:
             messages.error(request, "Việc đã chốt nên không xoá ảnh được")
             return redirect(task)

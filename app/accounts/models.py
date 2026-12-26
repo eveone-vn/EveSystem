@@ -27,6 +27,11 @@ class User(AbstractUser):
         """Tên hiển thị do người dùng tự đặt, chưa đặt thì là tên đăng nhập."""
         return self.first_name or self.get_username()
 
+    @property
+    def letter(self):
+        """Chữ cái hiện khi chưa có ảnh đại diện. Tên tiếng Việt là từ cuối."""
+        return self.shown_name.split()[-1][:1].upper()
+
 
 class Avatar(models.Model):
     """Ảnh đại diện. Ảnh chỉ vài chục KB nên nằm trong cơ sở dữ liệu, đi cùng mọi bản backup.
@@ -88,6 +93,21 @@ class AppDevice(TOTPDevice):
         key = seal(os.urandom(20), user.pk)
         return cls.objects.create(user=user, confirmed=confirmed, name="Ứng dụng xác thực", key=key)
 
+    # Phần thư viện đổi sau mỗi lần nhập mã.
+    MOVING = (
+        "last_t",
+        "drift",
+        "last_used_at",
+        "throttling_failure_count",
+        "throttling_failure_timestamp",
+    )
+
+    def save(self, *args, update_fields=None, **kwargs):
+        """Nhập mã thì chỉ ghi phần đếm. Tài khoản cơ sở dữ liệu của cong không sửa được khoá."""
+        if update_fields is None and not self._state.adding:
+            update_fields = self.MOVING
+        super().save(*args, update_fields=update_fields, **kwargs)
+
     @property
     def bin_key(self):
         return unseal(self.key, self.user_id)
@@ -139,3 +159,21 @@ class Passkey(Device):
     @property
     def is_usable(self):
         return self.host == settings.EVE_HOST
+
+
+class KnownPlace(models.Model):
+    """Địa chỉ đã đăng nhập đúng. Bị dò mật khẩu từ nơi khác thì các địa chỉ này vẫn vào được."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="known_places"
+    )
+    ip = models.GenericIPAddressField("địa chỉ")
+    seen_at = models.DateTimeField("dùng lần cuối")
+
+    class Meta:
+        verbose_name = "nơi đăng nhập"
+        verbose_name_plural = "nơi đăng nhập"
+        constraints = [models.UniqueConstraint(fields=["user", "ip"], name="known_place_one")]
+
+    def __str__(self):
+        return f"{self.user} từ {self.ip}"

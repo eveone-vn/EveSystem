@@ -1,0 +1,3 @@
+{% load eve %}<fieldset class="choices"><legend>Chi nhánh được giao</legend><div class="sites">{% for row in site_boxes %}<label class="choice"><input type="checkbox" name="sites" value="{{ row.item.pk }}"{% if row.on %} checked{% endif %}>{% include "access/code.html" with site=row.item %}<span>{{ row.item.name }}<small>{{ row.item.size }} thiết bị</small></span></label>{% endfor %}
+<label class="choice"><input type="checkbox" name="is_everywhere"{% if form.is_everywhere.value %} checked{% endif %}><span>Mọi chi nhánh<small>Gồm cả chi nhánh thêm về sau</small></span></label></div>
+{% for error in form.sites.errors %}<span class="field-error">{% icon "warning" %}{{ error }}</span>{% endfor %}</fieldset>

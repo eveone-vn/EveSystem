@@ -2,11 +2,13 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.roles import allows
 from core.params import query_without_page
 
 from . import summary
@@ -28,16 +30,20 @@ def shift_list(request):
     duty, wait = on_duty(), waiting()
     rows = Handover.objects.received().select_related("giver", "receiver")
     is_mine = duty is None or duty.receiver_id == request.user.pk
+    page = Paginator(rows, PER_PAGE).get_page(request.GET.get("trang"))
+    for row in page:
+        row.is_open = row.is_for(request.user)
     return render(
         request,
         "shifts/shift_list.html",
         {
             "duty": duty,
             "wait": wait,
+            "can_open": wait is not None and wait.is_for(request.user),
             "can_give": is_mine and wait is None and others(request.user).exists(),
             "can_take": wait is None and (duty is None or not is_mine),
             "is_alone": not others(request.user).exists(),
-            "page": Paginator(rows, PER_PAGE).get_page(request.GET.get("trang")),
+            "page": page,
             "query": query_without_page(request),
         },
     )
@@ -109,6 +115,8 @@ def shift_take(request):
 @require_safe
 def shift_page(request, pk):
     row = get_object_or_404(Handover.objects.select_related("giver", "receiver"), pk=pk)
+    if not row.is_for(request.user):
+        raise Http404
     return render(request, "shifts/shift_page.html", {"row": row, "parts": row.parts(request.user)})
 
 
@@ -130,11 +138,13 @@ def shift_receive(request, pk):
 @require_POST
 @transaction.atomic
 def shift_withdraw(request, pk):
-    """Người giao thu hồi. Super Admin cũng thu hồi được, phòng khi người nhận nghỉ đột xuất."""
+    """Người giao thu hồi. Người có toàn quyền ở Bàn giao ca cũng thu hồi được, phòng khi người nhận
+    nghỉ đột xuất.
+    """
     row = _locked(pk)
     if row is None:
         messages.error(request, "Phiếu này đã được nhận hoặc thu hồi.")
-    elif row.giver_id != request.user.pk and not request.user.is_superuser:
+    elif row.giver_id != request.user.pk and not allows(request.user, "gc", 4):
         raise PermissionDenied
     else:
         row.delete()

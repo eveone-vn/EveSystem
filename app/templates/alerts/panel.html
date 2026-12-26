@@ -5,15 +5,15 @@
   <div class="card-head"><h3><a href="{% url 'su-co-cho-loi' chosen.pk %}">{{ chosen.title }}</a></h3><span class="chip {{ chosen.chip }}">{{ chosen.get_level_display }}</span></div>
   <dl class="facts"><div><dt>Bắt đầu</dt><dd>{{ chosen.started_at|date:"H:i d/m" }}, đã {{ chosen.lasted|khoang }}</dd></div>
   {% for label, text in facts %}<div><dt>{{ label }}</dt><dd>{{ text }}</dd></div>{% endfor %}
-  {% if changes and request.user.is_superuser %}<div><dt>Thay đổi gần đó</dt><dd>{% for entry in changes %}<a class="block" href="{{ entry.get_absolute_url }}">{{ entry.ended_at|date:"H:i" }}, {{ entry.device.name }}: {{ entry.what }}</a>{% if not entry.change and not entry.reason %}<span class="ink-warning block">Chưa có phiếu, chưa ghi lý do</span>{% endif %}{% endfor %}</dd></div>{% endif %}
+  {% if changes and can.nt1 %}<div><dt>Thay đổi gần đó</dt><dd>{% for entry in changes %}<a class="block" href="{{ entry.get_absolute_url }}">{{ entry.ended_at|date:"H:i" }}, {{ entry.device.name }}: {{ entry.what }}</a>{% if not entry.change and not entry.reason %}<span class="ink-warning block">Chưa có phiếu, chưa ghi lý do</span>{% endif %}{% endfor %}</dd></div>{% endif %}
   {% if chosen.acked_at %}<div><dt>Người nhận</dt><dd>{{ chosen.acked_by.username }}, {{ chosen.acked_at|date:"H:i d/m" }}</dd></div>{% endif %}</dl>
   <h4>Đề xuất hướng xử lý</h4>
   <ol class="alert-steps">{% for step in steps %}<li>{{ step }}</li>{% endfor %}</ol>
   <div class="buttons">
     <a class="btn btn-primary" href="{% url 'su-co-cho-loi' chosen.pk %}">{% icon "locate" %}{{ spot }}</a>
     {% if chosen.needs_ack or chosen.acked_at %}<form method="post" action="{% url 'su-co-nhan' chosen.pk %}" data-ack>{% csrf_token %}{% if chosen.acked_at %}<input type="hidden" name="bo" value="1"><button class="btn" type="submit">Bỏ nhận</button>{% else %}<button class="btn" type="submit">{% icon "check" %}Nhận xử lý</button>{% endif %}</form>{% endif %}
-    {% if chosen.flows and request.user.is_superuser %}<form method="post" action="{% url 'su-co-binh-thuong' chosen.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="Lưu lượng này là bình thường?" data-ask-text="Các cổng này lên tới mức hiện tại thì EveSystem không báo nữa. Chỉ bấm khi đã biết máy nào dùng, vào việc gì." data-ask-yes="Bình thường">{% icon "check" %}Bình thường</button></form>{% endif %}
-    {% if chosen.device and chosen.device.mgmt_ip and request.user.is_superuser %}<a class="btn" href="{% url 'ssh-mo' chosen.device_id %}">{% icon "session" %}Kết nối</a>{% endif %}
+    {% if chosen.flows and can.sc4 %}<form method="post" action="{% url 'su-co-binh-thuong' chosen.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="Lưu lượng này là bình thường?" data-ask-text="Các cổng này lên tới mức hiện tại thì EveSystem không báo nữa. Chỉ bấm khi đã biết máy nào dùng, vào việc gì." data-ask-yes="Bình thường">{% icon "check" %}Bình thường</button></form>{% endif %}
+    {% if chosen.device and chosen.device.mgmt_ip and can.kn2 %}<a class="btn" href="{% url 'ssh-mo' chosen.device_id %}">{% icon "session" %}Kết nối</a>{% endif %}
     <a class="btn" href="{% url 'ghi-nhanh' %}{% if chosen.device %}?thiet-bi={{ chosen.device_id }}{% endif %}">{% icon "work" %}Tạo việc</a>
     <a class="btn" href="{% url 'bao-tri' %}{% if chosen.device %}?thiet-bi={{ chosen.device_id }}{% endif %}">{% icon "clock" %}Đặt bảo trì</a>
     <a class="btn btn-link" href="{{ chosen.get_absolute_url }}">Diễn biến, số liệu</a>

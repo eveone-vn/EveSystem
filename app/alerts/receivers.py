@@ -8,14 +8,18 @@ from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.signals import passkey_added
+from access import scope
+from access.models import Ask
+from access.signals import approved, asked, joined
+from accounts.signals import guessed, passkey_added
 from configs.signals import config_failed
 from delivery import outbox
 from journal.signals import config_changed, devices_silent
 from rescue.signals import copy_failed
 from vault.signals import host_key_changed, secret_revealed
+from wall.signals import wall_moved
 
-from .models import Message
+from .models import AlertSettings, Message
 from .words import link
 
 log = logging.getLogger("eve.alerts")
@@ -27,10 +31,29 @@ MAX_CHANGES = 12
 
 def _send(lines, path, now, kind=Message.Kind.SECURITY):
     text = "\n".join([*lines, f"Xem: {link(path)}"])
-    message = Message.objects.create(
-        kind=kind, due_at=now, released_at=now, subject=lines[0], text=text
-    )
-    outbox.queue(lines[0], text, message)
+    # Người đang mở trang có thể chỉ thấy một chi nhánh, còn tin thì gửi cho người quản trị.
+    with scope.everything():
+        message = Message.objects.create(
+            kind=kind, due_at=now, released_at=now, subject=lines[0], text=text
+        )
+        outbox.queue(lines[0], text, message)
+
+
+def _tell(lines, path):
+    """Tin không gửi được thì trang đang mở vẫn phải trả lời như thường."""
+    now = timezone.now()
+    try:
+        with transaction.atomic():
+            _send(
+                [lines[0], f"Lúc: {timezone.localtime(now):%H:%M, %d/%m/%Y}", *lines[1:]], path, now
+            )
+    except Exception:
+        log.exception("Chưa xếp được tin: %s", lines[0])
+
+
+def _told_lately(subject):
+    since = timezone.now() - timedelta(hours=1)
+    return Message.objects.filter(subject=subject, released_at__gt=since).exists()
 
 
 @receiver(user_locked_out)
@@ -130,6 +153,8 @@ def on_config_failed(run, **_):
 @receiver(config_changed)
 def on_config_changed(entry, **_):
     """Hỏi lý do. Tin không có tên tài khoản, địa chỉ IP, nội dung cấu hình."""
+    if not AlertSettings.load().has_edit:
+        return
     now, kind = timezone.now(), Message.Kind.CHANGE
     recent = Message.objects.filter(kind=kind, released_at__gt=now - timedelta(hours=1)).count()
     if recent >= MAX_CHANGES:
@@ -181,3 +206,62 @@ def on_copy_failed(place, error, **_):
             _send(lines, reverse("chep-ra-ngoai"), now)
     except Exception:
         log.exception("Chưa xếp được tin báo lỗi chép ra ngoài")
+
+
+@receiver(guessed)
+def on_guessed(username, **_):
+    """Mỗi giờ một tin, vì kẻ dò có thể đổi địa chỉ liên tục."""
+    subject = "KHẨN CẤP: có người dò mật khẩu EveSystem từ nhiều địa chỉ"
+    if _told_lately(subject) or not get_user_model().objects.filter(username=username).exists():
+        return
+    lines = [
+        subject,
+        "Đã chặn mọi địa chỉ lạ trong 15 phút. Máy đã từng đăng nhập vẫn vào được.",
+        "Xem các địa chỉ đó trong nhật ký, chặn ở tường lửa.",
+    ]
+    _tell(lines, f"{reverse('kiem-toan')}?hanh-dong=login_failed")
+
+
+@receiver(wall_moved)
+def on_wall_moved(session, **_):
+    subject = "Bảo mật: màn hình giám sát bị mở từ máy khác"
+    if _told_lately(subject):
+        return
+    lines = [
+        subject,
+        "EveSystem đã từ chối. Màn hình đang chạy không bị ảnh hưởng.",
+        "Vừa đổi máy, đổi mạng thì đăng nhập lại ở màn hình đó. Không phải thì đổi mật khẩu.",
+    ]
+    _tell(lines, reverse("man-hinh-ds"))
+
+
+@receiver(asked)
+def on_asked(ask, **_):
+    lines = [
+        f"Chờ duyệt: {ask.user.shown_name} xin {ask.get_risk_name().lower()}",
+        f"Việc: {ask.what}",
+        f"Lý do: {ask.reason}",
+    ]
+    _tell(lines, reverse("cho-duyet"))
+
+
+@receiver(approved)
+def on_approved(ask, **_):
+    is_yes = ask.state == Ask.State.YES
+    lines = [
+        f"{'Đã duyệt' if is_yes else 'Từ chối'} yêu cầu của {ask.user.shown_name}",
+        f"Việc: {ask.what}",
+        f"Người trả lời: {ask.by.shown_name}{f', {ask.answer}' if ask.answer else ''}",
+    ]
+    if is_yes:
+        lines.append("Dùng được một lần, trong 30 phút.")
+    _tell(lines, reverse("cho-duyet"))
+
+
+@receiver(joined)
+def on_joined(user, **_):
+    lines = [
+        f"Tài khoản EveSystem của {user.shown_name} vừa kích hoạt",
+        "Không phải người đó thì khoá tài khoản ngay.",
+    ]
+    _tell(lines, reverse("nhan-su-xem", args=[user.pk]))

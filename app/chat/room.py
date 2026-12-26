@@ -1,5 +1,6 @@
 """Một lượt đang được xử lý: ai hỏi, bảng nhãn của cuộc, nơi lấy dữ liệu."""
 
+from access import scope
 from assistant import gather
 from masking.mask import Masker
 
@@ -13,7 +14,10 @@ class Room:
         self.turn, self.chat = turn, turn.chat
         self.user = turn.chat.user
         self.desk = desk or Desk(self.user)
-        self.masker = Masker(known=gather.known_names(), labels=self.chat.labels)
+        # Chữ thiết bị trả về có thể nhắc tên ở chi nhánh khác, tên đó cũng phải che.
+        with scope.everything():
+            known = gather.known_names()
+        self.masker = Masker(known=known, labels=self.chat.labels)
         # Điều thẻ hỏi đã hiện, để lúc đồng ý so lại với hiện tại.
         self.shown = {}
 

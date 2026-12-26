@@ -12,7 +12,6 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from accounts.proof import ProofForm, prove
-from accounts.roles import super_admin_only
 from audit.log import record
 from audit.models import AuditEvent
 from changes import steps
@@ -43,7 +42,7 @@ UNDO_MINUTES = 15
 
 
 def cong_page(view):
-    view = super_admin_only(require_http_methods(["GET", "POST"])(view))
+    view = require_http_methods(["GET", "POST"])(view)
     return never_cache(sensitive_post_parameters("code", "passkey", "ad_password")(view))
 
 
@@ -168,6 +167,8 @@ class RunPage:
         # Xem hết để mọi ô sai hiện cùng lúc.
         if not all([form.is_valid() for form in forms]):
             return None
+        if self.is_change:
+            self.request.access.risky(*self._asked)
         if self.proof and not prove(self.proof, "duyệt chạy lệnh"):
             return None
         try:
@@ -181,11 +182,21 @@ class RunPage:
             self.form.add_error(None, str(problem))
         return None
 
+    @property
+    def _asked(self):
+        """Lời duyệt chỉ dùng cho đúng các lệnh, đúng các thiết bị đang hiện trên trang."""
+        devices = [row["choice"].device for row in self.shown]
+        names = ", ".join(str(device) for device in devices)
+        target = f"{self.request.path}?ma={digest_of(self.shown)[:16]}"
+        what = f"Chạy {self.version.content['name']} trên {names}"
+        return "cl", target, what, *(device.site_id for device in devices)
+
     def _submit(self):
         user, version = self.request.user, self.version
         minutes = self.minutes.cleaned_data["minutes"] if self.minutes else 30
         change = None
         if self.is_change:
+            self.request.access.spend(*self._asked)
             change = _change_for(version, self.shown, self.change, user, minutes)
         if (grant := self.grant) is None:
             devices = [row["choice"].device for row in self.shown]
@@ -229,6 +240,7 @@ def run_new(request, pk):
 def grant_new(request):
     choices = plan.choices(set(plan.PLATFORMS.values()), Level.READ)
     form = GrantForm(choices, request.POST if request.method == "POST" else None)
+    form.guard = request.access
     proof = ProofForm(request, request.user)
     if form.is_bound and all([form.is_valid(), proof.is_valid()]) and prove(proof, "cấp quyền"):
         data = form.cleaned_data
@@ -269,11 +281,14 @@ def run_undo(request, pk):
     if problem := undo_refusal(target):
         messages.error(request, problem)
         return redirect(target.run)
+    asked = "cl", request.path, f"Hoàn tác {target}", target.device.site_id
+    request.access.risky(*asked)
     form = ProofForm(request, request.user)
     if form.is_valid() and prove(form, "duyệt hoàn tác"):
         login = request.session.session_key
         try:
             with transaction.atomic():
+                request.access.spend(*asked)
                 grant = grants.give(
                     request.user, login, [target.device], Level.CHANGE, UNDO_MINUTES
                 )

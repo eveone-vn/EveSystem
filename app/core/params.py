@@ -5,12 +5,15 @@ from datetime import date
 from .forms import nfc
 
 
-def text_param(request, name, limit=100):
-    return nfc(request.GET.get(name, "")).replace("\0", "").strip()[:limit]
+def text_param(request, name, limit=100, data=None):
+    """data: nơi đọc, mặc định là địa chỉ trang."""
+    return (
+        nfc((request.GET if data is None else data).get(name, "")).replace("\0", "").strip()[:limit]
+    )
 
 
-def id_param(request, name):
-    value = request.GET.get(name, "")
+def id_param(request, name, data=None):
+    value = (request.GET if data is None else data).get(name, "")
     return int(value) if value.isascii() and value.isdecimal() and len(value) < 10 else None
 
 

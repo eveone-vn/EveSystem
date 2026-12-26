@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load eve static %}
+{% block title %}Xác minh lại | EveSystem{% endblock %}
+{% block body %}
+<main class="center gate">
+  <form class="card login" method="post" novalidate>{% csrf_token %}
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    <h1>Xác minh lại</h1>
+    <p>Địa chỉ mạng hoặc trình duyệt đã khác lúc đăng nhập. Nhập mã để làm tiếp.</p>
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if form.passkey_first %}{% include "parts/passkey.html" %}{% endif %}
+    {% include "parts/form.html" %}
+    <button class="btn{% if not form.passkey_first %} btn-primary{% endif %} btn-wide" type="submit">Làm tiếp</button>
+    {% if not form.passkey_first %}{% include "parts/passkey.html" %}{% endif %}
+    <p class="muted">Không phải mình đổi mạng thì đăng xuất, đổi mật khẩu.</p>
+  </form>
+  <form method="post" action="{% url 'dang-xuat' %}">{% csrf_token %}<button class="btn btn-link btn-wide" type="submit">Đăng xuất</button></form>
+</main>
+{% endblock %}

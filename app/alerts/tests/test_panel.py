@@ -2,7 +2,6 @@
 
 from datetime import timedelta
 
-from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase
 from django.utils import timezone
 
@@ -98,7 +97,7 @@ class PanelTests(AlertTestCase):
         page = self.client.get("/su-co/bang")
         self.assertContains(page, "Đổi VLAN")
         self.assertNotContains(page, "Đổi giờ")
-        get_user_model().objects.update(is_superuser=False)
+        self.set_admin(False)
         page = self.client.get("/su-co/bang")
         self.assertNotContains(page, "Đổi VLAN")
         self.assertNotContains(page, "/ssh/")

@@ -1,0 +1,43 @@
+{% extends "access/base.html" %}{% load eve %}
+{% block part %}
+<div class="head-row"><div class="person"><span class="avatar" aria-hidden="true">{{ member.user.letter }}</span><div><h3 class="big">{{ member.user.shown_name }}</h3><small>{{ member.role }}{% if member.job %}, {{ member.job }}{% endif %}</small></div><span class="chip{% if member.state == 'on' %} chip-ok{% elif member.state == 'waiting' %} chip-warning{% endif %}">{{ member.state_name }}</span></div><a class="btn" href="{% url 'nhan-su' %}">{% icon "back" %}Danh sách</a></div>
+{% if invite and not invite.used_at %}<div class="note {% if invite.error %}note-error{% else %}note-warning{% endif %} wait-note">{% icon "send" %}<span>{% if invite.error %}Chưa gửi được email: {{ invite.error }}.{% elif not invite.is_open %}Email kích hoạt đã hết hạn, bấm gửi lại.{% elif invite.sent_at %}Đã gửi email kích hoạt tới {{ invite.to }} lúc {{ invite.sent_at|date:"H:i d/m/Y" }}, dùng một lần, hết hạn sau 24 giờ.{% else %}Đang gửi email kích hoạt tới {{ invite.to }}.{% endif %}</span>
+  <form method="post" action="{% url 'nhan-su-gui-lai' member.pk %}">{% csrf_token %}<button class="btn btn-small" type="submit">Gửi lại</button></form></div>{% endif %}
+<nav class="segments" aria-label="Phần đang xem"><a href="?muc=quyen"{% if tab == "quyen" %} aria-current="page"{% endif %}>Quyền</a><a href="?muc=rui-ro"{% if tab == "rui-ro" %} aria-current="page"{% endif %}>Việc rủi ro</a><a href="?muc=tai-khoan"{% if tab == "tai-khoan" %} aria-current="page"{% endif %}>Tài khoản, MFA</a></nav>
+{% if tab == "quyen" %}
+<form class="stack" method="post" novalidate data-guard>{% csrf_token %}<input type="hidden" name="muc" value="quyen">
+  {% include "access/pick_role.html" %}{% include "access/pick_sites.html" %}
+  {% include "access/save.html" with label="Lưu vai trò, chi nhánh" %}
+</form>
+{% if others %}<form class="set-rows card" method="post" action="{% url 'nhan-su-chep' member.pk %}">{% csrf_token %}<div class="set-row"><div class="set-label"><strong>Chép quyền từ người khác</strong><span>Lấy vai trò, quyền riêng, việc rủi ro. Không lấy chi nhánh.</span></div><select class="pick" name="tu" aria-label="Chép từ" required><option value="">Chọn người</option>{% for row in others %}<option value="{{ row.pk }}">{{ row }}, {{ row.role }}</option>{% endfor %}</select><button class="btn btn-risk" type="submit" data-ask="Chép quyền?" data-ask-text="Vai trò, quyền riêng hiện có của {{ member.user.shown_name }} được thay bằng của người đã chọn." data-ask-yes="Chép">{% icon "copy" %}Chép</button></div></form>{% endif %}
+<h3 class="set-part">Quyền từng chức năng</h3>
+<nav class="pills" aria-label="Đang chỉnh cho"><a href="?"{% if not site %} aria-current="true"{% endif %}>Mọi chi nhánh được giao{% if own_everywhere %}<b class="own-count">{{ own_everywhere }}</b>{% endif %}</a>{% for row in places %}<a href="?o={{ row.site.pk }}" title="{{ row.site.name }}"{% if site == row.site %} aria-current="true"{% endif %}>Riêng {{ row.site.code }}{% if row.count %}<b class="own-count">{{ row.count }}</b>{% endif %}</a>{% endfor %}</nav>
+<form class="stack" method="post" action="{% url 'nhan-su-quyen' member.pk %}" novalidate data-guard>{% csrf_token %}{% if site %}<input type="hidden" name="o" value="{{ site.pk }}">{% endif %}
+  {% include "access/tasks.html" %}
+  {% include "access/grid.html" %}
+  <div class="set-rows card"><div class="set-row"><div class="set-label"><strong>Quyền riêng tự thu về ngày</strong><span>Hết ngày này thì trở lại đúng vai trò. Bỏ trống nếu giữ lâu dài.</span></div><input class="pick" type="date" name="until" value="{{ until|date:'Y-m-d' }}" aria-label="Ngày thu quyền riêng"></div></div>
+  {% include "access/save.html" with label="Lưu quyền" %}
+</form>
+<details class="card"><summary>Xem thử menu {{ member.user.shown_name }} thấy</summary><ul class="menu-seen">{% for group in menu %}<li><strong>{{ group.title }}</strong><span>{% for link in group.links %}{{ link.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% empty %}<li>Chưa thấy mục nào</li>{% endfor %}</ul></details>
+{% if own %}<form method="post" action="{% url 'nhan-su-quyen' member.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" name="bo-het" value="1" data-ask="Bỏ hết quyền riêng?" data-ask-text="{{ member.user.shown_name }} trở lại đúng quyền của vai trò {{ member.role }}." data-ask-yes="Bỏ hết">{% icon "undo" %}Bỏ hết {{ own|length }} quyền riêng</button></form>{% endif %}
+{% elif tab == "rui-ro" %}
+<p class="muted under">Áp dụng ở {% if member.is_everywhere %}mọi chi nhánh{% else %}các chi nhánh được giao: {% for site in member.sites.all %}{% include "access/code.html" %} {% endfor %}{% endif %}</p>
+<form class="stack" method="post" action="{% url 'nhan-su-quyen' member.pk %}" data-guard>{% csrf_token %}<input type="hidden" name="muc" value="rui-ro">
+  {% include "access/risks.html" %}{% include "access/save.html" with label="Lưu việc rủi ro" %}</form>
+{% else %}
+<form class="card stack" method="post" novalidate data-guard>{% csrf_token %}<input type="hidden" name="muc" value="tai-khoan">
+  <div class="two">{% include "parts/field.html" with field=form.name %}{% include "parts/field.html" with field=form.email %}{% include "parts/field.html" with field=form.job %}{% include "parts/field.html" with field=form.ends_on %}</div>
+  <div class="buttons"><button class="btn btn-primary" type="submit">Lưu thông tin</button></div></form>
+<div class="set-rows card">
+  <div class="set-row"><div class="set-label"><strong>Tên đăng nhập</strong></div><span class="mono">{{ member.user.username }}</span></div>
+  <div class="set-row"><div class="set-label"><strong>MFA</strong></div><span>{% if passkeys %}{{ passkeys }} Face ID, vân tay{% if has_code %}, {% endif %}{% endif %}{% if has_code %}Ứng dụng xác thực{% endif %}{% if not passkeys and not has_code %}Chưa cài{% endif %}</span></div>
+  <div class="set-row"><div class="set-label"><strong>Đăng nhập cuối</strong></div><span>{{ member.user.last_login|date:"H:i d/m/Y"|default:"Chưa lần nào" }}</span></div>
+</div>
+<div class="buttons">
+  <form method="post" action="{% url 'nhan-su-gui-lai' member.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" data-ask="{% if member.activated_at %}Đặt lại mật khẩu{% else %}Gửi lại email kích hoạt{% endif %}?" data-ask-text="Mọi phiên của {{ member.user.shown_name }} kết thúc ngay. Tài khoản tạm khoá cho tới khi đặt mật khẩu mới từ email." data-ask-yes="Gửi">{% icon "send" %}{% if member.activated_at %}Gửi email đặt lại mật khẩu{% else %}Gửi lại email kích hoạt{% endif %}</button></form>
+  <form method="post" action="{% url 'nhan-su-gui-lai' member.pk %}">{% csrf_token %}<button class="btn btn-risk" type="submit" name="mfa" value="1"{% if not passkeys and not has_code %} disabled{% endif %} data-ask="Đặt lại MFA?" data-ask-text="Gỡ Face ID, ứng dụng xác thực, mã dự phòng của {{ member.user.shown_name }}, gửi email để cài lại từ đầu." data-ask-yes="Đặt lại">{% icon "finger" %}Đặt lại MFA</button></form>
+  <form method="post" action="{% url 'nhan-su-trang-thai' member.pk %}">{% csrf_token %}<button class="btn" type="submit" name="dang-xuat" value="1"{% if member.state != "on" %} disabled{% endif %}>{% icon "logout" %}Kết thúc mọi phiên</button></form>
+  {% if member.activated_at %}<form method="post" action="{% url 'nhan-su-trang-thai' member.pk %}">{% csrf_token %}{% if member.user.is_active %}<button class="btn btn-risk" type="submit" data-ask="Khoá tài khoản?" data-ask-text="{{ member.user.shown_name }} bị đăng xuất ngay, không đăng nhập lại được cho tới khi mở khoá." data-ask-yes="Khoá">{% icon "stop" %}Khoá tài khoản</button>{% else %}<button class="btn" type="submit">{% icon "undo" %}Mở khoá</button>{% endif %}</form>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

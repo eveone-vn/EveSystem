@@ -7,6 +7,7 @@ from urllib.parse import quote, urlencode
 
 from django.urls import reverse
 
+from accounts.roles import allows
 from backups.models import BackupJob
 from directory.models import Controller
 from inventory.models import Device
@@ -35,6 +36,8 @@ def spot(incident, user):
         number = incident.item.removeprefix("job-")
         if number.isdecimal() and BackupJob.objects.filter(pk=number).exists():
             return reverse("backup-job", args=[number]), "Mở job backup"
+    if kind == Kind.LOGS and allows(user, "nk", 4):
+        return reverse("nhat-ky-nguon"), "Xem nguồn gửi nhật ký"
     if not device:
         return incident.get_absolute_url(), "Mở sự cố"
     if kind == Kind.FLOW:
@@ -59,12 +62,14 @@ def spot(incident, user):
         return at(page, "dhcp", incident.item), "Mở đúng dải DHCP"
     if kind == Kind.AD:
         # Tên các tài khoản bị khoá chỉ xem được ở trang Active Directory.
-        if incident.item.startswith("locked:") and user.is_superuser:
+        if incident.item.startswith("locked:") and allows(user, "at"):
             if Controller.objects.filter(device=device).exists():
                 return reverse("ad", args=[device.pk]), "Xem tài khoản bị khoá"
         return at(page, "ad"), "Mở Active Directory"
-    if kind == Kind.UNREAD and user.is_superuser:
+    if kind == Kind.UNREAD and allows(user, "tb", 2):
         return reverse("giam-sat", args=[device.pk]), "Mở khai báo giám sát"
-    if kind == Kind.REBOOT and user.is_superuser:
+    if kind == Kind.PORT:
+        return at(reverse("cong-switch-xem", args=[device.pk]), "port", *incident.parts), "Mở cổng"
+    if kind in (Kind.REBOOT, Kind.ACCESS) and allows(user, "nk"):
         return around(device.pk, incident.started_at), "Mở nhật ký quanh lúc đó"
     return page, "Mở thiết bị"

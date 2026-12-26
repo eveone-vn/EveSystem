@@ -9,7 +9,6 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import super_admin_only
 from alerts.fixes import PARAM as FROM_INCIDENT
 from audit.log import record
 from audit.models import AuditEvent
@@ -116,6 +115,7 @@ def device_list(request):
 @require_safe
 def device_detail(request, pk):
     device = get_object_or_404(Device.objects.select_related("site", "rack", "parent"), pk=pk)
+    request.access.at(device.site_id)
     history = device.tasks.with_day().kept().order_by("-day", "-id")
     monitor = Monitor.objects.select_related("account", "device").filter(device=device).first()
     accounts = list(device.accounts.all())
@@ -232,7 +232,6 @@ def _move_module(request, module, parent, note):
 
 
 @require_POST
-@super_admin_only
 def device_retire(request, pk):
     device = get_object_or_404(Device, pk=pk)
     device.is_active = request.POST.get("dang-dung") == "1"

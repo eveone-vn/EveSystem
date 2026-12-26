@@ -51,15 +51,17 @@ class RoleTests(SnmpTestCase):
 
     def test_others_cannot_choose_where_a_password_goes(self):
         account = self.add_account(V2)
-        self.set_admin(False)
+        self.set_admin(False, sn=1)
         base = f"/thiet-bi/{self.fw.pk}/giam-sat"
-        body = {"profile": "khac", "method": "snmp2", "account2": account.pk}
-        for path in (base, f"{base}/thu", f"{base}/bo-cai", "/cai-dat/snmp/them"):
+        body = {"profile": "mikrotik", "method": "snmp2", "account2": account.pk}
+        for path in (f"{base}/bo-cai", "/cai-dat/snmp/them"):
             self.assertEqual(self.client.post(path, body).status_code, 403, path)
+        self.assertContains(self.client.post(base, body), "Chỉ người được gán mật khẩu SNMP")
+        self.assertContains(self.client.post(f"{base}/thu", body), "Chọn bộ mật khẩu trước")
+        self.assertFalse(Monitor.objects.exists())
         self.assertEqual(self.client.get(f"/cai-dat/snmp/{account.pk}").status_code, 403)
         self.assertEqual(self.client.post(f"/cai-dat/snmp/{account.pk}/xoa").status_code, 403)
         self.assertNotContains(self.client.get("/cai-dat/snmp"), f"/cai-dat/snmp/{account.pk}")
-        self.assertNotContains(self.client.get(self.fw.get_absolute_url()), base)
 
     def test_others_cannot_move_the_address_of_a_device_with_a_password(self):
         account = self.add_account(V2)

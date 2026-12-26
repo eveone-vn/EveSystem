@@ -108,7 +108,13 @@ class Plan(models.Model):
     next_on = models.DateField("lần tới", db_index=True)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        verbose_name="người làm",
+        verbose_name="người lập",
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="giao cho",
         on_delete=models.PROTECT,
         related_name="+",
     )

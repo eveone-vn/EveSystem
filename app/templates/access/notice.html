@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load eve static %}
+{% block title %}Thông báo | EveSystem{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/phan-quyen.css' %}">{% endblock %}
+{% block body %}
+<main class="center gate">
+  <form class="card login" method="post">{% csrf_token %}
+    <div class="logo"><img src="{% static 'eve.svg' %}" alt="" width="34" height="35">EveSystem</div>
+    {% include "access/steps.html" %}
+    <h1>Trước khi bắt đầu</h1>
+    <p>Trò chuyện với trợ lý AI trên EveSystem là dữ liệu công việc. Super Admin có thể mở xem khi cần kiểm tra, mỗi lần mở đều ghi vào nhật ký.</p>
+    <p>Đừng nhập thông tin riêng tư vào các cuộc trò chuyện.</p>
+    <button class="btn btn-primary btn-wide" type="submit">Đã hiểu, vào hệ thống</button>
+  </form>
+</main>
+{% endblock %}
