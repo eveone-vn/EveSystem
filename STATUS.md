@@ -2,9 +2,9 @@
 
 Cập nhật: 26/12/2026
 
-- Phiên bản mới nhất trên `main`: v0.1.7 ngày 25/12/2026, [tag v0.1.7](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.7). VM đang chạy v0.1.7 đủ ba đợt (0c8efdc).
-- Phiên bản trước: [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6), [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
-- Giai đoạn hiện tại: v0.1.8 đã code đủ bốn đợt trên nhánh `claude/project-thread-zxc4m5`, chờ anh Trung đồng ý gộp vào `main`, cập nhật VM. VM vẫn chạy v0.1.7.
+- Phiên bản mới nhất trên `main`: v0.1.8 ngày 26/12/2026, [tag v0.1.8](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.8). VM đang chạy v0.1.8 (092c6f3).
+- Phiên bản trước: [tag v0.1.7](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.7), [tag v0.1.6](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.6), [tag v0.1.5](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.5), [tag v0.1.4](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.4), [tag v0.1.3](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.3), [tag v0.1.2](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.2), [tag v0.1.1](https://github.com/eveone-vn/EveSystem/releases/tag/v0.1.1)
+- Giai đoạn hiện tại: v0.1.8 đã gộp vào `main`, chạy trên VM từ 09:52 ngày 26/12/2026, chờ anh Trung nghiệm thu tổng thể.
 - Nơi theo dõi chính: [Bảng tiến độ EveSystem](https://claude.ai/artifact/NK4hQdJcV4nsMdLtjVuFUZ)
 
 ## Đã xong
@@ -161,11 +161,12 @@ Cập nhật: 26/12/2026
 - Đợt 3: cảnh báo đăng nhập từ máy lạ, dò mật khẩu, nguồn nhật ký lạ, cổng gần đầy, nhiều lỗi; mức quan trọng của từng thiết bị.
 - Đợt 4: sửa các lỗi còn lại của hai đợt kiểm thử giả lập, giới hạn RAM, số tiến trình, tài liệu.
 - Nâng cấp từ v0.1.7 rồi quay về giữ đủ dữ liệu.
+- [Báo cáo kiểm thử v0.1.8](https://claude.ai/artifact/2dezU9cP2QMgfYtL3m7tsG).
 - Chưa thử được trong môi trường giả lập: email kích hoạt qua Gmail thật, nhật ký của FortiGate, Cisco, Ruijie, Aruba thật, băng thông của cổng thật.
 
 ## Bước tiếp theo
 
-1. v0.1.8: anh Trung đồng ý gộp, cập nhật VM, nghiệm thu tổng thể.
+1. v0.1.8: anh Trung nghiệm thu tổng thể, chỉnh các điểm cấu hình VM.
 2. Sau nghiệm thu: thử trên thiết bị thật theo các mục "Sau nghiệm thu tổng thể" của BACKLOG.md.
 
 ## v0.1.2 Sơ đồ, kết nối nhanh
@@ -205,6 +206,8 @@ Lỗi bảo mật chưa sửa không ghi ở đây, chỉ công bố sau khi đ�
 | Mã | Mức | Lỗi | Xử lý |
 | --- | --- | --- | --- |
 | SEC-33 | Low | Bộ cài agent Windows | Đã sửa, chờ thử trên Windows Server thật |
+| QA-59 | Low | Trang IP, VLAN: danh sách đọc từ bảng ARP có khoảng trống lớn giữa các dòng | Sửa ở v0.1.9 |
+| QA-100 | Low | Trang Cổng switch: cổng vừa tắt vẫn ghi Đang nối khoảng 4 phút | Sửa ở v0.1.9 |
 
 ## Lỗi đã đóng của v0.1.8
 
